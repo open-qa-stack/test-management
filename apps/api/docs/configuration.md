@@ -37,7 +37,7 @@ cache-control: no-store
 {"secrets":[{"name":"SHOP_DB_URL","kind":"connection_string","paths":["/knowledge/1/connectionStringEnv"],"source":"missing"}]}
 ```
 
-Each variable is listed once, in the order of the file, with `kind` — `model_key`, `connection_string`, `account_username` or `account_password` —, `paths`, every key that names it, and `source`: `environment`, `saved` or `missing`. An instance without a configuration lists none.
+Each variable is listed once, in the order of the file, with `kind` — `model_key`, `connection_string`, `account_username`, `account_password` or `api_key` —, `paths`, every key that names it, and `source`: `environment`, `saved` or `missing`. An instance without a configuration lists none.
 
 ```http
 PUT /api/secrets/SHOP_DB_URL

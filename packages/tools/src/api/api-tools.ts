@@ -1,4 +1,4 @@
-import type { Account, Application, ToolDefinition } from "@open-qa-stack/domain";
+import type { Account, Application, NamedApi, ToolDefinition } from "@open-qa-stack/domain";
 import { redact, secretForms } from "../browser/redact.ts";
 import { scopedToolName } from "../common/tool-name.ts";
 import { API_METHODS, apiCallCode, WRITING_METHODS, type ApiCall } from "./api-call-code.ts";
@@ -76,7 +76,8 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
     const writes = environment?.exploration === "read-write";
     const created = new Set<string>();
     const accounts = application.authentication.accounts ?? [];
-    const secrets = [...accounts.flatMap((account) => [access.env[account.passwordEnv]]), ...(access.secrets ?? [])]
+    const keys = apis.flatMap((api) => (api.key === undefined ? [] : [access.env[api.key.valueEnv]]));
+    const secrets = [...accounts.flatMap((account) => [access.env[account.passwordEnv]]), ...keys, ...(access.secrets ?? [])]
       .filter((secret): secret is string => secret !== undefined && secret !== "")
       .flatMap(secretForms);
     const variable = (account: string, field: "username" | "password"): string => credentialVariable(accounts, account, field);
@@ -92,6 +93,7 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
             : "This environment is explored without changing any data: only GET, HEAD and OPTIONS are sent.",
           'Returns the status, where a record created is, the body, the lines of code that make the call again in a test, and "action", its number: a plan cites it in the steps the call does.',
           'A call that reads is made twice: "changing" lists the values of the body that changed between the two, such as a date or a generated identifier; a test never expects them.',
+          ...keyed(apis),
         ].join(" "),
         parameters: {
           type: "object",
@@ -107,8 +109,9 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           additionalProperties: false,
         },
         execute: async (args) => {
-          const { api: named, ...call } = args as ApiCall & { api?: string };
+          const { api: named, ...asked } = args as ApiCall & { api?: string };
           const api = apis.find((candidate) => candidate.name === named) ?? apis[0]!;
+          const call = withoutKey(asked, api);
           if (WRITING_METHODS.includes(call.method) && !writes)
             return {
               error: `Nothing was sent: ${call.method} creates, changes or removes data, and the environment ${access.environment} is explored without changing any. Read what the API answers with GET, note what the operation needs, and go on.`,
@@ -126,7 +129,10 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
             };
           const url = new URL(`${api.baseUrl.replace(/\/$/, "")}${path}`);
           for (const [key, value] of Object.entries(call.query ?? {})) url.searchParams.set(key, resolve(value));
-          const headers = Object.fromEntries(Object.entries(call.headers ?? {}).map(([key, value]) => [key, resolve(value)]));
+          const headers = {
+            ...Object.fromEntries(Object.entries(call.headers ?? {}).map(([key, value]) => [key, resolve(value)])),
+            ...keyHeader(api, access.env),
+          };
           const send = () =>
             (access.fetch ?? fetch)(url, {
               method: call.method,
@@ -183,6 +189,24 @@ async function bodyOf(send: () => Promise<Response>): Promise<unknown> {
   } catch {
     return undefined;
   }
+}
+
+/** What the description of the tool says of the keys of the APIs that ask one: none when no API does. */
+function keyed(apis: readonly NamedApi[]): string[] {
+  const names = apis.filter((api) => api.key !== undefined).map((api) => api.name);
+  return names.length === 0 ? [] : [`The key that ${names.join(", ")} asks of every call is sent by itself: never write it, nor its header.`];
+}
+
+/** A call without the header that carries the key its API asks, which the tool sends itself and no test writes. */
+function withoutKey(call: ApiCall, api: NamedApi): ApiCall {
+  if (api.key === undefined || call.headers === undefined) return call;
+  const header = api.key.header.toLowerCase();
+  return { ...call, headers: Object.fromEntries(Object.entries(call.headers).filter(([name]) => name.toLowerCase() !== header)) };
+}
+
+/** The header that carries the key an API asks of every call, read from the environment; none when it asks none. */
+function keyHeader(api: NamedApi, env: ApiAccess["env"]): Record<string, string> {
+  return api.key === undefined ? {} : { [api.key.header]: `${api.key.prefix ?? ""}${env[api.key.valueEnv] ?? ""}` };
 }
 
 /** The environment variable that holds a credential of a test account the call was checked to declare. */

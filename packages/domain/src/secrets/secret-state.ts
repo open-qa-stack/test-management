@@ -1,5 +1,5 @@
 /** What a variable named by the configuration holds: the key of the model, the connection string of a database, the name or the password of a test account. */
-export type SecretKind = "model_key" | "connection_string" | "account_username" | "account_password";
+export type SecretKind = "model_key" | "connection_string" | "account_username" | "account_password" | "api_key";
 
 /**
  * Where the value of a variable comes from: the environment of the process, which wins, as in a CI; the value

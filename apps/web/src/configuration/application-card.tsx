@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { ConfiguredApplication, Environment } from "@open-qa-stack/domain/sessions";
+import { useContext, type ReactNode } from "react";
+import type { ConfiguredApplication, Environment, NamedApi } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
 import {
@@ -16,6 +16,8 @@ import {
   SecretField,
 } from "./configuration-fields.tsx";
 import { AddressTest } from "./address-test.tsx";
+import { variableOf } from "./derived-names.ts";
+import { EditContext } from "./configuration-edit.ts";
 
 /** A test account of an application. */
 export type TestAccount = NonNullable<ConfiguredApplication["authentication"]["accounts"]>[number];
@@ -79,6 +81,48 @@ export function AccountFields({ at, account }: { readonly at: string; readonly a
 }
 
 /**
+ * The key an API asks of every call: the button that adds one, which carries it in `Authorization` after `Bearer ` and
+ * names its variable after the API and the environment; once added, its value typed beside its variable, the button
+ * that removes it, then, folded, its header, its prefix and its variable.
+ *
+ * @param props - Where the API is in the draft, the API, and the name of its environment.
+ * @returns The fields.
+ */
+export function ApiKeyFields({ at, api, environment }: { readonly at: string; readonly api: NamedApi; readonly environment: string }): ReactNode {
+  const { click } = useContext(EditContext);
+  const { key } = api;
+  if (key === undefined)
+    return (
+      <div className="config-actions">
+        <button
+          type="button"
+          className="btn sm ghost"
+          data-set={`${at}/key`}
+          data-value={JSON.stringify({ header: "Authorization", prefix: "Bearer ", valueEnv: variableOf(api.name, environment, "key") })}
+          onClick={click}
+        >
+          {t("configuration.application.addKey")}
+        </button>
+      </div>
+    );
+  return (
+    <>
+      <div className="config-fields">
+        <SecretField variable={key.valueEnv} kind="api_key" />
+      </div>
+      <AdvancedFields pointers={[`${at}/key`]}>
+        <InputField pointer={`${at}/key/header`} label={t("configuration.application.keyHeader")} value={key.header} code />
+        <InputField pointer={`${at}/key/prefix`} label={t("configuration.application.keyPrefix")} value={key.prefix} code />
+        <InputField pointer={`${at}/key/valueEnv`} label={t("configuration.application.keyEnv")} value={key.valueEnv} code />
+      </AdvancedFields>
+      <div className="config-actions">
+        <RemoveButton pointer={`${at}/key`} label={t("configuration.application.removeKey")} />
+      </div>
+    </>
+  );
+}
+
+/**
  * An environment of an application: its name, the address of its interface and what its exploration may do, then its
  * named APIs, each with the button that removes it, and the button that adds one; each address with the button that
  * tests it, where addresses are tested.
@@ -131,6 +175,7 @@ export function EnvironmentFields({ at, environment, name }: { readonly at: stri
             />
             <AddressTest pointer={`${at}/apis/${index}/baseUrl`} address={api.baseUrl} />
           </div>
+          <ApiKeyFields at={`${at}/apis/${index}`} api={api} environment={environment.name} />
         </div>
       ))}
       <div className="config-actions">

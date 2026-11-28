@@ -7,6 +7,7 @@ const KINDS: Readonly<Record<string, SecretKind>> = {
   connectionStringEnv: "connection_string",
   usernameEnv: "account_username",
   passwordEnv: "account_password",
+  valueEnv: "api_key",
 };
 
 /**

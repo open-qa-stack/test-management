@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { Application, ToolDefinition } from "@open-qa-stack/domain";
+import type { Application, NamedApi, ToolDefinition } from "@open-qa-stack/domain";
 import { MAX_ANSWER_CHARACTERS } from "../src/api/api-tools.ts";
 import { apiCallCode, apiTools, type ApiAccess } from "../src/index.ts";
 
@@ -59,7 +59,7 @@ function fakeApi(...answers: (Answer | Error)[]) {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}): Answer => ({ status, headers, body: JSON.stringify(body) });
 
 /** An application of the shop, with one API in the environment local, explored as told, and a test account demo. */
-const shop = (exploration?: "read-only" | "read-write", apis = [{ name: "backend", baseUrl: "http://shop.test/api/" }]): Application => ({
+const shop = (exploration?: "read-only" | "read-write", apis: NamedApi[] = [{ name: "backend", baseUrl: "http://shop.test/api/" }]): Application => ({
   id: "shop",
   name: "Shop",
   type: "web-and-api",
@@ -76,6 +76,22 @@ function called(application: Application, answers: (Answer | Error)[], access: P
 }
 
 describe("the tool that calls the API of an application", () => {
+  it("sends the key an API asks with every call, in place of a header the agent writes for it, and never shows it", async () => {
+    const keyed = shop(undefined, [
+      { name: "backend", baseUrl: "http://shop.test/api/", key: { header: "Authorization", prefix: "Bearer ", valueEnv: "SHOP_KEY" } },
+    ]);
+    const { tools, call, sent } = called(keyed, [json({ echo: "key b318ad73" })], { env: { SHOP_KEY: "b318ad73" } });
+    assert.match(tools[0]!.description, /The key that backend asks of every call is sent by itself: never write it, nor its header\./);
+    const result = await call({ method: "GET", path: "/orders", headers: { authorization: "Bearer guess", "x-trace": "1" } });
+    assert.deepEqual(sent[0]!.headers, { accept: "application/json", "x-trace": "1", Authorization: "Bearer b318ad73" });
+    assert.doesNotMatch(JSON.stringify(result), /b318ad73|guess/);
+    assert.match(String(result.code), /headers: \{ "x-trace": "1" \}/);
+    // Without its variable, the header is sent empty, for the API to answer that the key is missing.
+    const unset = called(shop(undefined, [{ name: "backend", baseUrl: "http://shop.test/api/", key: { header: "X-Key", valueEnv: "SHOP_KEY" } }]), [json({})]);
+    await unset.call({ method: "GET", path: "/orders" });
+    assert.equal(unset.sent[0]!.headers["X-Key"], "");
+  });
+
   it("is given for each application that has an API in the environment, and none for one that has none", () => {
     const desk: Application = { ...shop(), id: "desk", environments: [{ name: "local", uiUrl: "http://desk.test" }] };
     const elsewhere: Application = { ...shop(), id: "ledger", environments: [{ name: "staging", apis: [{ name: "b", baseUrl: "http://l.test" }] }] };

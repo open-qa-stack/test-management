@@ -201,7 +201,18 @@ export const configSchema = {
             type: "object",
             additionalProperties: false,
             required: ["name", "baseUrl"],
-            properties: { name: label, baseUrl: url },
+            properties: {
+              name: label,
+              baseUrl: url,
+              key: {
+                type: "object",
+                additionalProperties: false,
+                required: ["header", "valueEnv"],
+                description:
+                  "The key the API asks of every call, given by the environment variable that holds it, never its value: `header` carries it, after `prefix`, such as `Bearer `, when given.",
+                properties: { header: { type: "string", pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" }, prefix: { type: "string" }, valueEnv: envVar },
+              },
+            },
           },
         },
       },

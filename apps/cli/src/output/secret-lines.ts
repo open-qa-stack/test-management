@@ -6,6 +6,7 @@ const HELD = {
   connection_string: "a connection string",
   account_username: "the name of a test account",
   account_password: "the password of a test account",
+  api_key: "the key of an API",
 } as const;
 
 /** Where the value of a variable comes from, in the words of a line. */

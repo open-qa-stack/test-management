@@ -15,7 +15,7 @@ ${PLAYWRIGHT_CONFIG_MARK}
 interface Environment {
   name: string;
   uiUrl?: string;
-  apis?: { baseUrl: string }[];
+  apis?: { baseUrl: string; key?: { header: string; prefix?: string; valueEnv: string } }[];
 }
 interface Application {
   id: string;
@@ -35,6 +35,11 @@ const variable = (prefix: string, id: string) => \`\${prefix}_\${id.toUpperCase(
 const baseOf = (env: Environment | undefined) => env?.uiUrl ?? env?.apis?.[0]?.baseUrl;
 // The address of its first API, ending with a slash: a test of the API gives each path relative to it, and keeps its own path, such as /api/.
 const apiOf = (id: string, env: Environment | undefined) => (process.env[variable("OQAS_API_URL", id)] ?? env?.apis?.[0]?.baseUrl)?.replace(/\\/*$/, "/");
+// The key that first API asks of every call, read from its variable: the request fixture sends it, and no test writes it.
+const keyOf = (env: Environment | undefined) => {
+  const key = env?.apis?.[0]?.key;
+  return key === undefined ? {} : { [key.header]: \`\${key.prefix ?? ""}\${process.env[key.valueEnv] ?? ""}\` };
+};
 
 export default defineConfig({
   testDir: appsDir,
@@ -52,7 +57,7 @@ export default defineConfig({
     const api = apiOf(application.id, env);
     return [
       { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL: process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env) } },
-      ...(api === undefined ? [] : [{ name: \`\${application.id}-api\`, testDir: join(testDir, "api"), use: { baseURL: api } }]),
+      ...(api === undefined ? [] : [{ name: \`\${application.id}-api\`, testDir: join(testDir, "api"), use: { baseURL: api, extraHTTPHeaders: keyOf(env) } }]),
     ];
   }),
 });

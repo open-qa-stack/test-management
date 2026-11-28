@@ -14,7 +14,8 @@ const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     method: "configuration.application.method",
   },
   environment: { name: "configuration.application.name", uiUrl: "configuration.application.uiUrl", exploration: "configuration.application.exploration" },
-  api: { name: "configuration.application.apiName", baseUrl: "configuration.application.baseUrl" },
+  api: { name: "configuration.application.apiName", baseUrl: "configuration.application.baseUrl", key: "configuration.secret.api_key" },
+  key: { header: "configuration.application.keyHeader", prefix: "configuration.application.keyPrefix", valueEnv: "configuration.application.keyEnv" },
   account: {
     name: "configuration.application.accountName",
     usernameEnv: "configuration.application.usernameEnv",
@@ -113,6 +114,8 @@ export function placeText(path: string, draft: OqasConfig | undefined): string {
     }
     const label = LABELS[section]?.[segment];
     parts.push(label === undefined ? segment : text(label));
+    // The key of an API holds fields of its own.
+    if (section === "api" && segment === "key") section = "key";
   }
   return parts.join(" › ");
 }

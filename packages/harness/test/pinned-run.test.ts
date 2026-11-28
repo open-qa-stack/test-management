@@ -638,7 +638,12 @@ describe("criterion 12 — the base of the test repository", () => {
     const config = {
       applications: [
         ...["shop", "back-office"].map((id) => ({ id, environments: [{ name: "local", uiUrl: `http://${id}.test` }] })),
-        { id: "ledger", environments: [{ name: "local", apis: [{ baseUrl: "http://ledger.test/api" }] }] },
+        {
+          id: "ledger",
+          environments: [
+            { name: "local", apis: [{ baseUrl: "http://ledger.test/api", key: { header: "Authorization", prefix: "Bearer ", valueEnv: "LEDGER_KEY" } }] },
+          ],
+        },
         { id: "desk", environments: [{ name: "local", uiUrl: "http://desk.test", apis: [{ baseUrl: "http://desk.test/api/" }] }] },
       ],
       repository: { appsDir: "tests" },
@@ -647,6 +652,7 @@ describe("criterion 12 — the base of the test repository", () => {
     process.env["OQAS_ENVIRONMENT"] = "local";
     process.env[baseUrlVariable("back-office")] = "http://seen-from-the-container:3020";
     process.env[apiUrlVariable("desk")] = "http://seen-from-the-container:3030/api";
+    process.env["LEDGER_KEY"] = "k-1";
     try {
       const loaded = (
         (await import(join(root, "playwright.config.ts"))) as {
@@ -654,7 +660,7 @@ describe("criterion 12 — the base of the test repository", () => {
         }
       ).default;
       assert.equal(loaded.outputDir, join(".oqas", "test-results"));
-      // The tests of an API are a project of their own, its address ending with a slash; the project of the application leaves them out.
+      // The tests of an API are a project of their own, its address ending with a slash, its key sent with every call; the project of the application leaves them out.
       assert.deepEqual(loaded.projects, [
         { name: "shop", testDir: "tests/shop/tests", testIgnore: "tests/shop/tests/api/**", use: { baseURL: "http://shop.test" } },
         {
@@ -664,14 +670,19 @@ describe("criterion 12 — the base of the test repository", () => {
           use: { baseURL: "http://seen-from-the-container:3020" },
         },
         { name: "ledger", testDir: "tests/ledger/tests", testIgnore: "tests/ledger/tests/api/**", use: { baseURL: "http://ledger.test/api" } },
-        { name: "ledger-api", testDir: "tests/ledger/tests/api", use: { baseURL: "http://ledger.test/api/" } },
+        {
+          name: "ledger-api",
+          testDir: "tests/ledger/tests/api",
+          use: { baseURL: "http://ledger.test/api/", extraHTTPHeaders: { Authorization: "Bearer k-1" } },
+        },
         { name: "desk", testDir: "tests/desk/tests", testIgnore: "tests/desk/tests/api/**", use: { baseURL: "http://desk.test" } },
-        { name: "desk-api", testDir: "tests/desk/tests/api", use: { baseURL: "http://seen-from-the-container:3030/api/" } },
+        { name: "desk-api", testDir: "tests/desk/tests/api", use: { baseURL: "http://seen-from-the-container:3030/api/", extraHTTPHeaders: {} } },
       ]);
     } finally {
       delete process.env["OQAS_ENVIRONMENT"];
       delete process.env[baseUrlVariable("back-office")];
       delete process.env[apiUrlVariable("desk")];
+      delete process.env["LEDGER_KEY"];
     }
   });
 });
@@ -960,7 +971,7 @@ describe("the trials, one at a time", () => {
 });
 
 describe("the environment of the tests", () => {
-  it("holds the variables of the test accounts, read from the environment given", async () => {
+  it("holds the variables of the test accounts and of the keys of the APIs, read from the environment given", async () => {
     const text = JSON.stringify({
       formatVersion: 1,
       applications: [
@@ -969,22 +980,31 @@ describe("the environment of the tests", () => {
           name: "Shop",
           type: "web",
           authentication: { method: "form", accounts: [{ name: "demo", usernameEnv: "SHOP_USER", passwordEnv: "SHOP_PASSWORD" }] },
-          environments: [{ name: "local", uiUrl: siteUrl }],
+          environments: [
+            {
+              name: "local",
+              uiUrl: siteUrl,
+              apis: [
+                { name: "backend", baseUrl: siteUrl, key: { header: "X-Key", valueEnv: "SHOP_KEY" } },
+                { name: "open", baseUrl: siteUrl },
+              ],
+            },
+          ],
         },
       ],
       knowledge: [],
       model: { mode: "provider-key", provider: "openai", baseUrl: "http://127.0.0.1:1/v1", model: "m", apiKeyEnv: "MODEL_KEY" },
       autonomy: { level: "autonomous" },
     });
-    const env = { SHOP_USER: "max", SHOP_PASSWORD: "pw", MODEL_KEY: "sk-1" };
+    const env = { SHOP_USER: "max", SHOP_PASSWORD: "pw", SHOP_KEY: "k-1", MODEL_KEY: "sk-1" };
     const config = validateConfig(text, env);
     assert.ok(config.ok);
     const root = repository();
     const runner = new FakeRunner(root);
     await new PinnedRun({ config: config.config, environment: "local", repositoryRoot: root, tests: FILES, runner, env, now: NOW }).run();
     assert.deepEqual(
-      [runner.commands[0]!.env!["SHOP_USER"], runner.commands[0]!.env!["SHOP_PASSWORD"], runner.commands[0]!.env!["MODEL_KEY"]],
-      ["max", "pw", undefined],
+      ["SHOP_USER", "SHOP_PASSWORD", "SHOP_KEY", "MODEL_KEY"].map((name) => runner.commands[0]!.env![name]),
+      ["max", "pw", "k-1", undefined],
     );
     const partial = new FakeRunner(root);
     await new PinnedRun({

@@ -591,6 +591,29 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "Absolute http or https URL, without credentials."
+              },
+              "key": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "header",
+                  "valueEnv"
+                ],
+                "description": "The key the API asks of every call, given by the environment variable that holds it, never its value: `header` carries it, after `prefix`, such as `Bearer `, when given.",
+                "properties": {
+                  "header": {
+                    "type": "string",
+                    "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "valueEnv": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]*$",
+                    "description": "Name of an environment variable. The value itself is never written in the file."
+                  }
+                }
               }
             }
           }

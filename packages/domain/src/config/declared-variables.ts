@@ -13,8 +13,8 @@ export interface DeclaredVariable {
 export type VariableSections = Pick<OqasConfig, "applications" | "knowledge" | "model">;
 
 /**
- * Lists the environment variables a configuration names: the credentials of the test accounts, the
- * connection strings of the databases and the key of the model.
+ * Lists the environment variables a configuration names: the credentials of the test accounts, the keys of the APIs
+ * of the environments, the connection strings of the databases and the key of the model.
  *
  * @param config - The configuration.
  * @returns Each variable where it is named, in the order of the file.
@@ -26,6 +26,12 @@ export function declaredVariables(config: VariableSections): DeclaredVariable[] 
       const base = pointer(pointer(pointer(pointer("/applications", i), "authentication"), "accounts"), j);
       variables.push({ path: pointer(base, "usernameEnv"), name: account.usernameEnv }, { path: pointer(base, "passwordEnv"), name: account.passwordEnv });
     });
+    app.environments.forEach((environment, j) => {
+      (environment.apis ?? []).forEach((api, k) => {
+        const base = pointer(pointer(pointer(pointer(pointer("/applications", i), "environments"), j), "apis"), k);
+        if (api.key !== undefined) variables.push({ path: pointer(pointer(base, "key"), "valueEnv"), name: api.key.valueEnv });
+      });
+    });
   });
   config.knowledge.forEach((item, i) => {
     if (item.type === "postgresql") variables.push({ path: pointer(pointer("/knowledge", i), "connectionStringEnv"), name: item.connectionStringEnv });
@@ -36,8 +42,8 @@ export function declaredVariables(config: VariableSections): DeclaredVariable[] 
 
 /**
  * The environment variables of a configuration whose values are secrets: the connection strings of the
- * databases and the key of the model. The credentials of the test accounts are not: a test environment shows
- * them, an agent types them and a test may hold them.
+ * databases and the key of the model. The credentials of the test accounts and the keys of the APIs are not: they
+ * belong to a test environment, which shows them, an agent sends them and a test may hold them.
  *
  * @param config - The configuration.
  * @returns Each such variable where it is named, in the order of the file.
