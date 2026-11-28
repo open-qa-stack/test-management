@@ -1,5 +1,5 @@
-/** What a scenario of a test plan checks. */
-export type ScenarioKind = "functional" | "visual" | "accessibility" | "other";
+/** What a scenario of a test plan checks: `api` for one that calls the API of its application, without a browser. */
+export type ScenarioKind = "functional" | "visual" | "accessibility" | "api" | "other";
 
 /**
  * Where a scenario stands in the pyramid of tests, from its base to its top: `smoke`, the application answers;
@@ -20,8 +20,12 @@ export interface ScenarioSource {
   readonly item?: string;
 }
 
-/** Whether a scenario follows the expected path, or what the application answers to an input that matches nothing, is wrong or is forbidden. */
-export type ScenarioCase = "nominal" | "negative";
+/**
+ * Whether a scenario follows the expected path, takes another path the application allows — an optional parameter, another
+ * state of the record, another role —, or verifies what the application answers to an input that matches nothing, is
+ * wrong or is forbidden.
+ */
+export type ScenarioCase = "nominal" | "alternative" | "negative";
 
 /** A value a test enters, with what showed it. */
 export interface ScenarioValue {
@@ -43,6 +47,13 @@ export interface ExpectedElement {
   readonly count?: number;
 }
 
+/** A value the body an API answered holds at a path, such as `customer.name`, `items.0.id`. */
+export interface AnswerValue {
+  readonly path: string;
+  /** The value there, as JSON gives it. */
+  readonly value: string | number | boolean | null;
+}
+
 /** A result a step expects to see after its action. */
 export interface PlannedExpect {
   /** The result, in one sentence. */
@@ -53,6 +64,10 @@ export interface PlannedExpect {
   readonly absent: readonly string[];
   /** The element of each text the exploration showed in one; a text without one is found anywhere on the page. The harness writes them, never the agent. */
   readonly elements: readonly ExpectedElement[];
+  /** For a step of a scenario of an API, the status its last call answered. */
+  readonly status?: number;
+  /** For a step of a scenario of an API, values the body its last call answered holds. */
+  readonly values?: readonly AnswerValue[];
 }
 
 /** A line of code of a step, as the exploration gave it: what a page object is written from. */
@@ -102,6 +117,10 @@ export interface PlannedScenario {
   /** What the scenario is meant to verify, and why. */
   readonly intent: string;
   readonly kind: ScenarioKind;
+  /** For a scenario of an API, the operation of its contract it verifies, by its method and its path. */
+  readonly operation?: { readonly method: string; readonly path: string };
+  /** For a scenario of an API, the business rule it verifies, in one sentence: what the operation does for the business. */
+  readonly rule?: string;
   /** Its level in the pyramid of tests. */
   readonly level: ScenarioLevel;
   readonly case: ScenarioCase;
