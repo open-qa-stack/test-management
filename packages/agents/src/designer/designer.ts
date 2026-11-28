@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import {
   CONFIG_FILE_NAME,
+  PLAYWRIGHT_CONFIG,
+  PLAYWRIGHT_CONFIG_MARK,
   isReadIn,
   settledKnowledgeBase,
   validateKnowledgeBase,
@@ -202,6 +204,11 @@ export function countedTests(tests: readonly DesignedTest[]): DesignedTest[] {
 /** Accepts every plan as it is: the designer works on its own. */
 const ACCEPT_EVERY_PLAN: PlanReview = { review: async () => ({ accepted: true }) };
 
+/** A project of a Playwright configuration for the tests of an API, such as `ledger-api`, however it is written. */
+const API_PROJECT = /-api\b/;
+/** The Playwright configuration of a test repository, at its root. */
+const PLAYWRIGHT_CONFIG_FILE = "playwright.config.ts";
+
 /**
  * The designer: from a brief and the knowledge base of the test repository, it plans then writes the
  * Playwright tests the brief needs on a new local branch, with the state of the design.
@@ -300,6 +307,15 @@ export class Designer {
       journal.record("info", `No test of an API was designed: no application has an API in the environment ${knowledgeBase.environment}.`);
       return { ok: true, tests: [], journal: journal.entries() };
     }
+    // A test of an API runs in a Playwright project of its own, whose base address is the API: a configuration made before
+    // such projects would run it with the address of the screens. One the harness wrote is brought up to date on the branch
+    // of the design, with its tests, for the person to see when they review it; one a team wrote is theirs to change.
+    const playwrightConfig = await readFile(join(repositoryRoot, PLAYWRIGHT_CONFIG_FILE), "utf8").catch(() => undefined);
+    const outdated = api && playwrightConfig !== undefined && !API_PROJECT.test(playwrightConfig);
+    if (outdated && !playwrightConfig.includes(PLAYWRIGHT_CONFIG_MARK))
+      return failed(
+        `No test of an API was designed: the playwright.config.ts of the test repository has no project for the tests of an API, such as ${applications[0]!.id}-api, so they would run with the address of the screens. Give each application that has an API a project of its own, its testDir the folder tests/api of the application and its baseURL the address of its API ending with a slash, as a new test repository has it; then design again.`,
+      );
     // Where the APIs have passes of their own, a pass of the screens where none is has nothing to do either.
     const screened = applications.some((application) =>
       application.environments.some((environment) => environment.name === knowledgeBase.environment && environment.uiUrl !== undefined),
@@ -388,6 +404,13 @@ export class Designer {
     };
     // The fixtures and the page objects written for this design are put back as they were unless its tests are committed with them.
     const written = new WrittenFiles(repositoryRoot);
+    if (outdated) {
+      await written.write(PLAYWRIGHT_CONFIG_FILE, PLAYWRIGHT_CONFIG);
+      journal.record(
+        "info",
+        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which the harness wrote before the projects of the APIs, is brought up to date on the branch of the design: each application that has an API gets a project for its tests.`,
+      );
+    }
     let committed = false;
     // A session that throws leaves its phase ended as failed.
     try {

@@ -3,10 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import type { PlannedScenario } from "@open-qa-stack/domain";
+import { PLAYWRIGHT_CONFIG, PLAYWRIGHT_CONFIG_MARK, type PlannedScenario } from "@open-qa-stack/domain";
 import { skeleton } from "../src/designer/scenario-sheet.ts";
 import { withTags } from "../src/designer/scenario-tags.ts";
 import {
+  BRANCH,
   design,
   FakeTestRunner,
   git,
@@ -79,6 +80,8 @@ describe("a design of the APIs", () => {
     // A test of the screens the repository has is no test of an API: the agent that plans is not told of it.
     mkdirSync(join(root, "apps/shop/tests/orders/listing"), { recursive: true });
     writeFileSync(join(root, "apps/shop/tests/orders/listing/list-orders.spec.ts"), spec("list-orders"));
+    // Its Playwright configuration has a project for the tests of the API of the ledger.
+    writeFileSync(join(root, "playwright.config.ts"), 'export default { projects: [{ name: "ledger-api", testDir: "apps/ledger/tests/api" }] };\n');
     git(root, "add", ".");
     git(root, "commit", "-qm", "A test of the screens");
     const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
@@ -118,5 +121,34 @@ describe("a design of the APIs", () => {
     const { outcome } = await design(replies([]), { plan: false, apisApart: true, applications: ["ledger"] });
     assert.deepEqual([outcome.ok, outcome.tests], [true, []]);
     assert.match(messages(outcome), /No test of the screens was designed: no application has a user interface in the environment local\./);
+  });
+
+  it("writes no test of an API where the Playwright configuration has no project for them, and says what to add", async () => {
+    const root = repository();
+    writeFileSync(join(root, "playwright.config.ts"), 'export default { projects: [{ name: "ledger", testDir: "apps/ledger/tests" }] };\n');
+    git(root, "add", ".");
+    git(root, "commit", "-qm", "A configuration made before the projects of the APIs");
+    const { outcome } = await design(replies([]), { root, plan: false, api: true, ledgerApi });
+    assert.deepEqual([outcome.ok, outcome.tests, outcome.unstarted], [false, [], undefined]);
+    assert.match(
+      messages(outcome),
+      /No test of an API was designed: the playwright\.config\.ts of the test repository has no project for the tests of an API, such as shop-api, so they would run with the address of the screens\./,
+    );
+  });
+
+  it("brings a configuration the harness wrote before the projects of the APIs up to date, on the branch of the design, with its test", async () => {
+    const root = repository();
+    const before = `import { defineConfig } from "@playwright/test";\n\n${PLAYWRIGHT_CONFIG_MARK}\nexport default defineConfig({ projects: [] });\n`;
+    writeFileSync(join(root, "playwright.config.ts"), before);
+    git(root, "add", ".");
+    git(root, "commit", "-qm", "A configuration the harness wrote before the projects of the APIs");
+    const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
+    const { outcome } = await design(replies([[CALL], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
+    assert.ok(outcome.ok, messages(outcome));
+    assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
+    assert.match(
+      messages(outcome),
+      /The playwright\.config\.ts of the test repository, which the harness wrote before the projects of the APIs, is brought up to date on the branch of the design/,
+    );
   });
 });
