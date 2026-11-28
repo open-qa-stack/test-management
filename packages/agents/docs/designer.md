@@ -204,6 +204,22 @@ A plan is refused, and the agent may submit another, when:
 
 The sixth plan the gates refuse stops the design (see [Refusals](#refusals)). A plan that keeps these rules goes to `planReview`, one plan at a time. Accepted, it is frozen and kept in a file the design state names (see [The file of the plan](#the-file-of-the-plan)), no other may be submitted, and the agent is told `The plan was accepted.`, what the harness took out of it, then `Next: answer with one sentence. Call no more tools.`: the session that plans is over. Refused, the journal gives the reason, every later call of the agent, whatever its tool, is refused, the agent is not reminded, and the design fails without writing any test or creating any branch. The brief is written to the state and to the file of the plan as it was given.
 
+### The plan of an API
+
+A pass of the API (`api` of the rules of the plan) plans tests that call the API of their application, without a browser. Its agent calls the API with the tool `<application>_call_api` (see the [tool that calls an API](../../tools/docs/api-tools.md)), whose calls the watch numbers among the actions of the session, as it numbers those of the browser, and whose answers it keeps.
+
+Each scenario has the kind `api` and names the `operation` of the contract it verifies, by its method and its path, and the business `rule` it keeps, in one sentence: what the operation does for the business, not only that it answers. Its `case` is `nominal` for the path the operation is for, `alternative` for another path it allows — an optional parameter, another state of the record, another role —, `negative` for the error it answers. Each step cites in `actions` the calls that did it, and each of its expects gives the `status` and the `values` of the body — each a `path` from its root, such as `customer.name` or `items.0.id`, and a `value` — the last call of the step answered. The gates of a screen do not apply; those of an API do:
+
+| Gate | Refused |
+|---|---|
+| `API-CALLS` | A step cites no call, or a number no call of the API of its application returned. |
+| `API-ANSWER` | A status, or a value at a path, the last call of the step did not answer; the refusal says what it answered there, or that the body holds nothing there. |
+| `API-OPERATION` | None of the calls the scenario cites was made on its operation, by its method and its path read against its parameters. |
+| `API-CASE` | A negative scenario whose last call did not answer an error, a status of 400 or more, or a nominal or alternative one whose last call did. |
+| `API-RULE` | A scenario that names no business rule, or expects no value of a body: it would check only that the API answers. |
+
+The code of each step is that of the calls it cites, as the tool gave it; the status and the values of its expects are kept on the plan for the test to assert.
+
 ## Writing each test
 
 The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path; nothing is written in the blocks nor the journeys folders.

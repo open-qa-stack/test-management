@@ -17,6 +17,7 @@ import type { DuplicateJudge } from "./duplicate-judge.ts";
 import { checkable, observed, sameText } from "./observed.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
+import { apiPlanTool, apiRefusals, withoutScreen } from "./api-plan-checks.ts";
 import { journalRefusals, maskedRefusals, refusalText, repeatedText, type Refusal } from "./refusal.ts";
 import { GUIDED_REFUSALS, RefusalStreak } from "./refusal-streak.ts";
 import { onTab } from "./tab-variable.ts";
@@ -164,6 +165,8 @@ export interface PlanRules {
   readonly reads: SourceWatch;
   /** Decides whether a plan that passes the rules may be carried out. */
   readonly review: PlanReview;
+  /** Whether the plan is of a pass of the API: its scenarios call the API of their application, without a browser. */
+  readonly api?: boolean;
   /** Whether the plan is of visual tests alone: every scenario then has the kind visual. */
   readonly visual?: boolean;
   /** The screens the tests the repository has open and no visual test compares, as `uncomparedScreens` gives them: a plan of visual tests is asked about each. */
@@ -349,7 +352,7 @@ export class PlanProposal {
   public tool(): ToolDefinition {
     // A detail screen shows a field per value: a result may check a dozen texts, each one assertion.
     const texts = (description: string) => ({ type: "array", maxItems: 20, items: { type: "string", minLength: 1 }, description });
-    return {
+    const tool: ToolDefinition = {
       name: PLAN_TOOL,
       description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
       parameters: {
@@ -505,9 +508,12 @@ export class PlanProposal {
       },
       execute: async (args) => this.serial(() => this.submit(args as SubmittedPlan)),
     };
+    return this.rules.api === true ? apiPlanTool(tool) : tool;
   }
 
-  private async submit(submitted: SubmittedPlan): Promise<string | { error: string }> {
+  private async submit(given: SubmittedPlan): Promise<string | { error: string }> {
+    // A result of a call of an API shows no text on a screen: its expects say none, which the gates of a screen then find empty.
+    const submitted = this.rules.api === true ? withoutScreen(given) : given;
     // Once a plan is refused, the designer refuses every call before it reaches a tool.
     if (this.plan !== undefined) return { error: this.closed() };
     if (this.refusal !== undefined) return { error: this.blocked() };
@@ -839,6 +845,8 @@ export class PlanProposal {
       code: "PLAN-SECRET",
       message: `the plan holds the value of ${variable}. Leave it out; a test reads it with process.env.${variable}.`,
     }));
+    // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
+    if (this.rules.api === true) return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => apiRefusals(scenario, this.rules.screens))];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
     const negative =
       functional.length >= 2 && !functional.some((scenario) => scenario.case === "negative")

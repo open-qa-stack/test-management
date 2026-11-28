@@ -48,6 +48,7 @@ export type {
   PlannedScreenshot,
   PlannedStep,
   PlanReview,
+  AnswerValue,
   ScenarioCase,
   ScenarioEffect,
   ScenarioKind,

@@ -118,6 +118,18 @@ export interface WatchedAction {
   readonly changes?: string;
   /** The address it opened, as the agent gave it, when it opened one. */
   readonly opened?: string;
+  /** For a call of the API of the application, what was sent and what it answered. */
+  readonly answer?: WatchedAnswer;
+}
+
+/** A call of an API and what it answered, as the tool that calls the API gave them. */
+export interface WatchedAnswer {
+  readonly method: string;
+  /** Its path, placeholders kept. */
+  readonly path: string;
+  readonly status: number;
+  /** The body it answered, as JSON parsed, or its text. */
+  readonly body: unknown;
 }
 
 /** What the designer saw of the screens of one application. */
@@ -299,8 +311,40 @@ export class ScreenWatch {
       for (const name of byApplication.get(application)!.filter((name) => !owned.has(name)))
         wrap(name.slice(scopedToolName(application, "").length), (tool, args) => tool.execute(args));
     }
+    // A call of an API is an action too, numbered as those of the browser: the tool takes its number from the watch.
+    for (const application of applications) {
+      const api = byName.get(scopedToolName(application, "call_api"));
+      if (api === undefined) continue;
+      owned.set(api.name, {
+        ...api,
+        execute: async (args) => {
+          const result = (await api.execute(args)) as { action?: unknown; code?: unknown; status?: unknown; body?: unknown };
+          if (typeof result.action !== "number" || typeof result.code !== "string") return result;
+          const { method, path } = args as { method: string; path: string };
+          this.done.push({
+            number: result.action,
+            application,
+            tool: "call_api",
+            code: result.code,
+            answer: { method, path, status: result.status as number, body: result.body },
+          });
+          this.after.set(result.action, { shown: new Set(), removed: new Set() });
+          return result;
+        },
+      });
+    }
     this.watched = tools.map((tool) => owned.get(tool.name) ?? tool);
     this.given = new Map(tools.map((tool) => [tool.name, tool]));
+  }
+
+  /**
+   * The number the next action takes, whatever its tool: the tool that calls an API numbers its calls with it, so that a
+   * call and a click share one numbering.
+   *
+   * @returns The number.
+   */
+  public nextNumber(): number {
+    return this.done.length + 1;
   }
 
   /** The requests the page of an application sent last, by its own network tool; none without one, or when it cannot be read. */
