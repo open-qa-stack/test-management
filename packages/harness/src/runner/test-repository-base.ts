@@ -2,6 +2,8 @@ import {
   applicationPages,
   appsFrom,
   baseUrlVariable,
+  ENVIRONMENT_VARIABLE,
+  PLAYWRIGHT_CONFIG,
   DATABASE_FILE_NAME,
   PAGES_FOLDER,
   PAGES_INDEX,
@@ -22,62 +24,7 @@ export interface BaseFile {
 const TYPESCRIPT_VERSION = "7.0.2";
 const NODE_TYPES_VERSION = "22.20.5";
 
-/** Variable that names the environment the tests run against. */
-export const ENVIRONMENT_VARIABLE = "OQAS_ENVIRONMENT";
-
-export { baseUrlVariable };
-
-/** The Playwright configuration of a test repository: a project per application, its tests in its folder, and one for the tests of its API. */
-const PLAYWRIGHT_CONFIG = `import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { defineConfig } from "@playwright/test";
-
-// One project per application of oqas.json; the harness gives each its base address when it runs the tests.
-interface Environment {
-  name: string;
-  uiUrl?: string;
-  apis?: { baseUrl: string }[];
-}
-interface Application {
-  id: string;
-  environments: Environment[];
-}
-interface Configuration {
-  applications: Application[];
-  repository?: { appsDir?: string; stateDir?: string };
-}
-
-const config = JSON.parse(readFileSync(join(import.meta.dirname, "oqas.json"), "utf8")) as Configuration;
-const appsDir = config.repository?.appsDir ?? "apps";
-const stateDir = config.repository?.stateDir ?? ".oqas";
-const environment = process.env.${ENVIRONMENT_VARIABLE};
-const variable = (prefix: string, id: string) => \`\${prefix}_\${id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}\`;
-// The base address of an application: its interface, or else its first API.
-const baseOf = (env: Environment | undefined) => env?.uiUrl ?? env?.apis?.[0]?.baseUrl;
-// The address of its first API, ending with a slash: a test of the API gives each path relative to it, and keeps its own path, such as /api/.
-const apiOf = (id: string, env: Environment | undefined) => (process.env[variable("OQAS_API_URL", id)] ?? env?.apis?.[0]?.baseUrl)?.replace(/\\/*$/, "/");
-
-export default defineConfig({
-  testDir: appsDir,
-  outputDir: join(stateDir, "test-results"),
-  // A test left focused never passes for the others, and none is retried: a test that fails once has failed.
-  forbidOnly: true,
-  retries: 0,
-  reporter: [["list"], ["html", { outputFolder: join(stateDir, "report"), open: "never" }], ["junit", { outputFile: join(stateDir, "junit.xml") }]],
-  // What is kept of a failed test, for the report: its trace and a screenshot.
-  use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
-  // The tests of the API of an application, in its folder api, are a project of their own: they call its API with the request fixture, and open no browser.
-  projects: config.applications.flatMap((application) => {
-    const env = application.environments.find((candidate) => candidate.name === environment);
-    const testDir = join(appsDir, application.id, "tests");
-    const api = apiOf(application.id, env);
-    return [
-      { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL: process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env) } },
-      ...(api === undefined ? [] : [{ name: \`\${application.id}-api\`, testDir: join(testDir, "api"), use: { baseURL: api } }]),
-    ];
-  }),
-});
-`;
+export { baseUrlVariable, ENVIRONMENT_VARIABLE };
 
 /** The project a test repository is initialised for. */
 export interface TestProject {

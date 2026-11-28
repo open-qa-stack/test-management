@@ -109,6 +109,7 @@ export {
 } from "./test-repository/application-pages.ts";
 export { applicationVariable, camelName, className } from "./test-repository/application-variable.ts";
 export { appsFrom, sharedFixtures } from "./test-repository/shared-fixtures.ts";
+export { ENVIRONMENT_VARIABLE, PLAYWRIGHT_CONFIG, PLAYWRIGHT_CONFIG_MARK } from "./test-repository/playwright-config.ts";
 export { tabVariable } from "./test-repository/tab-variable.ts";
 export { ExitCode, type ExitCodeValue } from "./run/exit-code.ts";
 export type { ModelUsage } from "./run/model-usage.ts";

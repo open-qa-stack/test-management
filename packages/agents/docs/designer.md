@@ -319,6 +319,8 @@ A plan covers its brief: each business rule, each information and each behaviour
 
 The test of a scenario of the kind `api` goes to the folder `api` of the tests of its application, `<appsDir>/<application>/tests/api/<domain>/<feature>/<id>.spec.ts`: the Playwright project `<application>-api` of the test repository, whose `baseURL` is the address of the first API of the application ending with a slash — `OQAS_API_URL_<APPLICATION ID>`, or else that of `oqas.json` —, and which opens no browser. The project of the application leaves that folder out. The path of each call is relative to that address, without its leading slash, so that the path of the address, such as `/api/`, is kept.
 
+A test repository whose `playwright.config.ts` has no such project — one made before the projects of the APIs — would run a test of an API with the address of the screens. When the harness wrote that configuration, as its opening comment tells, the pass brings it up to date on the branch of the design, committed with its tests, for the person to see when they review the branch; the journal says so. A configuration a team wrote is theirs: the pass then writes no test, and its journal says what to add to it.
+
 Its sheet names the operation and the business rule, and why the scenario leaves its data when it does. Its skeleton takes the `request` fixture alone; each step makes its calls as the tool gave them, then asserts the status and each value its expects name on the last of them:
 
 ```ts
