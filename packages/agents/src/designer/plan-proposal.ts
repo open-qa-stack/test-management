@@ -80,6 +80,8 @@ const SAME_PLAN =
 
 /** The code of an action that typed the credential of an account, which a test reads from the environment. */
 const SIGNING_IN = /\.fill\(process\.env\.[A-Za-z_][A-Za-z0-9_]*!\)/;
+/** The name of an element, or the address, that signs out: log out, sign out, se déconnecter, déconnexion. */
+const SIGNING_OUT = /\b(?:log|sign)[ -]?out\b|se déconnecter|déconnexion/i;
 /** The name of an element that signs in: log in, sign in, se connecter, connexion. */
 const SIGN_IN_NAME = /\b(?:log|sign)[ -]?in\b|se connecter|\bconnexion\b/i;
 /** The words that join another action to the one that types, such as the click that sends a form: the step does more than type. */
@@ -1707,7 +1709,7 @@ function planText(scenario: SubmittedScenario): string[] {
 /**
  * The actions that signed in to an application last before an action: the address opened before the credentials were
  * typed, the credentials, and the action that sent them. Credentials that no action sent, an address opened after
- * them instead, signed nobody in.
+ * them instead, signed nobody in; a click or an address that signs out after them ends the sign-in.
  *
  * @param done - The actions done on the application, in order.
  * @param before - The number of the action.
@@ -1720,6 +1722,8 @@ function signInBefore(done: readonly WatchedAction[], before: number): WatchedAc
   // Credentials typed sign in only once an action sends them: an address opened after them, or nothing, leaves them unsent.
   const sender = done.find((action) => action.number > earlier[last]!.number);
   if (sender === undefined || sender.tool === "goto") return [];
+  // A click or an address that signs out ends the sign-in before it.
+  if (earlier.some((action) => action.number > sender.number && action.tool !== "fill" && SIGNING_OUT.test(action.code))) return [];
   let start = last;
   while (start > 0 && SIGNING_IN.test(earlier[start - 1]!.code)) start -= 1;
   if (start > 0 && earlier[start - 1]!.tool === "goto") start -= 1;

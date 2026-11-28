@@ -57,9 +57,11 @@ function shopTools(): ToolDefinition[] {
   return [
     tool("goto", () => ({ url: "/orders", code: OPENED })),
     tool("snapshot", () => ({ page, truncated: false })),
-    tool("click", () => {
+    tool("click", (args) => {
       page = '- heading "Orders"\n- row "ORD-1042 Mira Veldane"';
-      return { code: CLICKED };
+      // A link named in the call is clicked by its name, such as the one that signs out.
+      const named = (args as { target?: { name?: string } }).target?.name;
+      return { code: named === undefined ? CLICKED : `await page.getByRole("link", { name: ${JSON.stringify(named)}, exact: true }).click();` };
     }),
     tool("fill", ({ value = "zzqx" }) => {
       // The reference of an account is typed from the environment, as the real tool types it.
@@ -1328,6 +1330,19 @@ describe("the actions a plan cites", () => {
     const plan = { scenarios: [scenario("a", { steps: [{ action: "Open the orders", actions: [4, 5], expects: [shown("Orders")] }] })] };
     const told = await submit(made, plan);
     assert.equal(typeof told, "string", JSON.stringify(told));
+  });
+
+  it("hold to nothing a scenario that acts after a sign-out ended the sign-in, and to one again after a new sign-in", async () => {
+    const { proposal: made, screens } = await proposal({}, true);
+    const password = { value: { account: "demo", field: "password" } };
+    const logout = { target: { role: "link", name: "Logout" } };
+    // 1 opens the orders; 2 types the password, 3 sends it; 4 signs out; 5 opens an address, 6 clicks; 7 types, 8 sends, 9 clicks.
+    for (const [action, args] of [["fill", password], ["click"], ["click", logout], ["goto"], ["click"], ["fill", password], ["click"], ["click"]] as const)
+      await act(screens, action, args);
+    const plan = (actions: number[]) => ({ scenarios: [scenario("a", { steps: [{ action: "Open the orders", actions, expects: [shown("Orders")] }] })] });
+    const refused = (await submit(made, plan([5, 9]))) as { error: string };
+    assert.match(refused.error, /^Refused \(PLAN-SIGNIN\): scenario a acts on shop after the actions 7, 8 signed in to it/);
+    assert.equal(typeof (await submit(made, plan([5, 6]))), "string");
   });
 
   it("start, for each scenario, with one that opens an address: its test starts on an empty page", async () => {
