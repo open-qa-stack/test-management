@@ -35,12 +35,12 @@ export interface ResultScreenProps {
 
 /**
  * The step whose page the screen shows: the one the address asks for when the test has it; otherwise the step that
- * failed, or else the last one captured, or else the first.
+ * failed, or else the last one captured or that exchanged with an API, or else the first.
  */
 function shownStep(view: QaView, asked: number | undefined): number | undefined {
   const steps = numbered(view);
   if (steps.some((step) => step.number === asked)) return asked;
-  return view.failedStep ?? steps.findLast((step) => step.capture !== undefined)?.number ?? steps[0]?.number;
+  return view.failedStep ?? steps.findLast((step) => step.capture !== undefined || step.exchange !== undefined)?.number ?? steps[0]?.number;
 }
 
 /**
@@ -112,6 +112,32 @@ function Screen({ step, place }: { readonly step: NumberedStep; readonly place: 
   );
 }
 
+/**
+ * What a step of a test of an API exchanged with it, whole width, in place of the page: the method and the path of its
+ * last call, the status the API answered, then the whole body it answered.
+ */
+function Exchange({ step }: { readonly step: NumberedStep }): ReactNode {
+  const { method, url, status, body } = step.exchange!;
+  const address = new URL(url);
+  return (
+    <Card title={t("result.exchangeAt", { number: step.number })}>
+      <p className="row test-exchange-call">
+        <span className="grow mono">
+          <b>{method}</b> {`${address.pathname}${address.search}`}
+        </span>
+        <Badge tone="outline">{t("result.status", { status })}</Badge>
+      </p>
+      {body === undefined ? (
+        <p className="test-compare small muted">{t("result.noBody")}</p>
+      ) : (
+        <pre className="mono test-exchange-body" aria-label={t("result.body")}>
+          {JSON.stringify(body, null, 2)}
+        </pre>
+      )}
+    </Card>
+  );
+}
+
 /** What the reporter tells besides the steps, folded: the file of the test, the whole error, the stack, the outputs and the files the runner kept. */
 function Details({ view, path }: { readonly view: QaView; readonly path: string }): ReactNode {
   const { error, stack, stdout, stderr, trace, errorContext } = view.details;
@@ -158,7 +184,7 @@ function Reading({
           {steps.length === 0 && <EmptyState title={t("test.noStep")} />}
           <StepRows view={view} place={place} {...(shown === undefined ? {} : { shown })} />
         </Card>
-        {step !== undefined && <Screen step={step} place={place} />}
+        {step !== undefined && (step.exchange === undefined ? <Screen step={step} place={place} /> : <Exchange step={step} />)}
       </div>
       <Details view={view} path={place.path} />
     </>
@@ -168,7 +194,7 @@ function Reading({
 /**
  * The screen of what came of a test in an execution, read as a person checks it: how it ended and where it failed,
  * what it expected and what it found, its trace to open first when its run kept one, its steps, and the page at one
- * of them, the one that failed by default, to enlarge; the mechanics folded. It leads to the card of the test, where
+ * of them, the one that failed by default, to enlarge — or, for a test of an API, what that step sent and the API answered; the mechanics folded. It leads to the card of the test, where
  * a defect of a failure is reported, and back to the execution.
  *
  * @param props - The name of the project, the execution and the path of the test, the step the address asks to show, and what the instance told.

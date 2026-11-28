@@ -958,7 +958,14 @@
     "relaunchFailures_other": "Rejouer les {{count}} échecs",
     "relaunchFailuresNote": "Relance les fichiers des tests en échec, en entier.",
     "filterTitle": "Filtrer les tests",
-    "levelHeading": "Niveau"
+    "levelHeading": "Niveau",
+    "allTypes": "Tous les types",
+    "typeFilter": "Ce que testent les tests",
+    "typeHeading": "Type",
+    "types": {
+      "web": "Web",
+      "api": "API"
+    }
   },
   "review": {
     "title": "À relire",
@@ -1370,7 +1377,11 @@
     "goneNote": "Son rapport a été supprimé, ou ne contient pas ce test.",
     "outcome": "Issue du test",
     "report": "Signaler une anomalie",
-    "enlarge": "Agrandir la capture"
+    "enlarge": "Agrandir la capture",
+    "exchangeAt": "Requête et réponse à l’étape {{number}}",
+    "status": "Statut {{status}}",
+    "noBody": "La réponse n’a pas de corps.",
+    "body": "Corps de la réponse"
   },
   "trace": {
     "title": "Trace",

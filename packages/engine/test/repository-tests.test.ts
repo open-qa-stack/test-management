@@ -33,6 +33,25 @@ describe("the tests of the test repository", () => {
     ]);
   });
 
+  it("tell, for a test of an API, the calls each of its steps makes", async () => {
+    const configuration = new MemoryConfigurationStore();
+    await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+    const root = repository();
+    mkdirSync(join(root, "suites", "shop", "tests", "api"), { recursive: true });
+    writeFileSync(
+      join(root, "suites", "shop", "tests", "api", "list.spec.ts"),
+      'test("List the customers", async ({ request }) => {\n  await test.step("1. List", async () => {\n    await request.get("customers");\n  });\n  await test.step("2. Wait", async () => {});\n});\n',
+    );
+    const listed = await new RepositoryTests(root, configuration, new MemoryTestStore()).list();
+    assert.deepEqual(
+      listed.map((test) => [test.path, test.requests]),
+      [
+        ["suites/shop/home.spec.ts", undefined],
+        ["suites/shop/tests/api/list.spec.ts", [["GET customers"], []]],
+      ],
+    );
+  });
+
   it("are read under apps when the configuration names no folder of the applications", async () => {
     const configuration = new MemoryConfigurationStore();
     const { repository: _named, ...unnamed } = DOCUMENT;

@@ -61,7 +61,7 @@ export class RepositoryTests {
       if (unreadable) anomalies.push({ kind: "unreadable", path: file.path });
       anomalies.push(...duplicates.map((title) => ({ kind: "duplicate" as const, path: file.path, title })));
       if (tests.length === 0) items.push(listed(file, file.title, file.steps, file.tags));
-      else items.push(...tests.map((test) => listed(file, test.title, test.steps, test.tags)));
+      else items.push(...tests.map((test) => listed(file, test.title, test.steps, test.tags, test.requests)));
     }
     const borne = items.flatMap(({ id }) => (id === undefined ? [] : [id]));
     const unique = items.filter(({ id }) => id !== undefined && borne.indexOf(id) === borne.lastIndexOf(id));
@@ -70,8 +70,15 @@ export class RepositoryTests {
   }
 }
 
-/** A test of a file, as the list gives it. */
-function listed({ path }: ExistingTest, title: string, steps: readonly string[], tags: readonly string[]): RepositoryTest {
+/** A test of a file, as the list gives it: the calls of an API of its steps when one makes some. */
+function listed(
+  { path }: ExistingTest,
+  title: string,
+  steps: readonly string[],
+  tags: readonly string[],
+  requests: readonly (readonly string[])[] = [],
+): RepositoryTest {
   const id = testIdOf(tags);
-  return { path, title, ...(id === undefined ? {} : { id }), steps, tags, ...testFacets(tags) };
+  const calling = requests.some((calls) => calls.length > 0);
+  return { path, title, ...(id === undefined ? {} : { id }), steps, ...(calling ? { requests } : {}), tags, ...testFacets(tags) };
 }

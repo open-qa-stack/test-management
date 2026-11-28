@@ -278,4 +278,14 @@ describe("the card of a test", () => {
     );
     assert.doesNotMatch(screen({ value: [] }), /<dialog/);
   });
+
+  it("tells under each step of a test of an API the calls it makes, by their method and their path", () => {
+    const api = { ...DETAIL, kind: "api", requests: [["POST customers"], ["GET customers/${body1.id}", "DELETE customers/${body1.id}"]] };
+    const html = screen({ value: [] }, { value: [api] }, DETAIL.path);
+    assert.match(
+      textOf(html),
+      /1\. Open the policy of the customer POST customers 2\. Read its amounts GET customers\/\$\{body1\.id\} DELETE customers\/\$\{body1\.id\}/,
+    );
+    assert.match(html, /<span class="test-step-call small mono muted">POST customers<\/span>/);
+  });
 });

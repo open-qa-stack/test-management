@@ -958,7 +958,14 @@
     "relaunchFailures_other": "Replay the {{count}} failures",
     "relaunchFailuresNote": "Runs the files of the failing tests again, whole.",
     "filterTitle": "Filter the tests",
-    "levelHeading": "Level"
+    "levelHeading": "Level",
+    "allTypes": "All types",
+    "typeFilter": "What the tests test",
+    "typeHeading": "Type",
+    "types": {
+      "web": "Web",
+      "api": "API"
+    }
   },
   "review": {
     "title": "To review",
@@ -1370,7 +1377,11 @@
     "goneNote": "Its report was removed, or does not hold this test.",
     "outcome": "Outcome of the test",
     "report": "Report a defect",
-    "enlarge": "Enlarge the capture"
+    "enlarge": "Enlarge the capture",
+    "exchangeAt": "Request and answer at step {{number}}",
+    "status": "Status {{status}}",
+    "noBody": "The answer has no body.",
+    "body": "Body of the answer"
   },
   "trace": {
     "title": "Trace",

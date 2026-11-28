@@ -120,4 +120,24 @@ describe("the tests a file declares", () => {
   it("are none in a file that holds a syntax error, which is told unreadable", async () => {
     assert.deepEqual(await declaredTests('test("Broken", async () => {\n'), { tests: [], duplicates: [], unreadable: true });
   });
+
+  it("tell the calls of an API each step makes with the request fixture, the path as the test writes it", async () => {
+    const text = [
+      'test("Create a customer", async ({ request }) => {',
+      '  const { body1 } = await test.step("1. Create", async () => {',
+      '    const response1 = await request.post("customers", { data: {} });',
+      "    return { body1: await response1.json() };",
+      "  });",
+      '  await test.step("2. Read then remove", async () => {',
+      "    await request.get(`customers/${body1.id}`);",
+      "    await request.delete(path);",
+      "    await request.dispose();",
+      '    await other.get("x");',
+      "  });",
+      '  await test.step("3. Wait", async () => {});',
+      "});",
+    ].join("\n");
+    const [created] = (await declaredTests(text)).tests;
+    assert.deepEqual(created!.requests, [["POST customers"], ["GET customers/${body1.id}"], []]);
+  });
 });

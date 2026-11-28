@@ -319,10 +319,11 @@ The test of a scenario of the kind `api` goes to the folder `api` of the tests o
 Its sheet names the operation and the business rule, and why the scenario leaves its data when it does. Its skeleton takes the `request` fixture alone; each step makes its calls as the tool gave them, then asserts the status and each value its expects name on the last of them:
 
 ```ts
-test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nominal", "@data-write"] }, async ({ request }) => {
+test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nominal", "@data-write"] }, async ({ request }, testInfo) => {
   const { body1 } = await test.step("1. Create the customer", async () => {
     const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });
     const body1 = await response1.json();
+    await testInfo.attach("1", { body: JSON.stringify({ method: "POST", url: response1.url(), status: response1.status(), body: body1 }), contentType: "application/json" });
     // Expect 1.1: The customer is created active.
     expect(response1.status()).toBe(201);
     expect(body1.customer.active).toBe(true);
@@ -333,6 +334,7 @@ test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nomin
   } finally {
     await test.step("3. Remove the customer", async () => {
       const response3 = await request.delete(`customers/${body1.id}`);
+      await testInfo.attach("3", { body: JSON.stringify({ method: "DELETE", url: response3.url(), status: response3.status() }), contentType: "application/json" });
       // Expect 3.1: It is removed.
       expect(response3.status()).toBe(204);
     });
@@ -340,7 +342,7 @@ test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nomin
 });
 ```
 
-A step returns the bodies a later step reads. The steps from the one that removes what the scenario created run in a `finally` once the step that created it is over, so that a test that fails after it still removes its record; a test that fails at the step that creates may leave it. A scenario that says in `leaves` why it cannot remove what it creates bears the tag `@data-leaves`, beside `@data-write`: `npm run test:leaves-data` runs those tests, `npm run test:api` every test of an API.
+Before its assertions, each step attaches to the report, under its number, what its last call exchanged — the method, the address, the status and the body answered —, so that a step that fails still tells what the API answered; the console shows it in place of the page. A step returns the bodies a later step reads. The steps from the one that removes what the scenario created run in a `finally` once the step that created it is over, so that a test that fails after it still removes its record; a test that fails at the step that creates may leave it. A scenario that says in `leaves` why it cannot remove what it creates bears the tag `@data-leaves`, beside `@data-write`: `npm run test:leaves-data` runs those tests, `npm run test:api` every test of an API.
 
 The gates of every test apply — one test, its steps in order, a call in each step, the charter, the compiler —; those that read a screen find nothing to read. Two are its own:
 

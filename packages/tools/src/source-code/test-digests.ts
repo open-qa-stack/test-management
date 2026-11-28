@@ -93,6 +93,11 @@ export interface DeclaredTest {
   readonly tags: readonly string[];
   /** The titles of the steps `test.step(…)` of its body, in order. */
   readonly steps: readonly string[];
+  /**
+   * The calls of an API each step makes with the `request` fixture, one list per step in their order: the method then the
+   * path as the test writes it, such as `GET customers/${body1.id}`; a path that is no literal is left out.
+   */
+  readonly requests: readonly (readonly string[])[];
 }
 
 /** What a file of tests declares: its tests, those whose titles another of the file already has, and whether it could be read whole. */
@@ -154,6 +159,33 @@ function stepsOf(node: Node): string[] {
   return stepTitlesOf(node).map((title) => titleOf(title)!);
 }
 
+/** The methods of the `request` fixture that call an API. */
+const REQUEST_METHODS = new Set(["get", "post", "put", "patch", "delete", "head", "fetch"]);
+
+/** The calls of an API a node makes with the `request` fixture, in order: the method then the path as written. */
+function requestsIn(node: Node): string[] {
+  const own: string[] = [];
+  if (node.type === "call_expression") {
+    const [fixture, method, ...rest] = chain(node.childForFieldName("function")!);
+    const path = node.childForFieldName("arguments")!.namedChildren[0];
+    if (
+      fixture === "request" &&
+      method !== undefined &&
+      rest.length === 0 &&
+      REQUEST_METHODS.has(method) &&
+      (path?.type === "string" || path?.type === "template_string")
+    )
+      own.push(`${method.toUpperCase()} ${path.text.slice(1, -1)}`);
+  }
+  return [...own, ...node.namedChildren.flatMap((child) => requestsIn(child!))];
+}
+
+/** The calls of an API each step of a call of `test` makes, one list per step in their order. */
+function requestsOf(node: Node): string[][] {
+  // The title of a step is the first of its arguments: their parent is the call of the step.
+  return stepTitlesOf(node).map((title) => requestsIn(title.parent!.parent!));
+}
+
 /**
  * The tests a file of tests declares, each named as the runner reports it, with its digest, its tags and its steps.
  *
@@ -185,6 +217,7 @@ export async function declaredTests(text: string): Promise<TestDeclarations> {
             .digest("hex"),
           tags: tagsOf(call),
           steps: stepsOf(call),
+          requests: requestsOf(call),
         });
     }
     return { tests: [...tests.values()], duplicates: [...duplicates], unreadable: false };

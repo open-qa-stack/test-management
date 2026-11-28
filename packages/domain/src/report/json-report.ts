@@ -42,6 +42,8 @@ export interface JsonAttachment {
   readonly name: string;
   readonly contentType?: string;
   readonly path?: string;
+  /** Its content in base 64, for an attachment the report holds itself rather than in a file. */
+  readonly body?: string;
 }
 
 /** One attempt of a test. */
