@@ -120,6 +120,11 @@ export interface DesignerOptions {
    * no browser; each test calls the API with the request fixture. The tests of the repository it reads are those of the APIs.
    */
   readonly api?: boolean;
+  /**
+   * Whether the APIs are tested in passes of their own: a pass of the screens then does nothing where no application has a
+   * user interface in the environment, rather than plan the tests of an API there. `false` by default.
+   */
+  readonly apisApart?: boolean;
   /** Whether each step of a test ends with a screenshot attached to the report, as the charter may ask; the skeleton of a test then holds it. `false` by default. */
   readonly screenshots?: boolean;
   /** Name of the branch to create; `oqas/design-<date>` by default. */
@@ -293,6 +298,14 @@ export class Designer {
     // A pass of the APIs where none is has nothing to do: it says so, and the passes go on.
     if (api && applications.length === 0) {
       journal.record("info", `No test of an API was designed: no application has an API in the environment ${knowledgeBase.environment}.`);
+      return { ok: true, tests: [], journal: journal.entries() };
+    }
+    // Where the APIs have passes of their own, a pass of the screens where none is has nothing to do either.
+    const screened = applications.some((application) =>
+      application.environments.some((environment) => environment.name === knowledgeBase.environment && environment.uiUrl !== undefined),
+    );
+    if (this.options.apisApart === true && !api && !screened) {
+      journal.record("info", `No test of the screens was designed: no application has a user interface in the environment ${knowledgeBase.environment}.`);
       return { ok: true, tests: [], journal: journal.entries() };
     }
     const packages = testPackages(await readFile(join(repositoryRoot, "package.json"), "utf8").catch(() => undefined));
