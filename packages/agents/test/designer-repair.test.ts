@@ -107,6 +107,32 @@ describe("a design that repairs tests the repository has", () => {
     assert.match(request, /never a total, a count of rows, a pagination text or which row comes first/);
   });
 
+  it("tells the session that repairs a test what the person asks to change, in their words", async () => {
+    const root = await designed();
+    const asked: Call = {
+      id: "fix",
+      name: "repair_tests",
+      arguments: { paths: [LISTING], instruction: "Check the heading\n  Orders, not the title of the page." },
+    };
+    const planning = [{ body: toolCalls(MODEL, [asked]) }, { body: toolCalls(MODEL, []) }];
+    const writing = [[run(broken("list-orders").trimEnd(), "r0")], [look("l0")], ...write("list-orders")];
+    const { outcome, server } = await design([...planning, ...replies(writing)], {
+      root,
+      plan: false,
+      branch: null,
+      continued: BRANCH,
+      brief: "Correct list-orders.spec.ts: check the heading Orders, not the title of the page.",
+    });
+    assert.equal(outcome.ok, true, messages(outcome));
+    const request = firstMessage(sessions(server).at(-1)!);
+    assert.match(
+      request,
+      /the repository has it in apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts, and the person asks: "Check the heading Orders, not the title of the page\."/,
+    );
+    assert.match(request, /then change it as the person asks, keep to the scenario below in all they say nothing of, and run it again/);
+    assert.doesNotMatch(request, /the person says it fails/);
+  });
+
   it("leaves the test as the repository has it when its repair does not pass", async () => {
     const root = await designed();
     const before = readFileSync(join(root, LISTING), "utf8");

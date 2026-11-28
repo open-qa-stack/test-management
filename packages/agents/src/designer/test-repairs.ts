@@ -16,6 +16,8 @@ export interface TestRepair {
   readonly path: string;
   /** The scenario its test does, as the plan of the design that wrote it gives it. */
   readonly scenario: PlannedScenario;
+  /** What the person asks to change in it, in their words, when the brief says it. */
+  readonly instruction?: string;
 }
 
 /**
@@ -85,15 +87,24 @@ export class TestRepairs {
             items: { type: "string", minLength: 1 },
             description: "The path of each test to repair, as the tests of the repository list it.",
           },
+          instruction: {
+            type: "string",
+            minLength: 1,
+            description:
+              "What the person asks to change in these tests, in their words, as the brief says it; leave it out when the brief only says they fail.",
+          },
         },
         required: ["paths"],
         additionalProperties: false,
       },
-      execute: async (args) => this.#ask([...new Set((args as { paths: string[] }).paths)]),
+      execute: async (args) => {
+        const { paths, instruction } = args as { paths: string[]; instruction?: string };
+        return this.#ask([...new Set(paths)], instruction);
+      },
     };
   }
 
-  #ask(paths: readonly string[]): { accepted: true; next: string } | { error: string } {
+  #ask(paths: readonly string[], instruction: string | undefined): { accepted: true; next: string } | { error: string } {
     if (this.#planning())
       return {
         error: refusalText([
@@ -123,7 +134,7 @@ export class TestRepairs {
         message: `${shared.join(", ")} were written for scenarios of the same name, in different plans: ask for the repair of one of them only.`,
       });
     if (refusals.length > 0) return { error: refusalText(refusals) };
-    this.#chosen = paths.map((path) => ({ path, scenario: this.#planned.get(path)! }));
+    this.#chosen = paths.map((path) => ({ path, scenario: this.#planned.get(path)!, ...(instruction === undefined ? {} : { instruction }) }));
     this.#journal.record("info", `The tests to repair: ${paths.join(", ")}.`);
     return { accepted: true, next: this.closed() };
   }
