@@ -411,11 +411,15 @@ describe("the correction of a test to review", () => {
   const BRANCH = "oqas/design-20261127T090000Z";
 
   /** The sessions of an instance, the one that wrote the design among them, which a correction resumes. */
-  function writers(state: Session["state"] = "completed", branch = BRANCH): ReviewSessions & { resumed: [string, string][]; list: Session[] } {
+  function writers(
+    state: Session["state"] = "completed",
+    branch = BRANCH,
+    openedAt = "2026-11-27T09:00:00.000Z",
+  ): ReviewSessions & { resumed: [string, string][]; list: Session[] } {
     const result = { outcome: "passed" as const, durationMs: 1, modelRequests: 1, branch, tests: [] };
     const fake = {
       resumed: [] as [string, string][],
-      list: [{ id: "s1", openedAt: "2026-11-27T09:00:00.000Z", lastEventAt: "2026-11-27T09:30:00.000Z", state, result }] as Session[],
+      list: [{ id: "s1", openedAt, lastEventAt: "2026-11-27T09:30:00.000Z", state, result }] as Session[],
       sessions: () => Promise.resolve(fake.list),
       resume: (id: string, { text }: { text: string }) => {
         fake.resumed.push([id, text]);
@@ -467,7 +471,7 @@ describe("the correction of a test to review", () => {
     ]);
   });
 
-  it("is refused for a test not in review, one no session of the instance wrote, one whose session goes on, or one no design gave", async () => {
+  it("is refused for a test not in review, one no session of the instance wrote, one whose session goes on, or one no design gave, and resumes the session that ran when the design was produced", async () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = (sessions: ReviewSessions) =>
       configured().then((configuration) => new TestReviews(repository(), configuration, decisions, sessions, () => AT));
@@ -477,7 +481,7 @@ describe("the correction of a test to review", () => {
       new ReviewRefusedError(`The test ${FOLDER}/list-orders.spec.ts is set aside already.`),
     );
     await assert.rejects(
-      (await reviews(writers("completed", "oqas/elsewhere"))).correct(OPEN, { instruction: "x" }),
+      (await reviews(writers("completed", "oqas/elsewhere", "2026-11-27T09:10:00.000Z"))).correct(OPEN, { instruction: "x" }),
       new ReviewRefusedError(`No session of this instance wrote the test ${FOLDER}/open-order.spec.ts: open one that asks to fix it, in your words.`),
     );
     await assert.rejects(
@@ -485,5 +489,12 @@ describe("the correction of a test to review", () => {
       new ReviewRefusedError(`The session s1 that wrote the test ${FOLDER}/open-order.spec.ts still goes on: ask for the correction once it ended.`),
     );
     await assert.rejects((await reviews(writers())).correct("44444444-4444-4444-8444-444444444444", { instruction: "x" }), UnknownProposalError);
+    // A session that went on to write another design is still the one that wrote this one, which it produced while it ran.
+    const later = writers("completed", "oqas/elsewhere");
+    await (await reviews(later)).correct(OPEN, { instruction: "x" });
+    assert.deepEqual(
+      later.resumed.map(([id]) => id),
+      ["s1"],
+    );
   });
 });
