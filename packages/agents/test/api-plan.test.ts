@@ -31,8 +31,17 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
 
 /** A proposal of a plan of the ledger API, after the calls given, and the watch that numbered them. */
 async function called(...calls: { method: string; path: string; body?: unknown }[]) {
+  // The clock of the ledger tells another time at each call, beside a zone that stays.
+  let ticks = 0;
   const send = async (url: URL | string, init?: RequestInit): Promise<Response> => {
-    const answer = ANSWERS[`${init!.method} ${new URL(url).pathname}`]!;
+    const at = `${init!.method} ${new URL(url).pathname}`;
+    ticks += 1;
+    const answer =
+      at === "GET /clock"
+        ? { status: 200, body: { zone: "UTC", now: `10:00:0${ticks}`, last: { at: ticks }, log: Array.from({ length: ticks }, () => "tick") } }
+        : at === "GET /tick"
+          ? { status: 200, body: `tick ${ticks}` }
+          : ANSWERS[at]!;
     return new Response(answer.body === null ? null : JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
   };
   let screens: ScreenWatch | undefined;
@@ -171,6 +180,35 @@ describe("the plan of a pass of the API", () => {
     });
     const told = await submitted(proposal, negative);
     assert.equal(typeof told, "string", JSON.stringify(told));
+  });
+
+  it("keeps a negative scenario by its status alone, its error body holding nothing stable", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/zz" });
+    const told = await submitted(proposal, scenario({ id: "unknown-customer", case: "negative", steps: [step([1], 404)] }));
+    assert.equal(typeof told, "string", JSON.stringify(told));
+  });
+
+  it("refuses a value that changed when the call was made again, and keeps one that did not", async () => {
+    const { proposal } = await called({ method: "GET", path: "/clock" });
+    const clock = { operation: { method: "GET", path: "/clock" } };
+    const changed = (await submitted(proposal, scenario({ ...clock, steps: [step([1], 200, [{ path: "now", value: "10:00:01" }])] }))) as { error: string };
+    assert.match(
+      changed.error,
+      /\(API-VOLATILE\): scenario read-customer, step 1, "Read the customer", expect 1, expects "10:00:01" at now, and that value changed when the tool made the call again at once \("changing": now\)/,
+    );
+    // A value that holds one that changed, or lies within a list whose length changed, changes too; so does any value of a body that changed whole.
+    for (const path of ["last", "log.0"])
+      assert.deepEqual(codes(await submitted(proposal, scenario({ ...clock, steps: [step([1], 200, [{ path, value: "x" }])] }))), ["API-VOLATILE"], path);
+    const kept = await submitted(proposal, scenario({ ...clock, steps: [step([1], 200, [{ path: "zone", value: "UTC" }])] }));
+    assert.equal(typeof kept, "string", JSON.stringify(kept));
+    const ticked = await called({ method: "GET", path: "/tick" });
+    const whole = (await submitted(
+      ticked.proposal,
+      scenario({ operation: { method: "GET", path: "/tick" }, steps: [step([1], 200, [{ path: "x", value: "y" }])] }),
+    )) as {
+      error: string;
+    };
+    assert.match(whole.error, /\(API-VOLATILE\): .*\("changing": the whole body\)/);
   });
 });
 

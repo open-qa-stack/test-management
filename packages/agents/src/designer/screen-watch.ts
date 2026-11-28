@@ -130,6 +130,8 @@ export interface WatchedAnswer {
   readonly status: number;
   /** The body it answered, as JSON parsed, or its text. */
   readonly body: unknown;
+  /** For a call that reads, the paths of the values of its body that changed when the tool made it again at once. */
+  readonly changing?: readonly string[];
 }
 
 /** What the designer saw of the screens of one application. */
@@ -318,7 +320,7 @@ export class ScreenWatch {
       owned.set(api.name, {
         ...api,
         execute: async (args) => {
-          const result = (await api.execute(args)) as { action?: unknown; code?: unknown; status?: unknown; body?: unknown };
+          const result = (await api.execute(args)) as { action?: unknown; code?: unknown; status?: unknown; body?: unknown; changing?: string[] };
           if (typeof result.action !== "number" || typeof result.code !== "string") return result;
           const { method, path } = args as { method: string; path: string };
           this.done.push({
@@ -326,7 +328,13 @@ export class ScreenWatch {
             application,
             tool: "call_api",
             code: result.code,
-            answer: { method, path, status: result.status as number, body: result.body },
+            answer: {
+              method,
+              path,
+              status: result.status as number,
+              body: result.body,
+              ...(result.changing === undefined ? {} : { changing: result.changing }),
+            },
           });
           this.after.set(result.action, { shown: new Set(), removed: new Set() });
           return result;

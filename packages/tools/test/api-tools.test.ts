@@ -18,26 +18,41 @@ interface Answer {
   readonly headers?: Record<string, string>;
   readonly body?: string;
   readonly untyped?: true;
+  /** Whether it answers the same request made again at once, rather than the first time. */
+  readonly again?: true;
 }
 
-/** An API that answers what it is told, in order, and keeps what it received. */
+/**
+ * An API that answers what it is told, in order, and keeps what it received. A request made again at once, as the tool
+ * makes a call that reads twice, is answered the same and counted apart, unless the next answer is one marked again, or an
+ * error.
+ */
 function fakeApi(...answers: (Answer | Error)[]) {
   const sent: Sent[] = [];
+  const repeated: Sent[] = [];
+  let last: { key: string; answer: Answer | Error } | undefined;
   const send = async (url: URL | string, init?: RequestInit): Promise<Response> => {
-    sent.push({
+    const request: Sent = {
       method: init!.method!,
       url: String(url),
       headers: init!.headers as Record<string, string>,
       ...(init!.body === undefined ? {} : { body: JSON.parse(init!.body as string) as unknown }),
-    });
-    const answer = answers.shift() ?? {};
+    };
+    const key = JSON.stringify(request);
+    const again = last?.key === key;
+    (again ? repeated : sent).push(request);
+    const told = answers[0];
+    // An error next in line answers the request made again: the API stopped answering in between.
+    const otherwise = told instanceof Error || told?.again === true;
+    const answer = again ? (otherwise ? answers.shift()! : last!.answer) : (answers.shift() ?? {});
+    last = again ? undefined : { key, answer };
     if (answer instanceof Error) throw answer;
     return new Response(answer.body ?? null, {
       status: answer.status ?? 200,
       headers: answer.untyped === true ? {} : { "content-type": "application/json", ...answer.headers },
     });
   };
-  return { sent, fetch: send as typeof fetch };
+  return { sent, repeated, fetch: send as typeof fetch };
 }
 
 /** A JSON answer. */
@@ -57,7 +72,7 @@ function called(application: Application, answers: (Answer | Error)[], access: P
   const api = fakeApi(...answers);
   const tools = apiTools([application], { environment: "local", env: { SHOP_USER: "ada@shop.test", SHOP_PASSWORD: "s3cret!" }, fetch: api.fetch, ...access });
   const call = (args: object) => (tools[0] as ToolDefinition).execute(args) as Promise<Record<string, unknown>>;
-  return { tools, call, sent: api.sent };
+  return { tools, call, sent: api.sent, repeated: api.repeated };
 }
 
 describe("the tool that calls the API of an application", () => {
@@ -194,6 +209,34 @@ describe("the tool that calls the API of an application", () => {
     assert.deepEqual([told["body"], sent[0]!.headers["x-user"]], ["", ""]);
     const local = apiTools([shop(undefined, [{ name: "backend", baseUrl: "http://127.0.0.1:9" }])], { environment: "local", env: {}, timeoutMs: 2000 });
     assert.match(String(((await local[0]!.execute({ method: "GET", path: "/x" })) as { error: string }).error), /^GET \/x got no answer: /);
+  });
+});
+
+describe("a call that reads, made twice", () => {
+  it("tells the values of the body that changed between the two, and nothing when none did, when the second got no answer, or for a call that writes", async () => {
+    const { call, sent, repeated } = called(shop("read-write"), [
+      json({ timestamp: "t1", id: 7, items: [{ at: 1 }, { at: 2 }], tags: ["a"], extra: 1 }),
+      { ...json({ timestamp: "t2", id: 7, items: [{ at: 1 }, { at: 3 }], tags: ["a", "b"], other: 1 }), again: true },
+      json({ id: 8 }),
+      json({ id: 9 }, 201),
+      json("x"),
+      new Error("reset"),
+    ]);
+    assert.deepEqual((await call({ method: "GET", path: "/quotes/7" }))["changing"], ["timestamp", "items.1.at", "tags", "extra", "other"]);
+    // The same answer twice changes nothing.
+    assert.equal((await call({ method: "GET", path: "/quotes/8" }))["changing"], undefined);
+    // A call that writes is made once.
+    await call({ method: "POST", path: "/quotes", body: {} });
+    assert.deepEqual(
+      [sent.map((request) => request.method), repeated.map((request) => request.url)],
+      [
+        ["GET", "GET", "POST"],
+        ["http://shop.test/api/quotes/7", "http://shop.test/api/quotes/8"],
+      ],
+    );
+    // A second call that gets no answer tells nothing of what changes.
+    const lost = await call({ method: "GET", path: "/notes" });
+    assert.equal(lost["changing"], undefined);
   });
 });
 

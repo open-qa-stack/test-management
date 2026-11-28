@@ -202,6 +202,11 @@ function dataRefusals(scenario: SubmittedScenario, calls: readonly WatchedAction
   ];
 }
 
+/** Whether a path of a body is that of a value that changed, lies within it, or holds it: the whole body for the empty path. */
+function overlaps(path: string, changing: string): boolean {
+  return changing === "" || path === changing || path.startsWith(`${changing}.`) || changing.startsWith(`${path}.`);
+}
+
 /** Whether a status says a call failed. */
 const failed = (status: number): boolean => status >= 400;
 
@@ -248,6 +253,15 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
             ];
       // The schema of the tool asks for the values of each expect and the rule of each scenario: the harness refused a plan without them.
       const values = expect.values!.flatMap(({ path, value }): Refusal[] => {
+        // A value that changed when the call was made again is none a test can expect: a date, a time, a generated identifier.
+        const changed = (last.changing ?? []).find((changing) => overlaps(path, changing));
+        if (changed !== undefined)
+          return [
+            {
+              code: "API-VOLATILE",
+              message: `${at2} expects ${JSON.stringify(value)} at ${path}, and that value changed when the tool made the call again at once ("changing": ${changed === "" ? "the whole body" : changed}): a test that expects it fails at its next run. Expect a value the rule fixes; a negative scenario may keep its rule by its status alone.`,
+            },
+          ];
         const found = heldAt(last.body, path);
         if (found.held && isDeepStrictEqual(found.value, value)) return [];
         return [
@@ -284,7 +298,8 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
               : `scenario ${id} is ${scenario.case}, and its last call answered ${last.status}, an error: give it the case negative, or end it on a call the API carries out.`,
           },
         ];
-  const values = scenario.steps.some((step) => step.expects.some((expect) => expect.values!.length > 0));
+  // A negative scenario keeps its rule by the error the API answers: its body may hold nothing stable, such as a date and a trace.
+  const values = negative || scenario.steps.some((step) => step.expects.some((expect) => expect.values!.length > 0));
   const said = scenario.rule!.trim() !== "";
   const rule =
     said && values
