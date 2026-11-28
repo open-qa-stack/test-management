@@ -96,6 +96,8 @@ export interface RepairedTest {
   readonly content: string;
   /** How it failed when the whole suite ran, after the other tests, when it passed alone: it then depends on data they change. */
   readonly suiteFailure?: string;
+  /** What the person asks to change in it, in their words, when they said it. */
+  readonly instruction?: string;
 }
 
 /**
@@ -144,9 +146,13 @@ function signIn(application: Application, accounts: readonly Account[], environm
 }
 
 /** What a session that repairs a test is asked first: to run the test as it is, then to fix what fails, in its own file. */
-function repairText({ path, content, suiteFailure }: RepairedTest, environment: string): string {
+function repairText({ path, content, suiteFailure, instruction }: RepairedTest, environment: string): string {
   return [
-    suiteFailure === undefined ? personRepair(path, environment) : suiteRepair(path, environment, suiteFailure),
+    suiteFailure !== undefined
+      ? suiteRepair(path, environment, suiteFailure)
+      : instruction === undefined
+        ? personRepair(path, environment)
+        : askedRepair(path, environment, instruction),
     `Its text now:\n\`\`\`ts\n${content.trimEnd()}\n\`\`\``,
   ].join("\n");
 }
@@ -156,6 +162,14 @@ function personRepair(path: string, environment: string): string {
   return [
     `Repair the test of this scenario for the environment ${environment}: the repository has it in ${path}, and the person says it fails.`,
     `First call ${RUN_TOOL} with its text as it is, then look at the page where it fails. When the test is at fault, fix it and keep to the scenario below; when the application is, keep the test, and say why when you call ${PROPOSE_TOOL}.`,
+  ].join("\n");
+}
+
+/** What a session is asked of a test the person asks to change: their words, then to run it as it is, change it and run it again. */
+function askedRepair(path: string, environment: string, instruction: string): string {
+  return [
+    `Repair the test of this scenario for the environment ${environment}: the repository has it in ${path}, and the person asks: "${instruction.replace(/\s+/g, " ")}"`,
+    `First call ${RUN_TOOL} with its text as it is; then change it as the person asks, keep to the scenario below in all they say nothing of, and run it again. When what they ask cannot be done in this test, keep it as it is, and say why when you call ${PROPOSE_TOOL}.`,
   ].join("\n");
 }
 

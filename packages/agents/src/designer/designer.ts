@@ -773,10 +773,10 @@ function repairedTests(
 ): ReadonlyMap<string, RepairedTest> {
   // A repair is only accepted for tests the repository has.
   return new Map(
-    repairing.map(({ scenario, path }) => {
+    repairing.map(({ scenario, path, instruction }) => {
       const suiteFailure = suiteFailures.get(path);
       const content = present.find((test) => test.path === path)!.content;
-      return [scenario.id, { path, content, ...(suiteFailure === undefined ? {} : { suiteFailure }) }];
+      return [scenario.id, { path, content, ...(suiteFailure === undefined ? {} : { suiteFailure }), ...(instruction === undefined ? {} : { instruction }) }];
     }),
   );
 }
