@@ -63,7 +63,7 @@ npx playwright install chromium
 OQAS_ENVIRONMENT=<environment> npm test
 \`\`\`
 
-\`OQAS_ENVIRONMENT\` names the environment of \`oqas.json\` the tests run against. The base address of an application may be given instead with \`OQAS_BASE_URL_<APPLICATION ID>\`, in upper case, such as \`OQAS_BASE_URL_POLICY_MANAGEMENT\` for an application \`policy-management\`.
+\`OQAS_ENVIRONMENT\` names the environment of \`oqas.json\` the tests run against. The base address of an application may be given instead with \`OQAS_BASE_URL_<APPLICATION ID>\`, in upper case, such as \`OQAS_BASE_URL_POLICY_MANAGEMENT\` for an application \`policy-management\`, and the address of its API with \`OQAS_API_URL_<APPLICATION ID>\`.
 
 | Command | What it runs |
 |---|---|
@@ -76,14 +76,21 @@ OQAS_ENVIRONMENT=<environment> npm test
 | \`npm run test:end-to-end\` | The tests that go through three applications or more. |
 | \`npm run test:read-only\` | The tests that change no data of the environment. |
 | \`npm run test:visual\` | The visual tests: each compares a screen with its reference. |
+| \`npm run test:api\` | The tests of the APIs: they call an API, and open no browser. |
+| \`npm test -- --project=<application id>-api\` | The tests of the API of one application. |
+| \`npm run test:leaves-data\` | The tests that leave the data they create, the API offering no way to remove it. |
 | \`npm run report\` | Opens the report of the last run. |
 | \`npm run typecheck\` | Checks the types of every test, without running any. |
 
 ${built}## Tags
 
-Every test bears the tags of what it is, after its title: \`@level-…\` for its level in the pyramid of tests, \`@domain-…\` for its functional domain, \`@feature-…\` for the functionality of that domain, \`@app-…\` for each application it acts on, \`@kind-…\` for what it checks, \`@case-nominal\` or \`@case-negative\`, and \`@data-read\` or \`@data-write\`. Any of them selects tests: \`npx playwright test --grep @domain-<domain>\`.
+Every test bears the tags of what it is, after its title: \`@level-…\` for its level in the pyramid of tests, \`@domain-…\` for its functional domain, \`@feature-…\` for the functionality of that domain, \`@app-…\` for each application it acts on, \`@kind-…\` for what it checks, \`@case-nominal\`, \`@case-alternative\` or \`@case-negative\`, \`@data-read\` or \`@data-write\`, and \`@data-leaves\` for a test that cannot remove what it creates. Any of them selects tests: \`npx playwright test --grep @domain-<domain>\`.
 
 A test that writes data creates its own or puts back what it changed, so that it passes again when run twice.
+
+## Tests of an API
+
+The tests of the API of an application are in its folder \`tests/api\`, a Playwright project of their own, \`<application id>-api\`: they call the API with the \`request\` fixture, each path relative to its address, and open no browser. Each step makes its calls, then asserts the status and the values of the body that show the business rule of the scenario. A test that creates a record removes it at its end, even when a step before failed.
 
 ## Visual tests
 

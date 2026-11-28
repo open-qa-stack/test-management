@@ -143,6 +143,10 @@ export class DesignCursor {
     if (last.verdict === "passed") return `Next: call ${PROPOSE_TOOL}.`;
     const failed = this.failedRuns;
     if (failed >= MAX_FAILED_RUNS) return `Next: call ${PROPOSE_TOOL} with diagnosis.`;
-    return `Next: look at the page at the failed step, fix the locator or the wait, then call ${RUN_TOOL} with the whole corrected file (failed runs: ${failed} of ${MAX_FAILED_RUNS}).`;
+    const fix =
+      scenario.kind === "api"
+        ? "read what the API answered at the failed step, fix the call or the form of the assertion"
+        : "look at the page at the failed step, fix the locator or the wait";
+    return `Next: ${fix}, then call ${RUN_TOOL} with the whole corrected file (failed runs: ${failed} of ${MAX_FAILED_RUNS}).`;
   }
 }

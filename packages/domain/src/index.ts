@@ -61,7 +61,7 @@ export type {
 } from "./test/test-plan.ts";
 export { activityRefusal, type EnvironmentActivity } from "./config/environment-activity.ts";
 export { DEFAULT_BATCH_TESTS, DEFAULT_GUARDRAIL_MINUTES, DEFAULT_IDLE_ROUNDS, DEFAULT_TASK_MINUTES, resolveLimits } from "./config/autonomy.ts";
-export { baseUrlVariable } from "./config/base-url-variable.ts";
+export { apiUrlVariable, baseUrlVariable } from "./config/base-url-variable.ts";
 export { attachmentsOf, isProjectWide, isReadIn, sourceApplications } from "./config/knowledge-reach.ts";
 export { declaredValues, declaredVariables, secretVariables, type DeclaredVariable, type VariableSections } from "./config/declared-variables.ts";
 export { CONFIG_FILE_NAME, DATABASE_FILE_NAME, STATE_DIR_NAME } from "./config/file-names.ts";
@@ -97,6 +97,7 @@ export { placementSubmissionSchema, sourceManifestSchema } from "./source-manife
 export type * from "./source-manifest/types.ts";
 export { validatePlacementSubmission, validateSourceManifest } from "./source-manifest/validate.ts";
 export {
+  API_TESTS_FOLDER,
   applicationClass,
   applicationPages,
   PAGES_FOLDER,

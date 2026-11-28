@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
+  API_TESTS_FOLDER,
   TESTS_FOLDER,
   type PlannedScenario,
   type TestCheck,
@@ -27,6 +28,7 @@ import { testBody } from "./test-body.ts";
 import type { DesignedRun, DesignedTest, FailureCause, Quarantine, QualityReview, TestClassing, TestReview } from "./design-state.ts";
 import { journalRefusals, maskedRefusals, refusalText, repeatedText, type Refusal } from "./refusal.ts";
 import { GUIDED_REFUSALS, MAX_REFUSALS, RefusalStreak } from "./refusal-streak.ts";
+import { apiTestErrors } from "./api-test-gates.ts";
 import { scenarioErrors } from "./scenario-gates.ts";
 import { scenarioSheet, skeleton } from "./scenario-sheet.ts";
 import { snapshotLines, type ScreenWatch } from "./screen-watch.ts";
@@ -824,6 +826,8 @@ export class TestProposals {
         this.rules.appsDir,
         scenario.application,
         TESTS_FOLDER,
+        // The tests of an API are a Playwright project of their own, which opens no browser.
+        ...(scenario.kind === "api" ? [API_TESTS_FOLDER] : []),
         scenario.domain,
         scenario.feature,
         `${scenario.id}${rank === 1 ? "" : `-${rank}`}.spec.ts`,
@@ -861,7 +865,8 @@ export class TestProposals {
     const unseen = screens.unseen(scenarioScope(scenario), own);
     const located = unseen.length === 0 ? [] : [this.unseenRefusal(scenarioScope(scenario), unseen)];
     const help = { skeleton: sheet, codes: screens.codes(scenarioScope(scenario)) };
-    const planned = [...scenarioErrors(outline, scenario, help), ...located];
+    const api = scenario.kind === "api" ? apiTestErrors(outline, content, scenario) : [];
+    const planned = [...scenarioErrors(outline, scenario, help), ...located, ...api];
     if (planned.length > 0) return planned;
     return check === undefined ? [] : coded("TEST-CHECK", (await check.check({ path, content })).map(findingText));
   }

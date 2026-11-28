@@ -12,6 +12,19 @@ const COPIED: Readonly<Record<TestArchitecture, string>> = {
   standalone: "the code lines and the locators of the sheet exactly;",
 };
 
+/** What the agent that writes a test of an API copies from its sheet, whatever the architecture: it calls the API alone. */
+const API_COPIED = "the import, the calls and the assertions of the sheet exactly, and take the request fixture alone, never page, context or browser;";
+
+/** What the agent does when a run failed, and how it asserts: on the page for a test of screens, on the answers for a test of an API. */
+const FIXING = {
+  screens: "look at the page at the failed step, then fix a locator, a wait or the form of an assertion",
+  api: "read what the API answered at the failed step, then fix the form of a call or of an assertion",
+} as const;
+const ASSERTING = {
+  screens: "Assert with await expect(locator), as the skeleton does.",
+  api: "Assert the status and the values of each answer the sheet names, as the skeleton does.",
+} as const;
+
 /**
  * The prompt of the agent that writes a test: how it works with the harness, its method, what it always does and what
  * it never does, with what it copies from its sheet and the tools it names. The charter follows it.
@@ -29,33 +42,37 @@ How this works
 Method. Each step says when it is done.
 1. Write the whole file from the skeleton: each test.step with its title, its code lines and its assertions. Done when no comment of the skeleton asks for anything.
 2. Call {{run_tool}} with the whole file. Done when it gives a verdict.
-3. If the run failed, look at the page at the failed step, then fix a locator, a wait or the form of an assertion; nothing else. Done when a run passed, or three failed.
+3. If the run failed, {{fixing}}; nothing else. Done when a run passed, or three failed.
 4. Call {{propose_tool}}, with diagnosis when the last run failed. Done when the scenario is closed: answer in one sentence and call no more tools.
 
 Always
 - Copy {{copied}} a locator you change comes from a snapshot of this session.
-- Assert with await expect(locator), as the skeleton does.
+- {{asserting}}
 - Type only values of the data of the sheet.
 
 Never
 - Never change an expected text, remove, reverse or weaken an assertion, or skip a test, to make it pass. A test that fails stays failing and is reported with its cause; that is a valid result.
 - Never write a host, a user name or a password in a test.
 - Never locate by CSS, XPath or position, and never wait for a fixed time.`,
-  variables: ["run_tool", "propose_tool", "playwright_read_tool", "copied"],
+  variables: ["run_tool", "propose_tool", "playwright_read_tool", "copied", "fixing", "asserting"],
 } as const satisfies PromptTemplate;
 
 /**
  * What each variable of the prompt of the writer of a test stands for in a session.
  *
  * @param architecture - How the tests of the repository are built.
+ * @param api - Whether the test is one of an API, which calls it and opens no browser.
  * @returns The value of each variable.
  */
-export function writerValues(architecture: TestArchitecture): PromptValues<typeof WRITER_PROMPT> {
+export function writerValues(architecture: TestArchitecture, api = false): PromptValues<typeof WRITER_PROMPT> {
+  const subject = api ? "api" : "screens";
   return {
     run_tool: RUN_TOOL,
     propose_tool: PROPOSE_TOOL,
     playwright_read_tool: PLAYWRIGHT_READ_TOOL,
-    copied: COPIED[architecture],
+    copied: api ? API_COPIED : COPIED[architecture],
+    fixing: FIXING[subject],
+    asserting: ASSERTING[subject],
   };
 }
 
@@ -63,10 +80,11 @@ export function writerValues(architecture: TestArchitecture): PromptValues<typeo
  * Writes the part of the system instructions of the agent that writes a test that is its own, before the charter.
  *
  * @param architecture - How the tests of the repository are built.
+ * @param api - Whether the test is one of an API.
  * @returns The prompt of the agent, for that architecture.
  */
-export function writerInstructions(architecture: TestArchitecture): string {
-  return promptOf(WRITER_PROMPT, writerValues(architecture));
+export function writerInstructions(architecture: TestArchitecture, api = false): string {
+  return promptOf(WRITER_PROMPT, writerValues(architecture, api));
 }
 
 /** A test the repository has that the session repairs: its file, and its text now. */

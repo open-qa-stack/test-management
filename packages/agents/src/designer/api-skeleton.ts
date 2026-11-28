@@ -1,0 +1,97 @@
+import type { PlannedExpect, PlannedScenario, PlannedStep } from "@open-qa-stack/domain";
+import { answerExpression } from "@open-qa-stack/tools";
+import { oneLine } from "./one-line.ts";
+import { scenarioTags } from "./scenario-tags.ts";
+import { PLAYWRIGHT_ALONE, type TestFixtures } from "./test-fixtures.ts";
+
+/** The line of the code of a call that names its response: `const response3 = …`, the number of the action of the call. */
+const RESPONSE = /\bconst response(\d+) = /g;
+/** The line of the code of a call that reads its JSON answer: `const body3 = …`. */
+const BODY = /\bconst (body\d+) = /g;
+/** A call that creates a record, and one that removes a record. */
+const CREATING = /\brequest\.(post|put)\(/;
+const REMOVING = /\brequest\.delete\(/;
+
+/**
+ * The number of the last call a step of an API makes, which its expects are asserted on.
+ *
+ * @param step - The step, with the code of its calls.
+ * @returns The number of the action of its last call; `undefined` for a step without one.
+ */
+export function lastCall(step: PlannedStep): number | undefined {
+  return [...step.code.join("\n").matchAll(RESPONSE)].map((match) => Number(match[1])).at(-1);
+}
+
+/**
+ * The assertions of an expect of a step of an API: the status its last call answered, then each value of its body.
+ *
+ * @param expect - The expect.
+ * @param call - The number of the last call of the step.
+ * @returns The lines of code, such as `expect(response3.status()).toBe(201);` and `expect(body3.customer.name).toBe("Ada");`.
+ */
+export function apiAssertions(expect: PlannedExpect, call: number): string[] {
+  const path = (written: string) => written.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));
+  return [
+    // The schema of a plan of an API asks each expect for its status and its values: the harness refused a plan without them.
+    `expect(response${call}.status()).toBe(${expect.status!});`,
+    ...expect.values!.map(({ path: at, value }) => `expect(${answerExpression(call, path(at))}).toBe(${JSON.stringify(value)});`),
+  ];
+}
+
+/**
+ * The skeleton of the test of a scenario of an API: one test given the `request` fixture alone, one `test.step` per step
+ * of the plan with the code of its calls, then, for each expect, the assertion of its status and of each of its values.
+ *
+ * @remarks
+ * A step returns the bodies a later step reads, such as the identifier of the record it created. The steps from the one
+ * that removes what the scenario created run in a `finally`, after the step that created it: a test that fails after
+ * that step still removes its record.
+ *
+ * @param scenario - The scenario, of the kind `api`.
+ * @param fixtures - What the test is given: the module of its `test`.
+ * @returns The text of the file.
+ */
+export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = PLAYWRIGHT_ALONE): string {
+  const codes = scenario.steps.map((step) => step.code.flatMap((code) => code.split("\n")));
+  const steps = scenario.steps.map((step, at) => {
+    const number = at + 1;
+    const call = lastCall(step);
+    const doing = codes[at]!.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the tool that calls the API returned.`] : codes[at]!;
+    const expects = step.expects.flatMap((expect, k) => [
+      `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
+      ...(call === undefined ? [] : apiAssertions(expect, call)),
+    ]);
+    // A body a later step reads leaves the step it was answered in.
+    const later = codes.slice(at + 1).join("\n");
+    const kept = [...codes[at]!.join("\n").matchAll(BODY)].map((match) => match[1]!).filter((body) => new RegExp(`\\b${body}\\b`).test(later));
+    const returned = kept.length === 0 ? [] : [`return { ${kept.join(", ")} };`];
+    return [
+      `  ${kept.length === 0 ? "" : `const { ${kept.join(", ")} } = `}await test.step(${JSON.stringify(`${number}. ${oneLine(step.action)}`)}, async () => {`,
+      ...[...doing, ...expects, ...returned].map((line) => `    ${line}`),
+      "  });",
+    ].join("\n");
+  });
+  // What the scenario created is removed even when a step after the one that created it failed.
+  const created = codes.findIndex((lines) => CREATING.test(lines.join("\n")));
+  const removing = codes.findIndex((lines, at) => at > created && REMOVING.test(lines.join("\n")));
+  const deeper = (step: string) => step.replaceAll(/^/gm, "  ");
+  const guarded = created !== -1 && removing > created + 1;
+  const body = guarded
+    ? [
+        ...steps.slice(0, created + 1),
+        "  try {",
+        ...steps.slice(created + 1, removing).map(deeper),
+        "  } finally {",
+        ...steps.slice(removing).map(deeper),
+        "  }",
+      ]
+    : steps;
+  return [
+    `import { expect, test } from ${JSON.stringify(fixtures.module)};`,
+    "",
+    `test(${JSON.stringify(oneLine(scenario.title))}, { tag: ${JSON.stringify(scenarioTags(scenario))} }, async ({ request }) => {`,
+    ...body,
+    "});",
+    "",
+  ].join("\n");
+}

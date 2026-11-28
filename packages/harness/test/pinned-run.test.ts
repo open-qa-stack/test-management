@@ -7,7 +7,15 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { launchProgress, validateConfig, type CommandOutcome, type CommandRunner, type ResolvedConfig, type StepCommand } from "@open-qa-stack/domain";
+import {
+  apiUrlVariable,
+  launchProgress,
+  validateConfig,
+  type CommandOutcome,
+  type CommandRunner,
+  type ResolvedConfig,
+  type StepCommand,
+} from "@open-qa-stack/domain";
 import { closedPort } from "@open-qa-stack/testing";
 import { baseUrlVariable, listedTests, LocalRunner, PinnedRun, reportedTests, testRepositoryBase, TrialRunner, type RunOutcome } from "../src/index.ts";
 
@@ -212,6 +220,7 @@ describe("criterion 1 — the tests run at the version the lockfile installs, on
     const runner = new FakeRunner(root);
     await new PinnedRun({ config: config.config, environment: "local", repositoryRoot: root, tests: FILES, runner, now: NOW }).run();
     assert.equal(runner.commands[0]!.env![baseUrlVariable("billing")], `${siteUrl}/billing`);
+    assert.equal(runner.commands[0]!.env![apiUrlVariable("billing")], `${siteUrl}/billing`);
   });
 });
 
@@ -539,12 +548,23 @@ describe("criterion 12 — the base of the test repository", () => {
     );
     const scripts = (JSON.parse(files[0]!.content) as { scripts: Record<string, string> }).scripts;
     assert.deepEqual(
-      [scripts["test"], scripts["test:smoke"], scripts["test:end-to-end"], scripts["test:read-only"], scripts["report"], scripts["typecheck"]],
+      [
+        scripts["test"],
+        scripts["test:smoke"],
+        scripts["test:end-to-end"],
+        scripts["test:read-only"],
+        scripts["test:api"],
+        scripts["test:leaves-data"],
+        scripts["report"],
+        scripts["typecheck"],
+      ],
       [
         "playwright test",
         "playwright test --grep @level-smoke",
         "playwright test --grep @level-end-to-end",
         "playwright test --grep @data-read",
+        "playwright test --grep @kind-api",
+        "playwright test --grep @data-leaves",
         "playwright show-report .oqas/report",
         "tsc --noEmit",
       ],
@@ -616,12 +636,17 @@ describe("criterion 12 — the base of the test repository", () => {
     writeFileSync(join(root, "node_modules", "@playwright", "test", "index.js"), "export const defineConfig = (config) => config;\n");
     for (const file of files.filter((candidate) => !candidate.path.includes("/"))) writeFileSync(join(root, file.path), file.content);
     const config = {
-      applications: ["shop", "back-office"].map((id) => ({ id, environments: [{ name: "local", uiUrl: `http://${id}.test` }] })),
+      applications: [
+        ...["shop", "back-office"].map((id) => ({ id, environments: [{ name: "local", uiUrl: `http://${id}.test` }] })),
+        { id: "ledger", environments: [{ name: "local", apis: [{ baseUrl: "http://ledger.test/api" }] }] },
+        { id: "desk", environments: [{ name: "local", uiUrl: "http://desk.test", apis: [{ baseUrl: "http://desk.test/api/" }] }] },
+      ],
       repository: { appsDir: "tests" },
     };
     writeFileSync(join(root, "oqas.json"), JSON.stringify(config));
     process.env["OQAS_ENVIRONMENT"] = "local";
     process.env[baseUrlVariable("back-office")] = "http://seen-from-the-container:3020";
+    process.env[apiUrlVariable("desk")] = "http://seen-from-the-container:3030/api";
     try {
       const loaded = (
         (await import(join(root, "playwright.config.ts"))) as {
@@ -629,13 +654,24 @@ describe("criterion 12 — the base of the test repository", () => {
         }
       ).default;
       assert.equal(loaded.outputDir, join(".oqas", "test-results"));
+      // The tests of an API are a project of their own, its address ending with a slash; the project of the application leaves them out.
       assert.deepEqual(loaded.projects, [
-        { name: "shop", testDir: "tests/shop/tests", use: { baseURL: "http://shop.test" } },
-        { name: "back-office", testDir: "tests/back-office/tests", use: { baseURL: "http://seen-from-the-container:3020" } },
+        { name: "shop", testDir: "tests/shop/tests", testIgnore: "tests/shop/tests/api/**", use: { baseURL: "http://shop.test" } },
+        {
+          name: "back-office",
+          testDir: "tests/back-office/tests",
+          testIgnore: "tests/back-office/tests/api/**",
+          use: { baseURL: "http://seen-from-the-container:3020" },
+        },
+        { name: "ledger", testDir: "tests/ledger/tests", testIgnore: "tests/ledger/tests/api/**", use: { baseURL: "http://ledger.test/api" } },
+        { name: "ledger-api", testDir: "tests/ledger/tests/api", use: { baseURL: "http://ledger.test/api/" } },
+        { name: "desk", testDir: "tests/desk/tests", testIgnore: "tests/desk/tests/api/**", use: { baseURL: "http://desk.test" } },
+        { name: "desk-api", testDir: "tests/desk/tests/api", use: { baseURL: "http://seen-from-the-container:3030/api/" } },
       ]);
     } finally {
       delete process.env["OQAS_ENVIRONMENT"];
       delete process.env[baseUrlVariable("back-office")];
+      delete process.env[apiUrlVariable("desk")];
     }
   });
 });

@@ -4,11 +4,12 @@ import { testIdOf, testIdTag, TEST_ID_TAG, type PlannedScenario } from "@open-qa
 const TAGS = /(\btest\s*\(\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)\s*,\s*)(?:\{\s*tag:\s*\[[^\]]*\]\s*(?:,\s*)?\}\s*,\s*)?/;
 
 /** What of a scenario its tags are made of. */
-export type TaggedScenario = Pick<PlannedScenario, "level" | "domain" | "feature" | "application" | "applications" | "kind" | "case" | "effect">;
+export type TaggedScenario = Pick<PlannedScenario, "level" | "domain" | "feature" | "application" | "applications" | "kind" | "case" | "effect" | "leaves">;
 
 /**
  * The tags of the test of a scenario, by which a run selects tests: its level in the pyramid of tests, its
- * domain, each application it acts on, what it checks, whether it follows the expected path, and whether it only reads the data of the environment or writes some.
+ * domain, each application it acts on, what it checks, whether it follows the expected path, whether it only reads the data of the environment or writes some,
+ * and whether it leaves the data it creates, which nothing lets it remove.
  *
  * @param scenario - The scenario.
  * @returns The tags, each with its `@`, such as `@level-functional` and `@domain-customers`.
@@ -23,6 +24,7 @@ export function scenarioTags(scenario: TaggedScenario): string[] {
     `@kind-${scenario.kind}`,
     `@case-${scenario.case}`,
     `@data-${scenario.effect}`,
+    ...(scenario.leaves === undefined ? [] : ["@data-leaves"]),
   ];
 }
 

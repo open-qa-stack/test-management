@@ -53,6 +53,10 @@ function valueCode(value: unknown, variable: CredentialVariable): string {
  * The lines of a test that make a call again with the `request` fixture of Playwright, and read its JSON answer when it
  * gave one, so that a later call or assertion reads its values.
  *
+ * @remarks
+ * Its path is written without its leading slash: Playwright resolves it against the address of the API, given as
+ * `baseURL` with a trailing slash, and keeps the path of that address, such as `/api/`, which a leading slash would drop.
+ *
  * @param call - The call, placeholders kept.
  * @param action - The number of the action of the call, which names its response and its body.
  * @param json - Whether it answered JSON.
@@ -65,6 +69,6 @@ export function apiCallCode(call: ApiCall, action: number, json: boolean, variab
     ...(call.headers === undefined || Object.keys(call.headers).length === 0 ? [] : [`headers: ${valueCode(call.headers, variable)}`]),
     ...(call.body === undefined ? [] : [`data: ${valueCode(call.body, variable)}`]),
   ];
-  const sent = `await request.${call.method.toLowerCase()}(${stringCode(call.path, variable)}${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`;
+  const sent = `await request.${call.method.toLowerCase()}(${stringCode(call.path.replace(/^\/+/, ""), variable)}${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`;
   return [`const response${action} = ${sent}`, ...(json ? [`const body${action} = await response${action}.json();`] : [])].join("\n");
 }
