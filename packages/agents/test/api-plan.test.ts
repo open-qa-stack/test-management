@@ -49,6 +49,7 @@ async function called(...calls: { method: string; path: string; body?: unknown }
   screens = new ScreenWatch(["ledger"], tools);
   const call = (args: object) => (screens.tools().find((tool) => tool.name === "ledger_call_api") as ToolDefinition).execute(args);
   for (const args of calls) await call(args);
+  const journal = new Journal();
   const proposal = new PlanProposal(
     {
       sources: ["ledger", "core-api"],
@@ -62,9 +63,9 @@ async function called(...calls: { method: string; path: string; body?: unknown }
       screens,
       reads: new SourceWatch([], [], []),
     },
-    new Journal(),
+    journal,
   );
-  return { proposal, screens, call };
+  return { proposal, screens, call, journal };
 }
 
 /** A step of the ledger: the calls it cites, and what it expects of the last. */
@@ -271,5 +272,25 @@ describe("the data a scenario of an API writes", () => {
     assert.equal(typeof (await told([created, step([3], 200, [{ path: "status", value: "ACTIVE" }]), step([4], 204)])), "string");
     const put = await told([step([8], 200, [{ path: "orderId", value: "o1" }]), step([9], 204)], { operation: { method: "PUT", path: "/orders/{orderId}" } });
     assert.equal(typeof put, "string", JSON.stringify(put));
+  });
+});
+
+describe("what a plan of the APIs leaves uncovered", () => {
+  it("keeps each case of an operation it names by its path, and sets aside, as the journal says, what names none", async () => {
+    const { proposal, journal } = await called({ method: "GET", path: "/customers/c1" });
+    const operation = { asked: "Read a customer that was removed", reason: "GET /customers/{customerId} offers no removed customer to read." };
+    const visual = { asked: "Compare the screens of the customers visually", reason: "The screens need a visual pass." };
+    await proposal.tool().execute({ scenarios: [scenario()], uncovered: [operation, visual] });
+    await proposal.tool().execute({ scenarios: [] });
+    assert.deepEqual(proposal.accepted?.uncovered, [operation]);
+    assert.ok(
+      journal
+        .entries()
+        .some(
+          (entry) =>
+            entry.message ===
+            "Set aside from what the plan of the APIs leaves uncovered, as it names no operation: Compare the screens of the customers visually",
+        ),
+    );
   });
 });

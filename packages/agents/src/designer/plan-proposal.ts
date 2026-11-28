@@ -83,6 +83,8 @@ const SAME_PLAN =
 const SIGNING_IN = /\.fill\(process\.env\.[A-Za-z_][A-Za-z0-9_]*!\)/;
 /** The name of an element, or the address, that signs out: log out, sign out, se déconnecter, déconnexion. */
 const SIGNING_OUT = /\b(?:log|sign)[ -]?out\b|se déconnecter|déconnexion/i;
+/** A path of an operation of an API, such as `/insurance-quote-requests/{id}`, in what a plan says it leaves uncovered. */
+const OPERATION_PATH = /(?:^|[\s(`'"])\/[\w{}.-]+/;
 /** The name of an element that signs in: log in, sign in, se connecter, connexion. */
 const SIGN_IN_NAME = /\b(?:log|sign)[ -]?in\b|se connecter|\bconnexion\b/i;
 /** The words that join another action to the one that types, such as the click that sends a form: the step does more than type. */
@@ -531,7 +533,7 @@ export class PlanProposal {
     // Several elements share the locator of an expected text: the agent is asked about each, once.
     const open = kept.scenarios.flatMap((scenario) => this.located(scenario)).filter((located) => located.element.count > 1 && !this.asked.has(keyOf(located)));
     if (open.length > 0) return this.masked(this.ask(open));
-    if (submitted.uncovered !== undefined) this.uncovered = submitted.uncovered;
+    if (submitted.uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(submitted.uncovered) : submitted.uncovered;
     for (const number of submitted.accepts ?? []) this.accepts.add(number);
     const alone = this.nominalAlone(submitted) ?? this.emptyAlone(submitted);
     if (alone !== undefined) return this.masked(alone);
@@ -1146,6 +1148,17 @@ export class PlanProposal {
       ...told,
       `Next: call ${PLAN_TOOL} again with the plan, what you correct in it, and accepts. What you leave unanswered is asserted on any of its elements, and is not asked again.`,
     ].join("\n");
+  }
+
+  /**
+   * What a plan of the APIs leaves uncovered, each entry that names an operation by its path: one that names none, such
+   * as a visual comparison of the screens, is what the other passes cover, and is set aside, as the journal says.
+   */
+  private apiUncovered(uncovered: readonly UncoveredRequest[]): UncoveredRequest[] {
+    const kept = uncovered.filter(({ asked, reason }) => OPERATION_PATH.test(`${asked} ${reason}`));
+    for (const { asked } of uncovered.filter((entry) => !kept.includes(entry)))
+      this.journal.record("info", `Set aside from what the plan of the APIs leaves uncovered, as it names no operation: ${asked}`);
+    return kept;
   }
 
   /**
