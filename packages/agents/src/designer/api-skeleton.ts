@@ -38,9 +38,28 @@ export function apiAssertions(expect: PlannedExpect, call: number): string[] {
   ];
 }
 
+/** The type of what a step of a test of an API attaches to the report, under its number: what it exchanged with the API, as JSON. */
+const EXCHANGE_TYPE = "application/json";
+
+/**
+ * The line that attaches to the report what the last call of a step exchanged with the API: its method, its address, its
+ * status and the body it answered, under the number of the step, for a person to read in place of a capture.
+ *
+ * @param code - The code of the calls of the step.
+ * @param call - The number of its last call.
+ * @param number - The number of the step.
+ * @returns The line.
+ */
+export function exchangeLine(code: string, call: number, number: number): string {
+  const method = new RegExp(`\\bconst response${call} = await request\\.(\\w+)\\(`).exec(code)![1]!.toUpperCase();
+  const body = new RegExp(`\\bconst body${call} = `).test(code) ? `, body: body${call}` : "";
+  return `await testInfo.attach(${JSON.stringify(String(number))}, { body: JSON.stringify({ method: ${JSON.stringify(method)}, url: response${call}.url(), status: response${call}.status()${body} }), contentType: ${JSON.stringify(EXCHANGE_TYPE)} });`;
+}
+
 /**
  * The skeleton of the test of a scenario of an API: one test given the `request` fixture alone, one `test.step` per step
- * of the plan with the code of its calls, then, for each expect, the assertion of its status and of each of its values.
+ * of the plan with the code of its calls, what its last call exchanged attached to the report, then, for each expect, the
+ * assertion of its status and of each of its values.
  *
  * @remarks
  * A step returns the bodies a later step reads, such as the identifier of the record it created. The steps from the one
@@ -57,6 +76,8 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
     const number = at + 1;
     const call = lastCall(step);
     const doing = codes[at]!.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the tool that calls the API returned.`] : codes[at]!;
+    // What the step exchanged is attached before its assertions: a step that fails still tells what the API answered.
+    const attached = call === undefined ? [] : [exchangeLine(codes[at]!.join("\n"), call, number)];
     const expects = step.expects.flatMap((expect, k) => [
       `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
       ...(call === undefined ? [] : apiAssertions(expect, call)),
@@ -67,7 +88,7 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
     const returned = kept.length === 0 ? [] : [`return { ${kept.join(", ")} };`];
     return [
       `  ${kept.length === 0 ? "" : `const { ${kept.join(", ")} } = `}await test.step(${JSON.stringify(`${number}. ${oneLine(step.action)}`)}, async () => {`,
-      ...[...doing, ...expects, ...returned].map((line) => `    ${line}`),
+      ...[...doing, ...attached, ...expects, ...returned].map((line) => `    ${line}`),
       "  });",
     ].join("\n");
   });
@@ -89,7 +110,7 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
   return [
     `import { expect, test } from ${JSON.stringify(fixtures.module)};`,
     "",
-    `test(${JSON.stringify(oneLine(scenario.title))}, { tag: ${JSON.stringify(scenarioTags(scenario))} }, async ({ request }) => {`,
+    `test(${JSON.stringify(oneLine(scenario.title))}, { tag: ${JSON.stringify(scenarioTags(scenario))} }, async ({ request }, testInfo) => {`,
     ...body,
     "});",
     "",

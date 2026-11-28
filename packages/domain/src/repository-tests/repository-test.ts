@@ -6,6 +6,8 @@ export interface RepositoryTest {
   readonly title: string;
   /** The titles of its steps, in order. */
   readonly steps: readonly string[];
+  /** For a test that calls an API, the calls each step makes, one list per step: the method then the path as the test writes it, such as `GET customers`. */
+  readonly requests?: readonly (readonly string[])[];
   /** Its identifier, by its tag `@oqas-id-…`, which stays with it when its title or its file change; none for a test never given one. */
   readonly id?: string;
   /** Its tags, as the file gives them, such as `@level-functional`. */

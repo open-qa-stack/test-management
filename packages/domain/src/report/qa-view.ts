@@ -10,6 +10,18 @@ export interface QaCapture {
   readonly path?: string;
 }
 
+/** What a step of a test of an API exchanged with it, as the test attached it under the number of the step: its last call and the answer. */
+export interface QaExchange {
+  /** The method of the call, such as `POST`. */
+  readonly method: string;
+  /** The address it was sent to. */
+  readonly url: string;
+  /** The status the API answered. */
+  readonly status: number;
+  /** The body it answered, as JSON parsed; none for an answer without one. */
+  readonly body?: unknown;
+}
+
 /** A step of a test, as a person reads it: a `test.step` the test calls, with those it holds. */
 export interface QaStep {
   /** Its number, from 1, in the order of the report; none for a step another holds. */
@@ -21,6 +33,8 @@ export interface QaStep {
   readonly duration: number;
   /** The capture the test attached for it; none when it attached none. */
   readonly capture?: QaCapture;
+  /** What it exchanged with an API, for a step of a test of an API; it then has no capture. */
+  readonly exchange?: QaExchange;
   /** The steps it holds, in their order. */
   readonly steps: readonly QaStep[];
 }
@@ -145,16 +159,19 @@ function viewOf(id: string, status: ReportedStatus, result: JsonResult | undefin
 }
 
 /**
- * A step, numbered when it is one the test calls, with the capture attached under its number — or, for want of one,
- * the capture given — and the steps it holds.
+ * A step, numbered when it is one the test calls, with what it exchanged with an API or the capture attached under its
+ * number — or, for want of either, the capture given — and the steps it holds.
  */
 function stepOf(step: JsonStep, attachments: readonly JsonAttachment[], number?: number, otherwise?: JsonAttachment): QaStep {
-  const attached = (number === undefined ? undefined : attachments.find((attachment) => attachment.name === String(number))) ?? otherwise;
+  const own = number === undefined ? undefined : attachments.find((attachment) => attachment.name === String(number));
+  const exchange = own === undefined ? undefined : exchangeOf(own);
+  const attached = exchange === undefined ? (own ?? otherwise) : undefined;
   return {
     ...(number === undefined ? {} : { number }),
     title: step.title,
     state: step.error === undefined ? "passed" : "failed",
     duration: step.duration ?? 0,
+    ...(exchange === undefined ? {} : { exchange }),
     ...(attached === undefined
       ? {}
       : {
@@ -174,4 +191,18 @@ function outputOf(chunks: JsonResult["stdout"]): string[] {
     const text = typeof chunk === "string" ? chunk : chunk.text;
     return text === undefined ? [] : [text];
   });
+}
+
+/** What an attachment of a step tells of an exchange with an API: a JSON the report holds, with a method, an address and a status; none otherwise. */
+function exchangeOf(attachment: JsonAttachment): QaExchange | undefined {
+  if (attachment.contentType !== "application/json" || attachment.body === undefined) return undefined;
+  try {
+    const bytes = Uint8Array.from(atob(attachment.body), (sign) => sign.charCodeAt(0));
+    const told = JSON.parse(new TextDecoder().decode(bytes)) as Partial<QaExchange>;
+    const { method, url, status } = told;
+    if (typeof method !== "string" || typeof url !== "string" || typeof status !== "number") return undefined;
+    return { method, url, status, ...("body" in told ? { body: told.body } : {}) };
+  } catch {
+    return undefined;
+  }
 }

@@ -13,7 +13,8 @@ const COPIED: Readonly<Record<TestArchitecture, string>> = {
 };
 
 /** What the agent that writes a test of an API copies from its sheet, whatever the architecture: it calls the API alone. */
-const API_COPIED = "the import, the calls and the assertions of the sheet exactly, and take the request fixture alone, never page, context or browser;";
+const API_COPIED =
+  "the import, the calls, the lines that attach what they exchanged and the assertions of the sheet exactly, and take the request fixture alone, never page, context or browser;";
 
 /** What the agent does when a run failed, and how it asserts: on the page for a test of screens, on the answers for a test of an API. */
 const FIXING = {

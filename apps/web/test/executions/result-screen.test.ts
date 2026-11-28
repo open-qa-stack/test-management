@@ -129,4 +129,23 @@ describe("the screen of what came of a test in an execution", () => {
     const { failedStep: ___, ...unplaced } = view;
     assert.match(textOf(screen({ value: { ...READING, view: unplaced } })), /Échoué Échoue\. Signaler une anomalie Étapes/);
   });
+
+  it("shows, for a step of a test of an API, what it sent and what the API answered, in place of the page", () => {
+    const [first, second] = READING.view!.steps;
+    const exchanged = {
+      ...first!,
+      exchange: { method: "GET", url: "http://ledger.test/api/customers?q=Ada", status: 200, body: { items: [{ name: "Ada" }] } },
+    };
+    const { capture: _capture, ...removed } = second!;
+    const emptied = { ...removed, exchange: { method: "DELETE", url: "http://ledger.test/api/customers/c1", status: 204 } };
+    const api = { ...RAN, view: { ...READING.view!, status: "expected" as const, steps: [exchanged, emptied] } };
+    const { failedStep: _failed, ...passed } = api.view;
+    const html = screen({ value: { ...api, view: passed } });
+    // The last step that exchanged is shown by default: its answer has no body.
+    assert.match(textOf(html), /Requête et réponse à l’étape 2 DELETE \/api\/customers\/c1 Statut 204 La réponse n’a pas de corps\. Détails techniques/);
+    const asked = screen({ value: { ...api, view: passed } }, 1);
+    assert.match(textOf(asked), /Requête et réponse à l’étape 1 GET \/api\/customers\?q=Ada Statut 200 \{ "items": \[ \{ "name": "Ada" \} \] \}/);
+    assert.match(asked, /<pre class="mono test-exchange-body" aria-label="Corps de la réponse">/);
+    assert.doesNotMatch(asked, /Écran à l’étape/);
+  });
 });

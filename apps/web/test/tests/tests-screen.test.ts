@@ -166,4 +166,26 @@ describe("the tests of the repository", () => {
   it("gives a level the console does not know as its tag says it", () => {
     assert.match(textOf(screen("#/tests", { tests: [{ ...TESTS[0]!, level: "exploratory" }] })), /exploratory/);
   });
+
+  it("tells the tests of an API from those of the screens, and narrows the list to either, where it holds both", () => {
+    const api = {
+      ...TESTS[1]!,
+      path: "apps/policy-management/tests/api/policies/policy-detail/read-policy.spec.ts",
+      title: "Read a policy",
+      kind: "api",
+      tags: ["@kind-api"],
+    };
+    const both = { tests: [...TESTS, api] };
+    const text = textOf(screen("#/tests", both));
+    assert.match(text, /Tous les types 5 Web 4 API 1/);
+    assert.match(text, /Read a policy policies › policy-detail Fonctionnel API 2 étapes/);
+    assert.deepEqual(textOf(screen("#/tests?type=api", both)).match(/Read a policy|Display the detail of a policy/g), ["Read a policy"]);
+    assert.ok(linksOf(screen("#/tests?type=api&level=functional", both)).includes("#/tests?level=smoke&type=api"));
+    assert.equal(testsHref({ type: "web", outcome: "failed" }), "#/tests?outcome=failed&type=web");
+    // A phone chooses the type in the panel of the filters.
+    assert.match(textOf(screen("#/tests?type=web&panel=levels", both)), /Type Tous les types 5 Web 4 API 1/);
+    assert.match(screen("#/tests?type=web&panel=levels", both), /<a class="row tests-level-row on" href="#\/tests\?type=web" aria-current="page">/);
+    // A list of a single type offers no choice of type.
+    assert.doesNotMatch(textOf(screen("#/tests?panel=levels")), /Tous les types/);
+  });
 });

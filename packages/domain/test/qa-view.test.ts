@@ -178,3 +178,29 @@ describe("a report that cannot be read in steps", () => {
     );
   });
 });
+
+describe("a step of a test of an API", () => {
+  it("tells what it exchanged with the API, as the test attached it under its number, in place of a capture", () => {
+    const told = (exchange: unknown) => ({ name: "1", contentType: "application/json", body: Buffer.from(JSON.stringify(exchange)).toString("base64") });
+    const read = (attachment: JsonAttachment) =>
+      viewOf(report({ status: "passed", steps: [step("1. List the customers")], attachments: [attachment] })).steps[0]!;
+    const listed = { method: "GET", url: "http://ledger.test/api/customers", status: 200, body: { items: [{ name: "Ada" }] } };
+    assert.deepEqual(read(told(listed)).exchange, listed);
+    assert.equal(read(told(listed)).capture, undefined);
+    // An answer without a body tells none.
+    assert.deepEqual(read(told({ method: "DELETE", url: "http://ledger.test/api/customers/c1", status: 204 })).exchange, {
+      method: "DELETE",
+      url: "http://ledger.test/api/customers/c1",
+      status: 204,
+    });
+    // A JSON that tells no exchange, one that cannot be read, or one the report does not hold, is a capture as any other attachment.
+    for (const attachment of [
+      told({ method: "GET" }),
+      { name: "1", contentType: "application/json", body: "not json" },
+      { name: "1", contentType: "application/json", path: "/runs/1.json" },
+    ]) {
+      const kept = read(attachment);
+      assert.deepEqual([kept.exchange, kept.capture?.contentType], [undefined, "application/json"]);
+    }
+  });
+});

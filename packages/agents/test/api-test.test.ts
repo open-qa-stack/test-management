@@ -17,14 +17,15 @@ import { writerInstructions, writerValues } from "../src/designer/writer-prompt.
 
 /** Types of `@playwright/test` that the skeleton of a test of an API uses. */
 const PLAYWRIGHT_TYPES = `
-export interface APIResponse { status(): number; json(): Promise<any>; }
+export interface APIResponse { status(): number; url(): string; json(): Promise<any>; }
+export interface TestInfo { attach(name: string, options: { body: string; contentType: string }): Promise<void>; }
 type Options = { data?: unknown; params?: Record<string, string>; headers?: Record<string, string> };
 export interface APIRequestContext {
   get(url: string, options?: Options): Promise<APIResponse>;
   post(url: string, options?: Options): Promise<APIResponse>;
   delete(url: string, options?: Options): Promise<APIResponse>;
 }
-type Body = (fixtures: { request: APIRequestContext }) => Promise<void>;
+type Body = (fixtures: { request: APIRequestContext }, testInfo: TestInfo) => Promise<void>;
 export declare const test: ((title: string, details: { tag: string[] }, body: Body) => void) & { step<T>(title: string, body: () => Promise<T>): Promise<T> };
 export declare const expect: (actual: unknown) => { toBe(value: unknown): void };
 `;
@@ -95,10 +96,11 @@ describe("the skeleton of a test of an API", () => {
       content,
       `import { expect, test } from "@playwright/test";
 
-test("Create a customer", { tag: ["@level-functional","@domain-customers","@feature-creation","@app-ledger","@kind-api","@case-nominal","@data-write"] }, async ({ request }) => {
+test("Create a customer", { tag: ["@level-functional","@domain-customers","@feature-creation","@app-ledger","@kind-api","@case-nominal","@data-write"] }, async ({ request }, testInfo) => {
   const { body1 } = await test.step("1. Create the customer", async () => {
     const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });
     const body1 = await response1.json();
+    await testInfo.attach("1", { body: JSON.stringify({ method: "POST", url: response1.url(), status: response1.status(), body: body1 }), contentType: "application/json" });
     // Expect 1.1: The customer is created active.
     expect(response1.status()).toBe(201);
     expect(body1.customer.active).toBe(true);
@@ -109,6 +111,7 @@ test("Create a customer", { tag: ["@level-functional","@domain-customers","@feat
     await test.step("2. Read the customer", async () => {
       const response2 = await request.get(\`customers/\${body1.id}\`);
       const body2 = await response2.json();
+      await testInfo.attach("2", { body: JSON.stringify({ method: "GET", url: response2.url(), status: response2.status(), body: body2 }), contentType: "application/json" });
       // Expect 2.1: It reads active.
       expect(response2.status()).toBe(200);
       expect(body2.customer.name).toBe("Oqas Ada");
@@ -116,6 +119,7 @@ test("Create a customer", { tag: ["@level-functional","@domain-customers","@feat
   } finally {
     await test.step("3. Remove the customer", async () => {
       const response3 = await request.delete(\`customers/\${body1.id}\`);
+      await testInfo.attach("3", { body: JSON.stringify({ method: "DELETE", url: response3.url(), status: response3.status() }), contentType: "application/json" });
       // Expect 3.1: It is removed.
       expect(response3.status()).toBe(204);
     });
@@ -156,7 +160,9 @@ describe("the writer of a test of an API", () => {
   it("is told to copy the calls and the assertions, to take the request fixture alone, and to fix a failed run from what the API answered", () => {
     const told = writerInstructions("page-objects", true);
     assert.ok(
-      told.includes("Copy the import, the calls and the assertions of the sheet exactly, and take the request fixture alone, never page, context or browser;"),
+      told.includes(
+        "Copy the import, the calls, the lines that attach what they exchanged and the assertions of the sheet exactly, and take the request fixture alone, never page, context or browser;",
+      ),
     );
     assert.ok(
       told.includes("3. If the run failed, read what the API answered at the failed step, then fix the form of a call or of an assertion; nothing else."),
@@ -211,7 +217,9 @@ describe("the gates of a test of an API", () => {
 
   it("refuses a test that opens a browser, and one that drops a status or a value the plan expects; any matcher of equality holds", async () => {
     const proposals = opened("passed");
-    const browsing = String(((await run(proposals, content.replace("async ({ request })", "async ({ request, page: tab })"))) as { error: string }).error);
+    const browsing = String(
+      ((await run(proposals, content.replace("async ({ request }, testInfo)", "async ({ request, page: tab }, testInfo)"))) as { error: string }).error,
+    );
     assert.match(browsing, /Refused \(TEST-BROWSER\): the test takes page: a test of an API calls it with the request fixture alone/);
     const dropped = String(
       (

@@ -21,7 +21,8 @@ function failureText({ expected, received }: ExecutionFailure): string {
 /**
  * The steps of a test as its file writes them, a numbered list: the number the harness writes before a step is the
  * one the list gives it. The step the last run failed at is marked, in the tone of the failure, with what was
- * expected and received. A pencil leads each step to the panel that changes its text.
+ * expected and received. A step of a test of an API tells the calls it makes, by their method and their path. A pencil
+ * leads each step to the panel that changes its text.
  *
  * @param props - The test, the link to the panel of a step by its number, and where its last run failed.
  * @returns The card.
@@ -40,6 +41,11 @@ export function TestSteps({ test, editHref, failure }: TestStepsProps): ReactNod
                 <span className={failed ? "test-step-number failed" : "test-step-number muted"}>{rank + 1}.</span>
                 <span className="grow">
                   {stepWording(step).text}
+                  {(test.requests?.[rank] ?? []).map((call) => (
+                    <span key={call} className="test-step-call small mono muted">
+                      {call}
+                    </span>
+                  ))}
                   {failed && <span className="test-step-facts ko">{failureText(failure!)}</span>}
                 </span>
                 <a className="btn ghost sm test-step-edit" href={editHref(rank + 1)} aria-label={t("test.editStepNamed", { number: rank + 1 })}>
