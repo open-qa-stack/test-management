@@ -1,5 +1,6 @@
 export { apiTools, type ApiAccess } from "./api/api-tools.ts";
 export { apiCallCode, API_METHODS, WRITING_METHODS, type ApiCall, type ApiMethod } from "./api/api-call-code.ts";
+export { answerExpression } from "./api/api-references.ts";
 export { browserTools, type BrowserAccess, type BrowserToolset } from "./browser/browser-tools.ts";
 export type { TargetMatch } from "./browser/application-page.ts";
 export type { Target, TargetScope } from "./browser/target.ts";

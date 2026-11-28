@@ -295,7 +295,7 @@ describe("oqas agents", () => {
     assert.match(replaced.out, /\nwriter: a prompt of the team, then: Say policy\.\n/);
     assert.match(
       replaced.err,
-      /^The prompt of the writer is that of the team: [^]*oqas agents reset writer gives it its own back\.\nIt leaves out \{\{propose_tool\}\}, \{\{playwright_read_tool\}\}, \{\{copied\}\}, which the harness fills in/,
+      /^The prompt of the writer is that of the team: [^]*oqas agents reset writer gives it its own back\.\nIt leaves out \{\{propose_tool\}\}, \{\{playwright_read_tool\}\}, \{\{copied\}\}, \{\{fixing\}\}, \{\{asserting\}\}, which the harness fills in/,
     );
     const shown = await oqas("agents", "prompt", "writer", "--output", "json");
     assert.deepEqual((JSON.parse(shown.out) as { text: string; replaced: boolean }).text, "Write with {{run_tool}}.");
@@ -311,7 +311,7 @@ describe("oqas agents", () => {
   it("tells a prompt of the team written on a former prompt of the agent", async () => {
     const { oqas, root } = repository();
     const config = JSON.parse(readFileSync(join(root, "oqas.json"), "utf8")) as OqasConfig;
-    const text = "Write with {{run_tool}}, {{propose_tool}}, {{playwright_read_tool}} and {{copied}}.";
+    const text = "Write with {{run_tool}}, {{propose_tool}}, {{playwright_read_tool}}, {{copied}}, {{fixing}} and {{asserting}}.";
     writeFileSync(join(root, "oqas.json"), JSON.stringify({ ...config, agents: { writer: { prompt: { text, basedOn: "a".repeat(64) } } } }));
     await oqas("config", "import");
     assert.match((await oqas("agents")).out, /\nwriter: a prompt of the team, written on a former prompt of its own\n/);

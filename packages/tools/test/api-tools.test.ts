@@ -90,12 +90,12 @@ describe("the tool that calls the API of an application", () => {
       action: 1,
       status: 200,
       body: { items: [{ id: 7, name: "Ada" }] },
-      code: 'const response1 = await request.get("/customers", { params: { q: "Ada" }, headers: { "x-user": `${process.env.SHOP_USER!}` } });\nconst body1 = await response1.json();',
+      code: 'const response1 = await request.get("customers", { params: { q: "Ada" }, headers: { "x-user": `${process.env.SHOP_USER!}` } });\nconst body1 = await response1.json();',
     });
     // A value of an earlier answer is read from it, in the call and in its code; an answer that is no JSON is no body to read.
     const pinged = await call({ method: "GET", path: "/customers/{{1.items.0.id}}/ping" });
     assert.equal(sent[1]!.url, "http://shop.test/api/customers/7/ping");
-    assert.deepEqual(pinged, { action: 2, status: 200, body: "pong", code: "const response2 = await request.get(`/customers/${body1.items[0].id}/ping`);" });
+    assert.deepEqual(pinged, { action: 2, status: 200, body: "pong", code: "const response2 = await request.get(`customers/${body1.items[0].id}/ping`);" });
   });
 
   it("refuses what it cannot send, saying what to write instead, and says when the API does not answer", async () => {
@@ -142,7 +142,7 @@ describe("the tool that calls the API of an application", () => {
     assert.equal(made["location"], "/customers/c1");
     assert.equal(
       made["code"],
-      'const response1 = await request.post("/customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}`, tags: ["x", 1, true, null], "first-name": "Ada" } });\nconst body1 = await response1.json();',
+      'const response1 = await request.post("customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}`, tags: ["x", 1, true, null], "first-name": "Ada" } });\nconst body1 = await response1.json();',
     );
     assert.match(String((await call({ method: "DELETE", path: "/customers" })).error), /^Nothing was sent: \/customers is no record this session created/);
     assert.equal((await call({ method: "DELETE", path: "/customers/{{1.customerId}}" }))["status"], 204);
@@ -202,11 +202,11 @@ describe("the code of a call", () => {
     const variable = () => "V";
     assert.equal(
       apiCallCode({ method: "GET", path: "/a`b${c}/{{2.x}}" }, 3, false, variable),
-      "const response3 = await request.get(`/a\\`b\\${c}/${body2.x}`);",
+      "const response3 = await request.get(`a\\`b\\${c}/${body2.x}`);",
     );
     assert.equal(
       apiCallCode({ method: "GET", path: "/{{1.a b.0}}", query: {}, headers: {} }, 2, false, variable),
-      'const response2 = await request.get(`/${body1["a b"][0]}`);',
+      'const response2 = await request.get(`${body1["a b"][0]}`);',
     );
   });
 });

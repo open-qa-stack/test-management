@@ -312,6 +312,45 @@ The harness journals what the session of a scenario looks at beyond its sheet: e
 
 A plan covers its brief: each business rule, each information and each behaviour the brief is about has a scenario that verifies it, and the instructions of the agent that plans say so. What no scenario covers is said, never left out in silence. A brief may ask what the application does not let a test do, such as an action no screen offers. The agent that plans says so in `uncovered` of `propose_plan`, each entry with what the brief `asked` and the `reason` — what it saw of the application or read of its sources, or that the plan has no room for it — in as many words as it takes, rather than plan a neighbouring test in its place without a word. The harness keeps it with the plan, writes it in the file of the plan under the heading `Not covered`, journals it as an error — `The plan does not cover what the brief asks: …` — and gives it in the outcome of the design, so that the command prints it. It holds no secret, as the rest of the plan.
 
+### The test of an API
+
+The test of a scenario of the kind `api` goes to the folder `api` of the tests of its application, `<appsDir>/<application>/tests/api/<domain>/<feature>/<id>.spec.ts`: the Playwright project `<application>-api` of the test repository, whose `baseURL` is the address of the first API of the application ending with a slash — `OQAS_API_URL_<APPLICATION ID>`, or else that of `oqas.json` —, and which opens no browser. The project of the application leaves that folder out. The path of each call is relative to that address, without its leading slash, so that the path of the address, such as `/api/`, is kept.
+
+Its sheet names the operation and the business rule, and why the scenario leaves its data when it does. Its skeleton takes the `request` fixture alone; each step makes its calls as the tool gave them, then asserts the status and each value its expects name on the last of them:
+
+```ts
+test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nominal", "@data-write"] }, async ({ request }) => {
+  const { body1 } = await test.step("1. Create the customer", async () => {
+    const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });
+    const body1 = await response1.json();
+    // Expect 1.1: The customer is created active.
+    expect(response1.status()).toBe(201);
+    expect(body1.customer.active).toBe(true);
+    return { body1 };
+  });
+  try {
+    await test.step("2. Read the customer", async () => { /* … */ });
+  } finally {
+    await test.step("3. Remove the customer", async () => {
+      const response3 = await request.delete(`customers/${body1.id}`);
+      // Expect 3.1: It is removed.
+      expect(response3.status()).toBe(204);
+    });
+  }
+});
+```
+
+A step returns the bodies a later step reads. The steps from the one that removes what the scenario created run in a `finally` once the step that created it is over, so that a test that fails after it still removes its record; a test that fails at the step that creates may leave it. A scenario that says in `leaves` why it cannot remove what it creates bears the tag `@data-leaves`, beside `@data-write`: `npm run test:leaves-data` runs those tests, `npm run test:api` every test of an API.
+
+The gates of every test apply — one test, its steps in order, a call in each step, the charter, the compiler —; those that read a screen find nothing to read. Two are its own:
+
+| Gate | Refused |
+|---|---|
+| `TEST-BROWSER` | A function of the test takes `page`, `context` or `browser`: a test of an API opens no browser. |
+| `TEST-ANSWER` | A status or a value an expect of the plan names that no assertion of its step holds, with `toBe`, `toEqual` or `toStrictEqual`. The refusal gives every assertion of the step. |
+
+When a run fails, the agent is told to read what the API answered at the failed step, and to fix the form of a call or of an assertion; an expected status or value is never changed.
+
 ### The review of a test for coherence
 
 A rule of the harness measures the steps of a test, their titles, the texts expected and the locators. Whether the test verifies what its scenario means is a matter of meaning, asked of an agent of its own: the coherence reviewer, in a session of its own, with the scenario, the test and `report_findings` as its only tool. It sees nothing of the session of the agent that wrote the test, reviews neither duplicates nor the quality of the code, and is told that a doubt is no finding.

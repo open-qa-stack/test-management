@@ -503,8 +503,8 @@ export class Designer {
         );
         const task = {
           agent: "writer" as const,
-          instructions: [writerInstructions(config.design.architecture), this.options.writerCharter, testLanguage].join("\n\n"),
-          values: writerValues(config.design.architecture),
+          instructions: [writerInstructions(config.design.architecture, scenario.kind === "api"), this.options.writerCharter, testLanguage].join("\n\n"),
+          values: writerValues(config.design.architecture, scenario.kind === "api"),
           tools,
           request,
           reminder: () => proposals.reminder(),

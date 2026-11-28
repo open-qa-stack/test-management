@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import {
+  apiUrlVariable,
   lockedPlaywrightVersion,
   networkFailureAddresses,
   RUNS_FOLDER,
@@ -295,14 +296,18 @@ export class PinnedRun {
 
   /**
    * The environment of the tests: the environment name, the base address of each application, its interface
-   * or else its first API, and the variables of the test accounts, which a test reads to sign in.
+   * or else its first API, the address of its first API for its tests of the API, and the variables of the test accounts, which a test reads to sign in.
    */
   private projectEnv(): Record<string, string> {
     const { config } = this.options;
     const urls = config.applications.flatMap((application) => {
       const env = this.environmentOf(application);
       const base = env?.uiUrl ?? env?.apis?.[0]?.baseUrl;
-      return base === undefined ? [] : [[baseUrlVariable(application.id), base] as const];
+      const api = env?.apis?.[0]?.baseUrl;
+      return [
+        ...(base === undefined ? [] : [[baseUrlVariable(application.id), base] as const]),
+        ...(api === undefined ? [] : [[apiUrlVariable(application.id), api] as const]),
+      ];
     });
     const accounts = config.applications.flatMap((application) =>
       (application.authentication.accounts ?? []).flatMap((account) => [account.usernameEnv, account.passwordEnv]),

@@ -3,6 +3,9 @@ import { className } from "./application-variable.ts";
 /** Folder of the tests of an application, in its own folder: a folder per domain, then one per functionality. */
 export const TESTS_FOLDER = "tests";
 
+/** Folder of the tests of the API of an application, in the folder of its tests: a Playwright project of their own, which opens no browser. */
+export const API_TESTS_FOLDER = "api";
+
 /** Folder of what the applications share, in the folder of the applications: the fixtures of the tests. */
 export const SHARED_FOLDER = "shared";
 

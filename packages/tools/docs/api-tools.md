@@ -13,9 +13,11 @@ The agent gives the `method` — `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH
 - `code`, the lines of a test that make the call again with the `request` fixture of Playwright, and read its JSON answer:
 
 ```ts
-const response3 = await request.post("/customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}` } });
+const response3 = await request.post("customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}` } });
 const body3 = await response3.json();
 ```
+
+The path of the code has no leading slash: the test project gives the address of the API as `baseURL`, ending with a slash, and Playwright keeps its path, such as `/api/`, which a leading slash would drop.
 
 A call that got no answer — refused connection, wait past `timeoutMs`, 15 seconds by default — returns an `error` that names the address the API was expected at.
 

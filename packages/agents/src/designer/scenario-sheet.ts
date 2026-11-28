@@ -1,5 +1,6 @@
 import { effectWords, scenarioTags } from "./scenario-tags.ts";
 import { applicationVariable, tabVariable, type PlannedScenario } from "@open-qa-stack/domain";
+import { apiSkeleton } from "./api-skeleton.ts";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
 import type { DesignCursor } from "./design-cursor.ts";
 import { oneLine } from "./one-line.ts";
@@ -15,7 +16,7 @@ import { fixturesFor, PLAYWRIGHT_ALONE, type FixturesFile, type TestFixtures } f
  * It parses and keeps the charter as it is. A step the plan gives no code for, such as one of an application
  * without a user interface, holds what to do as a comment instead. Its assertions find each text on the
  * element the plan gives for it — a field holds a value typed in it — or anywhere on the page when the plan
- * gives none.
+ * gives none. A scenario of an API has the skeleton of its own, which calls the API and opens no browser.
  *
  * @param scenario - The scenario.
  * @param screenshots - Whether each step ends with a screenshot attached to the report, as the charter may ask.
@@ -23,6 +24,7 @@ import { fixturesFor, PLAYWRIGHT_ALONE, type FixturesFile, type TestFixtures } f
  * @returns The text of the file.
  */
 export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtures: TestFixtures = PLAYWRIGHT_ALONE): string {
+  if (scenario.kind === "api") return apiSkeleton(scenario, fixtures);
   // Another application the test acts on is a fixture where the repository gives it, with its tab; or else the test opens that tab.
   const others = scenario.applications ?? [];
   const given = others.filter((application) => fixtures.applications.includes(application));
@@ -83,7 +85,8 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
 }
 
 /**
- * The sheet of the scenario open: what it is and what it is meant to verify, its data, the elements of the
+ * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
+ * and the business rule, and why it leaves its data when it does —, its data, the elements of the
  * sources it cites, its file and the skeleton of its test, then the line that names the next call. A scenario that repairs a
  * test the repository has is given no skeleton: its test is that one, which the request gives.
  *
@@ -101,6 +104,10 @@ export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtur
   return [
     `Scenario ${cursor.rank} of ${cursor.plan.scenarios.length}: ${scenario.id} — ${scenario.title} (${scenario.level} level, ${scenario.kind}, ${scenario.case}, ${effectWords(scenario.effect)}), application ${scenario.application}${others}.`,
     `Intent: ${oneLine(scenario.intent)}.`,
+    ...(scenario.operation === undefined
+      ? []
+      : [`Operation: ${scenario.operation.method.toUpperCase()} ${scenario.operation.path}. Rule: ${oneLine(scenario.rule!)}.`]),
+    ...(scenario.leaves === undefined ? [] : [`Leaves its data: ${oneLine(scenario.leaves)}.`]),
     `Data: ${data}.`,
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
