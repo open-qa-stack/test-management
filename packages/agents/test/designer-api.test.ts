@@ -113,4 +113,10 @@ describe("a design of the APIs", () => {
     assert.deepEqual([outcome.ok, outcome.tests, outcome.unstarted], [true, [], undefined]);
     assert.match(messages(outcome), /No test of an API was designed: no application has an API in the environment staging\./);
   });
+
+  it("does no pass of the screens, and says so, where the APIs are tested apart and no application has a user interface", async () => {
+    const { outcome } = await design(replies([]), { plan: false, apisApart: true, applications: ["ledger"] });
+    assert.deepEqual([outcome.ok, outcome.tests], [true, []]);
+    assert.match(messages(outcome), /No test of the screens was designed: no application has a user interface in the environment local\./);
+  });
 });

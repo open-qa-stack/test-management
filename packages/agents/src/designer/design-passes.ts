@@ -37,7 +37,8 @@ export class DesignPasses {
    * @param visual - Whether the design makes visual tests.
    * @param design - Runs one design, as `Designer` does.
    * @param api - Whether the APIs are tested: each pass of the screens is then followed by one of the APIs of the same levels,
-   * which does nothing where no application has an API. `false` by default.
+   * which does nothing where no application has an API; and a pass of the screens does nothing where none has a user
+   * interface. `false` by default.
    */
   public constructor(options: DesignerOptions, passes: "by-level" | "single", visual: boolean, design: DesignRun, api = false) {
     this.#options = visual ? { ...options, visual: true } : options;
@@ -60,7 +61,14 @@ export class DesignPasses {
     const screened: DesignerOptions[] =
       this.#passes === "single" || levels.length === 0 ? [{ ...rest, levels: asked }] : levels.map((level) => ({ ...rest, levels: [level] }));
     // The APIs of a level are tested after its screens, in a pass of their own, which opens no browser.
-    const leveled = screened.flatMap((pass) => (this.#api ? [pass, { ...pass, api: true }] : [pass]));
+    const leveled = screened.flatMap((pass) =>
+      this.#api
+        ? [
+            { ...pass, apisApart: true },
+            { ...pass, api: true },
+          ]
+        : [pass],
+    );
     const passes: DesignerOptions[] = [...leveled, ...(visual === true ? [{ ...rest, levels: ["functional" as const], visual: true }] : [])];
     if (passes.length < 2) return this.#design(this.#options);
     let merged: DesignOutcome = { ok: true, tests: [], journal: [] };

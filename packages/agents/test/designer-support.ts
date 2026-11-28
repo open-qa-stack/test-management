@@ -348,6 +348,10 @@ export interface Setup {
   readonly api?: boolean;
   /** The address of the API of the ledger, when a test serves it. */
   readonly ledgerApi?: string;
+  /** Whether the APIs are tested in passes of their own. */
+  readonly apisApart?: boolean;
+  /** The applications the configuration keeps, by their identifiers; all of them by default. */
+  readonly applications?: readonly string[];
   /** How the tests are built, when it is not as the configuration says by default. */
   readonly architecture?: "fixtures" | "standalone";
   /** Whether the plan is submitted before the script; it is by default. */
@@ -406,10 +410,14 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...application,
       environments: application.environments.map((environment) => ({ ...environment, apis: [{ name: "api", baseUrl: setup.ledgerApi! }] })),
     });
-    const config: ResolvedConfig =
+    const named: ResolvedConfig =
       setup.ledgerApi === undefined
         ? spoken
         : { ...spoken, applications: spoken.applications.map((application) => (application.id === "ledger" ? served(application) : application)) };
+    const config: ResolvedConfig =
+      setup.applications === undefined
+        ? named
+        : { ...named, applications: named.applications.filter((application) => setup.applications!.includes(application.id)) };
     const charter = resolveCharter(config.charter);
     assert.ok(charter.ok);
     const designer = new Designer({
@@ -439,6 +447,7 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...(setup.reviewerCharter === undefined ? {} : { reviewerCharter: setup.reviewerCharter }),
       ...(setup.visual === undefined ? {} : { visual: setup.visual }),
       ...(setup.api === undefined ? {} : { api: setup.api }),
+      ...(setup.apisApart === undefined ? {} : { apisApart: setup.apisApart }),
       ...(setup.reviewCode === undefined ? {} : { reviewCode: setup.reviewCode }),
       // The scenarios of these tests are functional: the plan is asked for that level alone unless a test says otherwise.
       ...(setup.levels === "default" ? {} : { levels: setup.levels ?? ["functional"] }),

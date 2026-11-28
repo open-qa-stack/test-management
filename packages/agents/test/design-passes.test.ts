@@ -162,6 +162,8 @@ describe("the passes of a design", () => {
   it("follow the screens of each level with a pass of the APIs of that level, where an application has one", async () => {
     const asked: [readonly string[] | undefined, boolean | undefined, boolean | undefined][] = [];
     const design = async (pass: DesignerOptions): Promise<DesignOutcome> => {
+      // A pass of the screens knows the APIs have passes of their own.
+      assert.equal(pass.apisApart, pass.api === true || pass.visual === true ? undefined : true);
       asked.push([pass.levels, pass.api, pass.visual]);
       return { ok: true, tests: [test(`${pass.api === true ? "api" : "web"}-${pass.levels!.join("-")}.spec.ts`)], journal: [] };
     };
