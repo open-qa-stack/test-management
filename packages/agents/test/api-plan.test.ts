@@ -21,13 +21,19 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
   "GET /customers/c1": { status: 200, body: { customerId: "c1", name: "Ada", status: "ACTIVE", tags: ["vip"] } },
   "GET /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "POST /customers": { status: 201, body: { customerId: "c2", status: "NEW" } },
+  "PATCH /customers/c2": { status: 200, body: { customerId: "c2", status: "ACTIVE" } },
+  "PATCH /customers/c1": { status: 200, body: { customerId: "c1", status: "ACTIVE" } },
+  "DELETE /customers/c2": { status: 204, body: null },
+  "PUT /orders/o1": { status: 200, body: { orderId: "o1" } },
+  "DELETE /orders/o1": { status: 204, body: null },
+  "PUT /customers/c2": { status: 200, body: { customerId: "c2", status: "NEW" } },
 };
 
 /** A proposal of a plan of the ledger API, after the calls given, and the watch that numbered them. */
 async function called(...calls: { method: string; path: string; body?: unknown }[]) {
   const send = async (url: URL | string, init?: RequestInit): Promise<Response> => {
     const answer = ANSWERS[`${init!.method} ${new URL(url).pathname}`]!;
-    return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
+    return new Response(answer.body === null ? null : JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
   };
   let screens: ScreenWatch | undefined;
   const tools = apiTools([LEDGER], { environment: "local", env: {}, fetch: send as typeof fetch, number: () => screens!.nextNumber() });
@@ -165,5 +171,67 @@ describe("the plan of a pass of the API", () => {
     });
     const told = await submitted(proposal, negative);
     assert.equal(typeof told, "string", JSON.stringify(told));
+  });
+});
+
+describe("the data a scenario of an API writes", () => {
+  /** The calls of a session that creates, changes and removes customers and orders, numbered from 1. */
+  const CALLS = [
+    { method: "GET", path: "/customers/c1" },
+    { method: "POST", path: "/customers", body: { name: "Oqas Ada" } },
+    { method: "PATCH", path: "/customers/{{2.customerId}}", body: { status: "ACTIVE" } },
+    { method: "DELETE", path: "/customers/{{2.customerId}}" },
+    { method: "POST", path: "/customers", body: { name: "Oqas Bob" } },
+    { method: "PATCH", path: "/customers/c1", body: { status: "ACTIVE" } },
+    { method: "DELETE", path: "/customers/c2" },
+    { method: "PUT", path: "/orders/o1", body: { total: 1 } },
+    { method: "DELETE", path: "/orders/{{8.orderId}}" },
+    { method: "PUT", path: "/customers/{{5.customerId}}", body: { name: "Oqas Bob" } },
+  ];
+  const POST = { method: "POST", path: "/customers" };
+  /** What the harness answers to one scenario that writes, alone in a proposal after the calls. */
+  const told = async (steps: SubmittedStep[], changes: Partial<SubmittedScenario> = {}) =>
+    submitted((await called(...CALLS)).proposal, scenario({ effect: "write", operation: POST, steps, ...changes }));
+  const created = step([2], 201, [{ path: "status", value: "NEW" }]);
+  const again = step([5], 201, [{ path: "status", value: "NEW" }]);
+
+  it("refuses a call that writes in a scenario said to read, and a scenario said to write that cites none", async () => {
+    assert.deepEqual(codes(await told([created], { effect: "read" })), ["API-EFFECT"]);
+    assert.match(((await told([created], { effect: "read" })) as { error: string }).error, /cites the call 2, a POST, which creates/);
+    assert.deepEqual(codes(await told([step([1], 200, [{ path: "name", value: "Ada" }])], { operation: { method: "GET", path: "/customers/{id}" } })), [
+      "API-EFFECT",
+    ]);
+  });
+
+  it("refuses a change of a record the scenario did not create, naming the call that would", async () => {
+    const changed = await told([created, step([6], 200, [{ path: "status", value: "ACTIVE" }]), step([4], 204)]);
+    assert.deepEqual(codes(changed), ["API-DATA"]);
+    assert.match(
+      (changed as { error: string }).error,
+      /cites the call 6, a PATCH of \/customers\/c1, a record it did not create: .* such as \/customers\/\{\{2\.id\}\}\./,
+    );
+    const first = await told([step([6], 200, [{ path: "status", value: "ACTIVE" }])], { operation: { method: "PATCH", path: "/customers/{id}" } });
+    assert.deepEqual(codes(first), ["API-DATA"]);
+    assert.match((first as { error: string }).error, /\{\{3\.id\}\}/);
+    // A record removed by its path written out is not named by the answer that created it: the scenario did not remove its own.
+    assert.deepEqual(codes(await told([again, step([7], 204)])), ["API-DATA", "API-CLEANUP"]);
+  });
+
+  it("refuses data a scenario creates and never removes, unless it says why it cannot; a PUT on its own record creates nothing more", async () => {
+    const kept = await told([created]);
+    assert.deepEqual(codes(kept), ["API-CLEANUP"]);
+    assert.match((kept as { error: string }).error, /creates data with the call 2, and none of its calls removes it\. .* say why in leaves/);
+    assert.equal(typeof (await told([created], { leaves: "The API offers no operation that removes a customer." })), "string");
+    assert.deepEqual(codes(await told([created], { leaves: " " })), ["API-CLEANUP"]);
+    assert.match(
+      ((await told([again, step([10], 200, [{ path: "customerId", value: "c2" }])])) as { error: string }).error,
+      /creates data with the call 5, and none/,
+    );
+  });
+
+  it("keeps a scenario that creates, changes and removes its own records, by POST or by PUT", async () => {
+    assert.equal(typeof (await told([created, step([3], 200, [{ path: "status", value: "ACTIVE" }]), step([4], 204)])), "string");
+    const put = await told([step([8], 200, [{ path: "orderId", value: "o1" }]), step([9], 204)], { operation: { method: "PUT", path: "/orders/{orderId}" } });
+    assert.equal(typeof put, "string", JSON.stringify(put));
   });
 });

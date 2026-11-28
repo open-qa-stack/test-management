@@ -27,6 +27,12 @@ const API_SCENARIO: Record<string, Schema> = {
     additionalProperties: false,
     description: "The operation of the contract the scenario verifies.",
   },
+  leaves: {
+    type: "string",
+    minLength: 1,
+    description:
+      "For a scenario that writes and cannot remove what it creates — the API offers no operation that removes it, or forbids it —, why. Leave it out otherwise: the scenario ends on the call that removes what it created.",
+  },
   rule: {
     type: "string",
     minLength: 1,
@@ -136,6 +142,66 @@ function onOperation(answer: WatchedAnswer, operation: { readonly method: string
   return answer.method.toUpperCase() === operation.method.toUpperCase() && pattern.test(answer.path.split("?")[0]!);
 }
 
+/** The methods of a call that create, change or remove data. */
+const WRITING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/** Whether a call names, in its path, a value of the answer of one of the actions given: the record that action created. */
+const namesRecordOf = (answer: WatchedAnswer, actions: readonly number[]): boolean => actions.some((action) => answer.path.includes(`{{${action}.`));
+
+/**
+ * What the gates refuse in what a scenario of an API does to the data: a call that writes in a scenario said to read, or
+ * none in one said to write; a call that changes or removes a record the scenario did not create, which another test may
+ * read; and a record it created that no call of the scenario removes, unless it says in leaves why it cannot.
+ */
+function dataRefusals(scenario: SubmittedScenario, calls: readonly WatchedAction[]): Refusal[] {
+  const { id } = scenario;
+  const writing = calls.filter((done) => WRITING.has(done.answer!.method.toUpperCase()));
+  if (scenario.effect === "read")
+    return writing.length === 0
+      ? []
+      : [
+          {
+            code: "API-EFFECT",
+            message: `scenario ${id} is said to only read, and it cites the call ${writing[0]!.number}, a ${writing[0]!.answer!.method.toUpperCase()}, which creates, changes or removes data. Give it the effect write.`,
+          },
+        ];
+  if (writing.length === 0)
+    return [
+      {
+        code: "API-EFFECT",
+        message: `scenario ${id} is said to write, and none of the calls it cites writes. Give it the effect read, or cite the call that writes.`,
+      },
+    ];
+  const created: number[] = [];
+  const refusals: Refusal[] = [];
+  let removed = false;
+  for (const done of writing) {
+    const answer = done.answer!;
+    const method = answer.method.toUpperCase();
+    const own = namesRecordOf(answer, created);
+    // A record changed or removed is one the scenario created, named by a value of the answer of its call.
+    if ((method === "PATCH" || method === "DELETE") && !own)
+      refusals.push({
+        code: "API-DATA",
+        message: `scenario ${id} cites the call ${done.number}, a ${method} of ${answer.path}, a record it did not create: another test may read it. Create the record in the scenario first, then name it in the path by a value of the answer of that call, such as /customers/{{${created[0] ?? 3}.id}}.`,
+      });
+    if (method === "DELETE" && own && !failed(answer.status)) removed = true;
+    if ((method === "POST" || (method === "PUT" && !own)) && !failed(answer.status)) created.push(done.number);
+  }
+  const kept = created.length > 0 && !removed && (scenario.leaves ?? "").trim() === "";
+  return [
+    ...refusals,
+    ...(kept
+      ? [
+          {
+            code: "API-CLEANUP",
+            message: `scenario ${id} creates data with the call ${created.join(", ")}, and none of its calls removes it. End it on the call that removes what it created; or, when the API cannot remove it, say why in leaves: its test is then kept apart, as one that leaves data.`,
+          },
+        ]
+      : []),
+  ];
+}
+
 /** Whether a status says a call failed. */
 const failed = (status: number): boolean => status >= 400;
 
@@ -229,5 +295,5 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
             message: `scenario ${id} ${said ? "expects no value of a body" : "names no business rule"}: a test of an API verifies what the operation does for the business, not only that it answers. Say in rule what it keeps, such as "a quote request starts in the state REQUESTED", and expect the values of the bodies that show it.`,
           },
         ];
-  return [...named, ...belied, ...rule];
+  return [...named, ...belied, ...rule, ...dataRefusals(scenario, calls)];
 }
