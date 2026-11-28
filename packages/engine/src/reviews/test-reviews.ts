@@ -218,7 +218,10 @@ export class TestReviews {
     const status = statusOf((await this.#decided()).get(id), sessions);
     if (reviewStatusAfter("correct", status) === undefined) throw new ReviewRefusedError(reviewRefusalOf(test.path, status));
     // The sessions are listed the latest first: the one that wrote the design last is the one that goes on with its branch.
-    const writer = sessions.find((session) => session.result?.branch === state.branch);
+    // A session that wrote several designs tells the branch of its last one: one of the others was produced while it ran.
+    const writer =
+      sessions.find((session) => session.result?.branch === state.branch) ??
+      sessions.find((session) => session.openedAt <= state.producedAt && state.producedAt <= session.lastEventAt);
     if (writer === undefined)
       throw new ReviewRefusedError(`No session of this instance wrote the test ${test.path}: open one that asks to fix it, in your words.`);
     if (!isTerminal(writer.state))
