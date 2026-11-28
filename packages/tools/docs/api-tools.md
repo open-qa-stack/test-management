@@ -10,6 +10,7 @@ The agent gives the `method` — `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH
 - `status`, the HTTP status;
 - `location`, where a record created is, relative to the address of the API when it is on it;
 - `body`, the JSON answered, or its text; past 20,000 characters it is cut, and `truncated` says so;
+- `changing`, for a call that reads — `GET`, `HEAD` or `OPTIONS` —, which the tool makes again at once: the paths of the values of the body that changed between the two, such as `timestamp` or `items.0.updatedAt`, 20 at most; a test never expects them;
 - `code`, the lines of a test that make the call again with the `request` fixture of Playwright, and read its JSON answer:
 
 ```ts

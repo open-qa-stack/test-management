@@ -3,6 +3,7 @@ import { redact, secretForms } from "../browser/redact.ts";
 import { scopedToolName } from "../common/tool-name.ts";
 import { API_METHODS, apiCallCode, WRITING_METHODS, type ApiCall } from "./api-call-code.ts";
 import { placeholdersOf, referenceOf, replacePlaceholders, valueAt } from "./api-references.ts";
+import { changingPaths } from "./changing-paths.ts";
 
 /** Most characters of an answer the agent is given. */
 export const MAX_ANSWER_CHARACTERS = 20_000;
@@ -41,9 +42,14 @@ interface Answered {
   readonly location?: string;
   readonly body: unknown;
   readonly truncated?: true;
+  /** For a call that reads, the paths of the values of its body that changed when it was made again at once: a test never expects them. */
+  readonly changing?: readonly string[];
   /** The lines of code that make the call again in a test. */
   readonly code: string;
 }
+
+/** The methods that read: a call of one is made twice, to tell the values of its body that change from one call to the next. */
+const READING_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * Gives a session a tool to call the API of each application that has one in its environment: `<application>_call_api`.
@@ -85,6 +91,7 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
             ? "Methods that write create, change or remove data: create the data of each test, with a value of its own, and remove only what you created."
             : "This environment is explored without changing any data: only GET, HEAD and OPTIONS are sent.",
           'Returns the status, where a record created is, the body, the lines of code that make the call again in a test, and "action", its number: a plan cites it in the steps the call does.',
+          'A call that reads is made twice: "changing" lists the values of the body that changed between the two, such as a date or a generated identifier; a test never expects them.',
         ].join(" "),
         parameters: {
           type: "object",
@@ -120,15 +127,16 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           const url = new URL(`${api.baseUrl.replace(/\/$/, "")}${path}`);
           for (const [key, value] of Object.entries(call.query ?? {})) url.searchParams.set(key, resolve(value));
           const headers = Object.fromEntries(Object.entries(call.headers ?? {}).map(([key, value]) => [key, resolve(value)]));
-          const send = access.fetch ?? fetch;
-          let response: Response;
-          try {
-            response = await send(url, {
+          const send = () =>
+            (access.fetch ?? fetch)(url, {
               method: call.method,
               headers: { accept: "application/json", ...(call.body === undefined ? {} : { "content-type": "application/json" }), ...headers },
               ...(call.body === undefined ? {} : { body: JSON.stringify(deepResolved(call.body, resolve)) }),
               signal: AbortSignal.timeout(access.timeoutMs ?? API_TIMEOUT_MS),
             });
+          let response: Response;
+          try {
+            response = await send();
           } catch (error) {
             return {
               error: `${call.method} ${path} got no answer: ${(error as Error).message}. Check that the API of ${application.name} runs at ${api.baseUrl}.`,
@@ -137,6 +145,9 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           const text = await response.text();
           const json = (response.headers.get("content-type") ?? "").includes("json");
           const body = json && text !== "" ? (JSON.parse(text) as unknown) : text;
+          // A call that reads is made again at once: what its body holds that changed is no value a test may expect.
+          const again = READING_METHODS.has(call.method) ? await bodyOf(send) : undefined;
+          const changing = again === undefined ? [] : changingPaths(body, again);
           const action = number();
           answers.set(action, body);
           const location = locationOf(response.headers.get("location"), api.baseUrl);
@@ -150,6 +161,7 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
             ...(location === undefined ? {} : { location }),
             body: shown.length > MAX_ANSWER_CHARACTERS ? `${shown.slice(0, MAX_ANSWER_CHARACTERS)}…` : body,
             ...(shown.length > MAX_ANSWER_CHARACTERS ? { truncated: true as const } : {}),
+            ...(changing.length === 0 ? {} : { changing }),
             code: apiCallCode(call, action, json && text !== "", variable),
           };
           return redact(answered, secrets);
@@ -157,6 +169,20 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
       } satisfies ToolDefinition,
     ];
   });
+}
+
+/**
+ * The body a call answers when it is made again, as the first was read: JSON parsed when it says so, its text otherwise;
+ * none when it gets no answer, which tells nothing of what changes.
+ */
+async function bodyOf(send: () => Promise<Response>): Promise<unknown> {
+  try {
+    const response = await send();
+    const text = await response.text();
+    return (response.headers.get("content-type") ?? "").includes("json") && text !== "" ? (JSON.parse(text) as unknown) : text;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The environment variable that holds a credential of a test account the call was checked to declare. */
