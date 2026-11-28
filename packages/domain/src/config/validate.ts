@@ -129,6 +129,7 @@ export function resolvedConfig(data: OqasConfig): ResolvedConfig {
       reviewTests: data.design?.reviewTests ?? true,
       reviewCode: data.design?.reviewCode ?? true,
       passes: data.design?.passes ?? "by-level",
+      apiTests: data.design?.apiTests ?? true,
       visualTests: data.design?.visualTests ?? true,
       visualTolerance: data.design?.visualTolerance ?? 0.01,
       architecture: data.design?.architecture ?? "page-objects",

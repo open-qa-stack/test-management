@@ -129,6 +129,22 @@ describe("the request of the session that plans", () => {
     assert.doesNotMatch(visual, /This plan is of the level functional alone/);
   });
 
+  it("says, for a plan of the APIs alone, to call each operation with the tool of its API, and to cover its nominal path, its alternatives and its errors", () => {
+    const api = planRequest("Test the orders.", "local", DOMAINS, [SHOP], ["functional"], false, { api: true });
+    assert.match(
+      api,
+      /\n\nThis plan is of the APIs alone, and the tests of the screens are written apart: each scenario has the kind api and calls the API of its application with shop_call_api, never a screen\./,
+    );
+    assert.match(api, /plan its nominal path, the alternative paths it allows .* and the errors it answers/);
+    assert.match(api, /values that start with Oqas, and ends on the call that removes it/);
+    assert.ok(api.endsWith("read what it needs, call each operation the brief is about, then call propose_plan."), api);
+    assert.ok(
+      planRequest(undefined, "local", DOMAINS, [SHOP], ["functional"], false, { api: true }).endsWith(
+        "read what they hold, call each operation it is about, then call propose_plan.",
+      ),
+    );
+  });
+
   it("gives the same domains without a brief, and asks then for the tests that matter most", () => {
     // A user interface of another environment is none of this one's.
     const elsewhere = { ...SHOP, environments: [{ name: "staging", uiUrl: "http://shop.test" }] };

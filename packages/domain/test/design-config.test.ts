@@ -7,6 +7,7 @@ import { errorsOf, validateVariant } from "./helpers.ts";
 const BUILT = {
   architecture: "page-objects",
   fixturesFile: "apps/shared/fixtures.ts",
+  apiTests: true,
   visualTests: true,
   visualTolerance: 0.01,
   passes: "by-level",

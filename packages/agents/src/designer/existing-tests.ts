@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import type { PlannedScenario, ToolDefinition } from "@open-qa-stack/domain";
+import { API_TESTS_FOLDER, TESTS_FOLDER, type PlannedScenario, type ToolDefinition } from "@open-qa-stack/domain";
 import { writtenValues } from "./assertion-line.ts";
 import { DESIGNS_FOLDER, type DesignState } from "./design-state.ts";
 import type { CoveringTest, EarlierScenario } from "./plan-draft.ts";
@@ -239,4 +239,16 @@ export function existingTestTools(tests: readonly ExistingTest[]): ToolDefinitio
       },
     },
   ];
+}
+
+/**
+ * Whether a test of the repository is one of an API: it is in the folder of the tests of the API of its application.
+ *
+ * @param path - Its path, relative to the root of the test repository.
+ * @param appsDir - Folder of the applications, relative to the root.
+ * @returns `true` for a path such as `apps/ledger/tests/api/customers/creation/create-customer.spec.ts`.
+ */
+export function isApiTest(path: string, appsDir: string): boolean {
+  const [application, tests, api] = posix.relative(appsDir, path).split("/");
+  return application !== ".." && tests === TESTS_FOLDER && api === API_TESTS_FOLDER;
 }

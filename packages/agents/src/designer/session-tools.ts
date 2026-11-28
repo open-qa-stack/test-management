@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { declaredValues, readsImages, type Application, type ReachableKnowledge, type ResolvedConfig, type ToolDefinition } from "@open-qa-stack/domain";
-import { browserTools, knowledgeTools, scopedToolName, type BrowserAccess } from "@open-qa-stack/tools";
+import { apiTools, browserTools, knowledgeTools, scopedToolName, type BrowserAccess } from "@open-qa-stack/tools";
 import { configSecrets } from "../common/config-secrets.ts";
 import { ScreenWatch } from "./screen-watch.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -23,6 +23,8 @@ export interface SessionScope {
   readonly start: Date;
   /** How the browser starts and waits; a headless Chromium with the default waits when `undefined`. */
   readonly browser: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs"> | undefined;
+  /** Whether the session tests the APIs of its applications: it calls them, and opens no browser. `false` by default. */
+  readonly api?: boolean;
 }
 
 /** The tools of one session of a design, watched, and how to release the browser behind them. */
@@ -36,8 +38,8 @@ export interface SessionTools {
 }
 
 /**
- * Builds the tools of one session of a design: the browser tools of its applications and the tools of its
- * knowledge sources, each behind a watch of its own, so that what a session saw and read is its alone.
+ * Builds the tools of one session of a design: the browser tools of its applications — or, for a session of the API, the
+ * tool that calls the API of each —, and the tools of its knowledge sources, each behind a watch of its own, so that what a session saw and read is its alone.
  *
  * @remarks
  * The browser starts at the first call of a browser tool. The watch of the screens checks on the page, with
@@ -58,12 +60,16 @@ export function sessionTools(scope: SessionScope): SessionTools {
     secrets: configSecrets(config, env),
     ...scope.browser,
   });
+  const secrets = declaredValues(config, env);
+  // A session of the API calls it with a tool of its own, whose calls the watch numbers as it numbers those of the browser.
+  const watching: { screens?: ScreenWatch } = {};
+  const calls = apiTools(applications, { environment: scope.environment, env, secrets, number: () => watching.screens!.nextNumber() });
   const screens = new ScreenWatch(
     applications.map((application) => application.id),
-    browser.tools,
+    scope.api === true ? calls : browser.tools,
     (application, targets) => browser.matches(application, targets),
   );
-  const secrets = declaredValues(config, env);
+  watching.screens = screens;
   // A source attached only to applications the session does not test warns of it with each answer.
   const tested = applications.map((application) => application.id);
   const tools = knowledgeTools(sources, { repositoryRoot, env, secrets, taskStart: scope.start, applications: tested });

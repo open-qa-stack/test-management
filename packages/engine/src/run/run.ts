@@ -358,7 +358,7 @@ export class Run {
         const outcome = await new DesignRounds(
           designing,
           { ...batch, deadline: started.getTime() + guardrailMinutes * 60_000, now: () => now().getTime() },
-          (round) => new DesignPasses(round, config.design.passes, false, design).run(),
+          (round) => new DesignPasses(round, config.design.passes, false, design, config.design.apiTests).run(),
           config.design.visualTests ? (visual) => design({ ...visual, levels: ["functional"] }) : undefined,
         ).run();
         this.relay(journal, "design", outcome.journal);

@@ -414,6 +414,8 @@ A test of one of the two upper levels acts on several applications. Its scenario
 | `by-level` | One for each level asked, from the base of the pyramid to its top: the agent that plans is asked for that level alone. |
 | `single` | One for every level asked. |
 
+With `design.apiTests`, each pass of the screens is followed by a pass of the APIs of the same levels (`api` of the options of the designer): its agent is given `<application>_call_api` for each application that has an API in the environment, and no tool of the browser; it plans the [plan of an API](#the-plan-of-an-api), whose tests the [request fixture](#the-test-of-an-api) writes. It reads, and is compared with, the tests of the APIs the repository has alone, in the folders `tests/api`: a test of an API never stands for a test of the screens of the same rule, nor the other way round. Where no application has an API in the environment, the pass does nothing, and says so. The journal names it `Pass api functional: 2 tests.`
+
 With `design.visualTests`, a last pass plans visual tests alone: a scenario of another kind is refused there with `PLAN-VISUAL`, and each of its tests is held to `TEST-VISUAL`.
 
 Each pass commits its tests before the next one starts, on a branch made from that of the pass before, so that a pass reads what those before it wrote. The passes stop at the first one a limit cut short, or that could not start: it leaves nothing the next could build on. The journal ends each pass with a line such as `Pass functional: 4 tests.`, and what the passes gave is told together: their tests in the order of the passes, the branch of the last one that wrote a test, and what each left `uncovered`.

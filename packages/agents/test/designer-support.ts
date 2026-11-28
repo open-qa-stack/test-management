@@ -344,6 +344,10 @@ export interface Setup {
   readonly env?: Readonly<Record<string, string>>;
   /** The visual tests of the design, when it makes some; none by default here, so that a design is its scenarios alone. */
   readonly visual?: boolean;
+  /** Whether the design is of the APIs alone. */
+  readonly api?: boolean;
+  /** The address of the API of the ledger, when a test serves it. */
+  readonly ledgerApi?: string;
   /** How the tests are built, when it is not as the configuration says by default. */
   readonly architecture?: "fixtures" | "standalone";
   /** Whether the plan is submitted before the script; it is by default. */
@@ -397,7 +401,15 @@ export async function design(script: readonly { status?: number; body: unknown }
     const declared = configFor(server.baseUrl, setup.limits);
     const seeing: ResolvedConfig = setup.vision === true ? { ...declared, model: { ...declared.model, capabilities: ["vision"] } } : declared;
     const built: ResolvedConfig = setup.architecture === undefined ? seeing : { ...seeing, design: { ...seeing.design, architecture: setup.architecture } };
-    const config: ResolvedConfig = setup.testLanguage === undefined ? built : { ...built, design: { ...built.design, testLanguage: setup.testLanguage } };
+    const spoken: ResolvedConfig = setup.testLanguage === undefined ? built : { ...built, design: { ...built.design, testLanguage: setup.testLanguage } };
+    const served = (application: ResolvedConfig["applications"][number]) => ({
+      ...application,
+      environments: application.environments.map((environment) => ({ ...environment, apis: [{ name: "api", baseUrl: setup.ledgerApi! }] })),
+    });
+    const config: ResolvedConfig =
+      setup.ledgerApi === undefined
+        ? spoken
+        : { ...spoken, applications: spoken.applications.map((application) => (application.id === "ledger" ? served(application) : application)) };
     const charter = resolveCharter(config.charter);
     assert.ok(charter.ok);
     const designer = new Designer({
@@ -426,6 +438,7 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...(setup.reviewTests === undefined ? {} : { reviewTests: setup.reviewTests }),
       ...(setup.reviewerCharter === undefined ? {} : { reviewerCharter: setup.reviewerCharter }),
       ...(setup.visual === undefined ? {} : { visual: setup.visual }),
+      ...(setup.api === undefined ? {} : { api: setup.api }),
       ...(setup.reviewCode === undefined ? {} : { reviewCode: setup.reviewCode }),
       // The scenarios of these tests are functional: the plan is asked for that level alone unless a test says otherwise.
       ...(setup.levels === "default" ? {} : { levels: setup.levels ?? ["functional"] }),

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, it } from "vitest";
 import type { PlannedScenario } from "@open-qa-stack/domain";
-import { coveringTests, earlierScenarios, existingTests, existingTestTools } from "../src/designer/existing-tests.ts";
+import { coveringTests, earlierScenarios, existingTests, existingTestTools, isApiTest } from "../src/designer/existing-tests.ts";
 import { planFileText, type PlanRecord } from "../src/designer/plan-file.ts";
 
 const roots: string[] = [];
@@ -175,5 +175,21 @@ describe("the tests of earlier designs a new scenario is compared with", () => {
     );
     assert.deepEqual(earlier[0]!.verified.steps[1], { does: [FILL, "Veldane"], shows: ["Mira Veldane"], absent: ["Ada Brennick"] });
     assert.match(earlier[0]!.described, /Search Veldane/);
+  });
+});
+
+describe("a test of an API", () => {
+  it("is one in the folder api of the tests of its application, and no other", () => {
+    assert.deepEqual(
+      [
+        "apps/ledger/tests/api/customers/creation/create-customer.spec.ts",
+        "apps/shop/tests/orders/listing/list-orders.spec.ts",
+        "apps/shop/tests/api.spec.ts",
+        "apps/api/tests/orders/a.spec.ts",
+        "elsewhere/ledger/tests/api/a.spec.ts",
+        "tests/api/a.spec.ts",
+      ].map((path) => isApiTest(path, "apps")),
+      [true, false, false, false, false, false],
+    );
   });
 });

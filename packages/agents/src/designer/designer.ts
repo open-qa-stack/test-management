@@ -56,7 +56,7 @@ import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-pro
 import { sessionTools, type SessionTools } from "./session-tools.ts";
 import { declaredAddresses, declaredSecrets, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
-import { coveringTests, earlierScenarios, existingTestTools, existingTests, plannedTests, type ExistingTest } from "./existing-tests.ts";
+import { coveringTests, earlierScenarios, existingTestTools, existingTests, isApiTest, plannedTests, type ExistingTest } from "./existing-tests.ts";
 import { ensureFixtures } from "./test-fixtures.ts";
 import { uncomparedScreens, withComparisons } from "./visual-scenarios.ts";
 import { WrittenFiles } from "./written-files.ts";
@@ -115,6 +115,11 @@ export interface DesignerOptions {
    * the comparison of each with its reference.
    */
   readonly visual?: boolean;
+  /**
+   * Whether the plan is of the APIs alone: its agent calls the API of each application that has one in the environment, and opens
+   * no browser; each test calls the API with the request fixture. The tests of the repository it reads are those of the APIs.
+   */
+  readonly api?: boolean;
   /** Whether each step of a test ends with a screenshot attached to the report, as the charter may ask; the skeleton of a test then holds it. `false` by default. */
   readonly screenshots?: boolean;
   /** Name of the branch to create; `oqas/design-<date>` by default. */
@@ -280,9 +285,16 @@ export class Designer {
     const knowledgeBase = await this.knowledgeBase();
     if (typeof knowledgeBase === "string") return unstarted(`No test was designed: ${knowledgeBase}`);
 
+    // A design of the API tests the applications that have one in the environment: it calls them, and opens no browser.
+    const api = this.options.api === true;
     const applications = config.applications.filter((application) =>
-      application.environments.some((environment) => environment.name === knowledgeBase.environment),
+      application.environments.some((environment) => environment.name === knowledgeBase.environment && (!api || (environment.apis ?? []).length > 0)),
     );
+    // A pass of the APIs where none is has nothing to do: it says so, and the passes go on.
+    if (api && applications.length === 0) {
+      journal.record("info", `No test of an API was designed: no application has an API in the environment ${knowledgeBase.environment}.`);
+      return { ok: true, tests: [], journal: journal.entries() };
+    }
     const packages = testPackages(await readFile(join(repositoryRoot, "package.json"), "utf8").catch(() => undefined));
     const readable = config.knowledge.filter((source) => isReadIn(source, knowledgeBase.environment));
     // The sources a scenario may cite and a tool may belong to: the knowledge base is a map, not a limit.
@@ -302,6 +314,7 @@ export class Designer {
       sources: readable,
       start,
       browser: this.options.browser,
+      api,
     };
     const opened = runTrace(this.options, `design-${knowledgeBase.environment}`, now);
     trace = opened;
@@ -369,7 +382,10 @@ export class Designer {
       const levels = this.options.levels ?? DEFAULT_LEVELS;
       const round = this.options.round ?? 1;
       // What the repository already tests: the agent that plans reads it, and a scenario one of these tests covers is set aside.
-      const present = await existingTests(repositoryRoot, config.repository.appsDir);
+      // A test of an API and a test of the screens never verify the same thing: a plan reads, and is compared with, the tests of its kind alone.
+      const present = (await existingTests(repositoryRoot, config.repository.appsDir)).filter(
+        (test) => isApiTest(test.path, config.repository.appsDir) === api,
+      );
       const paths = present.map((test) => test.path);
       const existing = await coveringTests(repositoryRoot, config.repository.stateDir, paths);
       // A brief that asks to fix tests the repository has is a repair, which the agent asks for instead of a plan.
@@ -391,6 +407,7 @@ export class Designer {
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
           ...(round > 1 ? { later: true } : {}),
           ...(this.options.visual === true ? { visual: true, uncompared: uncomparedScreens(existing) } : {}),
+          ...(api ? { api: true } : {}),
           now,
         },
         journal,
@@ -400,6 +417,7 @@ export class Designer {
       const map = new KnowledgeMap(knowledgeBase, await this.cards(knowledgeBase), offered, owners, await this.written(knowledgeBase), reach);
       const request = planRequest(brief, knowledgeBase.environment, map.domains(), applications, levels, this.options.visual === true, {
         round,
+        api,
         ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
       });
       const notes = agentMemory(config, this.options.memory, env, { role: "planner", task: id, now });
