@@ -1,0 +1,224 @@
+import type { Account, Application, ToolDefinition } from "@open-qa-stack/domain";
+import { redact, secretForms } from "../browser/redact.ts";
+import { scopedToolName } from "../common/tool-name.ts";
+import { API_METHODS, apiCallCode, WRITING_METHODS, type ApiCall } from "./api-call-code.ts";
+import { placeholdersOf, referenceOf, replacePlaceholders, valueAt } from "./api-references.ts";
+
+/** Most characters of an answer the agent is given. */
+export const MAX_ANSWER_CHARACTERS = 20_000;
+/** The wait for an answer, by default. */
+export const API_TIMEOUT_MS = 15_000;
+/** The fields of a body that name the record a call created. */
+const IDENTIFIER = /^(?:id|.+Id|.+_id)$/;
+
+/** What the API tools of a session need. */
+export interface ApiAccess {
+  /** Name of the environment the session works on. */
+  readonly environment: string;
+  /** Environment holding the credentials of the test accounts. */
+  readonly env: Readonly<Record<string, string | undefined>>;
+  /** Sends a request; the `fetch` of the platform by default. */
+  readonly fetch?: typeof fetch;
+  /** Wait for an answer; `API_TIMEOUT_MS` by default. */
+  readonly timeoutMs?: number;
+  /** The secrets besides the passwords of the test accounts that no answer the model is given may show; none by default. */
+  readonly secrets?: readonly string[];
+  /**
+   * Gives the next number of an action, which a plan cites; the tools count their own calls from 1 by default. A
+   * harness that numbers the actions of the browser too gives its own count, so that both share one numbering.
+   */
+  readonly number?: () => number;
+}
+
+/** The body a call answered with, kept by its number for the placeholders of later calls. */
+type Answers = Map<number, unknown>;
+
+/** What a tool returns for a call that was made. */
+interface Answered {
+  readonly action: number;
+  readonly status: number;
+  /** Where the record it created is, when it said. */
+  readonly location?: string;
+  readonly body: unknown;
+  readonly truncated?: true;
+  /** The lines of code that make the call again in a test. */
+  readonly code: string;
+}
+
+/**
+ * Gives a session a tool to call the API of each application that has one in its environment: `<application>_call_api`.
+ *
+ * @remarks
+ * Each call that got an answer is an action, numbered as the browser numbers its own, and its result gives the lines of a
+ * test that make it again with the `request` fixture of Playwright. A value is never written in the clear when it is a
+ * secret: `{{demo.password}}` stands for the password of the test account `demo`, read from the environment, and
+ * `{{3.id}}` for the value `id` of the body the action 3 answered, so that a test reads it from that answer. A method
+ * that writes is refused in an environment explored `read-only`, and `DELETE` on a record the session did not create.
+ *
+ * @param applications - The applications of the configuration.
+ * @param access - The environment, the credentials and how to send.
+ * @returns The tools, one for each application that has an API in the environment.
+ */
+export function apiTools(applications: readonly Application[], access: ApiAccess): ToolDefinition[] {
+  let count = 0;
+  const number = access.number ?? (() => (count += 1));
+  const answers: Answers = new Map();
+  return applications.flatMap((application) => {
+    const environment = application.environments.find((candidate) => candidate.name === access.environment);
+    const apis = environment?.apis ?? [];
+    if (apis.length === 0) return [];
+    const writes = environment?.exploration === "read-write";
+    const created = new Set<string>();
+    const accounts = application.authentication.accounts ?? [];
+    const secrets = [...accounts.flatMap((account) => [access.env[account.passwordEnv]]), ...(access.secrets ?? [])]
+      .filter((secret): secret is string => secret !== undefined && secret !== "")
+      .flatMap(secretForms);
+    const variable = (account: string, field: "username" | "password"): string => credentialVariable(accounts, account, field);
+    const names = apis.map((api) => api.name);
+    return [
+      {
+        name: scopedToolName(application.id, "call_api"),
+        description: [
+          `Calls the API of ${application.name} in the environment ${access.environment}: ${names.join(", ")}. Give the method and the path relative to the address of the API, then the query, the headers and the JSON body it needs.`,
+          `Write {{<account>.username}} or {{<account>.password}} for a credential of a test account (accounts: ${accounts.length === 0 ? "none" : accounts.map((account) => account.name).join(", ")}), and {{<action>.<path>}} for a value of the body an earlier call answered, such as {{3.id}}: never the value itself.`,
+          writes
+            ? "Methods that write create, change or remove data: create the data of each test, with a value of its own, and remove only what you created."
+            : "This environment is explored without changing any data: only GET, HEAD and OPTIONS are sent.",
+          'Returns the status, where a record created is, the body, the lines of code that make the call again in a test, and "action", its number: a plan cites it in the steps the call does.',
+        ].join(" "),
+        parameters: {
+          type: "object",
+          properties: {
+            method: { enum: [...API_METHODS] },
+            path: { type: "string", description: "The path, from /, such as /customers/{{3.id}}." },
+            query: { type: "object", additionalProperties: { type: "string" } },
+            headers: { type: "object", additionalProperties: { type: "string" } },
+            body: { description: "The JSON body." },
+            ...(names.length > 1 ? { api: { enum: names } } : {}),
+          },
+          required: ["method", "path", ...(names.length > 1 ? ["api"] : [])],
+          additionalProperties: false,
+        },
+        execute: async (args) => {
+          const { api: named, ...call } = args as ApiCall & { api?: string };
+          const api = apis.find((candidate) => candidate.name === named) ?? apis[0]!;
+          if (WRITING_METHODS.includes(call.method) && !writes)
+            return {
+              error: `Nothing was sent: ${call.method} creates, changes or removes data, and the environment ${access.environment} is explored without changing any. Read what the API answers with GET, note what the operation needs, and go on.`,
+            };
+          const unknown = unknownPlaceholders(call, accounts, answers);
+          if (unknown.length > 0)
+            return {
+              error: `Nothing was sent: ${unknown.map((written) => `{{${written}}}`).join(", ")} names neither a test account and its username or password nor a value of the body of an earlier call. Write {{<account>.username}}, {{<account>.password}} or {{<action>.<path>}}, such as {{3.id}}.`,
+            };
+          const resolve = (text: string): string => resolved(text, accounts, answers, access.env);
+          const path = resolve(call.path);
+          if (call.method === "DELETE" && !created.has(path))
+            return {
+              error: `Nothing was sent: ${path} is no record this session created, and an exploration removes only what it created. Create a record of your own with POST, then remove that one.`,
+            };
+          const url = new URL(`${api.baseUrl.replace(/\/$/, "")}${path}`);
+          for (const [key, value] of Object.entries(call.query ?? {})) url.searchParams.set(key, resolve(value));
+          const headers = Object.fromEntries(Object.entries(call.headers ?? {}).map(([key, value]) => [key, resolve(value)]));
+          const send = access.fetch ?? fetch;
+          let response: Response;
+          try {
+            response = await send(url, {
+              method: call.method,
+              headers: { accept: "application/json", ...(call.body === undefined ? {} : { "content-type": "application/json" }), ...headers },
+              ...(call.body === undefined ? {} : { body: JSON.stringify(deepResolved(call.body, resolve)) }),
+              signal: AbortSignal.timeout(access.timeoutMs ?? API_TIMEOUT_MS),
+            });
+          } catch (error) {
+            return {
+              error: `${call.method} ${path} got no answer: ${(error as Error).message}. Check that the API of ${application.name} runs at ${api.baseUrl}.`,
+            };
+          }
+          const text = await response.text();
+          const json = (response.headers.get("content-type") ?? "").includes("json");
+          const body = json && text !== "" ? (JSON.parse(text) as unknown) : text;
+          const action = number();
+          answers.set(action, body);
+          const location = locationOf(response.headers.get("location"), api.baseUrl);
+          if (response.ok && (call.method === "POST" || call.method === "PUT"))
+            for (const record of recordsOf(call.method, path, location, body)) created.add(record);
+          if (response.ok && call.method === "DELETE") created.delete(path);
+          const shown = JSON.stringify(body);
+          const answered: Answered = {
+            action,
+            status: response.status,
+            ...(location === undefined ? {} : { location }),
+            body: shown.length > MAX_ANSWER_CHARACTERS ? `${shown.slice(0, MAX_ANSWER_CHARACTERS)}…` : body,
+            ...(shown.length > MAX_ANSWER_CHARACTERS ? { truncated: true as const } : {}),
+            code: apiCallCode(call, action, json && text !== "", variable),
+          };
+          return redact(answered, secrets);
+        },
+      } satisfies ToolDefinition,
+    ];
+  });
+}
+
+/** The environment variable that holds a credential of a test account the call was checked to declare. */
+function credentialVariable(accounts: readonly Account[], account: string, field: "username" | "password"): string {
+  const declared = accounts.find((candidate) => candidate.name === account)!;
+  return field === "username" ? declared.usernameEnv : declared.passwordEnv;
+}
+
+/** The placeholders of a call that name no declared account, or no value of an earlier answer. */
+function unknownPlaceholders(call: ApiCall, accounts: readonly Account[], answers: Answers): string[] {
+  const strings = [call.path, ...Object.values(call.query ?? {}), ...Object.values(call.headers ?? {}), ...stringsOf(call.body)];
+  return strings.flatMap(placeholdersOf).filter((written) => {
+    const reference = referenceOf(written);
+    if (reference === undefined) return true;
+    if (reference.kind === "credential") return !accounts.some((account) => account.name === reference.account);
+    return !answers.has(reference.action) || valueAt(answers.get(reference.action), reference.path) === undefined;
+  });
+}
+
+/** Every string of a JSON value, however deep. */
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(stringsOf);
+  return [];
+}
+
+/** A text of a call with each placeholder replaced by what it stands for, to send. */
+function resolved(text: string, accounts: readonly Account[], answers: Answers, env: ApiAccess["env"]): string {
+  return replacePlaceholders(text, (written) => {
+    const reference = referenceOf(written)!;
+    if (reference.kind === "credential") return env[credentialVariable(accounts, reference.account, reference.field)] ?? "";
+    return String(valueAt(answers.get(reference.action), reference.path));
+  });
+}
+
+/** A JSON value with each string resolved. */
+function deepResolved(value: unknown, resolve: (text: string) => string): unknown {
+  if (typeof value === "string") return resolve(value);
+  if (Array.isArray(value)) return value.map((item) => deepResolved(item, resolve));
+  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, deepResolved(item, resolve)]));
+  return value;
+}
+
+/** Where a record created is, by its path relative to the address of the API. */
+function locationOf(header: string | null, baseUrl: string): string | undefined {
+  if (header === null) return undefined;
+  const base = new URL(baseUrl);
+  const at = new URL(header, base);
+  const prefix = base.pathname.replace(/\/$/, "");
+  return at.origin === base.origin && at.pathname.startsWith(prefix) ? at.pathname.slice(prefix.length) : at.href;
+}
+
+/**
+ * The paths of the records a call created: where its answer says, under its path by each identifier its body gives, and,
+ * for `PUT`, its path itself, the record it put there.
+ */
+function recordsOf(method: "POST" | "PUT", path: string, location: string | undefined, body: unknown): string[] {
+  const identifiers =
+    typeof body === "object" && body !== null && !Array.isArray(body)
+      ? Object.entries(body)
+          .filter(([key, value]) => IDENTIFIER.test(key) && (typeof value === "string" || typeof value === "number"))
+          .map(([, value]) => `${path.replace(/\/$/, "")}/${String(value)}`)
+      : [];
+  return [...(location === undefined ? [] : [location]), ...identifiers, ...(method === "PUT" ? [path] : [])];
+}
