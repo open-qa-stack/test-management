@@ -217,6 +217,9 @@ Each scenario has the kind `api` and names the `operation` of the contract it ve
 | `API-OPERATION` | None of the calls the scenario cites was made on its operation, by its method and its path read against its parameters. |
 | `API-CASE` | A negative scenario whose last call did not answer an error, a status of 400 or more, or a nominal or alternative one whose last call did. |
 | `API-RULE` | A scenario that names no business rule, or expects no value of a body: it would check only that the API answers. |
+| `API-EFFECT` | A call that writes — `POST`, `PUT`, `PATCH` or `DELETE` — in a scenario said to read, or none in a scenario said to write. |
+| `API-DATA` | A `PATCH` or a `DELETE` of a record the scenario did not create: its path does not name it by a value of the answer of the call that created it, such as `/customers/{{2.id}}`. Another test may read that record. |
+| `API-CLEANUP` | A record the scenario created — by a `POST`, or a `PUT` on a path of its own — that none of its calls removes, unless it says in `leaves` why it cannot: the API offers no operation that removes it, or forbids it. Such a test is kept apart, as one that leaves data. |
 
 The code of each step is that of the calls it cites, as the tool gave it; the status and the values of its expects are kept on the plan for the test to assert.
 

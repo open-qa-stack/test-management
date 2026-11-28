@@ -121,6 +121,8 @@ export interface PlannedScenario {
   readonly operation?: { readonly method: string; readonly path: string };
   /** For a scenario of an API, the business rule it verifies, in one sentence: what the operation does for the business. */
   readonly rule?: string;
+  /** For a scenario of an API that writes and cannot remove what it creates, why: its test leaves data, and is kept apart. */
+  readonly leaves?: string;
   /** Its level in the pyramid of tests. */
   readonly level: ScenarioLevel;
   readonly case: ScenarioCase;
