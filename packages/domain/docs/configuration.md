@@ -187,6 +187,7 @@ A rule identifier is made of upper case words and digits separated by hyphens, s
 | `passes` | `by-level` or `single` | `by-level` | `single` |
 | `architecture` | `page-objects`, `fixtures` or `standalone` | `page-objects` | `standalone` |
 | `fixturesFile` | path relative to the test repository | `fixtures.ts` in the folder `shared` of the applications | `support/test.ts` |
+| `apiTests` | boolean | `true` | `false` |
 | `visualTests` | boolean | `true` | `false` |
 | `visualTolerance` | number from 0 to 1 | `0.01` | `0.05` |
 | `testLanguage` | `en` or `fr` | `en` | `"fr"` |
@@ -220,6 +221,8 @@ The agent that plans submits its scenarios in several calls, and the harness set
 `fixturesFile` names the file of those fixtures. A file already there is kept as it is, and written when the repository has none.
 
 `testLanguage` is the language of what the tests say, as a BCP 47 tag: their titles, their steps and the intents written in their code. The code itself, its names included, stays in English.
+
+`apiTests` follows the pass of the screens of each level with a pass of the APIs, for the applications that have one in the environment: an agent calls each operation the brief is about, and each test calls the API with the `request` fixture of Playwright, opens no browser, and verifies a business rule of one operation — its nominal path, an alternative path or an error. Those tests are in the folder `tests/api` of their application, a Playwright project of its own.
 
 `visualTests` adds a last pass, of visual tests: an agent plans the states of the screens worth comparing — a screen as it opens, a dialog open, a page a click leads to — and each test compares the whole page with a reference made at its first run and committed with it. `visualTolerance` is the share of the pixels that may differ. A reference is that of one browser on one machine.
 

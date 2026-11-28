@@ -81,6 +81,10 @@ const LEVEL_READINGS: Readonly<Record<ScenarioLevel, string>> = {
 const VISUAL_READING =
   "This plan is of visual tests alone, and the other tests of the brief are written already: each scenario has the kind visual and the level functional. A visual test leads to one state of a screen and compares it with a reference image; the harness adds that comparison after the last step, you do not. Plan one scenario for each state of the screens of the brief worth comparing: a screen as it opens, a dialog open, a form with its messages after a wrong input, a menu unfolded, a tab chosen, the page a click on a row leads to. Cite the actions that lead to the state, and expect one text that tells it is reached. A visual test verifies the layout and the look, not the data: plan none to verify a value. Be exhaustive: every screen the brief goes through, and every state of each worth comparing, has its scenario.";
 
+/** What the agent that plans the tests of the APIs is told of its plan, beside the levels asked. */
+const API_READING = (applications: readonly Application[]) =>
+  `This plan is of the APIs alone, and the tests of the screens are written apart: each scenario has the kind api and calls the API of its application with ${applications.map((application) => scopedToolName(application.id, "call_api")).join(", ")}, never a screen. Read the contract of each operation the brief is about and the knowledge of its domain, then call it. For each operation, plan its nominal path, the alternative paths it allows — an optional parameter, another state of the record, another role — and the errors it answers — an input it refuses, a record it does not hold, a call it forbids —; each scenario verifies one business rule, not only that the API answers. A scenario that writes creates its own data, with values that start with Oqas, and ends on the call that removes it; say in leaves why when the API cannot remove it. Say in uncovered each case of an operation no scenario verifies, and why.`;
+
 /**
  * Writes the request that starts the session that plans: the brief, the domains of the knowledge with what
  * the sources hold of each, the applications and how to sign in to them, then the next call. Nothing else of
@@ -96,7 +100,8 @@ const VISUAL_READING =
  * @param domains - The domains of the knowledge, a line each, as `KnowledgeMap.domains` gives them.
  * @param applications - The applications a test may be about.
  * @param visual - Whether the plan is of visual tests alone; `false` by default.
- * @param batch - Where the plan stands in the batch of its design: its round, the first by default, and the scenarios it may hold, when they are bounded.
+ * @param batch - Where the plan stands in the batch of its design: its round, the first by default, and the scenarios it may hold, when they are bounded;
+ * and whether the plan is of the APIs alone.
  * @returns The message to send to the agent that plans.
  */
 export function planRequest(
@@ -106,17 +111,19 @@ export function planRequest(
   applications: readonly Application[],
   levels: readonly ScenarioLevel[],
   visual = false,
-  batch: { readonly round?: number; readonly maxScenarios?: number } = {},
+  batch: { readonly round?: number; readonly maxScenarios?: number; readonly api?: boolean } = {},
 ): string {
-  const { round = 1, maxScenarios } = batch;
+  const { round = 1, maxScenarios, api = false } = batch;
   const asked =
     brief === undefined
       ? "No brief was given: plan the tests that matter most across the domains below."
       : `Brief of the developer, in their words:\n<brief>\n${withoutClosing(brief, "brief")}\n</brief>`;
+  // A plan of the APIs calls each operation where another does the brief once on the screens.
+  const tried = api ? "call each operation it is about" : "do it once on the screens";
   const next =
     brief === undefined
-      ? `Next: call ${DOMAIN_TOOL} on the domains above that matter most, read what they hold, do it once on the screens, then call ${PLAN_TOOL}.`
-      : `Next: call ${DOMAIN_TOOL} on the domain the brief is about, read what it needs, do the brief once on the screens, then call ${PLAN_TOOL}.`;
+      ? `Next: call ${DOMAIN_TOOL} on the domains above that matter most, read what they hold, ${tried}, then call ${PLAN_TOOL}.`
+      : `Next: call ${DOMAIN_TOOL} on the domain the brief is about, read what it needs, ${api ? "call each operation the brief is about" : "do the brief once on the screens"}, then call ${PLAN_TOOL}.`;
   const known = applications.map((application) => `- ${application.id} (${application.name}, ${application.type}): ${signIn(application, environment)}`);
   return [
     `Plan Playwright tests for the environment ${environment}.`,
@@ -124,6 +131,7 @@ export function planRequest(
     `Knowledge of the applications, by domain:\n${domains.join("\n")}`,
     `Applications:\n${known.join("\n")}`,
     `Levels of the pyramid of tests asked: ${levels.join(", ")}.`,
+    ...(api ? [API_READING(applications)] : []),
     ...(visual
       ? [VISUAL_READING]
       : levels.length === 1

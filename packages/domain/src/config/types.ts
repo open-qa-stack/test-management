@@ -271,6 +271,8 @@ export interface DesignSettings {
    * plans it alone then the agent that writes its tests, and told the tests of the levels below; `single`, all in one plan. `by-level` by default.
    */
   passes?: "by-level" | "single";
+  /** Whether the APIs of the applications that have one are tested, in a pass of their own after the screens of each level; `true` by default. */
+  apiTests?: boolean;
   /** Whether visual tests are designed, in a pass of their own after the other tests; `true` by default. */
   visualTests?: boolean;
   /** The share of the pixels of a screen that may differ from its reference, from 0 to 1; `0.01` by default. */

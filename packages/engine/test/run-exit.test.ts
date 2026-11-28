@@ -193,7 +193,8 @@ describe("the rounds of the design of a run", () => {
     replies.splice(replies.length - 4, 0, ...idleRound(5));
     const run = await ran(replies, {
       environment: "local",
-      config: (url) => configText(url, { design: { reviewPlan: false, reviewTests: false, reviewCode: false, levels: ["functional"], visualTests: true } }),
+      config: (url) =>
+        configText(url, { design: { reviewPlan: false, reviewTests: false, reviewCode: false, levels: ["functional"], apiTests: false, visualTests: true } }),
     });
     assert.equal(run.code, 0, run.err);
     assert.deepEqual(stateOf(run.root).batch, { rounds: [3, 0, 0, 0, 0], tests: 3, endedBy: "idle-rounds" });

@@ -12,7 +12,8 @@ export type DesignRun = (options: DesignerOptions) => Promise<DesignOutcome>;
  * Designs the tests of a brief level by level: for each level asked, from the base of the pyramid of tests
  * to its top, a design of its own — an agent that plans that level alone, then the agent that writes each of
  * its tests — and the next one only once it is over. The visual tests, when the design makes some, are a last
- * pass of their own.
+ * pass of their own. Where an application has an API, each pass of the screens is followed by a pass of the APIs of the
+ * same levels, whose agent calls them and opens no browser.
  *
  * @remarks
  * Each pass commits its tests before the next one starts, on a branch made from that of the pass before: the
@@ -28,17 +29,21 @@ export class DesignPasses {
   readonly #options: DesignerOptions;
   readonly #passes: "by-level" | "single";
   readonly #design: DesignRun;
+  readonly #api: boolean;
 
   /**
    * @param options - What a design needs, with the levels asked.
    * @param passes - `by-level` for a pass per level; `single` for every level in one plan.
    * @param visual - Whether the design makes visual tests.
    * @param design - Runs one design, as `Designer` does.
+   * @param api - Whether the APIs are tested: each pass of the screens is then followed by one of the APIs of the same levels,
+   * which does nothing where no application has an API. `false` by default.
    */
-  public constructor(options: DesignerOptions, passes: "by-level" | "single", visual: boolean, design: DesignRun) {
+  public constructor(options: DesignerOptions, passes: "by-level" | "single", visual: boolean, design: DesignRun, api = false) {
     this.#options = visual ? { ...options, visual: true } : options;
     this.#passes = passes;
     this.#design = design;
+    this.#api = api;
   }
 
   /**
@@ -52,8 +57,10 @@ export class DesignPasses {
     const levels = PYRAMID.filter((level) => asked.includes(level));
     // By level, each level is a pass; in a single plan, all of them are one. The visual tests come last, in a pass of their own:
     // their agent builds on every test the others gave.
-    const leveled: DesignerOptions[] =
+    const screened: DesignerOptions[] =
       this.#passes === "single" || levels.length === 0 ? [{ ...rest, levels: asked }] : levels.map((level) => ({ ...rest, levels: [level] }));
+    // The APIs of a level are tested after its screens, in a pass of their own, which opens no browser.
+    const leveled = screened.flatMap((pass) => (this.#api ? [pass, { ...pass, api: true }] : [pass]));
     const passes: DesignerOptions[] = [...leveled, ...(visual === true ? [{ ...rest, levels: ["functional" as const], visual: true }] : [])];
     if (passes.length < 2) return this.#design(this.#options);
     let merged: DesignOutcome = { ok: true, tests: [], journal: [] };
@@ -67,7 +74,7 @@ export class DesignPasses {
         ...(left === undefined ? {} : { maxScenarios: left }),
         planned: [...planned, ...(merged.planned ?? [])],
       });
-      const name = options.visual === true ? "visual" : options.levels!.join(", ");
+      const name = options.visual === true ? "visual" : `${options.api === true ? "api " : ""}${options.levels!.join(", ")}`;
       const said = { level: "info" as const, message: `Pass ${name}: ${pass.tests.length} ${pass.tests.length === 1 ? "test" : "tests"}.` };
       merged = mergedOutcomes(merged, pass, said);
       // A pass cut short by a limit, or that could not start, leaves nothing the next could build on: they stop there. A repair is a whole design.

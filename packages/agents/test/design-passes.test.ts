@@ -159,6 +159,33 @@ describe("the passes of a design", () => {
     ]);
   });
 
+  it("follow the screens of each level with a pass of the APIs of that level, where an application has one", async () => {
+    const asked: [readonly string[] | undefined, boolean | undefined, boolean | undefined][] = [];
+    const design = async (pass: DesignerOptions): Promise<DesignOutcome> => {
+      asked.push([pass.levels, pass.api, pass.visual]);
+      return { ok: true, tests: [test(`${pass.api === true ? "api" : "web"}-${pass.levels!.join("-")}.spec.ts`)], journal: [] };
+    };
+    const outcome = await new DesignPasses(options({ levels: ["functional", "smoke"] }), "by-level", true, design, true).run();
+    assert.deepEqual(asked, [
+      [["smoke"], undefined, undefined],
+      [["smoke"], true, undefined],
+      [["functional"], undefined, undefined],
+      [["functional"], true, undefined],
+      [["functional"], undefined, true],
+    ]);
+    assert.deepEqual(
+      outcome.journal.map((entry) => entry.message),
+      ["Pass smoke: 1 test.", "Pass api smoke: 1 test.", "Pass functional: 1 test.", "Pass api functional: 1 test.", "Pass visual: 1 test."],
+    );
+    // A single plan of the screens is followed by one of the APIs of the same levels.
+    asked.length = 0;
+    await new DesignPasses(options({ levels: ["smoke", "business"] }), "single", false, design, true).run();
+    assert.deepEqual(asked, [
+      [["smoke", "business"], undefined, undefined],
+      [["smoke", "business"], true, undefined],
+    ]);
+  });
+
   it("are one design when one level is asked, and when the configuration asks for a single plan", async () => {
     const whole: DesignOutcome = { ok: true, tests: [], journal: [] };
     const run = async (changes: Partial<DesignerOptions>, passes: "by-level" | "single" = "by-level") => {
