@@ -5,6 +5,7 @@ The tools agents call during a session, outside the agent core. Every tool is a 
 | Folder | Tools |
 |---|---|
 | `src/browser/` | Explore and act on an application's user interface with Playwright — see [docs/browser-tools.md](docs/browser-tools.md). |
+| `src/api/` | Call the API of an application, each call numbered as an action, its answer kept, and the lines of a Playwright test that make it again — see [docs/api-tools.md](docs/api-tools.md). |
 | `src/openapi/` | Read the operations of an OpenAPI contract. |
 | `src/postgresql/` | Read the catalog and the data of a PostgreSQL database, read-only and bounded. |
 | `src/document/` | Read a document of the test repository, section by section. |
@@ -12,4 +13,4 @@ The tools agents call during a session, outside the agent core. Every tool is a 
 | `src/logs/` | Read the lines a service logged from an instant, in a file or a container, masked and bounded. |
 | `src/common/` | What several kinds of tools share: tool names, files of the test repository. |
 
-`browserTools(applications, access)` gives the browser tools of a session; `knowledgeTools(knowledge, access)` gives the tools of the declared knowledge sources — see [docs/knowledge-tools.md](docs/knowledge-tools.md). A new kind of tool gets its own folder and is exported from `src/index.ts`.
+`browserTools(applications, access)` gives the browser tools of a session; `apiTools(applications, access)` gives the tool that calls the API of each application that has one; `knowledgeTools(knowledge, access)` gives the tools of the declared knowledge sources — see [docs/knowledge-tools.md](docs/knowledge-tools.md). A new kind of tool gets its own folder and is exported from `src/index.ts`.
