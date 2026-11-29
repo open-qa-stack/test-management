@@ -1746,6 +1746,21 @@ describe("the level of a scenario, held to what its actions went through", () =>
     );
   });
 
+  it("asks a plan of visual tests about the screens the cartography mapped that it never opened, but not those it opened or asks about already", async () => {
+    const { proposal: made } = await proposal({
+      visual: true,
+      uncompared: ["shop /basket"],
+      mapped: ["shop /orders", "shop /basket", "shop /help", "shop /terms"],
+    });
+    const told = (await add(made, { scenarios: [scenario("a", { kind: "visual" })] })) as string;
+    assert.match(
+      told,
+      /\nThe cartography mapped these screens, which you never opened: shop \/help; shop \/terms\. Open each the brief is about and plan its visual scenario, or leave a screen that is not worth comparing\.\n/,
+    );
+    const { proposal: none } = await proposal({ visual: true });
+    assert.doesNotMatch((await add(none, { scenarios: [scenario("a", { kind: "visual" })] })) as string, /The cartography mapped/);
+  });
+
   it("holds a plan of visual tests alone to scenarios of the kind visual", async () => {
     const { proposal: made } = await proposal({ visual: true });
     const refused = (await add(made, { scenarios: [scenario("a"), scenario("b", { kind: "visual" })] })) as { error: string };
