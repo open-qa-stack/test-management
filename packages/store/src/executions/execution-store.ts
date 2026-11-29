@@ -237,14 +237,18 @@ export class ExecutionStore implements ExecutionStorePort {
     return rows.map((row) => ({ ...headOf(row), result: resultOf(row) }));
   }
 
-  /** @returns What came of each test the last time an execution ran it and did not skip it, by path then title; of several projects, the last of the report. */
+  /**
+   * @returns What came of each test the last time an execution ran it and did not skip it — when, where, and why it
+   * failed —, by path then title; of several projects, the last of the report.
+   */
   async verdicts(): Promise<LastVerdict[]> {
     const rows = await this.#database
       .selectFrom((builder) =>
         builder
           .selectFrom("execution_results")
           .innerJoin("executions", "executions.id", "execution_results.execution_id")
-          .select(["execution_results.path", "execution_results.title", "execution_results.verdict"])
+          .selectAll("execution_results")
+          .select(["executions.ran_at", "executions.environment"])
           .select(({ fn }) =>
             fn
               .agg<number | string>("row_number")
@@ -260,12 +264,22 @@ export class ExecutionStore implements ExecutionStorePort {
           .where("execution_results.verdict", "!=", "skipped")
           .as("ranked"),
       )
-      .select(["path", "title", "verdict"])
+      .selectAll()
       .where("rank", "=", 1)
       .orderBy("path")
       .orderBy("title")
       .execute();
-    return rows.map((row) => ({ ...row, verdict: row.verdict as LastVerdict["verdict"] }));
+    return rows.map((row) => {
+      const failure = failureOf(row);
+      return {
+        path: row.path,
+        title: row.title,
+        verdict: row.verdict as LastVerdict["verdict"],
+        ranAt: instant(row.ran_at),
+        ...(row.environment === null ? {} : { environment: row.environment }),
+        ...(failure === undefined ? {} : { failure }),
+      };
+    });
   }
 
   /** @returns The versions of the tests of a file, the latest first, then by their titles, each with how many executions ran it. */

@@ -986,8 +986,8 @@
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
     "none": "Aucun test pour l’instant",
     "noneNote": "Les tests du dépôt de tests apparaissent ici dès qu’une session de l’agent en a écrit, ou qu’une personne en a ajouté.",
-    "lead_one": "{{count}} test du dépôt de tests, tel que son fichier est maintenant.",
-    "lead_other": "{{count}} tests du dépôt de tests, tels que leurs fichiers sont maintenant.",
+    "lead_one": "{{count}} test dans le dépôt",
+    "lead_other": "{{count}} tests dans le dépôt",
     "search": "Chercher un titre, un chemin ou un tag",
     "levelFilter": "Niveaux de la pyramide de tests",
     "allLevels": "Tous les niveaux",
@@ -996,7 +996,6 @@
     "steps_other": "{{count}} étapes",
     "count_one": "{{count}} test",
     "count_other": "{{count}} tests",
-    "noApplication": "Sans application",
     "noMatch": "Aucun test ne correspond",
     "noMatchNote": "Cherchez d’autres mots, ou choisissez un autre niveau.",
     "allOutcomes": "Tous",
@@ -1016,7 +1015,30 @@
     "types": {
       "web": "Web",
       "api": "API"
-    }
+    },
+    "lastRun": "dernière exécution le {{day}} à {{hour}}",
+    "lastRunIn": "dernière exécution le {{day}} à {{hour}}, en {{environment}}",
+    "ranOn": "joués le {{day}} à {{hour}}",
+    "ranAt": "{{verdict}} · {{hour}}",
+    "failedAt": "Échec à l’étape {{step}}",
+    "compared": "attendu {{expected}}, obtenu {{received}}",
+    "relaunchAll": "Tout rejouer",
+    "relaunchAllNote": "Relance tous les tests du dépôt.",
+    "groupBy": "Grouper par",
+    "groupings": {
+      "application": "Application",
+      "domain": "Domaine",
+      "level": "Niveau"
+    },
+    "without": {
+      "application": "Sans application",
+      "domain": "Sans domaine",
+      "level": "Sans niveau"
+    },
+    "failedOf_one": "{{count}} échec sur {{total}}",
+    "failedOf_other": "{{count}} échecs sur {{total}}",
+    "more_one": "Afficher l’autre",
+    "more_other": "Afficher les {{count}} autres"
   },
   "review": {
     "title": "À relire",

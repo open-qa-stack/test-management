@@ -117,9 +117,13 @@ export interface TestExecution extends Omit<Execution, "report" | "results"> {
   readonly result: ExecutionResult;
 }
 
-/** What came of a test the last time an execution ran it, whatever it ran against. */
-export interface LastVerdict extends Pick<ExecutionResult, "path" | "title"> {
+/** What came of a test the last time an execution ran it, whatever it ran against: when, where, and why it failed. */
+export interface LastVerdict extends Pick<ExecutionResult, "path" | "title" | "failure"> {
   readonly verdict: Exclude<ExecutionVerdict, "skipped">;
+  /** When the execution was kept, as an ISO 8601 date. */
+  readonly ranAt: string;
+  /** The environment it ran against, when the execution tells it. */
+  readonly environment?: string;
 }
 
 /** What came of each test the instance ever ran, as `GET /tests/verdicts` answers. */

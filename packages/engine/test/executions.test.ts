@@ -50,7 +50,9 @@ describe("the operations on the executions of tests", () => {
     const store = new MemoryExecutionStore();
     await store.add(execution("e1", 9, [search]));
     await store.add(execution("e2", 10, [{ ...search, verdict: "failed" }]));
-    assert.deepEqual(await new Executions(store).verdicts(), [{ path: search.path, title: search.title, verdict: "failed" }]);
+    assert.deepEqual(await new Executions(store).verdicts(), [
+      { path: search.path, title: search.title, verdict: "failed", ranAt: "2026-11-19T10:00:00.000Z" },
+    ]);
   });
 
   it("read the versions of the tests of a file, numbered by the digest of each test, the latest first", async () => {

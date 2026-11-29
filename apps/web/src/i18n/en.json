@@ -986,8 +986,8 @@
     "readingNote": "They show as soon as the instance answered.",
     "none": "No test yet",
     "noneNote": "The tests of the test repository show here once a session of the agent wrote some, or a person added some.",
-    "lead_one": "{{count}} test of the test repository, as its file is now.",
-    "lead_other": "{{count}} tests of the test repository, as their files are now.",
+    "lead_one": "{{count}} test in the repository",
+    "lead_other": "{{count}} tests in the repository",
     "search": "Search a title, a path or a tag",
     "levelFilter": "Levels of the pyramid of tests",
     "allLevels": "All levels",
@@ -996,7 +996,6 @@
     "steps_other": "{{count}} steps",
     "count_one": "{{count}} test",
     "count_other": "{{count}} tests",
-    "noApplication": "No application",
     "noMatch": "No test matches",
     "noMatchNote": "Search other words, or choose another level.",
     "allOutcomes": "All",
@@ -1016,7 +1015,30 @@
     "types": {
       "web": "Web",
       "api": "API"
-    }
+    },
+    "lastRun": "last run on {{day}} at {{hour}}",
+    "lastRunIn": "last run on {{day}} at {{hour}}, on {{environment}}",
+    "ranOn": "run on {{day}} at {{hour}}",
+    "ranAt": "{{verdict}} · {{hour}}",
+    "failedAt": "Failed at step {{step}}",
+    "compared": "expected {{expected}}, received {{received}}",
+    "relaunchAll": "Run all again",
+    "relaunchAllNote": "Runs every test of the repository again.",
+    "groupBy": "Group by",
+    "groupings": {
+      "application": "Application",
+      "domain": "Domain",
+      "level": "Level"
+    },
+    "without": {
+      "application": "No application",
+      "domain": "No domain",
+      "level": "No level"
+    },
+    "failedOf_one": "{{count}} failure of {{total}}",
+    "failedOf_other": "{{count}} failures of {{total}}",
+    "more_one": "Show the other one",
+    "more_other": "Show the {{count}} others"
   },
   "review": {
     "title": "To review",

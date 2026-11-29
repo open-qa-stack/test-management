@@ -39,7 +39,11 @@ const FAILED_SESSION: Session = { ...COMPLETED, result: { ...COMPLETED.result!, 
 function levelOnEachScreen(): Readonly<Record<string, string>> {
   const nothing = (): void => undefined;
   return {
-    tests: textOf(render(createElement(TestsScreen, { project: "p", route: parseRoute("#/tests"), state: { tests: TESTS }, controls: { search: nothing } }))),
+    tests: textOf(
+      render(
+        createElement(TestsScreen, { project: "p", route: parseRoute("#/tests"), state: { tests: TESTS }, controls: { search: nothing, group: nothing } }),
+      ),
+    ),
     test: textOf(
       render(
         createElement(TestScreen, {

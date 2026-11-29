@@ -19,7 +19,7 @@ describe("the relaunch of a test", () => {
   });
 
   it("says it is asked, that the test runs, then that it ran, and why the instance refused it", () => {
-    assert.match(relaunch({ environments: [], pending: true }), /disabled="">Envoi…<\/button>/);
+    assert.match(relaunch({ environments: [], pending: true }), /disabled=""><span class="relaunch-label">Envoi…<\/span><\/button>/);
     assert.match(textOf(relaunch({ environments: [], pending: false, launch: LAUNCH })), /Relance en cours : installation, puis exécution…$/);
     const ran = { ...LAUNCH, progress: { total: 1, finished: [{ path: DETAIL.path, title: DETAIL.title, verdict: "passed" as const }] } };
     assert.match(textOf(relaunch({ environments: [], pending: false, launch: ran })), /Test joué, son résultat arrive…$/);

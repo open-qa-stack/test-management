@@ -771,7 +771,18 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("link", { name: /^Échoués 1/ }).click();
         await page.waitForURL(/#\/tests\?outcome=failed$/);
         await page.locator(".tests-row.failed").first().waitFor();
-        await page.getByRole("button", { name: /^Rejouer/ }).waitFor();
+        await page
+          .getByRole("button", { name: /^Rejouer/ })
+          .first()
+          .waitFor();
+        // The tests are grouped by domain, then by application again, which the address leaves out.
+        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.waitForURL(/#\/tests\?outcome=failed&group=domain$/);
+        await page.getByLabel("Grouper par").selectOption("application");
+        await page.waitForURL(/#\/tests\?outcome=failed$/);
+        // Every test runs again from the head of the screen.
+        await page.getByRole("button", { name: "Tout rejouer" }).click();
+        await page.getByText("Relance en cours").first().waitFor();
       },
       instance.api,
     );

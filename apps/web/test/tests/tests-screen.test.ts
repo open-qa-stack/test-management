@@ -10,13 +10,20 @@ import { nameApplications } from "../../src/applications/application-names.ts";
 import { TESTS } from "./tests-fixture.ts";
 
 /** What the person does on the screen, which a static rendering never calls. */
-const CONTROLS: TestsControls = { search: () => assert.fail("nothing is searched") };
+const CONTROLS: TestsControls = { search: () => assert.fail("nothing is searched"), group: () => assert.fail("nothing is grouped") };
 
 /** What came of the tests last: the detail of a policy failed, the home page of the customers passed, the edit form was flaky. */
 const VERDICTS: readonly LastVerdict[] = [
-  { path: TESTS[1]!.path, title: TESTS[1]!.title, verdict: "failed" },
-  { path: TESTS[0]!.path, title: TESTS[0]!.title, verdict: "passed" },
-  { path: TESTS[2]!.path, title: TESTS[2]!.title, verdict: "flaky" },
+  {
+    path: TESTS[1]!.path,
+    title: TESTS[1]!.title,
+    verdict: "failed",
+    ranAt: "2026-11-27T19:42:00.000Z",
+    environment: "local",
+    failure: { step: { number: 1, title: "Open the policy" }, expected: "hidden", received: "visible" },
+  },
+  { path: TESTS[0]!.path, title: TESTS[0]!.title, verdict: "passed", ranAt: "2026-11-27T19:40:00.000Z", environment: "local" },
+  { path: TESTS[2]!.path, title: TESTS[2]!.title, verdict: "flaky", ranAt: "2026-11-27T19:41:00.000Z", environment: "local" },
 ];
 
 /** The screen of an address in a state, as HTML, with what came of the tests last when given. */
@@ -48,14 +55,19 @@ describe("the tests of the repository", () => {
     nameApplications([{ id: "policy-management", name: "Policy Management" }]);
     const text = textOf(screen("#/tests"));
     nameApplications([]);
-    assert.match(text, /^Tests 4 tests du dépôt de tests, tels que leurs fichiers sont maintenant\./);
-    assert.match(text, /customer-management 1 test Customer Management answers Vérification rapide 1 étape Pas encore exécuté/);
+    // A test that never ran tells it, with no date of a last execution.
+    assert.match(text, /^Tests 4 tests dans le dépôt 4 tests Tous 4/);
+    // A phone reads the facts of a test under its title, with its domain; a wider screen beside it, its domain and functionality under it.
     assert.match(
       text,
-      /Policy Management 2 tests Display the detail of a policy policies › policy-detail Fonctionnel 2 étapes Pas encore exécuté Compare the edit form of a policy policies › policy-edit Fonctionnel Visuel 1 étape/,
+      /customer-management 1 test 1 test Customer Management answers Vérification rapide · 1 étape Vérification rapide 1 étape Pas encore exécuté/,
+    );
+    assert.match(
+      text,
+      /Policy Management 2 tests 2 tests Display the detail of a policy policies › policy-detail Fonctionnel · 2 étapes · policies Fonctionnel 2 étapes Pas encore exécuté Compare the edit form of a policy policies › policy-edit Fonctionnel · 1 étape · policies · Visuel Fonctionnel Visuel 1 étape/,
     );
     // A test without a tag is listed all the same, under no application.
-    assert.match(text, /Sans application 1 test A test by hand 0 étape/);
+    assert.match(text, /Sans application 1 test 1 test A test by hand 0 étape/);
   });
 
   it("narrows the tests to a level and to the words of a search, which the address keeps, and says when none matches", () => {
@@ -87,7 +99,7 @@ describe("the tests of the repository", () => {
     assert.doesNotMatch(functional, /Customer Management answers/);
     assert.match(screen("#/tests?level=functional"), /<a class="chip on" href="#\/tests\?level=functional" aria-current="page">/);
     const searched = textOf(screen("#/tests?q=EDIT%20visual"));
-    assert.match(searched, /policy-management 1 test Compare the edit form of a policy/);
+    assert.match(searched, /policy-management 1 test 1 test Compare the edit form of a policy/);
     assert.match(textOf(screen("#/tests?q=nothing")), /Aucun test ne correspond Cherchez d’autres mots, ou choisissez un autre niveau\.$/);
   });
 
@@ -101,9 +113,18 @@ describe("the tests of the repository", () => {
   it("says what came of each test last, a failure in its tone, and counts the failures of each application", () => {
     const html = screen("#/tests", { tests: TESTS }, VERDICTS);
     const text = textOf(html);
-    assert.match(text, /Tous 4 Échoués 1 Réussis 2 Tous les niveaux/);
-    assert.match(text, /Customer Management answers Vérification rapide 1 étape Réussi /);
-    assert.match(text, /policy-management 2 tests 1 échoué Display the detail of a policy policies › policy-detail Fonctionnel 2 étapes Échoué /);
+    // The last execution tells when, and against what: in a sentence from a tablet, in short on a phone.
+    assert.match(
+      text,
+      /^Tests 4 tests dans le dépôt · dernière exécution le 27 nov\. à \d\d:42, en local 4 tests · joués le 27 nov\. à \d\d:42 · local Tous 4 Échoués 1 Réussis 2 /,
+    );
+    assert.match(text, /Customer Management answers Vérification rapide · 1 étape Vérification rapide 1 étape Réussi · \d\d:40 /);
+    // A failure tells its step from a tablet, and on a phone what was expected and received; its group counts it.
+    assert.match(
+      text,
+      /policy-management 2 tests 1 échoué 1 échec sur 2 Display the detail of a policy policies › policy-detail Fonctionnel · 2 étapes · policies Échec à l’étape 1 · attendu hidden, obtenu visible Fonctionnel 2 étapes Échec à l’étape 1 /,
+    );
+    assert.match(text, /Compare the edit form of a policy .* Instable · \d\d:41 /);
     assert.match(
       html,
       /<a class="row tests-row failed" href="#\/tests\/view\?path=[^"]+policy-detail[^"]+"><span class="tests-mark failed" role="img" aria-label="Échoué">/,
@@ -155,7 +176,9 @@ describe("the tests of the repository", () => {
         onRelaunch: () => {},
       }),
     );
-    assert.match(textOf(offered), /Rejouer l’échec/);
+    // The run of the failures stands among the actions from a tablet, and under the filters on a phone.
+    assert.equal(textOf(offered).match(/Rejouer l’échec/g)?.length, 2);
+    assert.match(offered, /<div class="tests-relaunch-failures tests-wide">.*<\/h1>|<div class="actions">.*tests-relaunch-failures tests-wide/s);
     const none = render(
       createElement(TestsScreen, { project: "p", route: parseRoute("#/tests"), state: { tests: TESTS }, controls: CONTROLS, relaunch, onRelaunch: () => {} }),
     );
@@ -178,7 +201,7 @@ describe("the tests of the repository", () => {
     const both = { tests: [...TESTS, api] };
     const text = textOf(screen("#/tests", both));
     assert.match(text, /Tous les types 5 Web 4 API 1/);
-    assert.match(text, /Read a policy policies › policy-detail Fonctionnel API 2 étapes/);
+    assert.match(text, /Read a policy policies › policy-detail Fonctionnel · 2 étapes · policies · API Fonctionnel API 2 étapes/);
     assert.deepEqual(textOf(screen("#/tests?type=api", both)).match(/Read a policy|Display the detail of a policy/g), ["Read a policy"]);
     assert.ok(linksOf(screen("#/tests?type=api&level=functional", both)).includes("#/tests?level=smoke&type=api"));
     assert.equal(testsHref({ type: "web", outcome: "failed" }), "#/tests?outcome=failed&type=web");
@@ -187,5 +210,65 @@ describe("the tests of the repository", () => {
     assert.match(screen("#/tests?type=web&panel=levels", both), /<a class="row tests-level-row on" href="#\/tests\?type=web" aria-current="page">/);
     // A list of a single type offers no choice of type.
     assert.doesNotMatch(textOf(screen("#/tests?panel=levels")), /Tous les types/);
+  });
+
+  it("says a failure the report tells nothing of, and an execution that tells no environment, in short", () => {
+    const bare: readonly LastVerdict[] = [{ path: TESTS[1]!.path, title: TESTS[1]!.title, verdict: "failed", ranAt: "2026-11-27T19:42:00.000Z" }];
+    const text = textOf(screen("#/tests", { tests: TESTS }, bare));
+    assert.match(text, /^Tests 4 tests dans le dépôt · dernière exécution le 27 nov\. à \d\d:42 4 tests · joués le 27 nov\. à \d\d:42 Tous/);
+    assert.match(text, /Display the detail of a policy policies › policy-detail Fonctionnel · 2 étapes · policies Échoué Fonctionnel 2 étapes Échoué /);
+  });
+
+  it("groups the tests by domain or by level, as the address says, each level in the order of the pyramid, a test with nothing to group it by last", () => {
+    const groups = (hash: string) => [...screen(hash).matchAll(/<summary class="tests-group-head">.*?<b>(.*?)<\/b>/gs)].map((group) => group[1]);
+    assert.deepEqual(groups("#/tests?group=domain"), ["policies", "Sans domaine"]);
+    assert.deepEqual(groups("#/tests?group=level"), ["Vérification rapide", "Fonctionnel", "Sans niveau"]);
+    assert.deepEqual(groups("#/tests?group=nothing"), groups("#/tests"));
+    assert.match(screen("#/tests?group=level"), /<option value="level" selected="">Niveau<\/option>/);
+    // A filter keeps how the tests are grouped.
+    assert.ok(linksOf(screen("#/tests?group=domain")).includes("#/tests?level=smoke&group=domain"));
+    assert.equal(testsHref({ group: "level", whole: "functional" }), "#/tests?group=level&whole=functional");
+  });
+
+  it("shows the first ten tests of a group, then the link that shows the others, and every one of the group the address names", () => {
+    const many = Array.from({ length: 12 }, (_, at) => ({ ...TESTS[0]!, title: `Answers ${at + 1}`, path: `apps/customer-management/tests/a-${at}.spec.ts` }));
+    const html = screen("#/tests", { tests: many });
+    assert.equal([...html.matchAll(/class="row tests-row/g)].length, 10);
+    assert.match(html, /<a class="tests-more" href="#\/tests\?whole=customer-management">Afficher les 2 autres<\/a>/);
+    assert.equal([...screen("#/tests?whole=customer-management", { tests: many }).matchAll(/class="row tests-row/g)].length, 12);
+    assert.match(textOf(screen("#/tests", { tests: many.slice(0, 11) })), /Afficher l’autre/);
+  });
+
+  it("offers to run every test again, the run of the failures first among the actions", () => {
+    const relaunch = { environments: [], pending: false };
+    const html = render(
+      createElement(TestsScreen, {
+        project: "p",
+        route: parseRoute("#/tests"),
+        state: { tests: TESTS },
+        controls: CONTROLS,
+        relaunchAll: relaunch,
+        onRelaunchAll: () => {},
+      }),
+    );
+    assert.match(
+      html,
+      /<button type="submit" class="btn iconed" title="Relance tous les tests du dépôt\." aria-label="Tout rejouer">.*<span class="relaunch-label">Tout rejouer<\/span>/s,
+    );
+    assert.doesNotMatch(
+      textOf(
+        render(
+          createElement(TestsScreen, {
+            project: "p",
+            route: parseRoute("#/tests"),
+            state: { tests: [] },
+            controls: CONTROLS,
+            relaunchAll: relaunch,
+            onRelaunchAll: () => {},
+          }),
+        ),
+      ),
+      /Tout rejouer/,
+    );
   });
 });

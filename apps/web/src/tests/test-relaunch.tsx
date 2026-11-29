@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { EndedLaunch, LaunchRequest, TestLaunch } from "@open-qa-stack/domain/sessions";
 import { executionHref } from "../executions/executions-paths.ts";
 import { t } from "../i18n/i18n.ts";
+import { Icon, type IconName } from "../ui/icon.tsx";
 
 /** Where the relaunch of a test stands: the environments it may run against, the launch that runs it, and the request. */
 export interface RelaunchState {
@@ -33,11 +34,19 @@ export function TestRelaunch({
 }: {
   readonly state: RelaunchState;
   readonly onLaunch: (where: Pick<LaunchRequest, "environment">) => void;
-  /** What the button says when it runs several tests again, and what that takes; that of one test, which the key R presses, by default. */
-  readonly several?: { readonly label: string; readonly note: string };
+  /**
+   * What the button says when it runs several tests again, and what that takes; that of one test, which the key R
+   * presses, by default. A button that is not the first action of its page is secondary, and one with an icon is the
+   * icon alone on a phone.
+   */
+  readonly several?: { readonly label: string; readonly note: string; readonly icon?: IconName; readonly secondary?: true };
 }): ReactNode {
   const { environments, launch, ended, pending, refusal } = state;
-  const button = several === undefined ? { "aria-keyshortcuts": "R", title: t("relaunch.key") } : { title: several.note };
+  const button =
+    several === undefined
+      ? { "aria-keyshortcuts": "R", title: t("relaunch.key") }
+      : { title: several.note, ...(several.icon === undefined ? {} : { "aria-label": several.label }) };
+  const primary = several !== undefined && several.secondary !== true;
   const running = launch !== undefined;
   const choose = environments.length > 1;
   const launchIt = (form: HTMLFormElement): void =>
@@ -62,8 +71,9 @@ export function TestRelaunch({
           </select>
         </label>
       )}
-      <button type="submit" className={several === undefined ? "btn" : "btn primary"} {...button} disabled={running || pending}>
-        {pending ? t("relaunch.pending") : (several?.label ?? t("relaunch.button"))}
+      <button type="submit" className={primary ? "btn primary" : several?.icon === undefined ? "btn" : "btn iconed"} {...button} disabled={running || pending}>
+        {several?.icon !== undefined && <Icon name={several.icon} />}
+        <span className="relaunch-label">{pending ? t("relaunch.pending") : (several?.label ?? t("relaunch.button"))}</span>
       </button>
       <span className="small" role="status">
         {running

@@ -164,12 +164,16 @@ describe("the executions of tests the store keeps", () => {
 
   it("tell what came of each test the last time it ran, a run that skipped it aside", async () => {
     assert.deepEqual(await store.verdicts(), []);
-    await store.add(execution("e1", 10, { results: [result("Search an order", { verdict: "failed" }), result("Filter", { verdict: "passed" })] }));
-    await store.add(execution("e2", 20, { results: [result("Filter", { verdict: "failed" }), result("Search an order", { verdict: "skipped" })] }));
+    const failure = { step: { number: 2, title: "Search" }, message: "Error: none found", expected: "1 row", received: "0 rows" };
+    await store.add(execution("e1", 10, { results: [result("Search an order", { verdict: "failed", failure }), result("Filter", { verdict: "passed" })] }));
+    await store.add(
+      execution("e2", 20, { environment: "staging", results: [result("Filter", { verdict: "failed" }), result("Search an order", { verdict: "skipped" })] }),
+    );
     const { path } = result("Filter");
+    // Each tells when and where it ran, and why it failed when the report says it.
     assert.deepEqual(await store.verdicts(), [
-      { path, title: "Filter", verdict: "failed" },
-      { path, title: "Search an order", verdict: "failed" },
+      { path, title: "Filter", verdict: "failed", ranAt: at(20), environment: "staging" },
+      { path, title: "Search an order", verdict: "failed", ranAt: at(10), failure },
     ]);
   });
 

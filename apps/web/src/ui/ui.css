@@ -520,7 +520,7 @@ a.row:hover {
  * colour with a halo when focused. On a phone their text reads at 16 px, which keeps the browser from zooming;
  * from 720 px it is the size of the labels above them.
  */
-:where(.config-field, .campaign-field, .exec-filter, .tests-search) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+:where(.config-field, .campaign-field, .exec-filter, .tests-search, .tests-grouping) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control);
@@ -534,14 +534,14 @@ a.row:hover {
   line-height: var(--leading-reading);
 }
 
-:where(.config-field, .campaign-field, .exec-filter, .tests-search) :is(input, select, textarea):focus {
+:where(.config-field, .campaign-field, .exec-filter, .tests-search, .tests-grouping) :is(input, select, textarea):focus {
   border-color: var(--primary);
   box-shadow: var(--halo);
   outline: 0;
 }
 
 @media (min-width: 720px) {
-  :where(.config-field, .campaign-field, .exec-filter, .tests-search) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  :where(.config-field, .campaign-field, .exec-filter, .tests-search, .tests-grouping) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
     font-size: var(--type-body);
     line-height: var(--leading-body);
   }
