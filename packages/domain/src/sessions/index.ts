@@ -54,6 +54,7 @@ export { AGENT_KEYS, type AgentKey } from "../agent/agent-key.ts";
 export { MAX_REPLACED_PROMPT, missingVariables, replacedPrompt, type AgentPrompt, type AgentPromptList } from "../agent/agent-prompt.ts";
 export type { CharterRuleList, CharterRuleView } from "../charter/charter-rule-view.ts";
 export { MAX_TEAM_INSTRUCTIONS } from "../agent/team-instructions.ts";
+export { MAX_RESET_INSTRUCTIONS } from "../config/data-reset.ts";
 export { MODEL_ROLES } from "../config/role-model.ts";
 export { MODEL_PROVIDERS, providerOf, type ModelProvider } from "../config/model-providers.ts";
 export type { ConfigurationCheck, RevisionChange, RevisionList } from "../configuration-life/configuration-exchanges.ts";

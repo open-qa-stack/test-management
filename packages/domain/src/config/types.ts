@@ -52,6 +52,8 @@ export interface Environment {
   allow?: EnvironmentAllowance;
   /** The command that resets the data of the application there before each run of the tests, in place of that of the application. */
   resetCommand?: string;
+  /** How the person explains that the data of the application are put back there, in their words, in place of that of the application. */
+  resetInstructions?: string;
   apis?: NamedApi[];
 }
 
@@ -71,6 +73,8 @@ export interface Application {
   authentication: Authentication;
   /** The command that resets its data before each run of the tests, in each environment that gives none of its own. */
   resetCommand?: string;
+  /** How the person explains that its data are put back, in their words, in each environment that gives no explanation of its own. */
+  resetInstructions?: string;
   environments: Environment[];
 }
 

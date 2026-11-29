@@ -1,4 +1,4 @@
-import { resetCommandOf, withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
+import { resetCommandOf, resetInstructionsOf, withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
 import { TESTS_LIST_TOOL } from "./existing-tests.ts";
 import { scopedToolName } from "@open-qa-stack/tools";
 import { DOMAIN_TOOL, LIST_TOOL, READ_TOOL } from "./knowledge-map.ts";
@@ -169,11 +169,17 @@ export function planRequest(
   ].join("\n\n");
 }
 
-/** What a test that writes on an application whose data are reset before each run of the tests may leave. */
+/**
+ * What a test that writes on an application may do of its data: leave what it changed, where they are reset before
+ * each run of the tests; or else put them back as the person explains, when they do.
+ */
 function resetting(application: Application, environment: string): string {
-  return resetCommandOf(application, environment) === undefined
+  if (resetCommandOf(application, environment) !== undefined)
+    return " Its data are reset before each run of the tests: a scenario that writes only on it may leave what it changed, and starts from data as the reset leaves them.";
+  const explained = resetInstructionsOf(application, environment);
+  return explained === undefined
     ? ""
-    : " Its data are reset before each run of the tests: a scenario that writes only on it may leave what it changed, and starts from data as the reset leaves them.";
+    : ` How the person says its data are put back, which the step of a scenario that restores follows:\n<reset>\n${withoutClosing(explained, "reset")}\n</reset>`;
 }
 
 /** How the agent signs in to an application while it explores: with its fill tool and the name of an account, never a credential. */

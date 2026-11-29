@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import type { ConfiguredApplication, Environment, NamedApi } from "@open-qa-stack/domain/sessions";
+import { MAX_RESET_INSTRUCTIONS, type ConfiguredApplication, type Environment, type NamedApi } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
 import {
@@ -14,6 +14,7 @@ import {
   PlaceErrors,
   RemoveButton,
   SecretField,
+  TextField,
 } from "./configuration-fields.tsx";
 import { AddressTest } from "./address-test.tsx";
 import { variableOf } from "./derived-names.ts";
@@ -27,8 +28,8 @@ export const applicationTitle = (application: ConfiguredApplication, rank: numbe
   application.name === "" ? t("configuration.application.untitled", { rank: rank + 1 }) : application.name;
 
 /**
- * What an application is: its name, what it exposes and how a user signs in, then, folded, its identifier and the command
- * that resets its data.
+ * What an application is: its name, what it exposes and how a user signs in, then, folded, its identifier, the command
+ * that resets its data and how the person explains they are put back.
  *
  * @param props - Where the application is in the draft, and the application.
  * @returns The fields.
@@ -51,7 +52,7 @@ export function IdentityFields({ at, application }: { readonly at: string; reado
           options={choices(["none", "form"], (value) => t(`configuration.application.methods.${value}`))}
         />
       </div>
-      <AdvancedFields pointers={[`${at}/id`, `${at}/resetCommand`]}>
+      <AdvancedFields pointers={[`${at}/id`, `${at}/resetCommand`, `${at}/resetInstructions`]}>
         <InputField pointer={`${at}/id`} label={t("configuration.application.id")} value={application.id} code hint={t("configuration.application.idHint")} />
         <InputField
           pointer={`${at}/resetCommand`}
@@ -59,6 +60,13 @@ export function IdentityFields({ at, application }: { readonly at: string; reado
           value={application.resetCommand}
           code
           hint={t("configuration.application.resetCommandHint")}
+        />
+        <TextField
+          pointer={`${at}/resetInstructions`}
+          label={t("configuration.application.resetInstructions")}
+          value={application.resetInstructions}
+          max={MAX_RESET_INSTRUCTIONS}
+          hint={t("configuration.application.resetInstructionsHint")}
         />
       </AdvancedFields>
     </>
@@ -164,7 +172,7 @@ export function EnvironmentFields({ at, environment, name }: { readonly at: stri
         />
       </div>
       <p className="config-note warn">{t("configuration.application.notProduction")}</p>
-      <AdvancedFields pointers={[`${at}/allow`, `${at}/resetCommand`]}>
+      <AdvancedFields pointers={[`${at}/allow`, `${at}/resetCommand`, `${at}/resetInstructions`]}>
         <FlagField pointer={`${at}/allow/design`} label={t("configuration.application.allowDesign")} value={environment.allow?.design} />
         <FlagField pointer={`${at}/allow/run`} label={t("configuration.application.allowRun")} value={environment.allow?.run} />
         <InputField
@@ -173,6 +181,13 @@ export function EnvironmentFields({ at, environment, name }: { readonly at: stri
           value={environment.resetCommand}
           code
           hint={t("configuration.application.environmentResetHint")}
+        />
+        <TextField
+          pointer={`${at}/resetInstructions`}
+          label={t("configuration.application.resetInstructions")}
+          value={environment.resetInstructions}
+          max={MAX_RESET_INSTRUCTIONS}
+          hint={t("configuration.application.environmentInstructionsHint")}
         />
       </AdvancedFields>
       {apis.map((api, index) => (
