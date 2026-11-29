@@ -152,7 +152,7 @@ export async function openOperations(
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
     reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons),
-    defects: new Defects(instance.defects, instance.executions),
+    defects: new Defects(instance.defects, instance.executions, instance.campaigns),
     memory: new AgentMemory(instance.lessons, instance.memory),
     close,
   };

@@ -48,7 +48,7 @@ describe("the defects reported from tests that failed", () => {
     const html = screen("#/defects", { value: DEFECTS }, CONTROLS);
     assert.match(
       textOf(html),
-      /Ouvertes 1 À rejouer 1 Fermées 2 Réf\. Titre Sévérité État Test lié Signalée le Gestes D-3 The premium shows 0 S1 · bloquante à traiter Display the detail of a policy 26 nov\. 2026, \d\d:00 Marquer corrigée Fermer$/,
+      /Ouvertes 1 À rejouer 1 Fermées 2 Réf\. Titre Sévérité État Test lié Campagne touchée Signalée le Gestes D-3 The premium shows 0 S1 · bloquante à traiter Display the detail of a policy — 26 nov\. 2026, \d\d:00 Marquer corrigée Fermer$/,
     );
     assert.ok(linksOf(html).includes("#/tests/view?path=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy-detail%2Fpolicy-detail.spec.ts"));
     assert.match(
@@ -65,6 +65,20 @@ describe("the defects reported from tests that failed", () => {
     assert.match(
       textOf(screen("#/defects", { value: DEFECTS }, { ...CONTROLS, refusal: "L’instance ne garde plus cette anomalie." })),
       /rejouer\. L’instance ne garde plus cette anomalie\. Ouvertes/,
+    );
+  });
+
+  it("tell the campaigns an open defect keeps from passing, each leading to its campaign", () => {
+    const [first, ...others] = DEFECTS.items;
+    const blocks = [
+      { id: "c1", name: "Release 4.2" },
+      { id: "c2", name: "Nightly" },
+    ];
+    const html = screen("#/defects", { value: { ...DEFECTS, items: [{ ...first!, blocks }, ...others] } }, CONTROLS);
+    assert.match(textOf(html), /Display the detail of a policy Release 4\.2 · empêche de passer , Nightly · empêche de passer 26 nov/);
+    assert.ok(
+      ["#/campaigns/view?id=c1", "#/campaigns/view?id=c2"].every((link) => linksOf(html).includes(link)),
+      linksOf(html).join(" "),
     );
   });
 

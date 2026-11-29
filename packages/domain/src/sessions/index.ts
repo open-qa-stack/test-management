@@ -141,6 +141,7 @@ export {
   type DefectStage,
   type DefectStatus,
   type DefectTest,
+  type BlockedCampaign,
   type ListedDefect,
 } from "../defects/defect.ts";
 export { SET_ASIDE_REASONS } from "../test-review/test-review.ts";

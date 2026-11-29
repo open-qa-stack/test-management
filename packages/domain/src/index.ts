@@ -275,6 +275,7 @@ export {
   type DefectStage,
   type DefectStatus,
   type DefectTest,
+  type BlockedCampaign,
   type ListedDefect,
 } from "./defects/defect.ts";
 export { UnknownDefectError } from "./defects/unknown-defect-error.ts";

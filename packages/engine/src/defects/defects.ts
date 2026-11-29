@@ -1,4 +1,5 @@
 import {
+  campaignResults,
   DefectRefusedError,
   defectRefusalOf,
   StaleVersionError,
@@ -9,6 +10,9 @@ import {
   type DefectStage,
   type DefectStatus,
   type DefectStorePort,
+  type BlockedCampaign,
+  type Campaign,
+  type CampaignStorePort,
   type ExecutionStorePort,
   type ListedDefect,
 } from "@open-qa-stack/domain";
@@ -26,23 +30,42 @@ const READ_EXECUTIONS = 20;
  */
 export class Defects {
   readonly #store: DefectStorePort;
-  readonly #executions: Pick<ExecutionStorePort, "ofFile">;
+  readonly #executions: Pick<ExecutionStorePort, "ofFile" | "ofCampaign">;
+  readonly #campaigns: Pick<CampaignStorePort, "list">;
   readonly #now: () => Date;
 
   /**
    * @param store - What keeps the defects.
-   * @param executions - The executions the instance keeps, which tell whether the test of a defect fixed passed since.
+   * @param executions - The executions the instance keeps, which tell whether the test of a defect fixed passed since,
+   * and what came of the tests of a campaign.
+   * @param campaigns - The campaigns the instance keeps, which an open defect may keep from passing.
    * @param now - The clock the defects are dated by.
    */
-  constructor(store: DefectStorePort, executions: Pick<ExecutionStorePort, "ofFile">, now: () => Date = () => new Date()) {
+  constructor(
+    store: DefectStorePort,
+    executions: Pick<ExecutionStorePort, "ofFile" | "ofCampaign">,
+    campaigns: Pick<CampaignStorePort, "list">,
+    now: () => Date = () => new Date(),
+  ) {
     this.#store = store;
     this.#executions = executions;
+    this.#campaigns = campaigns;
     this.#now = now;
   }
 
-  /** @returns The defects, the latest reported first, each with where it stands, and how many each view holds. */
+  /**
+   * @returns The defects, the latest reported first, each with where it stands — and, while open, the campaigns not
+   * closed whose last run of its test failed —, and how many each view holds.
+   */
   async list(): Promise<DefectList> {
-    const items = await Promise.all((await this.#store.list()).map((defect) => this.#listed(defect)));
+    const failing = await this.#failingInCampaigns();
+    const items = await Promise.all(
+      (await this.#store.list()).map(async (defect) => {
+        const listed = await this.#listed(defect);
+        const blocks = defect.status === "open" ? failing.filter(({ failed }) => failed.has(testKey(defect))).map(({ campaign }) => campaign) : [];
+        return blocks.length === 0 ? listed : { ...listed, blocks };
+      }),
+    );
     return {
       items,
       counts: {
@@ -97,6 +120,17 @@ export class Defects {
     return this.#listed(moved);
   }
 
+  /** Each campaign not closed, with the tests whose last run in it failed. */
+  async #failingInCampaigns(): Promise<{ readonly campaign: BlockedCampaign; readonly failed: ReadonlySet<string> }[]> {
+    const going = (await this.#campaigns.list()).filter(({ status }) => status === "ready" || status === "in_progress");
+    return Promise.all(
+      going.map(async ({ id, name, tests }: Campaign) => {
+        const results = campaignResults(tests, await this.#executions.ofCampaign(id));
+        return { campaign: { id, name }, failed: new Set(results.filter(({ verdict }) => verdict === "failed").map(testKey)) };
+      }),
+    );
+  }
+
   /** A defect with where it stands: a defect fixed whose test passed in an execution after the fix is replayed. */
   async #listed(defect: Defect): Promise<ListedDefect> {
     return { ...defect, stage: await this.#stage(defect) };
@@ -108,4 +142,10 @@ export class Defects {
     const replayed = ran.some(({ ranAt, result }) => result.title === test.title && result.verdict === "passed" && ranAt > fixedAt!);
     return replayed ? "replayed" : "to_replay";
   }
+}
+
+/** What names a test among those of a campaign: the path of its file and its titles. */
+function testKey(named: { readonly path: string; readonly title: string } | Defect): string {
+  const { path, title } = "test" in named ? named.test : named;
+  return JSON.stringify([path, title]);
 }

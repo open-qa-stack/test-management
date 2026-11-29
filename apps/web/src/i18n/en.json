@@ -1210,7 +1210,8 @@
       "stage": "State",
       "test": "Test",
       "opened": "Reported on",
-      "gestures": "Gestures"
+      "gestures": "Gestures",
+      "campaign": "Campaign affected"
     },
     "empty": {
       "open": "No open defect",
@@ -1244,7 +1245,8 @@
     "failing_one": "One test failed, as of the execution of {{date}}.",
     "failing_other": "{{count}} tests failed, as of the execution of {{date}}.",
     "seeFailing_one": "See the failed test",
-    "seeFailing_other": "See the {{count}} failed tests"
+    "seeFailing_other": "See the {{count}} failed tests",
+    "blocks": "keeps it from passing"
   },
   "test": {
     "reading": "Reading the test",

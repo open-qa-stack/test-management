@@ -5,6 +5,7 @@ import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { testHref } from "../tests/tests-paths.ts";
 import { testsHref } from "../tests/tests-screen.tsx";
+import { campaignHref } from "../campaigns/campaigns-paths.ts";
 import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -65,7 +66,10 @@ function NoDefect({ view, failing }: { readonly view: DefectView; readonly faili
   );
 }
 
-/** A defect of the table: its reference, its title, its severity, where it stands, its test, when it was reported, and what can be done of it. */
+/**
+ * A defect of the table: its reference, its title, its severity, where it stands, its test, the campaigns it keeps from
+ * passing, when it was reported, and what can be done of it.
+ */
 function Row({ defect, controls }: { readonly defect: ListedDefect; readonly controls: DefectsControls | undefined }): ReactNode {
   return (
     <tr>
@@ -79,6 +83,16 @@ function Row({ defect, controls }: { readonly defect: ListedDefect; readonly con
       </td>
       <td>
         <a href={testHref(defect.test.path)}>{defect.test.title}</a>
+      </td>
+      <td>
+        {defect.blocks === undefined
+          ? "—"
+          : defect.blocks.map(({ id, name }, rank) => (
+              <span key={id}>
+                {rank > 0 && ", "}
+                <a href={campaignHref(id)}>{name}</a> · {t("defects.blocks")}
+              </span>
+            ))}
       </td>
       <td className="small muted">{dateText(defect.openedAt)}</td>
       <td className="defects-gestures">
@@ -146,6 +160,7 @@ export function DefectsScreen({ project, view, defects, controls, failing }: Def
                 <th scope="col">{t("defects.columns.severity")}</th>
                 <th scope="col">{t("defects.columns.stage")}</th>
                 <th scope="col">{t("defects.columns.test")}</th>
+                <th scope="col">{t("defects.columns.campaign")}</th>
                 <th scope="col">{t("defects.columns.opened")}</th>
                 <th scope="col">
                   <span className="sr-only">{t("defects.columns.gestures")}</span>

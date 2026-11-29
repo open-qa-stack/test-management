@@ -1,12 +1,13 @@
 import { Module } from "@nestjs/common";
 import { Defects } from "@open-qa-stack/engine";
-import { DefectStore, ExecutionStore } from "@open-qa-stack/store";
+import { CampaignStore, DefectStore, ExecutionStore } from "@open-qa-stack/store";
 import { DatabaseModule } from "../database/database.module.ts";
 import { DefectsController } from "./defects.controller.ts";
 
 /**
  * The routes of the defects a person reports from a test that failed, over the operation of the engine that keeps them in
- * the database of the instance and tells whether their test passed since they were fixed. The routes hold no rule of
+ * the database of the instance and tells whether their test passed since they were fixed, and which campaigns an open
+ * one keeps from passing. The routes hold no rule of
  * their own.
  */
 @Module({
@@ -15,8 +16,8 @@ import { DefectsController } from "./defects.controller.ts";
   providers: [
     {
       provide: Defects,
-      inject: [DefectStore, ExecutionStore],
-      useFactory: (store: DefectStore, executions: ExecutionStore) => new Defects(store, executions),
+      inject: [DefectStore, ExecutionStore, CampaignStore],
+      useFactory: (store: DefectStore, executions: ExecutionStore, campaigns: CampaignStore) => new Defects(store, executions, campaigns),
     },
   ],
 })
