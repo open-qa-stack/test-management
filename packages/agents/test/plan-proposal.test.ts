@@ -1322,6 +1322,37 @@ describe("the actions a plan cites", () => {
     assert.equal(await submit(made, steps([1], [6, 7, 8, 9])), ACCEPTED);
   });
 
+  it("are refused when they cite an action that signs in more than once: a test signs in once, then stays signed in", async () => {
+    const { proposal: made, screens } = await proposal({}, true);
+    const password = { value: { account: "demo", field: "password" } };
+    // 1 opens the orders, 2 types the password, 3 sends it, 4 clicks.
+    for (const [action, args] of [["fill", password], ["click"], ["click"]] as const) await act(screens, action, args);
+    const plan = (second: number[]) => ({
+      scenarios: [
+        scenario("a", {
+          steps: [
+            { action: "Sign in", actions: [1, 2, 3], expects: [shown("Orders")] },
+            { action: "Search the orders", actions: second, expects: [shown("Orders")] },
+          ],
+        }),
+      ],
+    });
+    for (const [second, number] of [
+      [[3, 4], 3],
+      [[2, 3, 4], 2],
+    ] as const) {
+      const refused = (await submit(made, plan([...second]))) as { error: string };
+      assert.ok(
+        refused.error.includes(
+          `Refused (PLAN-SIGNIN): scenario a cites the action ${number} (${screens.action(number)!.code}), which signs in to shop, more than once: its test signs in once, then stays signed in`,
+        ),
+        refused.error,
+      );
+    }
+    // The address the scenario opens may be cited again, as a step that restores does.
+    assert.equal(typeof (await submit(made, plan([1, 4]))), "string");
+  });
+
   it("hold to nothing a scenario that acts after credentials typed then left, an address opened in place of sending them", async () => {
     const { proposal: made, screens } = await proposal({}, true);
     const password = { value: { account: "demo", field: "password" } };
