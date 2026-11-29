@@ -181,7 +181,7 @@ describe("the review of the tests the agents wrote", () => {
     const panel = textOf(screen("#/review?panel=set-aside", { value: QUEUE }, { value: PROPOSAL }, CONTROLS));
     assert.match(
       panel,
-      /Écarter « A quote expires after thirty days » Pourquoi l’écarter Déjà couvert par un autre test Hors périmètre Oracle incorrect : il ne vérifie pas ce qu’il faut Pas au bon niveau de la pyramide Le test qui le couvre déjà Son chemin dans le dépôt, si vous l’écartez comme déjà couvert\. Précision Réversible : le test reste consultable dans « Écartés »\. Annuler Écarter ce test$/,
+      /Écarter « A quote expires after thirty days » Pourquoi l’écarter Déjà couvert par un autre test Hors périmètre Oracle incorrect : il ne vérifie pas ce qu’il faut Pas au bon niveau de la pyramide Le test qui le couvre déjà Son chemin dans le dépôt, si vous l’écartez comme déjà couvert\. Précision Ne plus proposer ce scénario Gardé dans la Mémoire comme refus, pour la conception des tests de cette application ; modifiable ensuite\. Réversible : le test reste consultable dans « Écartés »\. Annuler Écarter ce test$/,
     );
     // Under way, the gestures wait; refused, they say why; kept, the screen says what came of it.
     const pending = screen("#/review?panel=set-aside", { value: QUEUE }, { value: PROPOSAL }, { ...CONTROLS, pending: true });

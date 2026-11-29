@@ -60,7 +60,7 @@ describe("the memory of the agents", () => {
     const active = screen("#/memory");
     assert.match(
       textOf(active),
-      /Actives 2 Mises de côté 1 Chercher Type Tous les types Consignes Corrections Déduites Consigne Policy Management · Conception \(concepteur, relecteurs\) Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Ajuster Déduite quotes · repère d’écran The quote screens bear data-testid in quote-\*\. Noté par un agent · .* Ajuster$/,
+      /Actives 2 Mises de côté 1 Chercher Type Tous les types Consignes Corrections Refus Déduites Consigne Policy Management · Conception \(concepteur, relecteurs\) Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Ajuster Déduite quotes · repère d’écran The quote screens bear data-testid in quote-\*\. Noté par un agent · .* Ajuster$/,
     );
     assert.ok(linksOf(active).includes("#/memory?panel=l1"));
     assert.ok(linksOf(active).includes("#/memory?panel=add"));

@@ -57,6 +57,13 @@ export function ReviewSetAside({
           <label htmlFor="review-note">{t("review.setAside.note")}</label>
           <textarea id="review-note" name="note" maxLength={MAX_SET_ASIDE_NOTE} rows={3} />
         </div>
+        <label className="check">
+          <input type="checkbox" name="remember" aria-describedby="review-aside-remember-hint" />
+          <span>{t("review.setAside.remember")}</span>
+        </label>
+        <span id="review-aside-remember-hint" className="field-hint">
+          {t("review.setAside.rememberHint")}
+        </span>
         <p className="small muted">{t("review.setAside.kept")}</p>
       </form>
     </SidePanel>

@@ -11,7 +11,7 @@ import { closedOf, FIRST_LINES, MEMORY_TYPES, MEMORY_VIEWS, memoryHref, type Mem
 import { MemoryPanel } from "./memory-panel.tsx";
 
 /** The tone of the badge of each type of line: what a person gave, then what an agent noted. */
-const TYPE_TONES: Readonly<Record<MemoryItem["type"], BadgeTone>> = { instruction: "info", correction: "warn", inferred: "ai" };
+const TYPE_TONES: Readonly<Record<MemoryItem["type"], BadgeTone>> = { instruction: "info", correction: "warn", refusal: "ko", inferred: "ai" };
 
 /** What the person does in the memory, which a static rendering of the screen has none of. */
 export interface MemoryControls {

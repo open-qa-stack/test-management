@@ -15,6 +15,13 @@ describe("a decision of the review, as a client sends it", () => {
       reason: "covered",
       coveredBy: "apps/x.spec.ts",
     });
+    // Kept as a lesson only when asked in so many words.
+    assert.deepEqual(reviewDecisionOf({ status: "set_aside", reason: "wrong_level", remember: true }), {
+      status: "set_aside",
+      reason: "wrong_level",
+      remember: true,
+    });
+    assert.deepEqual(reviewDecisionOf({ status: "set_aside", reason: "wrong_level", remember: "yes" }), { status: "set_aside", reason: "wrong_level" });
   });
 
   it("is refused with why: no decision, a status or a reason not known, a test covered by none, a note too long", () => {

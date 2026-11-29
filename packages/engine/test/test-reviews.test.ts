@@ -5,7 +5,15 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
 import { planFileText, type DesignedTest } from "@open-qa-stack/agents";
-import { ReviewRefusedError, StaleVersionError, UnknownProposalError, type OqasConfig, type PlannedScenario } from "@open-qa-stack/domain";
+import {
+  MAX_LESSON,
+  MAX_SET_ASIDE_NOTE,
+  ReviewRefusedError,
+  StaleVersionError,
+  UnknownProposalError,
+  type OqasConfig,
+  type PlannedScenario,
+} from "@open-qa-stack/domain";
 import { TestReviews, type ReviewSessions } from "../src/index.ts";
 import type { Session } from "@open-qa-stack/domain/sessions";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
@@ -322,6 +330,60 @@ describe("the decisions of the review", () => {
     assert.deepEqual(await decisions.list(), [kept]);
     await assert.rejects(reviews.decide(LIST, { status: "validated" }), new ReviewRefusedError(`The test ${FOLDER}/list-orders.spec.ts is set aside already.`));
     await assert.rejects(reviews.decide("44444444-4444-4444-8444-444444444444", { status: "validated" }), UnknownProposalError);
+  });
+
+  it("keep a test set aside as a lesson of refusal when asked, for the design of the tests of its application, and none otherwise", async () => {
+    const lessons = new MemoryLessonStore();
+    const reviews = new TestReviews(
+      repository(),
+      await configured(),
+      new MemoryTestDecisionStore(),
+      IDLE,
+      () => AT,
+      lessons,
+      () => "l1",
+    );
+    const decided = await reviews.decide(LIST, {
+      status: "set_aside",
+      reason: "covered",
+      coveredBy: `${FOLDER}/other.spec.ts`,
+      note: "Same steps.",
+      remember: true,
+    });
+    // What is remembered is no part of the decision kept.
+    assert.equal("remember" in decided.decision, false);
+    await reviews.decide(OPEN, { status: "set_aside", reason: "wrong_level" });
+    assert.deepEqual(await lessons.list(), [
+      {
+        id: "l1",
+        kind: "refusal",
+        text: `Do not propose again the scenario "The orders are listed": another test already verifies it (${FOLDER}/other.spec.ts). Same steps.`,
+        application: "shop",
+        target: "design",
+        active: true,
+        at: AT.toISOString(),
+        test: LIST,
+      },
+    ]);
+  });
+
+  it("keep a lesson of refusal within the longest a lesson may be, for a long note", async () => {
+    const lessons = new MemoryLessonStore();
+    const reviews = new TestReviews(
+      repository(),
+      await configured(),
+      new MemoryTestDecisionStore(),
+      IDLE,
+      () => AT,
+      lessons,
+      () => "l1",
+    );
+    await reviews.decide(LIST, { status: "set_aside", reason: "wrong_oracle", note: "x".repeat(MAX_SET_ASIDE_NOTE), remember: true });
+    const [lesson] = await lessons.list();
+    assert.equal(lesson!.text.length, MAX_LESSON);
+    assert.match(lesson!.text, /^Do not propose again the scenario "The orders are listed": what it expects is not what the application should do\. x+…$/);
+    await reviews.decide(OPEN, { status: "set_aside", reason: "out_of_scope", remember: true });
+    assert.match((await lessons.list()).find(({ test }) => test === OPEN)!.text, /: it is out of the scope of the tests\.$/);
   });
 
   it("put a test set aside back in review as it was, and refuse to for a test in review, validated, or no design gave", async () => {

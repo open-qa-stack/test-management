@@ -1096,7 +1096,9 @@
       "kept": "Reversible: the test stays to read among those set aside.",
       "cancel": "Cancel",
       "confirm": "Set this test aside",
-      "incomplete": "Choose a reason, and for “already covered” the path of the test that covers it."
+      "incomplete": "Choose a reason, and for “already covered” the path of the test that covers it.",
+      "remember": "Do not propose this scenario again",
+      "rememberHint": "Kept in the memory as a refusal, for the design of the tests of this application; it can be changed later."
     },
     "told": {
       "committed": "Validated: the test entered {{branch}}, committed; nothing was pushed.",
@@ -1877,12 +1879,14 @@
     "types": {
       "instruction": "Instruction",
       "correction": "Correction",
-      "inferred": "Inferred"
+      "inferred": "Inferred",
+      "refusal": "Refusal"
     },
     "typesPlural": {
       "instruction": "Instructions",
       "correction": "Corrections",
-      "inferred": "Inferred"
+      "inferred": "Inferred",
+      "refusal": "Refusals"
     },
     "targets": {
       "design": "Design (designer, reviewers)",

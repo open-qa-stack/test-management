@@ -15,6 +15,8 @@ export type ReviewDecision =
       readonly coveredBy?: string;
       /** What the person adds, in their words. */
       readonly note?: string;
+      /** Whether it is kept as a lesson for the design of the tests of the application of the test; not by default. */
+      readonly remember?: true;
     };
 
 /** What came of a decision: the decision kept, and for a test validated, the working branch it entered. */
@@ -32,7 +34,7 @@ function textOf(value: unknown): string | undefined {
 /**
  * Reads what a person decides of a test, as a client sends it.
  *
- * @param value - The body: `{ status: "validated" }`, or `{ status: "set_aside", reason, coveredBy?, note? }`.
+ * @param value - The body: `{ status: "validated" }`, or `{ status: "set_aside", reason, coveredBy?, note?, remember? }`.
  * @returns The decision; or why it is refused, in a sentence: a status or a reason that is none of those known, a test
  * set aside as covered without the test that covers it, or a note too long.
  */
@@ -46,7 +48,13 @@ export function reviewDecisionOf(value: unknown): ReviewDecision | string {
   if (reason === "covered" && coveredBy === undefined) return "A test set aside as covered names the test that covers it, in coveredBy.";
   const note = textOf(value["note"]);
   if (note !== undefined && note.length > MAX_SET_ASIDE_NOTE) return `The note of a test set aside is ${MAX_SET_ASIDE_NOTE} characters at most.`;
-  return { status: "set_aside", reason, ...(reason === "covered" ? { coveredBy: coveredBy! } : {}), ...(note === undefined ? {} : { note }) };
+  return {
+    status: "set_aside",
+    reason,
+    ...(reason === "covered" ? { coveredBy: coveredBy! } : {}),
+    ...(note === undefined ? {} : { note }),
+    ...(value["remember"] === true ? { remember: true as const } : {}),
+  };
 }
 
 /** The longest instruction a person gives to correct a test, in characters. */

@@ -1096,7 +1096,9 @@
       "kept": "Réversible : le test reste consultable dans « Écartés ».",
       "cancel": "Annuler",
       "confirm": "Écarter ce test",
-      "incomplete": "Choisissez un motif, et pour « déjà couvert » le chemin du test qui le couvre."
+      "incomplete": "Choisissez un motif, et pour « déjà couvert » le chemin du test qui le couvre.",
+      "remember": "Ne plus proposer ce scénario",
+      "rememberHint": "Gardé dans la Mémoire comme refus, pour la conception des tests de cette application ; modifiable ensuite."
     },
     "told": {
       "committed": "Validé : le test est entré dans {{branch}}, commité ; rien n’a été poussé.",
@@ -1877,12 +1879,14 @@
     "types": {
       "instruction": "Consigne",
       "correction": "Correction",
-      "inferred": "Déduite"
+      "inferred": "Déduite",
+      "refusal": "Refus"
     },
     "typesPlural": {
       "instruction": "Consignes",
       "correction": "Corrections",
-      "inferred": "Déduites"
+      "inferred": "Déduites",
+      "refusal": "Refus"
     },
     "targets": {
       "design": "Conception (concepteur, relecteurs)",
