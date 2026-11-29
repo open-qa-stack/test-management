@@ -1693,7 +1693,7 @@ describe("the level of a scenario, held to what its actions went through", () =>
     });
   const levels = ["smoke", "functional", "business", "cross-application", "end-to-end"] as const;
   /** A proposal whose agent opened the orders (1), searched (2), opened an order (3), opened the desk (4), clicked there (5), then opened the ledger (6). */
-  const explored = async (asked: readonly (typeof levels)[number][] = levels) => {
+  const explored = async (asked: readonly (typeof levels)[number][] = levels, features?: PlanRules["features"]) => {
     const screens = new ScreenWatch(["shop", "desk", "ledger"], tools());
     const call = (name: string, args: object = {}) =>
       screens
@@ -1707,7 +1707,10 @@ describe("the level of a scenario, held to what its actions went through", () =>
     await call("desk_click");
     await call("ledger_goto");
     const { reads } = await proposal();
-    return new PlanProposal({ ...RULES, applications: ["shop", "desk", "ledger"], levels: asked, screens, reads }, new Journal());
+    return new PlanProposal(
+      { ...RULES, applications: ["shop", "desk", "ledger"], levels: asked, screens, reads, ...(features === undefined ? {} : { features }) },
+      new Journal(),
+    );
   };
   const at = (level: (typeof levels)[number], actions: number[]) =>
     scenario("a", {
@@ -1799,6 +1802,26 @@ describe("the level of a scenario, held to what its actions went through", () =>
     );
     // Once a scenario goes through a screen, it is asked about no more.
     assert.doesNotMatch((await (await explored()).tool().execute({ scenarios: [at("business", [1, 3])] })) as string, /shop \/orders\/:id/);
+  });
+
+  it("asks the agent about what the cartography noted a user does on the screens of its scenarios, which no scenario cites", async () => {
+    const features = [
+      { application: "shop", item: "/orders § Search an order", screen: "/orders" },
+      { application: "shop", item: "/orders § Sort the orders", screen: "/orders" },
+      { application: "shop", item: "/orders/:id § Cancel an order", screen: "/orders/:id" },
+    ];
+    const asked =
+      /\nThe cartography noted what a user does on the screens of your scenarios, and no scenario cites it: ([^\n]*)\. For each the brief is about, plan a small functional scenario that does it and cites it in its sources; leave what the brief is not about\.(\n|$)/;
+    const told = (await (await explored(levels, features)).tool().execute({ scenarios: [at("functional", [1])] })) as string;
+    // A screen no scenario goes through is asked about as a screen: its features wait until one does.
+    assert.equal(asked.exec(told)?.[1], "shop /orders § Search an order; shop /orders § Sort the orders");
+    const citing = { ...at("functional", [1]), sources: [{ source: "shop", item: "/orders § Search an order" }] };
+    assert.equal(
+      asked.exec((await (await explored(levels, features)).tool().execute({ scenarios: [citing] })) as string)?.[1],
+      "shop /orders § Sort the orders",
+    );
+    // Without what the cartography noted, nothing is asked of it.
+    assert.doesNotMatch((await (await explored()).tool().execute({ scenarios: [at("functional", [1])] })) as string, /The cartography noted/);
   });
 
   it("holds a test of several applications to how many it acts on, and a test of one application to that one", async () => {

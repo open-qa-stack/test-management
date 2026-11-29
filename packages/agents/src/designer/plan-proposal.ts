@@ -27,6 +27,7 @@ import { screenScope, type ScreenWatch, type ShownElement, type WatchedAction } 
 import type { SourceWatch } from "./source-watch.ts";
 import { heldVariables, type DeclaredSecret } from "./spec-rules.ts";
 import type { Verified } from "./verified.ts";
+import type { MappedFeature } from "./mapped-features.ts";
 
 /** Name of the tool the designer submits its test plan with. */
 export const PLAN_TOOL = "propose_plan";
@@ -186,6 +187,8 @@ export interface PlanRules {
    * writes only on them need not put back what it changes, nor start from what the exploration left.
    */
   readonly reset?: readonly string[];
+  /** What the cartography of the interfaces noted a user does on the screens: what the scenarios that go through a screen leave of it is asked about. */
+  readonly features?: readonly MappedFeature[];
   /**
    * Whether the plan is of a round after the first of its design: the tests of the rounds before are written, so a
    * plan with no scenario says the brief is covered, and is closed as such, without a word of what no test can do.
@@ -579,9 +582,10 @@ export class PlanProposal {
   }
 
   /**
-   * The lines that name the screens the plan leaves aside, so that the agent says what to make of each: those
-   * it opened and no scenario goes through, and, for a plan of visual tests, those the tests of the repository
-   * open and no visual test compares. The harness plans nothing in their place: it asks.
+   * The lines that name what the plan leaves aside, so that the agent says what to make of each: the screens it
+   * opened and no scenario goes through; for a plan of visual tests, those the tests of the repository open and no
+   * visual test compares; and what the cartography noted a user does on a screen a scenario goes through, which no
+   * scenario cites. The harness plans nothing in their place: it asks.
    */
   private leftScreens(): string[] {
     const through = new Set(
@@ -594,6 +598,10 @@ export class PlanProposal {
     );
     const opened = this.rules.screens.visited().filter((screen) => !through.has(screen));
     const uncompared = (this.rules.uncompared ?? []).filter((screen) => !through.has(screen));
+    const cited = new Set(this.draft.scenarios.flatMap((scenario) => scenario.sources.map(({ source, item }) => JSON.stringify([source, item]))));
+    const unplanned = (this.rules.features ?? []).filter(
+      ({ application, item, screen }) => through.has(`${application} ${screen}`) && !cited.has(JSON.stringify([application, item])),
+    );
     return [
       ...(opened.length === 0
         ? []
@@ -604,6 +612,11 @@ export class PlanProposal {
         ? []
         : [
             `The tests the repository has open these screens, which no visual test compares: ${uncompared.join("; ")}. Open each and plan its visual scenario, or leave a screen that is not worth comparing.`,
+          ]),
+      ...(unplanned.length === 0
+        ? []
+        : [
+            `The cartography noted what a user does on the screens of your scenarios, and no scenario cites it: ${unplanned.map(({ application, item }) => `${application} ${item}`).join("; ")}. For each the brief is about, plan a small functional scenario that does it and cites it in its sources; leave what the brief is not about.`,
           ]),
     ];
   }
