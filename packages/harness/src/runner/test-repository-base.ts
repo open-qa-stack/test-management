@@ -3,6 +3,8 @@ import {
   appsFrom,
   baseUrlVariable,
   ENVIRONMENT_VARIABLE,
+  GLOBAL_SETUP,
+  GLOBAL_SETUP_FILE,
   PLAYWRIGHT_CONFIG,
   DATABASE_FILE_NAME,
   PAGES_FOLDER,
@@ -112,7 +114,7 @@ export function testRepositoryBase(project: TestProject): BaseFile[] {
       skipLibCheck: true,
       types: ["node"],
     },
-    include: [appsDir, "playwright.config.ts"],
+    include: [appsDir, "playwright.config.ts", GLOBAL_SETUP_FILE],
   };
   const ignored = [
     "node_modules/",
@@ -129,6 +131,7 @@ export function testRepositoryBase(project: TestProject): BaseFile[] {
   return [
     { path: "package.json", content: `${JSON.stringify(manifest, null, 2)}\n` },
     { path: "playwright.config.ts", content: PLAYWRIGHT_CONFIG },
+    { path: GLOBAL_SETUP_FILE, content: GLOBAL_SETUP },
     { path: "tsconfig.json", content: `${JSON.stringify(compiler, null, 2)}\n` },
     { path: ".gitignore", content: `${ignored.join("\n")}\n` },
     { path: "README.md", content: testRepositoryReadme(project) },

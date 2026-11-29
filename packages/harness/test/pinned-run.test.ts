@@ -538,6 +538,7 @@ describe("criterion 12 — the base of the test repository", () => {
       [
         "package.json",
         "playwright.config.ts",
+        "global-setup.ts",
         "tsconfig.json",
         ".gitignore",
         "README.md",
@@ -573,6 +574,7 @@ describe("criterion 12 — the base of the test repository", () => {
     assert.deepEqual((JSON.parse(text("tsconfig.json")) as { include: string[]; compilerOptions: { strict: boolean } }).include, [
       "tests",
       "playwright.config.ts",
+      "global-setup.ts",
     ]);
     assert.equal(
       text(".gitignore"),
@@ -600,20 +602,20 @@ describe("criterion 12 — the base of the test repository", () => {
       files.map((file) => file.path),
     );
     assert.ok(
-      onThePage[4]!.content.includes(
+      onThePage[5]!.content.includes(
         "| `tests/shared/fixtures.ts` | The fixtures every test shares: the `test` and the `expect` the tests import, with each application. |",
       ),
     );
-    assert.ok(onThePage[4]!.content.includes("## Fixtures\n\nA test imports `test` and `expect` from `tests/shared/fixtures.ts`"));
-    assert.ok(onThePage[4]!.content.includes("await customerManagement.page.getByRole("));
-    assert.doesNotMatch(onThePage[4]!.content, /page object|pages\//i);
+    assert.ok(onThePage[5]!.content.includes("## Fixtures\n\nA test imports `test` and `expect` from `tests/shared/fixtures.ts`"));
+    assert.ok(onThePage[5]!.content.includes("await customerManagement.page.getByRole("));
+    assert.doesNotMatch(onThePage[5]!.content, /page object|pages\//i);
     const { fixturesFile: _shared, ...standalone } = { ...PROJECT, pageObjects: false };
     const alone = testRepositoryBase(standalone);
     assert.deepEqual(
       alone.map((file) => file.path),
-      ["package.json", "playwright.config.ts", "tsconfig.json", ".gitignore", "README.md", ".github/workflows/tests.yml"],
+      ["package.json", "playwright.config.ts", "global-setup.ts", "tsconfig.json", ".gitignore", "README.md", ".github/workflows/tests.yml"],
     );
-    assert.doesNotMatch(alone[4]!.content, /fixtures|page object/i);
+    assert.doesNotMatch(alone[5]!.content, /fixtures|page object/i);
     // The workflow reads the repository and nothing else, and pins every action to a commit.
     const workflow = text(".github/workflows/tests.yml");
     assert.ok(workflow.includes("permissions:\n  contents: read") && workflow.includes("npm run typecheck") && workflow.includes("npx playwright test --list"));
@@ -656,10 +658,11 @@ describe("criterion 12 — the base of the test repository", () => {
     try {
       const loaded = (
         (await import(join(root, "playwright.config.ts"))) as {
-          default: { outputDir: string; projects: { name: string; testDir: string; use: { baseURL?: string } }[] };
+          default: { outputDir: string; globalSetup: string; projects: { name: string; testDir: string; use: { baseURL?: string } }[] };
         }
       ).default;
       assert.equal(loaded.outputDir, join(".oqas", "test-results"));
+      assert.equal(loaded.globalSetup, "./global-setup.ts");
       // The tests of an API are a project of their own, its address ending with a slash, its key sent with every call; the project of the application leaves them out.
       assert.deepEqual(loaded.projects, [
         { name: "shop", testDir: "tests/shop/tests", testIgnore: "tests/shop/tests/api/**", use: { baseURL: "http://shop.test" } },

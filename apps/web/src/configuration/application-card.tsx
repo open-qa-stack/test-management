@@ -27,7 +27,8 @@ export const applicationTitle = (application: ConfiguredApplication, rank: numbe
   application.name === "" ? t("configuration.application.untitled", { rank: rank + 1 }) : application.name;
 
 /**
- * What an application is: its name, what it exposes and how a user signs in, then, folded, its identifier.
+ * What an application is: its name, what it exposes and how a user signs in, then, folded, its identifier and the command
+ * that resets its data.
  *
  * @param props - Where the application is in the draft, and the application.
  * @returns The fields.
@@ -50,8 +51,15 @@ export function IdentityFields({ at, application }: { readonly at: string; reado
           options={choices(["none", "form"], (value) => t(`configuration.application.methods.${value}`))}
         />
       </div>
-      <AdvancedFields pointers={[`${at}/id`]}>
+      <AdvancedFields pointers={[`${at}/id`, `${at}/resetCommand`]}>
         <InputField pointer={`${at}/id`} label={t("configuration.application.id")} value={application.id} code hint={t("configuration.application.idHint")} />
+        <InputField
+          pointer={`${at}/resetCommand`}
+          label={t("configuration.application.resetCommand")}
+          value={application.resetCommand}
+          code
+          hint={t("configuration.application.resetCommandHint")}
+        />
       </AdvancedFields>
     </>
   );
@@ -156,9 +164,16 @@ export function EnvironmentFields({ at, environment, name }: { readonly at: stri
         />
       </div>
       <p className="config-note warn">{t("configuration.application.notProduction")}</p>
-      <AdvancedFields pointers={[`${at}/allow`]}>
+      <AdvancedFields pointers={[`${at}/allow`, `${at}/resetCommand`]}>
         <FlagField pointer={`${at}/allow/design`} label={t("configuration.application.allowDesign")} value={environment.allow?.design} />
         <FlagField pointer={`${at}/allow/run`} label={t("configuration.application.allowRun")} value={environment.allow?.run} />
+        <InputField
+          pointer={`${at}/resetCommand`}
+          label={t("configuration.application.resetCommand")}
+          value={environment.resetCommand}
+          code
+          hint={t("configuration.application.environmentResetHint")}
+        />
       </AdvancedFields>
       {apis.map((api, index) => (
         <div key={index} className="config-item">

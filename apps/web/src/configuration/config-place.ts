@@ -12,8 +12,14 @@ const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     name: "configuration.application.name",
     type: "configuration.application.type",
     method: "configuration.application.method",
+    resetCommand: "configuration.application.resetCommand",
   },
-  environment: { name: "configuration.application.name", uiUrl: "configuration.application.uiUrl", exploration: "configuration.application.exploration" },
+  environment: {
+    name: "configuration.application.name",
+    uiUrl: "configuration.application.uiUrl",
+    exploration: "configuration.application.exploration",
+    resetCommand: "configuration.application.resetCommand",
+  },
   api: { name: "configuration.application.apiName", baseUrl: "configuration.application.baseUrl", key: "configuration.secret.api_key" },
   key: { header: "configuration.application.keyHeader", prefix: "configuration.application.keyPrefix", valueEnv: "configuration.application.keyEnv" },
   account: {
