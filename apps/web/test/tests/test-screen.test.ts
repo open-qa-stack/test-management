@@ -156,7 +156,12 @@ describe("the card of a test", () => {
   });
 
   it("goes from a test that failed last to the one before and the one after, in the order of the list", () => {
-    const failing = [SCREEN, DETAIL, SMOKE].map((test) => ({ path: test.path, title: test.title, verdict: "failed" as const }));
+    const failing = [SCREEN, DETAIL, SMOKE].map((test) => ({
+      path: test.path,
+      title: test.title,
+      verdict: "failed" as const,
+      ranAt: "2026-11-19T10:00:00.000Z",
+    }));
     const card = (path: string, verdicts = failing): string =>
       render(
         createElement(TestScreen, {

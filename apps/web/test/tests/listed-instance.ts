@@ -241,8 +241,12 @@ export class ListedInstance {
     }
     if (request.path === "/api/tests/executions") return { status: 200, body: JSON.stringify({ items: this.#ofFile() }) };
     if (request.path === "/api/tests/verdicts") {
-      const items = this.executions.flatMap(({ results }) => results.filter(({ verdict }) => verdict !== "skipped"));
-      return { status: 200, body: JSON.stringify({ items: items.map(({ path, title, verdict }) => ({ path, title, verdict })) }) };
+      const items = this.executions.flatMap(({ ranAt, environment, results }) =>
+        results
+          .filter(({ verdict }) => verdict !== "skipped")
+          .map(({ path, title, verdict, failure }) => ({ path, title, verdict, ranAt, environment, ...(failure === undefined ? {} : { failure }) })),
+      );
+      return { status: 200, body: JSON.stringify({ items }) };
     }
     if (request.path === "/api/tests/versions") return { status: 200, body: JSON.stringify({ items: this.versions }) };
     if (request.path === "/api/tests/capture") return { status: 200, contentType: "image/png", body: PIXEL };

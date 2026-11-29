@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
-import type { Route } from "../routing/route.ts";
+import { parseRoute, type Route } from "../routing/route.ts";
 import { testsHref, TestsScreen, verdictOf, type TestsControls } from "./tests-screen.tsx";
 import { INITIAL_TESTS, testsAfter } from "./tests-state.ts";
 import { TestsSync } from "./tests-sync.ts";
@@ -10,7 +10,7 @@ import { useRelaunch } from "./use-relaunch.ts";
 /**
  * The screen of the tests in a browser: it keeps the tests of the repository and what came of each last in step with
  * the instance, narrows them to the words the person searched, which it writes in the address, keeping the other
- * filters, and runs the files of the tests that failed again.
+ * filters, groups them as the person chooses, and runs every test again, or the files of the tests that failed.
  *
  * @param props - The name of the project, and where the console is.
  * @returns The screen.
@@ -22,11 +22,21 @@ export function TestsPage({ project, route }: { readonly project: string; readon
   const verdicts = usePolled(() => api.testVerdicts(), "verdicts").value ?? [];
   const failing = [...new Set((state.tests ?? []).filter((test) => verdictOf(test, verdicts) === "failed").map((test) => test.path))];
   const relaunch = useRelaunch(failing);
+  // Every file of the repository runs again: the launch names them all, so that it is told apart from that of the failures.
+  const relaunchAll = useRelaunch([...new Set((state.tests ?? []).map((test) => test.path))]);
   const controls: TestsControls = {
     search: (event) => {
       event.preventDefault();
       const words = (event.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
-      window.location.hash = testsHref({ level: route.query["level"], outcome: route.query["outcome"], search: words });
+      // The address is read when the person acts: a filter chosen just before may not be drawn yet.
+      const { level, outcome, type, group } = parseRoute(window.location.hash).query;
+      window.location.hash = testsHref({ level, outcome, type, group, search: words });
+    },
+    group: (event) => {
+      const { level, outcome, type, q: search } = parseRoute(window.location.hash).query;
+      // Grouped by application unless told otherwise, which the address leaves out.
+      const group = event.currentTarget.value === "application" ? undefined : event.currentTarget.value;
+      window.location.hash = testsHref({ level, outcome, type, search, group });
     },
   };
   return (
@@ -38,6 +48,8 @@ export function TestsPage({ project, route }: { readonly project: string; readon
       verdicts={verdicts}
       relaunch={relaunch.state}
       onRelaunch={relaunch.onLaunch}
+      relaunchAll={relaunchAll.state}
+      onRelaunchAll={relaunchAll.onLaunch}
     />
   );
 }

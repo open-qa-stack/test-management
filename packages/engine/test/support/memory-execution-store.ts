@@ -97,8 +97,17 @@ export class MemoryExecutionStore implements ExecutionStorePort {
 
   verdicts(): Promise<LastVerdict[]> {
     const latest = new Map<string, LastVerdict>();
-    for (const { path, title, verdict } of this.#executions.flatMap(({ results }) => results))
-      if (verdict !== "skipped") latest.set(JSON.stringify([path, title]), { path, title, verdict });
+    for (const { ranAt, environment, results } of this.#executions)
+      for (const { path, title, verdict, failure } of results)
+        if (verdict !== "skipped")
+          latest.set(JSON.stringify([path, title]), {
+            path,
+            title,
+            verdict,
+            ranAt,
+            ...(environment === undefined ? {} : { environment }),
+            ...(failure === undefined ? {} : { failure }),
+          });
     return Promise.resolve([...latest.values()].toSorted((left, right) => left.path.localeCompare(right.path) || left.title.localeCompare(right.title)));
   }
 

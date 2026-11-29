@@ -8,9 +8,9 @@ import { DETAIL, SCREEN, SMOKE, TESTS } from "./tests-fixture.ts";
 
 /** The verdicts of two tests of a domain, one that failed, and of one without a domain. */
 const VERDICTS: readonly LastVerdict[] = [
-  { path: DETAIL.path, title: DETAIL.title, verdict: "failed" },
-  { path: SCREEN.path, title: SCREEN.title, verdict: "passed" },
-  { path: SMOKE.path, title: SMOKE.title, verdict: "flaky" },
+  { path: DETAIL.path, title: DETAIL.title, verdict: "failed", ranAt: "2026-11-19T10:00:00.000Z" },
+  { path: SCREEN.path, title: SCREEN.title, verdict: "passed", ranAt: "2026-11-19T10:00:00.000Z" },
+  { path: SMOKE.path, title: SMOKE.title, verdict: "flaky", ranAt: "2026-11-19T10:00:00.000Z" },
 ];
 
 /** The tree beside the card of the test of the policies, as HTML. */

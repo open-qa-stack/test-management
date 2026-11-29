@@ -238,7 +238,7 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       assert.deepEqual([verdicts.status, verdicts.headers.get("cache-control")], [200, "no-store"]);
       assert.deepEqual(
         ((await verdicts.json()) as LastVerdictList).items,
-        results.map(({ path: of, title, verdict }) => ({ path: of, title, verdict })),
+        results.map(({ path: of, title, verdict }) => ({ path: of, title, verdict, ranAt: "2026-11-19T08:00:01.000Z" })),
       );
       // The versions of the tests of the file are told the latest first, numbered by the digest of each test.
       await new ExecutionStore(database.database).add({
