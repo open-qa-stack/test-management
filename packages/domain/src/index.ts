@@ -165,6 +165,23 @@ export type {
   LastVerdictList,
 } from "./executions/execution.ts";
 export { EXECUTION_ORIGINS } from "./executions/execution.ts";
+export {
+  FAILURE_QUALIFICATIONS,
+  MAX_READING_CAUSE,
+  MAX_READING_SOURCES,
+  MAX_READING_TEXT,
+  MAX_SOURCE_REFERENCE,
+  READING_SOURCE_KINDS,
+  failureReadingOf,
+  isFailureReading,
+  type FailureQualification,
+  type FailureReading,
+  type ReadingSource,
+  type ReadingSourceKind,
+  type ResultReading,
+  type ExecutionReading,
+  type UnavailableReading,
+} from "./executions/failure-reading.ts";
 export { versionStep, type TestVersion, type TestVersionList, type VersionStep } from "./executions/test-version.ts";
 export { UnknownExecutionError } from "./executions/unknown-execution-error.ts";
 export type { EndedLaunch, FinishedTest, LaunchProgress, LaunchRequest, LaunchState, TestLaunch } from "./executions/test-launch.ts";

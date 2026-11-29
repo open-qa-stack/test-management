@@ -12,6 +12,7 @@ export const AGENT_KEYS = [
   "coherence-reviewer",
   "code-reviewer",
   "arbiter",
+  "failure-analyst",
 ] as const;
 
 /**
@@ -19,6 +20,6 @@ export const AGENT_KEYS = [
  * grouping of the elements of a source, the writer of the file of a domain, the cartographer of documents, the explorer
  * of an application, the orchestrator of the cartography, the planner of the tests, the reviewer of a plan, the writer
  * of a test, the reviewer of its coherence with its plan, the reviewer of its code, and the arbiter that answers the
- * questions of the others in place of the person.
+ * questions of the others in place of the person, and the analyst that reads the tests that failed in a run.
  */
 export type AgentKey = (typeof AGENT_KEYS)[number];

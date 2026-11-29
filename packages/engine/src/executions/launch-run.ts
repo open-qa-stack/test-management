@@ -17,7 +17,9 @@ import {
 } from "@open-qa-stack/domain";
 import { PinnedRun } from "@open-qa-stack/harness";
 import type { Configuration } from "../configuration/configuration.ts";
+import type { OpenRuntime } from "../ports/open-runtime.ts";
 import { ExecutionRecorder } from "../sessions/execution-recorder.ts";
+import { analyseFailures } from "./failure-analysis.ts";
 
 /** How many times a launch runs again a test that failed: one that passes on a retry is flaky, not failed. */
 export const LAUNCH_RETRIES = 1;
@@ -37,6 +39,8 @@ export interface LaunchHost {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Runs the commands of the tests; in the test repository by default. */
   readonly runner?: CommandRunner;
+  /** Opens the runtime of the agents, for the analyst that reads the tests that failed. */
+  readonly openRuntime: (config: ResolvedConfig) => Promise<OpenRuntime>;
   readonly now: () => Date;
 }
 
@@ -44,7 +48,7 @@ export interface LaunchHost {
  * One launch of tests of the repository, as they are, with no agent: the runner runs them at the version the
  * lockfile installs, against an environment the configuration declares, and their execution is kept with the
  * origin `manual`, or `campaign` for the tests of a campaign, as that of a session is. A test that fails is run once
- * more: one that passes then is flaky.
+ * more: one that passes then is flaky. Once the execution is kept, the analyst reads the tests that failed, : what it read is kept with the execution, before the launch ends.
  *
  * @remarks
  * The launch is made ready before it runs, so that what refuses it is told at once: a configuration that is
@@ -135,6 +139,9 @@ export class LaunchRun {
         campaign === undefined ? { origin: "manual", environment } : { origin: "campaign", campaignId: campaign, environment },
       );
       // The run read the report it wrote: the recorder reads it as well.
+      const kept = (await store.get(execution!.id))!;
+      // The execution is kept: an analysis that fails leaves its tests without a reading, and the launch as it ended.
+      await analyseFailures({ repository, store, openRuntime: this.#host.openRuntime }, this.#config, kept).catch(() => undefined);
       return ended({ execution: execution!.id });
     } catch (error) {
       return ended({ failure: error instanceof Error ? error.message : String(error) });

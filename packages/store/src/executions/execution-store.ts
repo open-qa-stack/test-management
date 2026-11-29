@@ -9,6 +9,8 @@ import {
   type ExecutionStorePort,
   type TestExecution,
   type LastVerdict,
+  type ResultReading,
+  type ExecutionReading,
   type TestVersion,
 } from "@open-qa-stack/domain";
 import { instant } from "../database/stored-values.ts";
@@ -41,6 +43,7 @@ function resultOf(row: Selectable<ExecutionResultsTable>): ExecutionResult {
     ...(committed === null ? {} : { committed: committed === 1 }),
     ...(version === null ? {} : { version }),
     ...(failure === undefined ? {} : { failure }),
+    ...(row.reading === null ? {} : { reading: JSON.parse(row.reading) as ResultReading }),
   };
 }
 
@@ -144,6 +147,7 @@ export class ExecutionStore implements ExecutionStorePort {
           test_digest: testDigest ?? null,
           committed: committed === undefined ? null : Number(committed),
           version,
+          reading: null,
         });
       }
       await transaction.insertInto("execution_results").values(rows).execute();
@@ -296,6 +300,24 @@ export class ExecutionStore implements ExecutionStorePort {
       .execute();
     const results = await this.#resultsOf(rows.map(({ id }) => id));
     return rows.map((row) => executionOf(row, results.filter((result) => result.execution_id === row.id).map(resultOf)));
+  }
+
+  /**
+   * Keeps what the analyst read of the tests of an execution, all of it or nothing, each in place of what was kept of it
+   * before; a test the execution did not run is passed over.
+   */
+  async read(id: string, readings: readonly ExecutionReading[]): Promise<void> {
+    await this.#database.transaction().execute(async (transaction) => {
+      for (const { path, title, project, reading } of readings)
+        await transaction
+          .updateTable("execution_results")
+          .set({ reading: JSON.stringify(reading) })
+          .where("execution_id", "=", id)
+          .where("path", "=", path)
+          .where("title", "=", title)
+          .where("project", "=", project)
+          .execute();
+    });
   }
 
   /** @returns The report of each execution it keeps. */

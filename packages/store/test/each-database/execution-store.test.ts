@@ -103,6 +103,35 @@ describe("the executions of tests the store keeps", () => {
     assert.ok((await store.page({ limit: 25 })).items.every(({ results }) => results.every((kept) => !("previous" in kept))));
   });
 
+  it("keep what the analyst read of each failed test, in place of what they kept of it, and pass over a test the execution did not run", async () => {
+    const failed = (title: string) => result(title, { verdict: "failed" });
+    await store.add(execution("e1", 10, { results: [failed("Search an order"), failed("Filter"), result("Open")] }));
+    const reading = {
+      qualification: "probable_regression",
+      confidence: 0.8,
+      sources: [{ kind: "failure", reference: "step 2: expected Orders, received Commands" }],
+      text: "The heading changed.",
+      cause: "Heading renamed",
+    } as const;
+    const read = (title: string, kept: ExecutionResult["reading"]) => ({
+      path: "apps/shop/tests/orders/search.spec.ts",
+      title,
+      project: "shop",
+      reading: kept!,
+    });
+    await store.read("e1", [read("Search an order", { unavailable: "The model did not answer." }), read("Not run", reading)]);
+    await store.read("e1", [read("Search an order", reading), read("Filter", { unavailable: "The answer gave no source." })]);
+    // Elsewhere, the execution "e2" is untouched.
+    await store.read("e2", [read("Search an order", reading)]);
+    const readings = async (id: string) => (await store.get(id))?.results.map((kept) => kept.reading);
+    assert.deepEqual(await readings("e1"), [reading, { unavailable: "The answer gave no source." }, undefined]);
+    assert.equal(await readings("e2"), undefined);
+    assert.deepEqual(
+      (await store.ofFile("apps/shop/tests/orders/search.spec.ts", 10)).map(({ result: kept }) => kept.reading),
+      [reading, { unavailable: "The answer gave no source." }, undefined],
+    );
+  });
+
   it("are read a page at a time, each page going on after the last execution of the one before it, dates tied by identifier", async () => {
     for (const [id, seconds] of [
       ["e1", 10],

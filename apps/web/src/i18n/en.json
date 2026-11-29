@@ -862,7 +862,8 @@
         "writer": "Writer of a test",
         "coherence-reviewer": "Reviewer of coherence",
         "code-reviewer": "Reviewer of code",
-        "arbiter": "Arbiter"
+        "arbiter": "Arbiter",
+        "failure-analyst": "Failure analyst"
       },
       "roles_one": "{{count}} role",
       "roles_other": "{{count}} roles"

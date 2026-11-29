@@ -97,6 +97,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     test_digest: "text, or nothing",
     committed: "integer, or nothing",
     version: "integer, or nothing",
+    reading: "text, or nothing",
   },
   test_versions: { path: "text", title: "text", number: "integer", digest: "text", commit_sha: "text, or nothing", since: "instant" },
   tests: { id: "text", path: "text", title: "text" },
