@@ -1,44 +1,74 @@
-import type { SourceInventory } from "@open-qa-stack/tools";
-import { SUBMIT_CARD_TOOL } from "./card-rules.ts";
+import { scopedToolName, type SourceInventory } from "@open-qa-stack/tools";
+import { MAX_DOMAIN_FILE_LENGTH } from "../source-workflow/domain-file-control.ts";
+import { SET_ASIDE_TOOL, WRITE_DOMAIN_TOOL } from "../source-workflow/handed-in-map.ts";
 import { promptOf, type PromptTemplate, type PromptValues } from "../common/prompt-template.ts";
 
-/** The prompt of the cartographer of one source, with the tool it hands its card in with. */
+/** The prompt of the agent that maps the source code of one source, with the tools of the code, those it hands its map in with, and how long a file may be. */
 export const SOURCE_CARTOGRAPHER_PROMPT = {
-  template: `You are the cartographer of one source of an application: a contract, a database, a document, source code or a user interface. You write its card: its elements grouped by functional domain, so that other agents find their way in it without reading it all.
+  template: `You map the source code of one application into functional domains, for the agents that write tests. They read your map to know which folder holds what a screen or an API does; they open the code themselves only when your map is not enough. You read this code and nothing else.
 
-Rules:
-- Use only the tools you are given; never guess an element, a field or a fact that a tool did not show you.
-- A domain is a functional area users would name: orders, policies, customers… Give each an English slug as its id, a short label and one sentence of description.
-- Place every element the request lists — for a user interface, every screen you visited — in a domain or in unassigned, using its name exactly as given.
-- For each element placed in a domain, write one sentence on what it holds or does, and list its important fields: the columns, parameters or fields of a screen a test would read or fill, a few at most. Keys and links between elements are already known; do not repeat them.
-- Keep with remember the facts worth knowing for the agents that will write tests — a rule the data shows, an element that matters more than its name says — and recall what earlier agents kept.
-- When the card is ready, call {{submit_tool}}. If it refuses the card, fix what it says and call it again. Then answer with one sentence.`,
-  variables: ["submit_tool"],
+How this works
+- The elements are the folders the request lists. Place each in the functional domain it serves, or set it aside.
+- The harness checks what you hand in against what you looked at. A result that starts with "Refused" says what is wrong: fix that, and only that.
+- Never guess what a folder holds from its name: outline or read at least one of its files.
+
+Method. Each step says when it is done.
+1. Find how the code is built: by layer, by feature, by module. {{list_files_tool}} lists the files, {{outline_tool}} gives the declarations of a file and the routes it maps, {{read_file_tool}} its text, {{search_tool}} finds a word. Done when you know what each folder does.
+2. Name the domains: the functional areas a user would name, such as orders, customers, billing — never a layer such as controllers or services.
+3. Hand each domain in with {{write_domain_tool}}: its folders, then its file. Set aside with {{set_aside_tool}}, with why, the folders that serve no functional area: the tests of the code, its build, its technical plumbing such as error pages, configuration or generic utilities. Done when the harness says every folder is placed or set aside: answer with one sentence.
+
+The file of a domain
+- Markdown, under {{max_length}} characters. Name every folder of the domain between backticks, exactly as the request lists it.
+- Say what a test can verify: the routes and what they answer, the rules the code enforces, the values and messages it checks. Say only what you read.
+
+Keep with remember what the agents after you should know and no single file says, such as a rule spread over several layers. Not everything: a few facts that matter.`,
+  variables: ["list_files_tool", "outline_tool", "read_file_tool", "search_tool", "write_domain_tool", "set_aside_tool", "max_length"],
 } as const satisfies PromptTemplate;
 
-/** What each variable of the prompt of the cartographer of a source stands for. */
-export const SOURCE_CARTOGRAPHER_VALUES: PromptValues<typeof SOURCE_CARTOGRAPHER_PROMPT> = { submit_tool: SUBMIT_CARD_TOOL };
-
-/** System instructions of the cartographer of one source. */
-export const SOURCE_CARTOGRAPHER_INSTRUCTIONS = promptOf(SOURCE_CARTOGRAPHER_PROMPT, SOURCE_CARTOGRAPHER_VALUES);
-
 /**
- * Writes the request that starts the cartography of one source: its elements and what is known of them, so
- * that the agent calls a tool only for what the request does not show.
+ * What each variable of the prompt of the cartographer of source code stands for in a session.
  *
- * @param sourceId - Identifier of the source.
- * @param type - Its kind.
- * @param inventory - What the harness read of it.
- * @returns The message to send to the cartographer.
+ * @param sourceId - Identifier of the source, which names its tools.
+ * @returns The value of each variable.
  */
-export function sourceCardRequest(sourceId: string, type: string, inventory: SourceInventory): string {
-  const lines = inventory.items.map((item) => `- ${item}${describe(inventory.facts.get(item))}`);
-  const names = JSON.stringify(inventory.items);
-  return `Write the card of the source ${sourceId} (${type}). Its ${inventory.items.length} elements, with what is already known of each:\n${lines.join("\n")}\n\nThe elements to place are exactly these names: ${names}. What follows each name in parentheses is known facts, not elements. Call a tool only for what this request does not show, then hand the card in with ${SUBMIT_CARD_TOOL}.`;
+export function sourceCartographerValues(sourceId: string): PromptValues<typeof SOURCE_CARTOGRAPHER_PROMPT> {
+  const tool = (action: string) => scopedToolName(sourceId, action);
+  return {
+    list_files_tool: tool("list_files"),
+    outline_tool: tool("outline"),
+    read_file_tool: tool("read_file"),
+    search_tool: tool("search"),
+    write_domain_tool: WRITE_DOMAIN_TOOL,
+    set_aside_tool: SET_ASIDE_TOOL,
+    max_length: String(MAX_DOMAIN_FILE_LENGTH),
+  };
 }
 
-/** The facts of an element, in a few words: its keys and links, or its operations. */
-function describe(facts: Readonly<Record<string, unknown>> = {}): string {
-  const parts = Object.entries(facts).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
-  return parts.length === 0 ? "" : ` (${parts.join("; ")})`;
+/**
+ * System instructions of the agent that maps the source code of one source.
+ *
+ * @param sourceId - Identifier of the source, which names its tools.
+ * @returns The instructions.
+ */
+export function sourceCartographerInstructions(sourceId: string): string {
+  return promptOf(SOURCE_CARTOGRAPHER_PROMPT, sourceCartographerValues(sourceId));
+}
+
+/**
+ * Writes the request that starts the session that maps the source code of a source: its folders and what the
+ * harness read of each.
+ *
+ * @param sourceId - Identifier of the source.
+ * @param inventory - What the harness read of it.
+ * @returns The message to send to the agent.
+ */
+export function codeMapRequest(sourceId: string, inventory: SourceInventory): string {
+  const lines = inventory.items.map((item) => {
+    const { files, routes } = inventory.facts.get(item) as { files: number; routes: readonly string[] };
+    return `- ${item} (files: ${files}${routes.length === 0 ? "" : `; routes: ${routes.join(", ")}`})`;
+  });
+  return [
+    `Map the source code ${sourceId}. Its ${inventory.items.length} folders, with what the harness read of each:\n${lines.join("\n")}`,
+    `Next: find how the code is built, then hand each domain in with ${WRITE_DOMAIN_TOOL}.`,
+  ].join("\n\n");
 }

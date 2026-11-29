@@ -11,13 +11,12 @@ import {
   type ReachableKnowledge,
   type MappedKnowledge,
   type ResolvedConfig,
-  type SourceCardSubmission,
   type SourceManifest,
 } from "@open-qa-stack/domain";
 import { CopilotAgentRuntime, ModelGateway } from "@open-qa-stack/harness";
 import { answer, KeptMemories, closedPort, scriptedServer, testSite, toolCalls, type ScriptedServer } from "@open-qa-stack/testing";
 import { fingerprintOf, knowledgeInventory, MAX_SCANNED_FILES, type SourceInventory, type SqlClient, type SqlResult } from "@open-qa-stack/tools";
-import { sourceCardRequest } from "../src/source-cartographer/source-cartographer-prompt.ts";
+import { codeMapRequest } from "../src/source-cartographer/source-cartographer-prompt.ts";
 import { CARDS_FOLDER, Cartographer, mapSources, SourceCartographer, type CardSource, type SourceCartographyOutcome } from "../src/index.ts";
 
 const MODEL = "test-model";
@@ -130,8 +129,7 @@ function configFor(modelUrl: string, limits = { maxIterations: 20, maxMinutes: 1
   return result.config;
 }
 
-/** A document of three sections, mapped with a card the agent hands in. */
-/** A source mapped with one card, handed in with `submit_card`: the code of the shop, whose folders are its elements. */
+/** The code of the shop, whose folders are its elements, mapped by the agent that reads it. */
 const CODE: MappedKnowledge = { id: "specs", type: "source-code", path: "code", commands: "none", attachments: [{ application: "shop" }] };
 /** The folders of the code, each with one file. */
 const CODE_FOLDERS = ["Orders", "Customers", "Migrations"];
@@ -139,13 +137,6 @@ const DOMAINS = [
   { id: "orders", label: "Orders", description: "Orders placed by customers." },
   { id: "customers", label: "Customers", description: "The customers of the shop." },
 ];
-const CARD: SourceCardSubmission = {
-  domains: [
-    { ...DOMAINS[0]!, items: [{ name: "Orders", summary: "How an order is placed.", keyFields: ["status"] }] },
-    { ...DOMAINS[1]!, items: [{ name: "Customers", summary: "Who the customers are." }] },
-  ],
-  unassigned: ["Migrations"],
-};
 
 /** Where the tables of the base go: two in a domain, one set aside. */
 const PLACED = [
@@ -159,7 +150,26 @@ const place = (items: readonly unknown[], domains?: readonly unknown[], id = "p1
   arguments: domains === undefined ? { items } : { domains, items },
 });
 
-const submit = (card: unknown, id = "c1") => ({ id, name: "submit_card", arguments: card });
+/** A call that outlines the one file of a folder of the code. */
+const outline = (folder: string, id = `o-${folder}`) => ({ id, name: "specs_outline", arguments: { path: `${folder}/index.ts` } });
+/** A call that lists the files of the code. */
+const listed = (id = "l1") => ({ id, name: "specs_list_files", arguments: {} });
+/** A call that hands a domain of folders in, its file naming each. */
+const coding = (described: (typeof DOMAINS)[number], folders: readonly string[], id = `w-${described.id}`) => ({
+  id,
+  name: "write_domain",
+  arguments: {
+    ...described,
+    elements: folders.map((folder) => ({ folder, role: `The code of ${folder}.` })),
+    body: folders.map((folder) => `\`${folder}\` holds what the domain does.`).join("\n"),
+  },
+});
+/** A call that sets folders of the code aside. */
+const aside = (folders: readonly string[], id = "a1") => ({
+  id,
+  name: "set_aside",
+  arguments: { elements: folders.map((folder) => ({ folder })), reason: "The migrations of the base." },
+});
 
 interface Run {
   readonly outcome: SourceCartographyOutcome;
@@ -228,8 +238,12 @@ const happy = () => [
   { body: answer(MODEL, ORDERS_FILE) },
   { body: answer(MODEL, CUSTOMERS_FILE) },
 ];
-/** The document mapped with one card. */
-const documented = () => [{ body: toolCalls(MODEL, [submit(CARD)]) }, { body: answer(MODEL, "Two domains.") }];
+/** The code mapped: the agent looks into each folder it places, hands its two domains in, sets the migrations aside, then answers. */
+const coded = () => [
+  { body: toolCalls(MODEL, [outline("Orders"), outline("Customers"), listed()]) },
+  { body: toolCalls(MODEL, [coding(DOMAINS[0]!, ["Orders"]), coding(DOMAINS[1]!, ["Customers"]), aside(["Migrations"])]) },
+  { body: answer(MODEL, "Two domains.") },
+];
 
 describe("the grouping of a base, batch by batch", () => {
   it("asks the model to place the elements of the batch with place_elements alone, and reads the catalog only", async () => {
@@ -486,76 +500,46 @@ describe("the files of the domains of a base", () => {
   });
 });
 
-describe("criterion 3 — a card that forgets or invents an element is refused, with the elements to place", () => {
-  it("tells the agent what is wrong and what is still to place, and reads a name written after the source", async () => {
-    const wrong = {
-      domains: [
-        {
-          ...CARD.domains[0]!,
-          items: [
-            { name: "specs/Orders", summary: "An order." },
-            { name: "Invoices", summary: "Invented." },
-          ],
-        },
-      ],
-      unassigned: [],
-    };
-    const { outcome, server } = await cartography(
-      [{ body: toolCalls(MODEL, [submit(wrong)]) }, { body: toolCalls(MODEL, [submit(CARD, "c2")]) }, { body: answer(MODEL, "Done.") }],
-      { source: CODE },
-    );
-    const told = JSON.stringify(server.requests[1]!.body);
-    assert.ok(told.includes("Invoices is not an element of specs"));
-    assert.ok(told.includes("Still to place, in a domain or in unassigned, each exactly as written:"));
-    assert.ok(told.includes("Customers") && !told.includes("Orders is in no domain"));
-    assert.match(messages(outcome), /The card was refused: Customers is in no domain nor in unassigned\./);
-    assert.equal(outcome.card!.status, "complete");
-  });
-
-  it("puts the elements still to place in unassigned itself after two such refusals in a row, a refusal for another reason in between counting again", async () => {
-    const forgetful = { domains: [CARD.domains[0]!], unassigned: CARD.unassigned };
-    const invented = {
-      ...CARD,
-      domains: [{ ...CARD.domains[0]!, items: [...CARD.domains[0]!.items, { name: "Invoices", summary: "Invented." }] }, CARD.domains[1]!],
-    };
-    const { outcome } = await cartography(
+describe("the cartography of source code, by the agent that reads it", () => {
+  it("writes the card of its folders, placed in the domains handed in, and the folders set aside unassigned", async () => {
+    const { outcome, server } = await cartography(coded(), { source: CODE });
+    assert.equal(outcome.card?.status, "complete", messages(outcome));
+    assert.deepEqual(
+      outcome.card!.domains.map((domain) => [domain.id, domain.items.map((item) => item.name)]),
       [
-        { body: toolCalls(MODEL, [submit(forgetful, "c1")]) },
-        { body: toolCalls(MODEL, [submit(invented, "c2")]) },
-        { body: toolCalls(MODEL, [submit(forgetful, "c3")]) },
-        { body: toolCalls(MODEL, [submit(forgetful, "c4")]) },
-        { body: answer(MODEL, "Done.") },
+        ["orders", ["Orders"]],
+        ["customers", ["Customers"]],
       ],
-      { source: CODE },
     );
-    assert.equal(messages(outcome).match(/the harness put/g)?.length, 1, messages(outcome));
-    assert.match(messages(outcome), /2 submissions of the card in a row left items to place; the harness put the 1 of the latest in unassigned\./);
-    assert.ok(outcome.card!.unassigned.includes("Customers"));
+    assert.deepEqual(outcome.card!.unassigned, ["Migrations"]);
+    assert.deepEqual(outcome.card!.domains[0]!.items[0]!.facts, { files: 1, routes: [] });
+    assert.ok(validateSourceManifest(manifestOf(outcome)).ok);
+    const request = JSON.stringify(server.requests[0]!.body);
+    assert.match(request, /Map the source code specs\. Its 3 folders, with what the harness read of each:/);
+    assert.match(request, /never a layer such as controllers or services/);
   });
 
-  it("reads a card without unassigned as one that puts no element there", async () => {
-    const whole = { domains: [{ ...CARD.domains[0]!, items: [...CARD.domains[0]!.items, { name: "Migrations", summary: "Migrations." }] }, CARD.domains[1]!] };
-    const { outcome } = await cartography([{ body: toolCalls(MODEL, [submit(whole)]) }, { body: answer(MODEL, "Done.") }], { source: CODE });
-    assert.deepEqual(outcome.card?.unassigned, [], messages(outcome));
-  });
-
-  it("journals a submission that breaks the schema, and writes nothing without an accepted card", async () => {
-    const { outcome } = await cartography(
-      [{ body: toolCalls(MODEL, [submit({ domains: [] })]) }, ...Array.from({ length: 4 }, () => ({ body: answer(MODEL, "Done.") }))],
-      { source: CODE },
-    );
-    assert.match(messages(outcome), /The card was refused: \/domains must NOT have fewer than 1 items\./);
-    assert.match(messages(outcome), /The agent stopped without an accepted card; it was reminded to hand one in\./);
-    assert.match(messages(outcome), /No card was written: no card was accepted before the session ended\./);
-    assert.equal(outcome.cardPath, undefined);
+  it("refuses a folder placed unread, one set aside unseen and one the request does not list, with what to do", async () => {
+    // A file of the orders no grammar reads: its outline fails, and shows nothing of the folder.
+    const root = mkdtempSync(join(workspace, "repo-"));
+    mkdirSync(join(root, "code", "Orders"), { recursive: true });
+    writeFileSync(join(root, "code", "Orders", "notes.txt"), "Notes.\n");
+    const unread = { id: "o0", name: "specs_outline", arguments: { path: "Orders/notes.txt" } };
+    const wrong = [unread, coding(DOMAINS[0]!, ["Orders"], "w1"), aside(["Migrations"], "a0"), coding(DOMAINS[1]!, ["Invoices"], "w2")];
+    const { outcome, server } = await cartography([{ body: toolCalls(MODEL, wrong) }, ...coded()], { source: CODE, root });
+    const told = JSON.stringify(server.requests[1]!.body);
+    assert.match(told, /You read nothing of the folder Orders\. Call specs_outline or specs_read_file on one of its files before you place it\./);
+    assert.match(told, /You saw nothing of the folder Migrations\. List its files with specs_list_files before you set it aside\./);
+    assert.match(told, /Invoices is no folder of specs the request lists\. Give one of: Customers, Migrations, Orders\./);
+    assert.equal(outcome.card?.status, "complete", messages(outcome));
   });
 });
 
 describe("criterion 4 — the cartographer of a source offers only the tools of that source", () => {
-  it("offers the tools of the code, the notes and submit_card", async () => {
-    const { server } = await cartography(documented(), { source: CODE });
+  it("offers the tools of the code, the notes and the two tools of its map", async () => {
+    const { server } = await cartography(coded(), { source: CODE });
     const offered = (server.requests[0]!.body as { tools: { function: { name: string } }[] }).tools.map((t) => t.function.name).sort();
-    assert.deepEqual(offered, ["recall", "remember", "specs_list_files", "specs_outline", "specs_read_file", "specs_search", "submit_card"]);
+    assert.deepEqual(offered, ["recall", "remember", "set_aside", "specs_list_files", "specs_outline", "specs_read_file", "specs_search", "write_domain"]);
   });
 });
 
@@ -647,7 +631,7 @@ describe("the export of a base, written beside its card", () => {
     assert.deepEqual([manifestOf(outcome).status, manifestOf(outcome).elements.length, outcome.card!.status], ["truncated", 3, "truncated"]);
   });
 
-  it("writes no export when the card is kept, and none for a source that has none", async () => {
+  it("writes no export when the card is kept", async () => {
     const root = mkdtempSync(join(workspace, "repo-"));
     const database = new CatalogDouble();
     const made = await cartography(happy(), { root, database });
@@ -656,8 +640,6 @@ describe("the export of a base, written beside its card", () => {
     const kept = await cartography([], { root, database });
     assert.deepEqual([kept.outcome.kept, existsSync(folder)], [true, false]);
     assert.doesNotMatch(messages(kept.outcome), /The export of/);
-    const document = await cartography(documented(), { root, source: CODE });
-    assert.deepEqual([document.outcome.card?.status, existsSync(document.outcome.cardPath!.replace(/\.json$/, ""))], ["complete", false]);
   });
 });
 
@@ -673,7 +655,7 @@ describe("what writes no card", () => {
 
   it("a card that would not match its schema, or a session that failed before any card", async () => {
     for (const setup of [{}, { source: CODE }]) {
-      const invalid = await cartography(setup.source === undefined ? happy() : documented(), {
+      const invalid = await cartography(setup.source === undefined ? happy() : coded(), {
         ...setup,
         config: (config) => ({ ...config, model: { ...config.model, model: "" } }),
       });
@@ -685,19 +667,17 @@ describe("what writes no card", () => {
     }
     const down = await closedPort();
     const failed = await cartography([], { source: CODE, modelUrl: `http://127.0.0.1:${down}/v1` });
-    assert.match(messages(failed.outcome), /The session failed: /);
+    assert.match(messages(failed.outcome), /The session that maps specs failed: Cannot reach the model/);
+    assert.match(messages(failed.outcome), /No card was written: no element of specs was placed\./);
   });
 
-  it("but a card accepted before a limit stopped the task is written, truncated", async () => {
-    const { outcome } = await cartography(documented(), { source: CODE, limits: { maxIterations: 1, maxMinutes: 10, maxActions: 200 } });
-    assert.equal(outcome.card!.status, "truncated");
-    assert.match(messages(outcome), /The task reached its iterations limit\./);
-    assert.equal(outcome.stoppedBy, "iterations");
-    const none = await cartography([{ body: toolCalls(MODEL, [submit({ domains: [] })]) }, { body: answer(MODEL, "Done.") }], {
-      source: CODE,
-      limits: { maxIterations: 1, maxMinutes: 10, maxActions: 200 },
-    });
-    assert.deepEqual([none.outcome.card, none.outcome.stoppedBy], [undefined, "iterations"]);
+  it("but the domains handed in before a limit stopped the task are written; nothing when none was", async () => {
+    const { outcome } = await cartography(coded(), { source: CODE, limits: { maxIterations: 2, maxMinutes: 10, maxActions: 200 } });
+    // The map was whole when the limit came: its card is complete, and says what stopped the session.
+    assert.deepEqual([outcome.card?.status, outcome.stoppedBy], ["complete", "iterations"], messages(outcome));
+    assert.match(messages(outcome), /The session that maps specs reached its iterations limit\./);
+    const none = await cartography(coded(), { source: CODE, limits: { maxIterations: 1, maxMinutes: 10, maxActions: 200 } });
+    assert.deepEqual([none.outcome.card, none.outcome.stoppedBy], [undefined, "iterations"], messages(none.outcome));
   });
 });
 
@@ -711,7 +691,7 @@ describe("defaults and tool errors", () => {
   it("journals a tool the agent called wrongly, for a card as for a batch, and dates the card with the system clock", async () => {
     const before = Date.now();
     const wrong = [{ id: "w1", name: "specs_read_file", arguments: {} }];
-    const { outcome } = await cartography([{ body: toolCalls(MODEL, wrong) }, ...documented()], { source: CODE, systemClock: true });
+    const { outcome } = await cartography([{ body: toolCalls(MODEL, wrong) }, ...coded()], { source: CODE, systemClock: true });
     assert.match(messages(outcome), /specs_read_file: The arguments do not match the schema of specs_read_file/);
     assert.ok(Date.parse(outcome.card!.producedAt) >= before);
     const unknown = await cartography([{ body: toolCalls(MODEL, [{ id: "w1", name: "shop_db_list_tables", arguments: {} }]) }, ...happy()]);
@@ -721,10 +701,13 @@ describe("defaults and tool errors", () => {
 });
 
 describe("the request of a cartography", () => {
-  it("lists an element without facts by its name alone", () => {
-    const request = sourceCardRequest("x", "postgresql", { items: ["a", "b"], facts: new Map([["b", {}]]), fingerprint: "f" });
-    assert.equal(request.split("\n").slice(1, 3).join("|"), "- a|- b");
-    assert.ok(!request.includes("indented line"));
+  it("lists each folder of the code with its files and the routes they declare", () => {
+    const facts = new Map([
+      ["web", { files: 2, routes: ["GET /orders"] }],
+      ["domain", { files: 1, routes: [] }],
+    ]);
+    const request = codeMapRequest("x", { items: ["web", "domain"], facts, fingerprint: "f" });
+    assert.equal(request.split("\n").slice(1, 3).join("|"), "- web (files: 2; routes: GET /orders)|- domain (files: 1)");
   });
 });
 
@@ -732,26 +715,40 @@ describe("the request of a cartography", () => {
 const KINDS: readonly {
   readonly source: MappedKnowledge;
   readonly files: Readonly<Record<string, string>>;
-  readonly card: SourceCardSubmission;
+  /** The replies of an agent that looks into each folder and places it. */
+  readonly replies: readonly { body: unknown }[];
   readonly facts: Readonly<Record<string, unknown>>;
 }[] = [
   {
     source: { id: "shop-code", type: "source-code", path: "code", commands: "none", attachments: [{ application: "shop" }] },
     files: { "code/web/orders.js": "app.post('/orders', place);\n", "code/domain/order.ts": "export class Order {}\n" },
-    card: {
-      domains: [
-        {
-          id: "ordering",
-          label: "Ordering",
-          description: "Placing orders.",
-          items: [
-            { name: "web", summary: "The routes of the orders." },
-            { name: "domain", summary: "The order itself." },
-          ],
-        },
-      ],
-      unassigned: [],
-    },
+    replies: [
+      {
+        body: toolCalls(MODEL, [
+          { id: "o1", name: "shop_code_outline", arguments: { path: "web/orders.js" } },
+          { id: "o2", name: "shop_code_outline", arguments: { path: "domain/order.ts" } },
+        ]),
+      },
+      {
+        body: toolCalls(MODEL, [
+          {
+            id: "w1",
+            name: "write_domain",
+            arguments: {
+              id: "ordering",
+              label: "Ordering",
+              description: "Placing orders.",
+              elements: [
+                { folder: "web", role: "The routes of the orders." },
+                { folder: "domain", role: "The order itself." },
+              ],
+              body: "`web` takes the orders that `domain` holds.",
+            },
+          },
+        ]),
+      },
+      { body: answer(MODEL, "Done.") },
+    ],
     facts: { web: { files: 1, routes: ["app.post('/orders', …)"] } },
   },
 ];
@@ -998,17 +995,14 @@ describe("a card for every kind of source", () => {
         mkdirSync(dirname(join(root, path)), { recursive: true });
         writeFileSync(join(root, path), text);
       }
-      const { outcome, server } = await cartography([{ body: toolCalls(MODEL, [submit(kind.card)]) }, { body: answer(MODEL, "Done.") }], {
-        source: kind.source,
-        root,
-      });
+      const { outcome, server } = await cartography(kind.replies, { source: kind.source, root });
       assert.ok(outcome.card, messages(outcome));
       assert.ok(validateSourceCard(JSON.parse(readFileSync(outcome.cardPath!, "utf8"))).ok);
       const items = new Map(outcome.card.domains.flatMap((domain) => domain.items.map((item) => [item.name, item.facts] as const)));
       for (const [name, facts] of Object.entries(kind.facts)) assert.deepEqual(items.get(name), facts, name);
       const offered = (server.requests[0]!.body as { tools: { function: { name: string } }[] }).tools.map((tool) => tool.function.name);
       assert.ok(
-        offered.every((name) => name.startsWith(kind.source.id.replaceAll("-", "_")) || ["submit_card", "remember", "recall"].includes(name)),
+        offered.every((name) => name.startsWith(kind.source.id.replaceAll("-", "_")) || ["write_domain", "set_aside", "remember", "recall"].includes(name)),
         offered.join(", "),
       );
     });
@@ -1253,19 +1247,36 @@ describe("freshness, criterion 2 — the sources without an up-to-date card are 
   });
 });
 
+/** The code of the source app mapped: its one folder, app/models, looked into and placed in the domain of the users. */
+const models = () => [
+  { body: toolCalls(MODEL, [{ id: "o1", name: "app_outline", arguments: { path: "app/models/user.ts" } }]) },
+  {
+    body: toolCalls(MODEL, [
+      {
+        id: "w1",
+        name: "write_domain",
+        arguments: {
+          id: "users",
+          label: "Users",
+          description: "The users.",
+          elements: [{ folder: "app/models", role: "The models." }],
+          body: "`app/models` holds the users.",
+        },
+      },
+    ]),
+  },
+  { body: answer(MODEL, "Done.") },
+];
+
 describe("single read, criterion 2 — a card is made of the inventory read before, without reading the source again", () => {
-  it("writes the card of a code folder removed since its inventory was read, with the fingerprint of that inventory", async () => {
+  it("writes the card of a code folder changed since its inventory was read, with the fingerprint of that inventory", async () => {
     const root = mkdtempSync(join(workspace, "repo-"));
     mkdirSync(join(root, "code", "app", "models"), { recursive: true });
     writeFileSync(join(root, "code", "app", "models", "user.ts"), "export class User {}\n");
     const source: MappedKnowledge = { id: "app", type: "source-code", path: "code", commands: "none", attachments: [{ application: "shop" }] };
     const inventory = await knowledgeInventory(source, { repositoryRoot: root, env: {} });
-    rmSync(join(root, "code"), { recursive: true });
-    const card = {
-      domains: [{ id: "users", label: "Users", description: "The users.", items: [{ name: "app/models", summary: "The models." }] }],
-      unassigned: [],
-    };
-    const { outcome } = await cartography([{ body: toolCalls(MODEL, [submit(card)]) }, { body: answer(MODEL, "Done.") }], { source, root, inventory });
+    writeFileSync(join(root, "code", "app", "models", "user.ts"), "export class User { name = 1; }\n");
+    const { outcome } = await cartography(models(), { source, root, inventory });
     assert.deepEqual([outcome.card?.status, outcome.card?.fingerprint], ["complete", inventory.fingerprint], messages(outcome));
   });
 });
@@ -1287,11 +1298,7 @@ describe("sources a card must still be made of", () => {
     const root = mkdtempSync(join(workspace, "repo-"));
     mkdirSync(join(root, "code", "app", "models"), { recursive: true });
     writeFileSync(join(root, "code", "app", "models", "user.ts"), "export class User {}\n");
-    const card = {
-      domains: [{ id: "users", label: "Users", description: "The users.", items: [{ name: "app/models", summary: "The models." }] }],
-      unassigned: [],
-    };
-    const { outcome } = await cartography([{ body: toolCalls(MODEL, [submit(card)]) }, { body: answer(MODEL, "Done.") }], {
+    const { outcome } = await cartography(models(), {
       source: { id: "app", type: "source-code", path: "code", commands: "none", attachments: [{ application: "shop" }] },
       root,
     });
@@ -1300,30 +1307,6 @@ describe("sources a card must still be made of", () => {
       ["app/models"],
       messages(outcome),
     );
-  });
-
-  it("refuses a card that holds a secret of the configuration, without repeating it", async () => {
-    const secret = "postgresql://shop:s3cr3t-pw@127.0.0.1:5999/shop";
-    const leaky = {
-      domains: [{ ...CARD.domains[0]!, items: [{ ...CARD.domains[0]!.items[0]!, summary: `Read with ${secret}.` }] }, CARD.domains[1]!],
-      unassigned: [...CARD.unassigned, secret],
-    };
-    const { outcome, server } = await cartography(
-      [{ body: toolCalls(MODEL, [submit(leaky)]) }, { body: toolCalls(MODEL, [submit(CARD, "c2")]) }, { body: answer(MODEL, "Done.") }],
-      { source: CODE },
-    );
-    assert.match(messages(outcome), /The card was refused: \/domains\/0\/items\/0\/summary holds a secret of the configuration; write it without the secret\./);
-    assert.ok(outcome.card);
-    for (const trace of [readFileSync(outcome.cardPath!, "utf8"), messages(outcome)]) assert.ok(!trace.includes("s3cr3t-pw"));
-    assert.match(messages(outcome), /\[secret\] is not an element of specs/);
-    assert.ok(
-      !JSON.stringify(server.requests[1]!.body)
-        .split("tool_call_id")
-        .slice(1)
-        .some((part) => part.includes("s3cr3t-pw")),
-      "the refusal does not repeat the secret",
-    );
-    assert.ok(outcome.journal.filter((entry) => entry.message.startsWith("The card was")).every((entry) => entry.source === "specs"));
   });
 });
 

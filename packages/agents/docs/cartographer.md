@@ -26,7 +26,7 @@ The instructions of every agent of the cartography end with the language of the 
 | Source code | The folders that hold files a grammar reads; past forty, the deepest are merged into their parent | Number of files, routes their outlines declare | |
 | User interface | What the agent that explores it chooses: a screen, by its route, or one thing a user does on it, as `/customers § Search a customer` | Its kind, `screen` or `feature` | |
 
-A base and a contract are not mapped with `submit_card`: see [The workflow of a base](#the-workflow-of-a-base), which a contract follows too. Nor are documents, see [The cartography of documents](#the-cartography-of-documents), nor a user interface, see [The exploration of an application](#the-exploration-of-an-application). For source code, the request gives the agent each element with its facts, so that it calls a tool only for what the request does not show. The agent gets the tools of this source only, and the [memory](#memory). It hands the card in with `submit_card`, which must place every element and invent none; the facts are joined to the card afterwards. The fingerprint of a contract or a document covers its text, that of a base the definition of each of its exported elements, routines and triggers included, that of source code the content of the files counted, and that of a user interface its address, so that its card is made again on demand only.
+A base and a contract are not mapped with `submit_card`: see [The workflow of a base](#the-workflow-of-a-base), which a contract follows too. Nor are documents, see [The cartography of documents](#the-cartography-of-documents), nor a user interface, see [The exploration of an application](#the-exploration-of-an-application). Nor is source code, see [The cartography of source code](#the-cartography-of-source-code). The fingerprint of a contract or a document covers its text, that of a base the definition of each of its exported elements, routines and triggers included, that of source code the content of the files counted, and that of a user interface its address, so that its card is made again on demand only.
 
 ## The workflow of a base
 
@@ -111,6 +111,17 @@ The map is over once the whole source is covered, and not before. A document is 
 Every refusal has an exit. The third body refused for one domain is replaced by a table the harness writes, and the domain is kept. After ten calls refused the map is closed: what is placed stays. An agent that stops while documents are in no domain is reminded of them, three times at most.
 
 Once the session is over, the harness writes the folder of the source in the same shape as for a base: `export/`, with the text of each element — a document in `export/documents/`, a section in `export/sections/` — the file of each domain, and the manifest. A document or a section in no domain and not set aside is never lost: it is an element of the manifest, left unplaced with why, and the manifest is then `truncated`. The card is derived from the manifest and bears the fingerprint of the documents: it is kept while none changes, and the documents are mapped again, all of them, when one does.
+
+## The cartography of source code
+
+The elements of source code are the folders its inventory lists, `.` being its root: the harness reads them without the model, with the number of source files of each and the routes they declare, and merges the deepest into their parent past 40 folders. An agent of its own maps them in one session, under the limits of the configured autonomy, with the [tools of the code](../../tools/docs/knowledge-tools.md) of this source and of no other, the [memory](#memory), and the two tools of its map. Its request lists the folders with what the harness read of each; its instructions ask it to find how the code is built, to name functional domains — never a layer such as controllers — and to set aside, with why, the folders that serve no functional area: the tests of the code, its build, its technical plumbing.
+
+| Tool | What it hands in |
+|---|---|
+| `write_domain` | One domain: its `id`, `label` and `description`, its `elements` — each a `folder` and its `role` — and the `body` of its file. |
+| `set_aside` | The `elements` — folders — that serve no functional area, with a `reason`. |
+
+The harness holds what is handed in to what the agent looked at: a folder is placed once the agent read or outlined one of its files, and set aside once a listing returned one. The refusals, the warnings and the exits are those of the documents, but for the questions about the share of documents read, which code does not ask. Once the session is over, the folder of the source is written as for a base — `export/folders/`, the file of each domain, the manifest — and the card, of the folders, bears the fingerprint of the files counted.
 
 ## The exploration of an application
 

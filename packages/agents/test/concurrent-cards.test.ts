@@ -13,8 +13,8 @@ afterAll(() => rmSync(workspace, { recursive: true, force: true }));
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * A runtime that calls no model: each session reads the source of its request, waits, hands in a card that
- * places the one section of that source, and ends with counters of its own. The waits make the sessions of
+ * A runtime that calls no model: each session reads the source of its request, waits, looks into its one folder
+ * and hands in the domain that places it, and ends with counters of its own. The waits make the sessions of
  * two sources overlap.
  */
 class InterleavedRuntime implements AgentRuntime {
@@ -26,24 +26,22 @@ class InterleavedRuntime implements AgentRuntime {
     this.most = Math.max(this.most, this.open);
     return {
       async *send(message: string): AsyncIterable<AgentEvent> {
-        const source = /the source ([a-z0-9-]+)/.exec(message)![1]!;
+        const source = /the source code ([a-z0-9-]+)/.exec(message)![1]!;
         const own = source === "alpha" ? 3 : 7;
+        const folder = source === "alpha" ? "Alpha" : "Beta";
         await pause(source === "alpha" ? 40 : 5);
-        const submit = options.tools.find((tool) => tool.name === "submit_card")!;
-        const card = {
-          domains: [
-            {
-              id: source,
-              label: source,
-              description: `What ${source} holds.`,
-              items: [{ name: source === "alpha" ? "Alpha" : "Beta", summary: `The ${source} folder.` }],
-            },
-          ],
-          unassigned: [],
+        const tool = (name: string) => options.tools.find((candidate) => candidate.name === name)!;
+        await tool(`${source}_outline`).execute({ path: `${folder}/index.ts` });
+        const domain = {
+          id: source,
+          label: source,
+          description: `What ${source} holds.`,
+          elements: [{ folder, role: `The ${source} folder.` }],
+          body: `\`${folder}\` holds what ${source} does.`,
         };
-        yield { type: "tool-call", callId: `${source}-1`, tool: "submit_card", arguments: card };
+        yield { type: "tool-call", callId: `${source}-1`, tool: "write_domain", arguments: domain };
         await pause(source === "alpha" ? 5 : 40);
-        yield { type: "tool-result", callId: `${source}-1`, tool: "submit_card", result: await submit.execute(card) };
+        yield { type: "tool-result", callId: `${source}-1`, tool: "write_domain", result: await tool("write_domain").execute(domain) };
         yield { type: "end", counters: { iterations: own, actions: own, elapsedMs: own } };
       },
       close: async () => {
@@ -58,7 +56,7 @@ class InterleavedRuntime implements AgentRuntime {
 describe("solo command, criterion 19 — two cartography tasks at once keep each its own events", () => {
   it("gives each card, its journal and its counters the events of its own session only", async () => {
     const root = mkdtempSync(join(workspace, "repo-"));
-    // Two sources mapped with one card each: the code of two services, each with one folder.
+    // Two sources mapped by an agent each: the code of two services, each with one folder.
     for (const [source, folder] of [
       ["alpha", "Alpha"],
       ["beta", "Beta"],

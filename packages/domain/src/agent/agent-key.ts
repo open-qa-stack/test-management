@@ -14,7 +14,7 @@ export const AGENT_KEYS = [
 ] as const;
 
 /**
- * An agent that has a system prompt of its own, by what it does: the cartographer of a source without an export, the
+ * An agent that has a system prompt of its own, by what it does: the cartographer of source code, the
  * grouping of the elements of a source, the writer of the file of a domain, the cartographer of documents, the explorer
  * of an application, the orchestrator of the cartography, the planner of the tests, the reviewer of a plan, the writer
  * of a test, the reviewer of its coherence with its plan, and the reviewer of its code.
