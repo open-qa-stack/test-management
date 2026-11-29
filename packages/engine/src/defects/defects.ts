@@ -1,6 +1,7 @@
 import {
   DefectRefusedError,
   defectRefusalOf,
+  StaleVersionError,
   UnknownDefectError,
   type Defect,
   type DefectList,
@@ -67,25 +68,32 @@ export class Defects {
    *
    * @param id - Its reference.
    * @param status - Where it stands now.
+   * @param read - The version of the defect the person moved it from; any when left out.
    * @returns The defect as it stands.
    * @throws UnknownDefectError when the instance keeps no defect of the reference.
+   * @throws StaleVersionError when another move was kept since the version read.
    * @throws DefectRefusedError when the life of a defect does not allow the move from where it stands.
    */
-  async change(id: string, status: DefectStatus): Promise<ListedDefect> {
+  async change(id: string, status: DefectStatus, read?: number): Promise<ListedDefect> {
     const defect = await this.#store.get(id);
     if (defect === undefined) throw new UnknownDefectError(id);
+    if (read !== undefined && read !== defect.version) throw new StaleVersionError(`The defect ${id} is ${defect.status}`, read, defect.version);
     const refusal = defectRefusalOf(id, defect.status, status);
     if (refusal !== undefined) throw new DefectRefusedError(refusal);
     if (defect.status === status) return this.#listed(defect);
     const at = this.#now().toISOString();
-    const { fixedAt: _fixed, closedAt: _closed, ...kept } = defect;
+    const { fixedAt: _fixed, closedAt: _closed, version, ...rest } = defect;
+    const kept = { ...rest, version: version + 1 };
     const moved: Defect =
       status === "open"
         ? { ...kept, status }
         : status === "fixed"
           ? { ...kept, status, fixedAt: at }
           : { ...kept, status, ...(defect.fixedAt === undefined ? {} : { fixedAt: defect.fixedAt }), closedAt: at };
-    await this.#store.set(moved);
+    if (!(await this.#store.set(moved))) {
+      const now = (await this.#store.get(id))!;
+      throw new StaleVersionError(`The defect ${id} is ${now.status}`, version, now.version);
+    }
     return this.#listed(moved);
   }
 

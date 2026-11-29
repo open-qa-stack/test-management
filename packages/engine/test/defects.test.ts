@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { DefectRefusedError, UnknownDefectError, type ExecutionVerdict, type TestExecution } from "@open-qa-stack/domain";
+import { DefectRefusedError, StaleVersionError, UnknownDefectError, type ExecutionVerdict, type TestExecution } from "@open-qa-stack/domain";
 import { Defects } from "../src/index.ts";
 import { MemoryDefectStore } from "./support/memory-defect-store.ts";
 
@@ -39,6 +39,7 @@ describe("the defects reported from tests that failed", () => {
       status: "open",
       openedAt: "2026-11-27T10:00:00.000Z",
       stage: "open",
+      version: 1,
     });
     await defects.report({ title: "No paging", severity: "S4", description: "", test: TEST });
     assert.deepEqual((await defects.list()).counts, { open: 2, toReplay: 0, closed: 0 });
@@ -59,11 +60,30 @@ describe("the defects reported from tests that failed", () => {
     await assert.rejects(defects.change("D-9", "fixed"), UnknownDefectError);
   });
 
+  it("refuse a move made from a version another move replaced, applying nothing, and say where the defect stands", async () => {
+    const store = new MemoryDefectStore();
+    const defects = new Defects(store, ran(), hours());
+    await defects.report({ title: "The total is wrong", severity: "S2", description: "", test: TEST });
+    const fixed = await defects.change("D-1", "fixed", 1);
+    assert.equal(fixed.version, 2);
+    // Moved where it stands already, it is no move: its version stays.
+    assert.equal((await defects.change("D-1", "fixed", 2)).version, 2);
+    await assert.rejects(defects.change("D-1", "closed", 1), new StaleVersionError("The defect D-1 is fixed", 1, 2));
+    assert.equal((await store.get("D-1"))!.status, "fixed");
+    // Another move kept between the read and the write is told the same way.
+    const racing = new Defects(
+      { list: () => store.list(), get: (id) => store.get(id), add: (report, at) => store.add(report, at), set: () => Promise.resolve(false) },
+      ran(),
+      hours(),
+    );
+    await assert.rejects(racing.change("D-1", "closed"), new StaleVersionError("The defect D-1 is fixed", 2, 2));
+  });
+
   it("count a defect fixed with those closed once its test passed in an execution after the fix", async () => {
     const store = new MemoryDefectStore();
     const report = { title: "The total is wrong", severity: "S1" as const, description: "", test: TEST };
     await new Defects(store, ran()).report(report);
-    await store.set({ ...(await store.get("D-1"))!, status: "fixed", fixedAt: "2026-11-27T12:00:00.000Z" });
+    await store.set({ ...(await store.get("D-1"))!, status: "fixed", fixedAt: "2026-11-27T12:00:00.000Z", version: 2 });
     // Before the fix, or another test of the file, or a failure, is no replay.
     const before = new Defects(
       store,

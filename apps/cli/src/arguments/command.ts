@@ -95,17 +95,17 @@ export type Command =
   /** Tell what a person reads to decide of one of them, by its identifier. */
   | { readonly name: "reviews"; readonly action: "show"; readonly id: string }
   /** Validate one of them, which enters the working branch, or set it aside with why. */
-  | { readonly name: "reviews"; readonly action: "decide"; readonly id: string; readonly decision: ReviewDecision }
+  | { readonly name: "reviews"; readonly action: "decide"; readonly id: string; readonly decision: ReviewDecision; readonly version?: number }
   /** Put one of them that was set aside back in review, as it was. */
-  | { readonly name: "reviews"; readonly action: "restore"; readonly id: string }
+  | { readonly name: "reviews"; readonly action: "restore"; readonly id: string; readonly version?: number }
   /** Have the session that wrote one of them correct it, as the person says. */
-  | { readonly name: "reviews"; readonly action: "correct"; readonly id: string; readonly correction: ReviewCorrection }
+  | { readonly name: "reviews"; readonly action: "correct"; readonly id: string; readonly correction: ReviewCorrection; readonly version?: number }
   /** List the defects reported from tests that failed. */
   | { readonly name: "defects"; readonly action: "list" }
   /** Report a defect of a test. */
   | { readonly name: "defects"; readonly action: "report"; readonly report: DefectReport }
   /** Mark a defect fixed, close it, or open it again. */
-  | { readonly name: "defects"; readonly action: "change"; readonly id: string; readonly status: DefectStatus }
+  | { readonly name: "defects"; readonly action: "change"; readonly id: string; readonly status: DefectStatus; readonly version?: number }
   /** List the lessons the people of the project gave the agents, and what the agents noted. */
   | { readonly name: "memory"; readonly action: "list" }
   /** Keep an instruction for the agents. */

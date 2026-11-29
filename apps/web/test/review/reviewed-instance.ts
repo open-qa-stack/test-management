@@ -20,8 +20,8 @@ export class ReviewedInstance {
     [POLICY.id, { ...PROPOSAL, ...POLICY }],
   ]);
 
-  /** The decisions the console sent, in order, each with the test it is of. */
-  public readonly decisions: { readonly id: string; readonly decision: ReviewDecision }[] = [];
+  /** The decisions the console sent, in order, each with the test it is of and the version it was made from. */
+  public readonly decisions: { readonly id: string; readonly decision: ReviewDecision; readonly version: number }[] = [];
 
   /** Whether the working branch takes a test validated by a commit, or had it already. */
   public committed = true;
@@ -54,8 +54,8 @@ export class ReviewedInstance {
   #decided(id: string, body: string): { status: number; body: string } {
     const refused = this.#refused();
     if (refused !== undefined) return refused;
-    const decision = JSON.parse(body) as ReviewDecision;
-    this.decisions.push({ id, decision });
+    const { version, ...decision } = JSON.parse(body) as ReviewDecision & { version: number };
+    this.decisions.push({ id, decision, version });
     this.#queued(
       this.queue.tests.flatMap((test) => (test.id !== id ? [test] : decision.status === "validated" ? [] : [{ ...test, status: "set_aside" as const }])),
     );

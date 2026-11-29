@@ -221,9 +221,9 @@ async function attached({ sessions, command, options, io }: Asked<"attach">): Pr
  * the new turn of that session, as `oqas say` runs one it resumes, and follows it from what the person asked on.
  */
 function corrected({ command, options, io }: Omit<Asked<"reviews">, "sessions">, repository: string): Promise<ExitCodeValue> {
-  const { id, correction } = command as Extract<Command, { name: "reviews"; action: "correct" }>;
+  const { id, correction, version } = command as Extract<Command, { name: "reviews"; action: "correct" }>;
   return hosting({ options, io }, repository, async (sessions, { reviews }) => {
-    const { session } = await reviews.correct(id, correction);
+    const { session } = await reviews.correct(id, correction, version);
     // The new turn starts at what the person asked, the last request of the thread.
     const thread = await sessions.thread(session.id);
     return { id: session.id, after: thread.findLastIndex((event) => event.type === "user_message" && event.number === undefined) };

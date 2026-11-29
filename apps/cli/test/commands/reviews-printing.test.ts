@@ -6,7 +6,7 @@ import type { Operations } from "../../src/commands/operations.ts";
 import { reviewed } from "../../src/commands/reviews-command.ts";
 
 const CORRECTED = {
-  decision: { id: "t1", status: "in_correction", at: "2026-11-27T10:00:00.000Z", instruction: "Use Max.", session: "s1" },
+  decision: { id: "t1", status: "in_correction", at: "2026-11-27T10:00:00.000Z", instruction: "Use Max.", session: "s1", version: 1 },
   session: { id: "s1", openedAt: "2026-11-27T09:00:00.000Z", lastEventAt: "2026-11-27T10:00:00.000Z", state: "running" },
 } as const satisfies CorrectedTest;
 

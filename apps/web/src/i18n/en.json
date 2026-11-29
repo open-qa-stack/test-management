@@ -420,6 +420,7 @@
     "unknown_execution": "The instance no longer keeps this execution.",
     "unknown_proposal": "No test the agents wrote bears this identifier any more.",
     "review_refused": "This test cannot take this decision: it was decided of already, or it is not set aside. To enter the repository, it may also be that a session runs, tracked files are changed, none of your branches stands out to take it, or git refuses the commit. Settle that, then try again.",
+    "stale_version": "Someone else decided in the meantime: the screen now shows where it stands. Read it again, then decide again if need be.",
     "launch_refused": "The tests cannot be launched now: a session or another launch is running, or the environment asked for is not declared.",
     "unknown_campaign": "The instance does not keep this campaign.",
     "campaign_refused": "The campaign refuses this change: its state does not allow it, a test it names is not in the repository, or no test is chosen yet.",

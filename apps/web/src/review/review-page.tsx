@@ -27,7 +27,7 @@ function toldOf({ entered }: DecidedTest): string {
  * The screen of the review in a browser: it keeps the queue and the test shown in step with the instance, moves to the
  * next test with J and to the one before with K, as the address keeps it, validates the test shown with V, sets it
  * aside from its panel, asks for its correction from another — C opens it —, which the session that wrote it makes, and
- * puts one set aside back in review. Once a decision is kept, the queue is read again and the
+ * puts one set aside back in review, each from the version shown. Once a decision is kept, the queue is read again and the
  * next test shown.
  *
  * @param props - The name of the project, and where the console is.
@@ -40,23 +40,31 @@ export function ReviewPage({ project, route }: { readonly project: string; reado
   const queue = usePolled(() => api.reviews(), `reviews:${decided}`);
   const tests = queue.value === undefined ? [] : listedTests(queue.value, place);
   const shown = shownTest(tests, place);
-  const read = usePolled<TestProposal | undefined>(() => (shown === undefined ? Promise.resolve(undefined) : api.proposal(shown.id)), shown?.id ?? "");
+  const read = usePolled<TestProposal | undefined>(
+    () => (shown === undefined ? Promise.resolve(undefined) : api.proposal(shown.id)),
+    `${shown?.id ?? ""}:${decided}`,
+  );
   // The answer about the test shown before is not shown on the card of another; why the instance could not read this one is.
   const proposal: PolledState<TestProposal> =
     read.value !== undefined && read.value.id === shown?.id ? { value: read.value } : read.unread === undefined ? {} : { unread: read.unread };
+  // A decision made from a version another replaced is not made again: the queue and the test are read again, and shown as they stand.
+  const refused = (error: ApiError): void => {
+    setDeciding({ pending: false, refusal: error.message });
+    if (error.code === "stale_version") setDecided((count) => count + 1);
+  };
   const decide = (decision: ReviewDecision | "restore"): void => {
     if (shown === undefined) return;
     setDeciding({ pending: true });
-    const kept = decision === "restore" ? api.restore(shown.id).then(() => t("review.told.restored")) : api.decide(shown.id, decision).then(toldOf);
-    kept.then(
-      (told) => {
-        setDeciding({ pending: false, told });
-        setDecided((count) => count + 1);
-        // The test leaves the view: the next one is shown, and the panel closes.
-        window.location.hash = reviewHref({ view: place.view, ...(place.domain === undefined ? {} : { domain: place.domain }) });
-      },
-      (error: ApiError) => setDeciding({ pending: false, refusal: error.message }),
-    );
+    const kept =
+      decision === "restore"
+        ? api.restore(shown.id, shown.version).then(() => t("review.told.restored"))
+        : api.decide(shown.id, decision, shown.version).then(toldOf);
+    kept.then((told) => {
+      setDeciding({ pending: false, told });
+      setDecided((count) => count + 1);
+      // The test leaves the view: the next one is shown, and the panel closes.
+      window.location.hash = reviewHref({ view: place.view, ...(place.domain === undefined ? {} : { domain: place.domain }) });
+    }, refused);
   };
   const controls: ReviewControls = {
     ...deciding,
@@ -68,10 +76,10 @@ export function ReviewPage({ project, route }: { readonly project: string; reado
       const correction = reviewCorrectionOf({ instruction: form.get("instruction"), remember: form.get("remember") === "on" });
       if (shown === undefined || typeof correction === "string") return;
       setDeciding({ pending: true });
-      api.correct(shown.id, correction).then(
+      api.correct(shown.id, correction, shown.version).then(
         // The session that corrects the test is followed at once: the test comes back here once it ended.
         ({ session }) => (window.location.hash = hrefTo(`/agent/sessions/${session.id}`)),
-        (error: ApiError) => setDeciding({ pending: false, refusal: error.message }),
+        refused,
       );
     },
     setAside: (event) => {

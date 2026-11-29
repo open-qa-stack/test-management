@@ -1,4 +1,4 @@
-import { EXECUTION_ORIGINS, type ExecutionOrigin, type ExecutionOutcome } from "@open-qa-stack/domain";
+import { EXECUTION_ORIGINS, readVersionOf, type ExecutionOrigin, type ExecutionOutcome } from "@open-qa-stack/domain";
 import type { Arguments } from "./arguments.ts";
 import { detailsOf } from "./campaign-details.ts";
 import { commandOf } from "./command-of.ts";
@@ -24,6 +24,7 @@ const VALUED = [
   "--from",
   "--until",
   "--owner",
+  "--from-version",
 ] as const;
 
 /** The options that take none. */
@@ -62,6 +63,7 @@ export function parseArguments(argv: readonly string[]): Parsed {
     from?: string;
     until?: string;
     owner?: string;
+    "from-version"?: string;
   } = {};
   const flags = new Set<string>();
   const words: string[] = [];
@@ -105,6 +107,8 @@ export function parseArguments(argv: readonly string[]): Parsed {
   // An initialisation writes files and runs nothing: it takes the repository, and nothing of a session.
   if (command.name === "init" && (follow || values.output !== undefined))
     return refused("--init writes the files of the test repository and runs nothing: it takes --repository alone.");
+  const decided = decidedFrom(command, values["from-version"]);
+  if (typeof decided === "string") return refused(decided);
   const listed: Command = listsExecutions
     ? {
         ...command,
@@ -114,6 +118,26 @@ export function parseArguments(argv: readonly string[]): Parsed {
       }
     : plans && details !== undefined
       ? { ...command, details }
-      : command;
+      : decided;
   return { ok: true, arguments: { ...(repository === undefined ? {} : { repository }), output, follow, command: listed } };
+}
+
+/** Why `--from-version` is refused with a command that decides nothing. */
+const DECIDES_NOTHING =
+  "--from-version gives the version a decision is made from: it goes with oqas reviews validate, set-aside, restore and correct, and oqas defects fix, close and open alone.";
+
+/**
+ * A decision of a test to review, or a move of a defect, with the version it is made from, which `--from-version` gives.
+ *
+ * @returns The command, with the version when the option is given; or why it is refused: a value that is no whole number
+ * from 0, or a command that decides nothing.
+ */
+function decidedFrom(command: Command, value: string | undefined): Command | string {
+  if (value === undefined) return command;
+  const version = readVersionOf({ version: /^\d+$/.test(value) ? Number(value) : value });
+  if (typeof version !== "number") return "--from-version needs a whole number from 0, the version oqas reviews show or oqas defects gave.";
+  if (command.name === "reviews" && (command.action === "decide" || command.action === "restore" || command.action === "correct"))
+    return { ...command, version };
+  if (command.name === "defects" && command.action === "change") return { ...command, version };
+  return DECIDES_NOTHING;
 }

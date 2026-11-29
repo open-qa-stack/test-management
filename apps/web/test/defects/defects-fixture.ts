@@ -13,6 +13,7 @@ export const BLOCKING: ListedDefect = {
   status: "open",
   openedAt: "2026-11-26T09:00:00.000Z",
   stage: "open",
+  version: 1,
 };
 
 /** A defect fixed, whose test is to run again. */

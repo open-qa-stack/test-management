@@ -22,7 +22,7 @@ export async function reviewed(
     return ExitCode.passed;
   }
   if (command.action === "decide") {
-    const decided = await reviews.decide(command.id, command.decision);
+    const decided = await reviews.decide(command.id, command.decision, command.version);
     const said =
       decided.entered === undefined
         ? `The test ${command.id} is set aside.`
@@ -33,12 +33,12 @@ export async function reviewed(
     return ExitCode.passed;
   }
   if (command.action === "correct") {
-    const corrected = await reviews.correct(command.id, command.correction);
+    const corrected = await reviews.correct(command.id, command.correction, command.version);
     print(printing, `The test ${command.id} is being corrected by the session ${corrected.session.id}.`, corrected);
     return ExitCode.passed;
   }
   if (command.action === "restore") {
-    await reviews.restore(command.id);
+    await reviews.restore(command.id, command.version);
     print(printing, `The test ${command.id} is back in review.`, { id: command.id, status: "in_review" });
     return ExitCode.passed;
   }

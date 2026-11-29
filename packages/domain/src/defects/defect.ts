@@ -41,6 +41,8 @@ export interface Defect {
   readonly fixedAt?: string;
   /** When it was closed, as an ISO 8601 date, while it is. */
   readonly closedAt?: string;
+  /** 1 once reported, one more for each move: a move sends back the version it was made from. */
+  readonly version: number;
 }
 
 /**

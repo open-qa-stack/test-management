@@ -11,6 +11,7 @@ import {
   isTerminal,
   ReviewRefusedError,
   reviewRefusalOf,
+  StaleVersionError,
   reviewStatusAfter,
   type ConfigurationQueries,
   type CorrectedTest,
@@ -116,7 +117,7 @@ export class TestReviews {
     const decided = await this.#decided();
     const sessions = await this.#sessions.sessions();
     const tests = (await this.#designed())
-      .map((designed) => listed(designed, statusOf(decided.get(designed.id), sessions)))
+      .map((designed) => listed(designed, statusOf(decided.get(designed.id), sessions), decided.get(designed.id)))
       .filter((test) => test.status !== "validated");
     return {
       tests,
@@ -136,7 +137,7 @@ export class TestReviews {
     const decision = (await this.#decided()).get(id);
     const { state, test, scenario } = designed;
     return {
-      ...listed(designed, statusOf(decision, await this.#sessions.sessions())),
+      ...listed(designed, statusOf(decision, await this.#sessions.sessions()), decision),
       ...(state.brief === undefined ? {} : { brief: state.brief }),
       intent: scenario.intent,
       sources: scenario.sources.map(({ source, item }) => (item === undefined ? { source } : { source, item })),
@@ -155,21 +156,25 @@ export class TestReviews {
    *
    * @param id - The identifier of a test the agents wrote.
    * @param decision - To validate it, or to set it aside, with why.
+   * @param read - The version of the test the person decided from; any when left out.
    * @returns The decision kept, and for a test validated, the branch it entered.
    * @throws UnknownProposalError when no design gave a test of the identifier.
+   * @throws StaleVersionError when another decision was made of it since the version read.
    * @throws ReviewRefusedError when the test was decided already, when a session runs, or when the repository cannot take it now.
    */
-  async decide(id: string, decision: ReviewDecision): Promise<DecidedTest> {
+  async decide(id: string, decision: ReviewDecision, read?: number): Promise<DecidedTest> {
     const designed = (await this.#designed()).find((candidate) => candidate.id === id);
     if (designed === undefined) throw new UnknownProposalError(id);
     const sessions = await this.#sessions.sessions();
-    const status = statusOf((await this.#decided()).get(id), sessions);
+    const current = (await this.#decided()).get(id);
+    const status = statusOf(current, sessions);
+    const version = this.#versionFrom(designed, current, status, read);
     if (reviewStatusAfter(decision.status === "validated" ? "validate" : "set_aside", status) === undefined)
       throw new ReviewRefusedError(reviewRefusalOf(designed.test.path, status));
     const at = this.#now().toISOString();
     if (decision.status === "set_aside") {
-      const kept = { id, at, ...decision };
-      await this.#decisions.set(kept);
+      const kept = { id, at, version: version + 1, ...decision };
+      await this.#keep(designed, kept);
       return { decision: kept };
     }
     if (sessions.some(({ state }) => state === "running" || state === "queued"))
@@ -178,8 +183,8 @@ export class TestReviews {
     const { state, test, scenario } = designed;
     const files = [test.path, ...supportOf(await this.#changed(state), reserved)];
     const entered = await new LocalMerge(this.#repository!).take(state, files, reserved, `test: keep ${scenario.title}`);
-    const kept = { id, status: "validated" as const, at };
-    await this.#decisions.set(kept);
+    const kept = { id, status: "validated" as const, at, version: version + 1 };
+    await this.#keep(designed, kept);
     return { decision: kept, entered };
   }
 
@@ -187,15 +192,19 @@ export class TestReviews {
    * Puts a test set aside back in review, as it was: the decision made of it is forgotten, and it waits for a new one.
    *
    * @param id - The identifier of a test the agents wrote.
+   * @param read - The version of the test the person decided from; any when left out.
    * @throws UnknownProposalError when no design gave a test of the identifier.
+   * @throws StaleVersionError when another decision was made of it since the version read.
    * @throws ReviewRefusedError when the test is not set aside: in review already, or validated, which its branch keeps.
    */
-  async restore(id: string): Promise<void> {
+  async restore(id: string, read?: number): Promise<void> {
     const designed = (await this.#designed()).find((candidate) => candidate.id === id);
     if (designed === undefined) throw new UnknownProposalError(id);
-    const status = statusOf((await this.#decided()).get(id), await this.#sessions.sessions());
+    const current = (await this.#decided()).get(id);
+    const status = statusOf(current, await this.#sessions.sessions());
+    const version = this.#versionFrom(designed, current, status, read);
     if (reviewStatusAfter("restore", status) === undefined) throw new ReviewRefusedError(reviewRefusalOf(designed.test.path, status));
-    await this.#decisions.drop(id);
+    if (!(await this.#decisions.drop(id, version))) await this.#stale(designed, version);
   }
 
   /**
@@ -205,17 +214,21 @@ export class TestReviews {
    *
    * @param id - The identifier of a test the agents wrote.
    * @param correction - What the person asks to change, and whether it is kept as a lesson for the design of the tests of the application of the test.
+   * @param read - The version of the test the person decided from; any when left out.
    * @returns The decision kept, and the session resumed.
    * @throws UnknownProposalError when no design gave a test of the identifier.
+   * @throws StaleVersionError when another decision was made of it since the version read.
    * @throws ReviewRefusedError when the test is not in review, when no session of the instance wrote it, or when that
    * session still goes on.
    */
-  async correct(id: string, correction: ReviewCorrection): Promise<CorrectedTest> {
+  async correct(id: string, correction: ReviewCorrection, read?: number): Promise<CorrectedTest> {
     const designed = (await this.#designed()).find((candidate) => candidate.id === id);
     if (designed === undefined) throw new UnknownProposalError(id);
     const { state, test, scenario } = designed;
     const sessions = await this.#sessions.sessions();
-    const status = statusOf((await this.#decided()).get(id), sessions);
+    const current = (await this.#decided()).get(id);
+    const status = statusOf(current, sessions);
+    const version = this.#versionFrom(designed, current, status, read);
     if (reviewStatusAfter("correct", status) === undefined) throw new ReviewRefusedError(reviewRefusalOf(test.path, status));
     // The sessions are listed the latest first: the one that wrote the design last is the one that goes on with its branch.
     // A session that wrote several designs tells the branch of its last one: one of the others was produced while it ran.
@@ -233,8 +246,8 @@ export class TestReviews {
     ].join(" ");
     const session = await this.#sessions.resume!(writer.id, { text });
     const at = this.#now().toISOString();
-    const decision = { id, status: "in_correction" as const, at, instruction: correction.instruction, session: writer.id };
-    await this.#decisions.set(decision);
+    const decision = { id, status: "in_correction" as const, at, instruction: correction.instruction, session: writer.id, version: version + 1 };
+    await this.#keep(designed, decision);
     // Kept as a lesson, the instruction is given to the agents that design the tests of the application from then on.
     if (correction.remember === true)
       await this.#lessons?.add({
@@ -251,6 +264,33 @@ export class TestReviews {
   }
 
   /** What a person decided, by test. */
+  /**
+   * The version of what was decided of a test, which a decision goes on from.
+   *
+   * @throws StaleVersionError when it is not the version the person read, when they read one.
+   */
+  #versionFrom(designed: Designed, current: TestDecision | undefined, status: ReviewStatus, read: number | undefined): number {
+    const version = current?.version ?? 0;
+    if (read !== undefined && read !== version) throw new StaleVersionError(`The test ${designed.test.path} is ${STATUS_WORDS[status]}`, read, version);
+    return version;
+  }
+
+  /**
+   * Keeps a decision, provided none was kept of the test since the version it goes on from.
+   *
+   * @throws StaleVersionError when one was.
+   */
+  async #keep(designed: Designed, decision: TestDecision): Promise<void> {
+    if (!(await this.#decisions.set(decision))) await this.#stale(designed, decision.version - 1);
+  }
+
+  /** Raises that another decision of a test was kept since the version a decision went on from, with where it stands now. */
+  async #stale(designed: Designed, read: number): Promise<never> {
+    const current = (await this.#decided()).get(designed.id);
+    const status = statusOf(current, await this.#sessions.sessions());
+    throw new StaleVersionError(`The test ${designed.test.path} is ${STATUS_WORDS[status]}`, read, current?.version ?? 0);
+  }
+
   async #decided(): Promise<Map<string, TestDecision>> {
     return new Map((await this.#decisions.list()).map((decision) => [decision.id, decision]));
   }
@@ -322,8 +362,16 @@ function supportOf(changed: ReadonlyMap<string, number>, reserved: readonly stri
   return [...changed.keys()].filter((file) => !file.endsWith(".spec.ts") && !reserved.some((folder) => file.startsWith(folder)));
 }
 
-/** A test of a design as the queue lists it, with what a person decided of it. */
-function listed({ id, state, test, scenario }: Designed, status: ReviewStatus): ReviewedTest {
+/** Where a test stands, as a sentence says it. */
+const STATUS_WORDS: Readonly<Record<ReviewStatus, string>> = {
+  in_review: "in review",
+  in_correction: "being corrected",
+  validated: "validated",
+  set_aside: "set aside",
+};
+
+/** A test of a design as the queue lists it, with where it stands and the version of what a person decided of it. */
+function listed({ id, state, test, scenario }: Designed, status: ReviewStatus, decision: TestDecision | undefined): ReviewedTest {
   return {
     id,
     path: test.path,
@@ -340,6 +388,7 @@ function listed({ id, state, test, scenario }: Designed, status: ReviewStatus): 
     reviewed: test.review !== undefined,
     remarkCount: (test.review?.findings.length ?? 0) + (test.quality?.findings.length ?? 0),
     status,
+    version: decision?.version ?? 0,
   };
 }
 

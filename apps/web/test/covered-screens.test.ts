@@ -70,6 +70,10 @@ describe("the code of the console is covered in full", () => {
         instance.defectRefusal = "unknown_defect";
         await page.getByRole("button", { name: "Rouvrir" }).first().click();
         await page.getByText("L’instance ne garde plus cette anomalie.").waitFor();
+        // A move made from a version another replaced says so, and the defects are read again.
+        instance.defectRefusal = "stale_version";
+        await page.getByRole("button", { name: "Rouvrir" }).first().click();
+        await page.getByText("Quelqu’un d’autre a décidé entre-temps").waitFor();
       },
       instance.api,
     );
@@ -198,6 +202,10 @@ describe("the code of the console is covered in full", () => {
         instance.refusal = "review_refused";
         await page.getByRole("button", { name: "Valider" }).click();
         await page.getByText("Ce test ne peut pas recevoir cette décision").waitFor();
+        // A decision made from a version another replaced says so, and the test is read again rather than decided.
+        instance.refusal = "stale_version";
+        await page.getByRole("button", { name: "Valider" }).click();
+        await page.getByText("Quelqu’un d’autre a décidé entre-temps").waitFor();
         // Set aside asks why in its panel: covered names the test that covers it.
         await page.getByRole("link", { name: "Écarter" }).click();
         await page.getByRole("dialog").getByLabel("Déjà couvert par un autre test").check();
@@ -209,9 +217,13 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("dialog").waitFor({ state: "detached" });
         await page.getByText("Écarté : le test reste consultable dans « Écartés ».").waitFor();
         assert.deepEqual(instance.decisions, [
-          { id: "11111111-1111-4111-8111-111111111111", decision: { status: "validated" } },
-          { id: "55555555-5555-4555-8555-555555555555", decision: { status: "validated" } },
-          { id: POLICY.id, decision: { status: "set_aside", reason: "covered", coveredBy: "apps/policy-management/tests/x.spec.ts", note: "Same steps." } },
+          { id: "11111111-1111-4111-8111-111111111111", decision: { status: "validated" }, version: 0 },
+          { id: "55555555-5555-4555-8555-555555555555", decision: { status: "validated" }, version: 0 },
+          {
+            id: POLICY.id,
+            decision: { status: "set_aside", reason: "covered", coveredBy: "apps/policy-management/tests/x.spec.ts", note: "Same steps." },
+            version: 0,
+          },
         ]);
         // V does nothing on a test set aside.
         await page.goto("http://console.test/#/review?view=set_aside");

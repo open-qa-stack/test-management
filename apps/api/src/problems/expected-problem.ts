@@ -20,6 +20,7 @@ import {
   UnknownExecutionError,
   UnknownProposalError,
   ReviewRefusedError,
+  StaleVersionError,
   UnknownDefectError,
   DefectRefusedError,
   MemoryRefusedError,
@@ -126,6 +127,7 @@ export function expectedProblem(error: unknown): Problem | undefined {
   if (error instanceof UnknownExecutionError) return problemOf("unknown_execution", `${error.message} ${NO_EXECUTION}`);
   if (error instanceof UnknownProposalError) return problemOf("unknown_proposal", `${error.message} ${NO_PROPOSAL}`);
   if (error instanceof ReviewRefusedError) return problemOf("review_refused", error.message);
+  if (error instanceof StaleVersionError) return problemOf("stale_version", error.message);
   if (error instanceof UnknownDefectError) return problemOf("unknown_defect", `${error.message} List them with GET /defects.`);
   if (error instanceof DefectRefusedError) return problemOf("defect_refused", error.message);
   if (error instanceof UnknownMemoryError) return problemOf("unknown_memory", `${error.message} List them with GET /memory.`);

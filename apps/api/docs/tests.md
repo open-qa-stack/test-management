@@ -234,16 +234,19 @@ The tests the agents wrote wait for a person to decide of them. The queue of the
 
 `<id>` is the identifier of a test, the UUID of its tag. Both answers are given with `cache-control: no-store`.
 
+Each test to review is given with its `version`: 0 while nothing is decided of it, 1 once a first decision is, one more for each after; a test put back in review is at 0 again. A decision, a correction and a return to review may give the version they were made from — `"version"` in the body, or `?version=` for `DELETE` — and are then refused with `stale_version`, and nothing applied, when another decision replaced it since: two decisions sent at once from the same version, from two tabs or from the console and the command line, keep the first. Without a version, a decision is made from whatever stands.
+
 ## Problems
 
 | `code` | Status | When |
 |---|---|---|
-| `invalid_request` | `400` | The body of a decision is none, `path` is missing or empty, `step` is not a number from 1, `execution` is empty, or the body of a change is not `{ path, title, change }` with `change` one of its two shapes. |
+| `invalid_request` | `400` | The body of a decision is none, `path` is missing or empty, `step` is not a number from 1, `execution` is empty, or the body of a change is not `{ path, title, change }` with `change` one of its two shapes, or the version of a decision is no whole number from 0. |
 | `unknown_test` | `404` | The repository lists no file of tests of the path, or the file declares no test of the title. |
 | `test_change_refused` | `422` | The change cannot be written: the text is empty, of several lines or too long, another test of the file has the title, the test has no step of the number, its tags are not written as a text or a list of texts, the file holds a syntax error, or it cannot be committed alone. The detail says which, and what to do. |
 | `unknown_execution` | `404` | The query names an execution the instance does not keep. |
 | `unknown_capture` | `404` | The run of the test that was read attached no capture for the step that can be read: no run ran the test, it attached none for the step, or its file is gone or outside the repository. The detail says to read the test again, whose steps say which have a capture. |
 | `unknown_trace` | `404` | The run of the test that was read kept no trace of it that can be read: no run ran the test, it kept none, or its file is gone or outside the repository. |
 | `unknown_proposal` | `404` | No design of the test repository gives a test of the identifier for a person to review. The detail says to list them with `GET /reviews`. |
+| `stale_version` | `409` | The decision was made from a version of the test another decision replaced since. The detail says where the test stands now and its version: read it again, then decide. |
 | `review_refused` | `409` | The decision cannot be taken now: the test was decided of already, or is not set aside when put back in review, or is being corrected, or its correction finds no session of the instance that wrote it or finds it still going on, a session runs or waits, a tracked file of the repository is changed, no branch of the person can be told to take the test, or git refuses the commit. The detail says which, and what to do. |
 

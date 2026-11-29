@@ -17,6 +17,10 @@ export interface DefectStorePort {
    */
   add(report: DefectReport, at: string): Promise<Defect>;
 
-  /** Keeps where a defect stands now, in place of what was kept of it. */
-  set(defect: Defect): Promise<void>;
+  /**
+   * Keeps where a defect stands now, in place of what was kept of it, provided that is still of the version before.
+   *
+   * @returns Whether it was kept; not when another change was kept since.
+   */
+  set(defect: Defect): Promise<boolean>;
 }

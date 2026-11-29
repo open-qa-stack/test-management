@@ -248,6 +248,7 @@ export interface TestDecisionsTable {
   covered_by: string | null;
   note: string | null;
   session: string | null;
+  version: number;
 }
 
 /** The defects a person reported from a test that failed, each under its number. */
@@ -263,6 +264,7 @@ export interface DefectsTable {
   opened_at: string;
   fixed_at: string | null;
   closed_at: string | null;
+  version: number;
 }
 
 /**

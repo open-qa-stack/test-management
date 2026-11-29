@@ -207,6 +207,8 @@ Options:
                          With campaigns plan: the first and the last day it is meant to run, such as 2026-12-01.
   --owner <text>         With campaigns plan: who answers for it.
   --before <execution>   With executions: start the page after this execution.
+  --from-version <n>     With a decision of reviews or a move of defects: the version it is made from, as
+                         --output json gives it. It is refused, and nothing applied, once another replaced it.
   --init                 Initialise the test repository as a Playwright project, from its oqas.json: write the files it
                          lacks, overwrite none, run nothing.
   --help                 Print this help.

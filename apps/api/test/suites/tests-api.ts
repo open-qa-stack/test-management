@@ -71,10 +71,17 @@ export function testsApiSuite(engine: DatabaseEngine): void {
         });
       const invalid = await decide({ status: "approved" });
       assert.deepEqual([invalid.status, ((await invalid.json()) as Problem).code], [400, "invalid_request"]);
-      const unknown = await decide({ status: "validated" });
+      const unknown = await decide({ status: "validated", version: 0 });
       assert.deepEqual([unknown.status, ((await unknown.json()) as Problem).code], [404, "unknown_proposal"]);
-      const restored = await fetch(`${api.url}/reviews/11111111-1111-4111-8111-111111111111/decision`, { method: "DELETE" });
-      assert.deepEqual([restored.status, ((await restored.json()) as Problem).code], [404, "unknown_proposal"]);
+      const versionless = await decide({ status: "validated", version: "1" });
+      assert.deepEqual([versionless.status, ((await versionless.json()) as Problem).code], [400, "invalid_request"]);
+      const restore = (query: string) => fetch(`${api.url}/reviews/11111111-1111-4111-8111-111111111111/decision${query}`, { method: "DELETE" });
+      for (const query of ["", "?version=2"]) {
+        const restored = await restore(query);
+        assert.deepEqual([restored.status, ((await restored.json()) as Problem).code], [404, "unknown_proposal"], query);
+      }
+      const odd = await restore("?version=two");
+      assert.deepEqual([odd.status, ((await odd.json()) as Problem).code], [400, "invalid_request"]);
       const correct = (body: unknown) =>
         fetch(`${api.url}/reviews/11111111-1111-4111-8111-111111111111/correction`, {
           method: "POST",
@@ -83,7 +90,7 @@ export function testsApiSuite(engine: DatabaseEngine): void {
         });
       const blank = await correct({ instruction: " " });
       assert.deepEqual([blank.status, ((await blank.json()) as Problem).code], [400, "invalid_request"]);
-      const nowhere = await correct({ instruction: "Use the order of Max." });
+      const nowhere = await correct({ instruction: "Use the order of Max.", version: 0 });
       assert.deepEqual([nowhere.status, ((await nowhere.json()) as Problem).code], [404, "unknown_proposal"]);
     });
 

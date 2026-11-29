@@ -420,6 +420,7 @@
     "unknown_execution": "L’instance ne garde plus cette exécution.",
     "unknown_proposal": "Aucun test écrit par les agents ne porte plus cet identifiant.",
     "review_refused": "Ce test ne peut pas recevoir cette décision : il a déjà été décidé, ou il n’est pas écarté. S’il doit entrer dans le dépôt, il se peut aussi qu’une session tourne, que des fichiers suivis soient modifiés, qu’aucune de vos branches ne se distingue pour le recevoir, ou que git refuse le commit. Réglez cela, puis réessayez.",
+    "stale_version": "Quelqu’un d’autre a décidé entre-temps : l’écran montre maintenant où il en est. Relisez-le, puis décidez à nouveau si besoin.",
     "launch_refused": "Les tests ne peuvent pas être lancés maintenant : une session ou un autre lancement tourne, ou l’environnement demandé n’est pas déclaré.",
     "unknown_campaign": "L’instance ne garde pas cette campagne.",
     "campaign_refused": "La campagne refuse ce changement : son état ne le permet pas, un test qu’elle nomme n’est pas dans le dépôt, ou aucun test n’est encore choisi.",

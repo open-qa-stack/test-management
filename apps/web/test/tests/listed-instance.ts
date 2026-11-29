@@ -84,13 +84,20 @@ export class ListedInstance {
     if (refusal !== undefined) return { status: 404, body: JSON.stringify({ code: refusal, detail: "No." }) };
     if (id === undefined) {
       const report = JSON.parse(body!) as DefectReport;
-      const defect: ListedDefect = { ...report, id: `D-${this.defects.length + 1}`, status: "open", openedAt: "2026-11-27T10:00:00.000Z", stage: "open" };
+      const defect: ListedDefect = {
+        ...report,
+        id: `D-${this.defects.length + 1}`,
+        status: "open",
+        openedAt: "2026-11-27T10:00:00.000Z",
+        stage: "open",
+        version: 1,
+      };
       this.defects = [defect, ...this.defects];
       return { status: 201, body: JSON.stringify(defect) };
     }
     const { status } = JSON.parse(body!) as { status: DefectStatus };
     const stage = status === "fixed" ? "to_replay" : status;
-    this.defects = this.defects.map((defect) => (defect.id === decodeURIComponent(id) ? { ...defect, status, stage } : defect));
+    this.defects = this.defects.map((defect) => (defect.id === decodeURIComponent(id) ? { ...defect, status, stage, version: defect.version + 1 } : defect));
     return { status: 200, body: JSON.stringify(this.defects.find((defect) => defect.id === decodeURIComponent(id))) };
   }
 

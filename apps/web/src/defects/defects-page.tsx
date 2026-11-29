@@ -10,7 +10,7 @@ import { DefectsScreen, type FailingTests } from "./defects-screen.tsx";
 
 /**
  * The screen of the defects in a browser: it keeps them in step with the instance, and moves one as the person asks,
- * reading them again once it is moved.
+ * from the version shown, reading them again once it is moved, or once the move is refused for a version another move replaced.
  *
  * @param props - The name of the project, and where the console is.
  * @returns The screen.
@@ -28,12 +28,18 @@ export function DefectsPage({ project, route }: { readonly project: string; read
   }, "defects-failing");
   const change = (id: string, status: DefectStatus): void => {
     setMoving({ pending: id });
-    api.changeDefect(id, status).then(
+    // A defect is moved from its line, which the list shows.
+    const { version } = defects.value!.items.find((defect) => defect.id === id)!;
+    api.changeDefect(id, status, version).then(
       () => {
         setMoving({});
         setChanged((count) => count + 1);
       },
-      (error: ApiError) => setMoving({ refusal: error.message }),
+      (error: ApiError) => {
+        setMoving({ refusal: error.message });
+        // A move made from a version another replaced is not made again: the defects are read again, as they stand.
+        if (error.code === "stale_version") setChanged((count) => count + 1);
+      },
     );
   };
   return (

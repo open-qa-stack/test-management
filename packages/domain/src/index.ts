@@ -258,6 +258,8 @@ export { DEFECT_LIFE, defectMovesFrom, defectRefusalOf, type DefectEvent } from 
 export { REVIEW_LIFE, reviewRefusalOf, reviewStatusAfter, type ReviewEvent } from "./test-review/review-life.ts";
 export type { DefectStorePort } from "./defects/defect-store-port.ts";
 export { ReviewRefusedError } from "./test-review/review-refused-error.ts";
+export { StaleVersionError } from "./versions/stale-version-error.ts";
+export { readVersionOf } from "./versions/read-version.ts";
 export {
   MAX_CORRECTION,
   MAX_SET_ASIDE_NOTE,

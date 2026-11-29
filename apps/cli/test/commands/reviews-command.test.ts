@@ -58,7 +58,17 @@ describe("oqas reviews", () => {
     const after = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
     assert.deepEqual(after.counts, { inReview: 0, setAside: 2 });
     // A test set aside goes back in review; one in review, or validated, is refused.
-    assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id]), { code: 0, out: `The test ${second!.id} is back in review.\n`, err: "" });
+    // A decision made from a version another replaced is refused, and nothing applied.
+    assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id, "--from-version", "0"]), {
+      code: 3,
+      out: "",
+      err: `The test ${second!.path} is set aside now, at version 1: the decision was made from version 0. Read it again, then decide.\n`,
+    });
+    assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id, "--from-version", "1"]), {
+      code: 0,
+      out: `The test ${second!.id} is back in review.\n`,
+      err: "",
+    });
     assert.deepEqual(JSON.parse((await terminal.oqas(["reviews", "restore", third!.id, "--output", "json"])).out), { id: third!.id, status: "in_review" });
     assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id]), { code: 3, out: "", err: `The test ${second!.path} is in review already.\n` });
     const restored = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
@@ -119,6 +129,15 @@ describe("oqas reviews", () => {
       const refused = await terminal.oqas(args);
       assert.deepEqual([refused.code, usage.test(refused.err)], [3, true], `${args.join(" ")}: ${refused.err}`);
     }
+    assert.deepEqual(await terminal.oqas(["reviews", "validate", "r", "--from-version", "one"]), {
+      code: 3,
+      out: "",
+      err: "--from-version needs a whole number from 0, the version oqas reviews show or oqas defects gave.\n",
+    });
+    assert.match(
+      (await terminal.oqas(["reviews", "show", "r", "--from-version", "1"])).err,
+      /^--from-version gives the version a decision is made from: it goes with oqas reviews validate/,
+    );
     assert.deepEqual(await terminal.oqas(["reviews", "correct", "r", "x".repeat(2001)]), {
       code: 3,
       out: "",

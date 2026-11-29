@@ -13,13 +13,14 @@ export class MemoryDefectStore implements DefectStorePort {
   }
 
   add(report: DefectReport, at: string): Promise<Defect> {
-    const defect: Defect = { ...report, id: `D-${this.#defects.length + 1}`, status: "open", openedAt: at };
+    const defect: Defect = { ...report, id: `D-${this.#defects.length + 1}`, status: "open", openedAt: at, version: 1 };
     this.#defects.push(defect);
     return Promise.resolve(defect);
   }
 
-  set(defect: Defect): Promise<void> {
-    this.#defects[this.#defects.findIndex(({ id }) => id === defect.id)] = defect;
-    return Promise.resolve();
+  set(defect: Defect): Promise<boolean> {
+    const at = this.#defects.findIndex(({ id, version }) => id === defect.id && version === defect.version - 1);
+    if (at >= 0) this.#defects[at] = defect;
+    return Promise.resolve(at >= 0);
   }
 }
