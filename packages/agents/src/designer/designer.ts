@@ -52,7 +52,7 @@ import { KNOWLEDGE_BASE_FILE_NAME } from "../cartographer/cartographer.ts";
 import { CARDS_FOLDER } from "../source-cartographer/source-cartographer.ts";
 import { DESIGNS_FOLDER, type DesignedTest, type DesignState, type TestClass } from "./design-state.ts";
 import { MANIFEST_FILE } from "../source-workflow/source-folder.ts";
-import { mappedFeatures } from "./mapped-features.ts";
+import { mappedFeatures, mappedScreens } from "./mapped-features.ts";
 import { KnowledgeMap, type WrittenSource } from "./knowledge-map.ts";
 import { CodeReviewer } from "../code-reviewer/code-reviewer.ts";
 import { codeReviewerInstructions, codeReviewerValues } from "../code-reviewer/code-reviewer-prompt.ts";
@@ -482,7 +482,16 @@ export class Designer {
             applications.map((application) => application.id),
           ),
           ...(round > 1 ? { later: true } : {}),
-          ...(this.options.visual === true ? { visual: true, uncompared: uncomparedScreens(existing) } : {}),
+          ...(this.options.visual === true
+            ? {
+                visual: true,
+                uncompared: uncomparedScreens(existing),
+                mapped: mappedScreens(
+                  cards,
+                  applications.map((application) => application.id),
+                ),
+              }
+            : {}),
           ...(api ? { api: true } : {}),
           now,
         },

@@ -190,6 +190,11 @@ export interface PlanRules {
   /** What the cartography of the interfaces noted a user does on the screens: what the scenarios that go through a screen leave of it is asked about. */
   readonly features?: readonly MappedFeature[];
   /**
+   * The screens the cartography of the interfaces mapped, each by its application then its route: a plan of visual tests
+   * is asked about those it never opened and no visual test compares.
+   */
+  readonly mapped?: readonly string[];
+  /**
    * Whether the plan is of a round after the first of its design: the tests of the rounds before are written, so a
    * plan with no scenario says the brief is covered, and is closed as such, without a word of what no test can do.
    */
@@ -584,7 +589,7 @@ export class PlanProposal {
   /**
    * The lines that name what the plan leaves aside, so that the agent says what to make of each: the screens it
    * opened and no scenario goes through; for a plan of visual tests, those the tests of the repository open and no
-   * visual test compares; and what the cartography noted a user does on a screen a scenario goes through, which no
+   * visual test compares, and those the cartography mapped that it never opened; and what the cartography noted a user does on a screen a scenario goes through, which no
    * scenario cites. The harness plans nothing in their place: it asks.
    */
   private leftScreens(): string[] {
@@ -598,6 +603,8 @@ export class PlanProposal {
     );
     const opened = this.rules.screens.visited().filter((screen) => !through.has(screen));
     const uncompared = (this.rules.uncompared ?? []).filter((screen) => !through.has(screen));
+    const visited = new Set(this.rules.screens.visited());
+    const unopened = (this.rules.mapped ?? []).filter((screen) => !visited.has(screen) && !uncompared.includes(screen));
     const cited = new Set(this.draft.scenarios.flatMap((scenario) => scenario.sources.map(({ source, item }) => JSON.stringify([source, item]))));
     const unplanned = (this.rules.features ?? []).filter(
       ({ application, item, screen }) => through.has(`${application} ${screen}`) && !cited.has(JSON.stringify([application, item])),
@@ -612,6 +619,11 @@ export class PlanProposal {
         ? []
         : [
             `The tests the repository has open these screens, which no visual test compares: ${uncompared.join("; ")}. Open each and plan its visual scenario, or leave a screen that is not worth comparing.`,
+          ]),
+      ...(unopened.length === 0
+        ? []
+        : [
+            `The cartography mapped these screens, which you never opened: ${unopened.join("; ")}. Open each the brief is about and plan its visual scenario, or leave a screen that is not worth comparing.`,
           ]),
       ...(unplanned.length === 0
         ? []

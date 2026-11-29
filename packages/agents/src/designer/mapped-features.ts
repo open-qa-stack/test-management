@@ -30,3 +30,21 @@ export function mappedFeatures(cards: ReadonlyMap<string, SourceCard>, applicati
       .map((item) => ({ application, item: item.name, screen: item.name.slice(0, item.name.indexOf(FEATURE_MARK)) }));
   });
 }
+
+/**
+ * The screens the cartography of the interfaces of applications mapped, each by its application then its route, as the
+ * screens a plan goes through are named.
+ *
+ * @param cards - The cards of the sources, by their identifier; the interface of an application is the source of its identifier.
+ * @param applications - The applications the plan may be about.
+ * @returns Each screen once, such as `shop /orders`, in the order of the cards.
+ */
+export function mappedScreens(cards: ReadonlyMap<string, SourceCard>, applications: readonly string[]): string[] {
+  const screens = applications.flatMap((application) => {
+    const card = cards.get(application);
+    if (card?.source.type !== "web") return [];
+    const names = card.domains.flatMap((domain) => domain.items).map(({ name }) => name);
+    return names.map((name) => `${application} ${name.includes(FEATURE_MARK) ? name.slice(0, name.indexOf(FEATURE_MARK)) : name}`);
+  });
+  return [...new Set(screens)];
+}
