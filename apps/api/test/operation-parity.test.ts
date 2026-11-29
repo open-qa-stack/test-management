@@ -78,6 +78,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Campaigns.launch": "POST /campaigns/c/launches",
   "Campaigns.close": "POST /campaigns/c/closure",
   "AgentPrompts.list": "GET /configuration/agents",
+  "CharterRules.list": "GET /configuration/charter",
 };
 
 describe("the operations of the engine, as the API offers them", () => {

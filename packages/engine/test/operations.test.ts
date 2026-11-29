@@ -4,6 +4,7 @@ import { operationIds } from "@open-qa-stack/domain";
 import {
   AgentPrompts,
   Campaigns,
+  CharterRules,
   Configuration,
   ENGINE_OPERATIONS,
   Executions,
@@ -50,6 +51,7 @@ const CLASSES: { readonly [C in keyof EngineClasses]: { readonly prototype: obje
   PastRuns,
   Campaigns,
   AgentPrompts,
+  CharterRules,
 };
 
 /**

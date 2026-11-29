@@ -11,6 +11,7 @@ import { errorText } from "./configuration-words.ts";
 import { FileCard, HistoryCard, JsonCard } from "./record-cards.tsx";
 import type { ReadPrompts } from "./agent-prompt-fields.tsx";
 import { AgentsCard } from "./agents-card.tsx";
+import { CharterCard, type ReadRules } from "./charter-card.tsx";
 import { ModelCard } from "./model-card.tsx";
 import { AutonomyCard, DesignCard, LanguageCard, RepositoryCard } from "./settings-cards.tsx";
 import { SaveBar } from "./save-bar.tsx";
@@ -22,7 +23,7 @@ export const FORM_ID = "configuration-form";
 const CONFIGURATION_PATH = "/configuration";
 
 /** The parts of the settings, in the order they show, each a card the head of the screen leads to; the history closes them. */
-export const CONFIGURATION_PARTS = ["model", "autonomy", "design", "languages", "agents", "repository", "history"] as const;
+export const CONFIGURATION_PARTS = ["model", "autonomy", "design", "languages", "agents", "charter", "repository", "history"] as const;
 
 /** One of the parts of the settings. */
 export type ConfigurationPart = (typeof CONFIGURATION_PARTS)[number];
@@ -66,6 +67,8 @@ export interface ConfigurationScreenProps {
   readonly controls: ConfigurationControls;
   /** The prompts of the agents as the code writes them, as the instance gave them. */
   readonly prompts?: ReadPrompts;
+  /** The rules of the default test charter, as the instance gave them. */
+  readonly rules?: ReadRules;
 }
 
 /** The errors of the draft, counted, each with where it is in words, at the head of the form. */
@@ -124,7 +127,7 @@ export function Notes({ state }: { readonly state: ConfigurationState }): ReactN
  * @param props - The project, the state of the screen and what the person does on it.
  * @returns The screen.
  */
-export function ConfigurationScreen({ project, state, controls, route, prompts }: ConfigurationScreenProps): ReactNode {
+export function ConfigurationScreen({ project, state, controls, route, prompts, rules }: ConfigurationScreenProps): ReactNode {
   const { draft, view, saving, unread, revisions } = state;
   const errors = shownErrors(state);
   const pending = isPending(state);
@@ -186,6 +189,12 @@ export function ConfigurationScreen({ project, state, controls, route, prompts }
               prompts={prompts}
               route={route}
               wrong={(pointer) => errors.some(({ path }) => path === pointer || path.startsWith(`${pointer}/`))}
+              footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
+            />
+            <CharterCard
+              charter={draft.charter}
+              rules={rules}
+              route={route}
               footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
             />
             <RepositoryCard {...(draft.repository === undefined ? {} : { repository: draft.repository })} />

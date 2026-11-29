@@ -46,6 +46,8 @@ import type {
   LastVerdictList,
   AgentPrompt,
   AgentPromptList,
+  CharterRuleList,
+  CharterRuleView,
   TestLaunch,
   TestChange,
   TestProposal,
@@ -494,6 +496,11 @@ export class ApiClient {
    */
   public async testVersions(path: string): Promise<readonly TestVersion[]> {
     return (await this.#ask<TestVersionList>(`/tests/versions?${new URLSearchParams({ path }).toString()}`)).items;
+  }
+
+  /** Reads the rules of the default test charter, which the configuration may set aside or add to. */
+  public async charterRules(): Promise<readonly CharterRuleView[]> {
+    return (await this.#ask<CharterRuleList>("/configuration/charter")).items;
   }
 
   /** Reads the prompt of each agent as the code writes it, which a prompt of the team may replace. */

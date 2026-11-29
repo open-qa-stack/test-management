@@ -46,7 +46,7 @@ describe("the screen of the configuration", () => {
     assert.match(text, /Les réglages d’Open QA Stack\. Les applications testées et les connaissances que lisent les agents ont leurs propres écrans\./);
     assert.doesNotMatch(html, /name="\/(applications|knowledge)\//);
     // The head leads to each part, which is a card of its own; the foot leads to the history, which it then opens.
-    assert.match(text, /ont leurs propres écrans\. Modèle Autonomie Niveaux Langues Consignes Dépôt de tests Modèle · /);
+    assert.match(text, /ont leurs propres écrans\. Modèle Autonomie Niveaux Langues Consignes Charte de test Dépôt de tests Modèle · /);
     for (const part of ["model", "autonomy", "design", "languages", "agents", "repository"] as const) {
       assert.ok(linksOf(html).includes(partHref(part)), part);
       assert.match(html, new RegExp(`<section class="card[^"]*" id="config-${part}">`));

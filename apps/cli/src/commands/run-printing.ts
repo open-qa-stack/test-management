@@ -3,6 +3,7 @@ import { playwrightVersion } from "@open-qa-stack/tools";
 import type { Arguments } from "../arguments/arguments.ts";
 import { RepositoryInit } from "../project/repository-init.ts";
 import { instructed } from "./agents-command.ts";
+import { chartered } from "./charter-command.ts";
 import { reviewed } from "./reviews-command.ts";
 import { defected } from "./defects-command.ts";
 import { remembered } from "./memory-command.ts";
@@ -55,6 +56,8 @@ export async function runPrinting(
       return await configured({ configuration, command, options, io });
     case "agents":
       return await instructed({ configuration, command, options, io });
+    case "charter":
+      return await chartered({ configuration, options, io });
     case "project":
       return projected(await sessions.project(), { options, io });
     case "repository":

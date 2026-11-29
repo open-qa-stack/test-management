@@ -10,6 +10,7 @@ interface RunningCommand {
   readonly name:
     | "model"
     | "agents"
+    | "charter"
     | "config"
     | "knowledge"
     | "applications"
@@ -39,6 +40,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { name: "ui", takes: "[port]" },
   { name: "model", runs: ["model"] },
   { name: "agents", runs: ["agents"] },
+  { name: "charter", runs: ["charter"] },
   { name: "config", runs: ["config"] },
   { name: "knowledge", runs: ["knowledge"] },
   { name: "applications", runs: ["applications"] },

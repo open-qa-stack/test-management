@@ -74,6 +74,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Campaigns.launch": { client: "launchCampaign" },
   "Campaigns.close": { client: "closeCampaign" },
   "AgentPrompts.list": { client: "agentPrompts" },
+  "CharterRules.list": { client: "charterRules" },
 };
 
 /** The sources of the console but its client of the API, which call it. */

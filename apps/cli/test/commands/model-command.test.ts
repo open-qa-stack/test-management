@@ -275,6 +275,32 @@ describe("oqas model, alone, in a terminal", () => {
   });
 });
 
+describe("oqas charter", () => {
+  it("tells each rule of the charter, applied or set aside with why, then the rules of the team, and nothing of a session", async () => {
+    const { oqas, root } = repository();
+    // A configuration that changes nothing of the charter applies every rule of the harness.
+    assert.doesNotMatch((await oqas("charter")).out, /set aside|of the team/);
+    const document = JSON.parse(TEXT) as OqasConfig;
+    const charter = {
+      disable: [{ rule: "PW-SHOT-01", reason: "The reporter takes the screenshots." }],
+      add: [{ id: "TEAM-TAG-01", statement: "Tag every test with its domain.", reason: "The nightly run selects by domain." }],
+    };
+    writeFileSync(join(root, "oqas.json"), JSON.stringify({ ...document, charter }));
+    // The configuration in force is the revision the instance keeps: the file is taken as one first.
+    assert.equal((await oqas("config", "import")).code, 0);
+    const told = await oqas("charter");
+    assert.equal(told.code, 0, told.err);
+    assert.match(told.out, /^PW-[A-Z]+-\d+  applied  /);
+    assert.match(told.out, /\nPW-SHOT-01  set aside: The reporter takes the screenshots\.  /);
+    assert.match(told.out, /\nTEAM-TAG-01  of the team  Tag every test with its domain\.\n$/);
+    const listed = JSON.parse((await oqas("charter", "--output", "json")).out) as { rules: { id: string; setAside?: string }[]; added: unknown[] };
+    assert.equal(listed.rules.find((rule) => rule.id === "PW-SHOT-01")?.setAside, "The reporter takes the screenshots.");
+    assert.deepEqual(listed.added, charter.add);
+    assert.match((await oqas("charter", "rules")).err, /oqas charter takes nothing: change the charter under charter of oqas\.json, or in the console\./);
+    assert.match((await oqas("charter", "--environment", "local")).err, /oqas charter tells the rules of the test charter: it takes no --brief/);
+  });
+});
+
 describe("oqas agents", () => {
   it("lists what the team asks of each agent, gives an agent instructions, and takes them back", async () => {
     const { oqas } = repository();

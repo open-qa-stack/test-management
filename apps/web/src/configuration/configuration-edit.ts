@@ -118,6 +118,7 @@ export const NEW_ITEMS = {
   stored: { id: "", type: "document", stored: true },
   "source-code": { id: "", type: "source-code", path: "" },
   logs: { id: "", type: "logs", path: "" },
+  charterRule: { id: "", statement: "", reason: "" },
 } as const;
 
 /** A kind of item a button adds. */

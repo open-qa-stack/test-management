@@ -207,6 +207,10 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     const prompts = clientOf(() => json({ items: [prompt] }));
     assert.deepEqual(await prompts.client.agentPrompts(), [prompt]);
     assert.deepEqual(prompts.calls, [["/api/configuration/agents", undefined]]);
+    const rule = { id: "PW-WAIT-01", statement: "Wait on the page.", rationale: "Fixed waits flake.", source: "https://playwright.dev" };
+    const rules = clientOf(() => json({ items: [rule] }));
+    assert.deepEqual(await rules.client.charterRules(), [rule]);
+    assert.deepEqual(rules.calls, [["/api/configuration/charter", undefined]]);
   });
 
   it("reads the code of a file of tests out of the envelope the API answers, and changes a test by patching the tests", async () => {

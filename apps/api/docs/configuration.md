@@ -13,6 +13,7 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`; the 
 | `POST /api/configuration/synchronisation` | Takes `oqas.json` as it is now as the revision in force. |
 | `PUT /api/configuration/file` | Writes the revision in force to `oqas.json`. |
 | `GET /api/configuration/agents` | The prompt of each agent as the code writes it, with its variables and its SHA-256, which a prompt of the team replaces. |
+| `GET /api/configuration/charter` | The rules of the default test charter — identifier, statement, rationale, source — which `charter` of the configuration sets aside or adds to. |
 | `POST /api/configuration/model-connection` | Tests a connection to the model as it is drafted, without anything recorded. |
 | `POST /api/configuration/address-check` | Tests that an address of an environment answers, as it is typed, without anything recorded. |
 | `GET /api/repository` | Where the test repository stands: its folder, a git repository, with a commit, and a Playwright project. |

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/instance-api.ts";
 import { locale } from "../i18n/i18n.ts";
+import type { ReadRules } from "./charter-card.tsx";
 import type { ReadPrompts } from "./agent-prompt-fields.tsx";
 import { ConfigurationScreen } from "./configuration-screen.tsx";
 import { FIRST_DRAFT, FIRST_USE_STEPS, FirstUse } from "./first-use.tsx";
@@ -22,9 +23,11 @@ export function ConfigurationPage({ project, route, onSaved }: { readonly projec
   const { draft, saved } = state;
   const edit = usePanelControls(controls, route, saved, true);
   const [prompts, setPrompts] = useState<ReadPrompts>();
+  const [rules, setRules] = useState<ReadRules>();
   useEffect(() => {
-    // The prompts the code writes do not change while the instance runs: they are read once.
+    // The prompts the code writes, and the rules of its charter, do not change while the instance runs: they are read once.
     api.agentPrompts().then(setPrompts, () => setPrompts("failed"));
+    api.charterRules().then(setRules, () => setRules("failed"));
   }, []);
   useEffect(() => {
     if (saved !== undefined) onSaved?.();
@@ -55,5 +58,5 @@ export function ConfigurationPage({ project, route, onSaved }: { readonly projec
         onNext={() => setStep(step + 1)}
       />
     );
-  return <ConfigurationScreen project={project} route={route} state={state} controls={edit} prompts={prompts} />;
+  return <ConfigurationScreen project={project} route={route} state={state} controls={edit} prompts={prompts} rules={rules} />;
 }
