@@ -113,6 +113,16 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("dialog").getByLabel("Active").uncheck();
         await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
         await page.getByRole("dialog").waitFor({ state: "detached" });
+        // Words typed narrow the view to the lines that hold them, and keep it narrowed once a type is chosen.
+        await page.getByLabel("Chercher").fill("risk");
+        await page.waitForURL(/#\/memory\?q=risk$/);
+        await page.getByText("Create the customers by the API, never by the screens.").waitFor({ state: "detached" });
+        await page.getByLabel("Type").selectOption("instruction");
+        await page.waitForURL(/#\/memory\?type=instruction&q=risk$/);
+        await page.getByLabel("Chercher").fill("");
+        await page.waitForURL(/#\/memory\?type=instruction$/);
+        await page.getByLabel("Type").selectOption("");
+        await page.waitForURL(/#\/memory$/);
         // A type chosen in the list narrows the view, every type again once the first choice is taken.
         await page.getByLabel("Type").selectOption("correction");
         await page.waitForURL(/#\/memory\?type=correction$/);

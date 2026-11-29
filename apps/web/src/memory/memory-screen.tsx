@@ -23,6 +23,8 @@ export interface MemoryControls {
   readonly refusal?: string;
   /** Narrows the view to the type chosen. */
   readonly narrow: ChangeEventHandler<HTMLSelectElement>;
+  /** Narrows the view to the lines that hold the words typed. */
+  readonly search: ChangeEventHandler<HTMLInputElement>;
 }
 
 /** What the screen of the memory is drawn from. */
@@ -83,7 +85,13 @@ export function MemoryScreen({ project, place, memory, controls }: MemoryScreenP
       </Page>
     );
   const { items, counts } = memory.value;
-  const shown = items.filter((item) => item.active === (place.view === "active") && (place.type === undefined || item.type === place.type));
+  const words = place.search?.toLowerCase();
+  const shown = items.filter(
+    (item) =>
+      item.active === (place.view === "active") &&
+      (place.type === undefined || item.type === place.type) &&
+      (words === undefined || item.text.toLowerCase().includes(words)),
+  );
   const counted = { active: counts.active, inactive: counts.inactive };
   const close = memoryHref(closedOf(place));
   const adjusted = items.find(({ id }) => id === place.panel);
@@ -109,13 +117,26 @@ export function MemoryScreen({ project, place, memory, controls }: MemoryScreenP
           <a
             key={view}
             className={view === place.view ? "chip on" : "chip"}
-            href={memoryHref({ view, ...(place.type === undefined ? {} : { type: place.type }) })}
+            href={memoryHref({
+              view,
+              ...(place.type === undefined ? {} : { type: place.type }),
+              ...(place.search === undefined ? {} : { search: place.search }),
+            })}
             aria-current={view === place.view ? "page" : undefined}
           >
             {t(`memory.view.${view}`)} <span className="muted">{counted[view]}</span>
           </a>
         ))}
       </nav>
+      <label className="memory-type">
+        <span className="small muted">{t("memory.search")}</span>
+        <input
+          type="search"
+          defaultValue={place.search ?? ""}
+          placeholder={t("memory.searchHint")}
+          {...(controls === undefined ? { disabled: true } : { onChange: controls.search })}
+        />
+      </label>
       <label className="memory-type">
         <span className="small muted">{t("memory.typeFilter")}</span>
         <select key={place.type ?? ""} defaultValue={place.type ?? ""} {...(controls === undefined ? { disabled: true } : { onChange: controls.narrow })}>

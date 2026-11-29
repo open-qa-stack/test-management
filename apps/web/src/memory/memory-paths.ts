@@ -13,10 +13,12 @@ export type MemoryView = (typeof MEMORY_VIEWS)[number];
 /** The types of line a view is narrowed to. */
 export const MEMORY_TYPES: readonly MemoryItemType[] = ["instruction", "correction", "inferred"];
 
-/** Where the memory stands: its view, the type it is narrowed to, and the panel open over it. */
+/** Where the memory stands: its view, the type and the words it is narrowed to, and the panel open over it. */
 export interface MemoryPlace {
   readonly view: MemoryView;
   readonly type?: MemoryItemType;
+  /** The words the lines shown hold; every line when left out. */
+  readonly search?: string;
   /** `add` for the panel that adds an instruction; the identifier of a line for the one that adjusts it. */
   readonly panel?: string;
   /** Whether every line of the view shows, beyond the first ones. */
@@ -35,9 +37,11 @@ export const FIRST_LINES = 10;
 export function memoryPlaceOf(route: Route): MemoryPlace {
   const type = MEMORY_TYPES.find((known) => known === route.query["type"]);
   const panel = route.query["panel"];
+  const search = route.query["q"]?.trim() ?? "";
   return {
     view: MEMORY_VIEWS.find((view) => view === route.query["view"]) ?? "active",
     ...(type === undefined ? {} : { type }),
+    ...(search === "" ? {} : { search }),
     ...(panel === undefined || panel === "" ? {} : { panel }),
     ...(route.query["shown"] === "all" ? { all: true } : {}),
   };
@@ -49,10 +53,11 @@ export function memoryPlaceOf(route: Route): MemoryPlace {
  * @param place - The place.
  * @returns The fragment to put in an `href`.
  */
-export function memoryHref({ view, type, panel, all }: MemoryPlace): string {
+export function memoryHref({ view, type, search, panel, all }: MemoryPlace): string {
   return hrefTo(MEMORY_PATH, {
     ...(view === "active" ? {} : { view }),
     ...(type === undefined ? {} : { type }),
+    ...(search === undefined ? {} : { q: search }),
     ...(all === true ? { shown: "all" } : {}),
     ...(panel === undefined ? {} : { panel }),
   });

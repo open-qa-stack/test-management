@@ -1923,7 +1923,9 @@
     },
     "notedBy": "Noté par un agent · {{date}}",
     "more_one": "Afficher l’autre",
-    "more_other": "Afficher les {{count}} autres"
+    "more_other": "Afficher les {{count}} autres",
+    "search": "Chercher",
+    "searchHint": "Un mot de la consigne"
   },
   "page": {
     "back": "Retour à {{screen}}"
