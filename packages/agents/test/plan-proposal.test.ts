@@ -1885,7 +1885,7 @@ describe("the effect of a scenario on the data of the environment", () => {
       parameters: { type: "object" },
       execute: async () => (action === "snapshot" ? { page: '- heading "Orders"', truncated: false } : { url: "/orders", code: `await page.${action}();` }),
     }));
-  const saved = async () => {
+  const saved = async (changes: Partial<PlanRules> = {}) => {
     const screens = new ScreenWatch(["shop"], tools());
     const call = (name: string, args: object = {}) =>
       screens
@@ -1896,7 +1896,7 @@ describe("the effect of a scenario on the data of the environment", () => {
     await call("shop_click", { target: { role: "button", name: "Save the order" } });
     await call("shop_click", { target: { role: "link", name: "Orders" } });
     const { reads } = await proposal();
-    return new PlanProposal({ ...RULES, screens, reads }, new Journal());
+    return new PlanProposal({ ...RULES, screens, reads, ...changes }, new Journal());
   };
   const told = (effect: "read" | "write", actions: number[]) =>
     scenario("a", {
@@ -1947,6 +1947,8 @@ describe("the effect of a scenario on the data of the environment", () => {
     const changing = (...last: ReturnType<typeof step>[]) =>
       scenario("a", { effect: "write", data: [], steps: [step("Open the orders", [1], ["Orders"]), step("Rename the list", [2], [], ["Orders"]), ...last] });
     const refused = (await (await saved()).tool().execute({ scenarios: [changing()] })) as { error: string };
+    // The data of an application reset before each run come back without a step: the scenario needs none.
+    assert.equal(typeof (await (await saved({ reset: ["shop"] })).tool().execute({ scenarios: [changing()] })), "string");
     assert.match(
       refused.error,
       /^Refused \(PLAN-EFFECT\): scenario a finds "Orders" at step 1, makes it go at step 2, and no step after brings it back: its test would pass once, then fail when run again, since what it starts from is gone\. Add a last step that puts it back /,
@@ -2092,7 +2094,7 @@ describe("the start of a scenario that writes, looked at again by the harness", 
       ],
     };
   };
-  const explored = async () => {
+  const explored = async (changes: Partial<PlanRules> = {}) => {
     const { state, tools } = shop();
     const screens = new ScreenWatch(["shop"], tools);
     const call = (name: string, args: object = {}) =>
@@ -2102,7 +2104,7 @@ describe("the start of a scenario that writes, looked at again by the harness", 
         .execute(args);
     const journal = new Journal();
     const { reads } = await proposal();
-    const made = new PlanProposal({ ...RULES, screens, reads }, journal);
+    const made = new PlanProposal({ ...RULES, screens, reads, ...changes }, journal);
     return { state, call, journal, made };
   };
   const step = (action: string, actions: number[], shows: string[], absent: string[] = []) => ({
@@ -2122,8 +2124,8 @@ describe("the start of a scenario that writes, looked at again by the harness", 
   });
 
   /** The agent opens the orders (1), renames the order (2), puts its name back (3), then renames it again (4), which no step cites. */
-  const changedAgain = async () => {
-    const given = await explored();
+  const changedAgain = async (changes: Partial<PlanRules> = {}) => {
+    const given = await explored(changes);
     await given.call("shop_goto", { url: "/orders" });
     await given.call("shop_click", { target: { role: "button", name: "Save" } });
     await given.call("shop_click", { target: { role: "button", name: "Undo" } });
@@ -2139,6 +2141,11 @@ describe("the start of a scenario that writes, looked at again by the harness", 
       /^Refused \(PLAN-EFFECT\): scenario a starts from "ORD-1042" at step 1, and the harness, which opened \/orders again, no longer finds it there: what you changed while you explored is still changed, and the test would fail at its first step\. Put it back on the screens, [^]* If it cannot be put back, start the scenario from what the page shows now\./,
     );
     assert.ok(journal.entries().some((entry) => entry.message === 'The harness opened /orders of shop again: it no longer shows "ORD-1042".'));
+  });
+
+  it("keeps the plan of an application whose data are reset before each run: the reset brings back what the exploration changed", async () => {
+    const { made } = await changedAgain({ reset: ["shop"] });
+    assert.equal(typeof (await made.tool().execute({ scenarios: [renaming] })), "string");
   });
 
   it("names every text the page no longer shows", async () => {

@@ -87,6 +87,17 @@ describe("the request of the session that plans", () => {
     );
   });
 
+  it("says of an application whose data are reset before each run in the environment that a scenario writing only on it may leave what it changed", () => {
+    const reset = { ...SHOP, environments: SHOP.environments.map((environment) => ({ ...environment, resetCommand: "npm run reset" })) };
+    const request = planRequest(undefined, "local", DOMAINS, [reset, LEDGER], ["functional"]);
+    assert.ok(
+      request.includes(
+        "- shop (Shop, web): sign in with shop_fill and the accounts demo, admin. Its data are reset before each run of the tests: a scenario that writes only on it may leave what it changed, and starts from data as the reset leaves them.\n- ledger (Ledger, api): no screens; its tests sign in with the account clerk.\n",
+      ),
+      request,
+    );
+  });
+
   it("says, for a plan of one level alone, what that level makes of the brief, and that the level is never an excuse to plan nothing", () => {
     const smoke = planRequest("Test the search of an order.", "local", DOMAINS, [SHOP], ["smoke"]);
     assert.match(
