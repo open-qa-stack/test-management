@@ -9,6 +9,9 @@ export const ASK_TOOL = "ask_question";
 /** Most questions the agents of one design may ask. */
 export const MAX_QUESTIONS = 5;
 
+/** What comes between a question and the answers its agent proposes, in the journal, which the thread reads them by. */
+export const CHOICES = " — choices: ";
+
 /** Most answers an agent may propose with its question. */
 const MAX_CHOICES = 4;
 
@@ -81,9 +84,9 @@ export class AgentQuestions {
           return { error: `The ${MAX_QUESTIONS} questions of this design are asked already: decide with what you read and saw, and say why in your work.` };
         this.asked += 1;
         const { journal } = this.options;
-        journal.record("info", `The ${role} asks: ${question}${choices.length === 0 ? "" : ` (${choices.join(" / ")})`}`);
+        journal.record("info", `The ${role} asks: ${oneLine(question)}${choices.length === 0 ? "" : `${CHOICES}${choices.map(oneLine).join(" / ")}`}`);
         const { answer, by } = await this.answered(role, question, choices, context);
-        journal.record("info", `${by === "person" ? "The person" : "The arbiter"} answers the ${role}: ${answer}`);
+        journal.record("info", `${by === "person" ? "The person" : "The arbiter"} answers the ${role}: ${oneLine(answer)}`);
         return { answer, by };
       },
     };
@@ -124,4 +127,9 @@ export class AgentQuestions {
       await sleep(Math.min(1000, until - now()));
     }
   }
+}
+
+/** A text on one line, as the journal keeps it. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }

@@ -56,6 +56,10 @@ export function eventLine(event: SessionEvent): string {
       return `${time} plan accepted: ${event.scenarios.map((scenario) => scenario.id).join(", ") || "no scenario"}`;
     case "scenario_closed":
       return `${time} scenario ${event.scenario} closed: ${event.verdict}`;
+    case "question_asked":
+      return `${time} ${event.role} asks: ${shortened(event.question)}${event.choices.length === 0 ? "" : ` (${event.choices.join(" / ")})`}`;
+    case "question_answered":
+      return `${time} ${event.by} answers the ${event.role}: ${shortened(event.answer)}`;
     case "state_changed":
       return `${time} session ${event.state}`;
     default:

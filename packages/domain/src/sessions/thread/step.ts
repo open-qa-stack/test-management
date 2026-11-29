@@ -173,6 +173,18 @@ export interface OutcomeStep extends StepBase {
 }
 
 /** The harness notes something it did or saw, without judging anything. */
+/** An agent asked a question, rather than guess; with its answer once it was given, and who gave it. */
+export interface QuestionStep extends StepBase {
+  readonly kind: "question";
+  /** The agent that asks, such as `planner` or `writer`. */
+  readonly role: string;
+  readonly question: string;
+  /** The answers it proposes; none when it proposes none. */
+  readonly choices: readonly string[];
+  /** The answer, and who gave it: the person, or the arbiter in their place; none while it waits for one. */
+  readonly answer?: { readonly text: string; readonly by: "person" | "arbiter" };
+}
+
 export interface NoteStep extends StepBase {
   readonly kind: "note";
   readonly text: string;
@@ -195,4 +207,5 @@ export interface RepeatedNoteStep extends StepBase {
 }
 
 /** A step of a session, as its thread tells it. */
-export type Step = SayStep | DeliveryStep | ToolStep | ReviewStep | VerdictStep | PlanStep | ScopeStep | PassStep | OutcomeStep | NoteStep | RepeatedNoteStep;
+export type Step =
+  SayStep | DeliveryStep | ToolStep | ReviewStep | VerdictStep | PlanStep | ScopeStep | PassStep | OutcomeStep | QuestionStep | NoteStep | RepeatedNoteStep;

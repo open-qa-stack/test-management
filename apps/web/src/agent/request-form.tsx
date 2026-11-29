@@ -57,6 +57,13 @@ export function RequestForm({ opening, request, onOpen, choices }: RequestFormPr
         onKeyDown={startOnKeys}
       />
       {choices !== undefined && <ScopePicker choices={choices} disabled={sending} />}
+      <label className="check agent-home-interactive">
+        <input type="checkbox" name="interactive" disabled={sending} aria-describedby="agent-home-interactive-hint" />
+        <span>{t("home.interactive")}</span>
+      </label>
+      <span id="agent-home-interactive-hint" className="field-hint">
+        {t("home.interactiveHint")}
+      </span>
       <div className="agent-home-actions">
         {opening.state === "refused" && (
           <span className="small agent-home-refused" role="alert">

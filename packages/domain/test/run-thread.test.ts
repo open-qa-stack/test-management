@@ -629,6 +629,26 @@ describe("the thread of a run", () => {
     );
   });
 
+  it("tells a question of an agent with the answers it proposes, and its answer with who gave it", () => {
+    const journaled = (seconds: number, message: string) => traced(seconds, "write", "harness", { type: "journal", level: "info", message });
+    const events = threadOf([
+      traced(1, "write", "harness", { type: "started" }),
+      journaled(2, "The writer asks: Spec or screen? — choices: spec /  screen "),
+      journaled(3, "The arbiter answers the writer: Keep the spec."),
+      journaled(4, "The planner asks: Which level?"),
+      journaled(5, "The person answers the planner: Functional."),
+    ]);
+    assert.deepEqual(
+      events.filter(({ type }) => type === "question_asked" || type === "question_answered").map(({ id: _id, at: _at, ...rest }) => rest),
+      [
+        { type: "question_asked", role: "writer", question: "Spec or screen?", choices: ["spec", "screen"] },
+        { type: "question_answered", role: "writer", answer: "Keep the spec.", by: "arbiter" },
+        { type: "question_asked", role: "planner", question: "Which level?", choices: [] },
+        { type: "question_answered", role: "planner", answer: "Functional.", by: "person" },
+      ],
+    );
+  });
+
   it("names the scenario a refusal is about: one of the plan being built the text names, or the one whose test is written or reviewed", () => {
     const refused = (seconds: number, phase: "plan" | "write" | "review", message: string) =>
       traced(seconds, phase, "harness", { type: "journal", level: "error", message });

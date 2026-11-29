@@ -64,6 +64,16 @@ describe("the opening the form of the entry asks for", () => {
 
   it("is the whole project when nothing is ticked, in the environment of the project when none is chosen", () => {
     assert.deepEqual(openingOf(form([["request", "couvrir"]])), { request: "couvrir" });
+    // The person asks to be questioned by the agents by ticking the box.
+    assert.deepEqual(
+      openingOf(
+        form([
+          ["request", "couvrir"],
+          ["interactive", "on"],
+        ]),
+      ),
+      { request: "couvrir", interactive: true },
+    );
     assert.deepEqual(
       openingOf(
         form([

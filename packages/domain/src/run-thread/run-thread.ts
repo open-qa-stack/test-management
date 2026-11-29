@@ -28,6 +28,10 @@ const AGENTS: Readonly<Record<Exclude<TracePhase, "review">, AgentRole>> = {
 
 const OPENED = /^The scenario (\S+) was opened(?:; its test is (\S+)\.)?/;
 const CLOSED = /^The scenario (\S+) was closed: (passed|failed)/;
+/** An agent asks a question, with the answers it proposes after ` — choices: `, each separated by ` / `. */
+const ASKED = /^The (\S+) asks: (.*?)(?: — choices: (.*))?$/;
+/** A question is answered, by the person or by the arbiter. */
+const ANSWERED = /^The (person|arbiter) answers the (\S+): (.*)$/;
 const ACCEPTED = /^The plan was accepted: (.+)\.$/;
 const CODED = /^\[([A-Z-]+)\] ([^]*)$/;
 /** A scenario a text names by its identifier. */
@@ -199,6 +203,20 @@ export class RunThread {
     if (accepted !== null) this.#accepted = textOf(accepted[1]).split(", ");
     const opened = OPENED.exec(message);
     if (opened !== null) [, this.#scenario, this.#file] = opened;
+    const asked = ASKED.exec(message);
+    if (asked !== null)
+      return [
+        {
+          at,
+          type: "question_asked",
+          role: asked[1]!,
+          question: textOf(asked[2]),
+          choices: asked[3] === undefined ? [] : asked[3].split(" / ").map((choice) => textOf(choice).trim()),
+        },
+      ];
+    const answered = ANSWERED.exec(message);
+    if (answered !== null)
+      return [{ at, type: "question_answered", role: answered[2]!, answer: textOf(answered[3]), by: answered[1] === "person" ? "person" : "arbiter" }];
     const closed = CLOSED.exec(message);
     if (closed !== null) {
       this.#scenario = undefined;

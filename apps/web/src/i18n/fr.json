@@ -140,7 +140,9 @@
         "note_one": "{{count}} domaine cartographié dans Découverte.",
         "note_other": "{{count}} domaines cartographiés dans Découverte."
       }
-    }
+    },
+    "interactive": "Me poser les questions des agents",
+    "interactiveHint": "Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place."
   },
   "session": {
     "stopAsked": "arrêt demandé…",
@@ -1969,5 +1971,11 @@
   "copy": {
     "copied": "Copié",
     "failed": "Copie impossible : sélectionnez le texte."
+  },
+  "question": {
+    "asks": "{{name}} pose une question",
+    "waiting": "En attente d’une réponse : la vôtre, ou celle de l’Arbitre.",
+    "byPerson": "Votre réponse :",
+    "byArbiter": "Réponse de l’Arbitre :"
   }
 }
