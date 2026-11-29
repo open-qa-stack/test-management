@@ -513,6 +513,7 @@
         "title": "Dépôt de tests",
         "hint": "chaque dossier relatif à la racine du dépôt de tests",
         "appsDir": "Dossier des applications",
+        "testsDir": "Dossier des tests, dans chaque application",
         "blocksDir": "Dossier des blocs",
         "journeysDir": "Dossier des parcours",
         "stateDir": "Dossier d’état",

@@ -86,7 +86,8 @@ describe("the screen of the configuration", () => {
     assert.ok(bears(html, "/design/levels", 'data-member="smoke"', 'checked=""', 'data-defaults="smoke,functional,business"'));
     assert.ok(!bears(html, "/design/levels", 'data-member="functional"', 'checked=""'));
     assert.ok(bears(html, "/repository/appsDir", 'value="tests"', 'placeholder="apps"'));
-    assert.ok(bears(html, "/repository/blocksDir", 'value=""', 'placeholder="blocs"'));
+    assert.ok(bears(html, "/repository/testsDir", 'value=""', 'placeholder="tests"'));
+    assert.ok(bears(html, "/repository/blocksDir", 'value=""', 'placeholder="blocks"'));
   });
 
   it("lays out the defaults of a bare configuration: the bounded level, ten minutes a task, the two-hour guardrail, 40 tests and 3 idle rounds", () => {

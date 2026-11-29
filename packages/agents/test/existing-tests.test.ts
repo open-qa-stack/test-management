@@ -188,8 +188,17 @@ describe("a test of an API", () => {
         "apps/api/tests/orders/a.spec.ts",
         "elsewhere/ledger/tests/api/a.spec.ts",
         "tests/api/a.spec.ts",
-      ].map((path) => isApiTest(path, "apps")),
+      ].map((path) => isApiTest(path, { appsDir: "apps", testsDir: "tests" })),
       [true, false, false, false, false, false],
+    );
+  });
+
+  it("follows the folder of the tests the repository sets, even one of several levels", () => {
+    assert.deepEqual(
+      ["apps/ledger/e2e/specs/api/a.spec.ts", "apps/ledger/e2e/api/a.spec.ts", "apps/ledger/tests/api/a.spec.ts"].map((path) =>
+        isApiTest(path, { appsDir: "apps", testsDir: "e2e/specs" }),
+      ),
+      [true, false, false],
     );
   });
 });

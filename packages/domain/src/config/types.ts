@@ -148,6 +148,8 @@ export type MappedKnowledge = Exclude<ReachableKnowledge, LogsKnowledge>;
 /** Layout of the test repository; every folder is relative to its root. */
 export interface Repository {
   appsDir?: string;
+  /** Folder, inside each application folder, holding its tests. */
+  testsDir?: string;
   blocksDir?: string;
   journeysDir?: string;
   stateDir?: string;

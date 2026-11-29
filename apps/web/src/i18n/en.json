@@ -513,6 +513,7 @@
         "title": "Test repository",
         "hint": "each folder relative to the root of the test repository",
         "appsDir": "Folder of the applications",
+        "testsDir": "Folder of the tests, in each application",
         "blocksDir": "Folder of the blocks",
         "journeysDir": "Folder of the journeys",
         "stateDir": "Folder of the state",

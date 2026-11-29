@@ -425,9 +425,7 @@ export class Designer {
       const round = this.options.round ?? 1;
       // What the repository already tests: the agent that plans reads it, and a scenario one of these tests covers is set aside.
       // A test of an API and a test of the screens never verify the same thing: a plan reads, and is compared with, the tests of its kind alone.
-      const present = (await existingTests(repositoryRoot, config.repository.appsDir)).filter(
-        (test) => isApiTest(test.path, config.repository.appsDir) === api,
-      );
+      const present = (await existingTests(repositoryRoot, config.repository.appsDir)).filter((test) => isApiTest(test.path, config.repository) === api);
       const paths = present.map((test) => test.path);
       const existing = await coveringTests(repositoryRoot, config.repository.stateDir, paths);
       // A brief that asks to fix tests the repository has is a repair, which the agent asks for instead of a plan.
@@ -507,6 +505,7 @@ export class Designer {
         {
           repositoryRoot,
           appsDir: config.repository.appsDir,
+          testsDir: config.repository.testsDir,
           addresses: declaredAddresses(config),
           variables: runVariables(config),
           keys: firstApiKeys(applications, knowledgeBase.environment),

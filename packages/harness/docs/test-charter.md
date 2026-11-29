@@ -212,7 +212,7 @@ Why: Playwright finds test files by name and folder, and a fixed layout lets a r
 
 ```ts
 // With the default layout, in apps/policy-management/renew-policy.spec.ts:
-import { openPolicy } from "./blocs/open-policy.ts";
+import { openPolicy } from "./blocks/open-policy.ts";
 ```
 
 <!-- rules:end -->

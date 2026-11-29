@@ -866,6 +866,11 @@
           "minLength": 1,
           "description": "Path relative to the test repository root, which it may not leave."
         },
+        "testsDir": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relative to the test repository root, which it may not leave."
+        },
         "blocksDir": {
           "type": "string",
           "minLength": 1,
