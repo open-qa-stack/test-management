@@ -135,6 +135,9 @@ describe("the outline of a test", () => {
       `const response = await request.get("/orders");`,
       `await seed(request);`,
       `orders.get("x");`,
+      `const created = await deskApi.post("customers", { data: {} });`,
+      `await deskApi.dispose();`,
+      `await this.deskApi.post("customers");`,
       `await expect(page).toHaveURL(/orders/);`,
       `await expect.soft(page).toHaveTitle("Orders");`,
     ];
@@ -142,7 +145,7 @@ describe("the outline of a test", () => {
     const outline = await outlineOf(text);
     assert.deepEqual(
       outline.actions.map((start) => text.slice(start).split("(")[0]),
-      ["page.goto", "page.getByRole", "page.keyboard.press", "signIn", "search.fill", "request.get", "seed"],
+      ["page.goto", "page.getByRole", "page.keyboard.press", "signIn", "search.fill", "request.get", "seed", "deskApi.post"],
     );
   });
 });

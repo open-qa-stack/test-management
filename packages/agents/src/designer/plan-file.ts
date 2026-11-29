@@ -95,12 +95,17 @@ function scenarioLines(scenario: PlannedScenario, at: number): string[] {
   ];
 }
 
+/** Whether a step calls the API of an application, to prepare the data of its test of the screens or put them back. */
+function calls(step: PlannedStep): boolean {
+  return (step.lines ?? []).some((line) => line.api === true);
+}
+
 /** The lines of a step of the page: its action, the code that does it, then each result it expects with its texts. */
 function stepLines(step: PlannedStep, at: number): string[] {
   const code = step.code.join("\n");
   const fence = ticks(code, 3);
   return [
-    `### Step ${at + 1}. ${oneLine(step.action)}${step.restores === true ? " (restores: run even after a failure)" : ""}`,
+    `### Step ${at + 1}. ${oneLine(step.action)}${calls(step) ? " (calls the API)" : ""}${step.restores === true ? " (restores: run even after a failure)" : ""}`,
     "",
     ...(step.code.length === 0 ? [] : [`${fence}ts`, code, fence, ""]),
     ...step.expects.flatMap((expect, k) => expectLines(expect, `${at + 1}.${k + 1}`)),

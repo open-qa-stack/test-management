@@ -80,6 +80,11 @@ export interface PlannedLine {
   readonly code: string;
   /** The value it typed or chose, when it was given as a text. */
   readonly typed?: string;
+  /**
+   * Whether it calls the API of its application instead of acting on a screen, for a step of a test of the screens that
+   * prepares its data or puts them back: the test makes the call with a request context of its own.
+   */
+  readonly api?: true;
 }
 
 /** The comparison of a whole screen with its reference a step ends with, as the harness wrote it for a visual scenario. */

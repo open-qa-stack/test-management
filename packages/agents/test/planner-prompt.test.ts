@@ -81,6 +81,7 @@ describe("the request of the session that plans", () => {
         `Knowledge of the applications, by domain:\n${DOMAINS.join("\n")}`,
         "Applications:\n- shop (Shop, web): sign in with shop_fill and the accounts demo, admin.\n- ledger (Ledger, api): no screens; its tests sign in with the account clerk.\n- desk (Desk, api): no sign-in.",
         "Levels of the pyramid of tests asked: smoke, functional.",
+        "A test of the screens may prepare its data through the API of its application, with ledger_call_api, desk_call_api: a step that cites calls of the API creates, before the first screen of the test, the record it needs, with values that start with Oqas, or removes what the test created once it is done. A call verifies nothing: what the test checks is on the screens, and every call it cites succeeded.",
         "Next: call knowledge_domain on the domain the brief is about, read what it needs, do the brief once on the screens, then call propose_plan.",
       ].join("\n\n"),
     );
@@ -136,6 +137,9 @@ describe("the request of the session that plans", () => {
       /\n\nThis plan is of the APIs alone, and the tests of the screens are written apart: each scenario has the kind api and calls the API of its application with shop_call_api, never a screen\./,
     );
     assert.match(api, /plan its nominal path, the alternative paths it allows .* and the errors it answers/);
+    // A plan of the APIs verifies them: it prepares nothing for a test of the screens.
+    assert.doesNotMatch(api, /may prepare its data/);
+    assert.doesNotMatch(planRequest("Test the orders.", "local", DOMAINS, [SHOP], ["functional"]), /may prepare its data/);
     assert.match(api, /values that start with Oqas, and ends on the call that removes it/);
     assert.ok(api.endsWith("read what it needs, call each operation the brief is about, then call propose_plan."), api);
     assert.ok(

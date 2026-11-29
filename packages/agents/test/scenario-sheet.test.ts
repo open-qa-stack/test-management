@@ -20,9 +20,16 @@ export interface Page {
   getByRole(role: string, options?: { name?: string; exact?: boolean }): Locator;
 }
 export interface TestInfo { attach(name: string, options: { body: Uint8Array; contentType: string }): Promise<void>; }
-type Body = (fixtures: { page: Page; context: BrowserContext }, testInfo: TestInfo) => Promise<void>;
+export interface APIResponse { json(): Promise<any>; }
+export interface APIRequestContext {
+  post(url: string, options?: { data?: unknown }): Promise<APIResponse>;
+  delete(url: string): Promise<APIResponse>;
+  dispose(): Promise<void>;
+}
+export interface PlaywrightWorkerArgs { request: { newContext(options: { baseURL?: string; extraHTTPHeaders?: Record<string, string> }): Promise<APIRequestContext> }; }
+type Body = (fixtures: { page: Page; context: BrowserContext; playwright: PlaywrightWorkerArgs }, testInfo: TestInfo) => Promise<void>;
 export declare const test: ((title: string, body: Body) => void) & ((title: string, details: { tag: string[] }, body: Body) => void) & { step<T>(title: string, body: () => Promise<T>): Promise<T> };
-export declare const expect: (actual: unknown) => { toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveValue(value: string): Promise<void>; toHaveCount(count: number): Promise<void>; not: { toHaveCount(count: number): Promise<void> } };
+export declare const expect: (actual: unknown) => { toBeOK(): Promise<void>; toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveValue(value: string): Promise<void>; toHaveCount(count: number): Promise<void>; not: { toHaveCount(count: number): Promise<void> } };
 `;
 
 const repository = mkdtempSync(join(tmpdir(), "skeleton-"));
@@ -239,6 +246,72 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
         [],
       );
     }
+  });
+});
+
+describe("the skeleton of a test of the screens that prepares its data through the API", () => {
+  const CREATE = 'const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });\nconst body1 = await response1.json();';
+  const REMOVE = "const response3 = await request.delete(`customers/${body1.customerId}`);";
+  const OPEN = 'await page.goto("/customers");';
+  const PREPARED: PlannedScenario = {
+    ...SEARCH,
+    effect: "write",
+    steps: [
+      { action: "Create the customer through the API", code: [CREATE], lines: [{ application: "shop", code: CREATE, api: true }], expects: [] },
+      { action: "Open the customers", code: [OPEN], lines: [{ application: "shop", screen: "/customers", code: OPEN }], expects: [] },
+      { action: "Remove the customer through the API", restores: true, code: [REMOVE], lines: [{ application: "shop", code: REMOVE, api: true }], expects: [] },
+    ],
+  };
+
+  it("calls the API with a request context of its own, which sends its key, asserts that each call succeeds, and disposes of it whatever the steps did", async () => {
+    const content = skeleton(PREPARED, false, undefined, { shop: { header: "Authorization", prefix: "Bearer ", valueEnv: "SHOP_KEY" } });
+    const lines = content.split("\n");
+    assert.ok(lines[2]!.endsWith("async ({ page, playwright }) => {"), lines[2]);
+    // The step that creates the customer runs before the try of the one that removes it, which reads its answer.
+    assert.equal(
+      lines.slice(3).join("\n"),
+      `  const shopApi = await playwright.request.newContext({ baseURL: process.env.OQAS_API_URL_SHOP, extraHTTPHeaders: { "Authorization": \`Bearer \${process.env.SHOP_KEY!}\` } });
+  try {
+    const { body1 } = await test.step("1. Create the customer through the API", async () => {
+      const response1 = await shopApi.post("customers", { data: { name: "Oqas Ada" } });
+      await expect(response1).toBeOK();
+      const body1 = await response1.json();
+      return { body1 };
+    });
+    try {
+      await test.step("2. Open the customers", async () => {
+        await page.goto("/customers");
+      });
+    } finally {
+      await test.step("3. Remove the customer through the API", async () => {
+        const response3 = await shopApi.delete(\`customers/\${body1.customerId}\`);
+        await expect(response3).toBeOK();
+      });
+    }
+  } finally {
+    await shopApi.dispose();
+  }
+});
+`,
+    );
+    const syntax = await moduleSyntax(content);
+    assert.ok(syntax.ok);
+    // A request sent with the context of the API is an action of its step.
+    assert.equal(syntax.outline.actions.length, 3);
+    const charter = resolveCharter({ disable: [], add: [] });
+    assert.ok(charter.ok);
+    assert.deepEqual(await new CharterCheck({ repository, rules: charter.rules }).check({ path: "apps/shop/prepared.spec.ts", content }), []);
+  });
+
+  it("sends no header for an API that asks no key", () => {
+    const content = skeleton(PREPARED, false);
+    assert.ok(content.includes("  const shopApi = await playwright.request.newContext({ baseURL: process.env.OQAS_API_URL_SHOP });\n"), content);
+  });
+
+  it("puts back at once, with no try of its own, what the step just before it prepared", () => {
+    const content = skeleton({ ...PREPARED, steps: [PREPARED.steps[0]!, PREPARED.steps[2]!] }, false);
+    assert.ok(content.includes('    });\n    await test.step("2. Remove the customer through the API", async () => {'), content);
+    assert.equal(content.match(/try \{/g)!.length, 1);
   });
 });
 

@@ -136,6 +136,23 @@ describe("a design of the APIs", () => {
     );
   });
 
+  it("brings up to date a configuration the harness wrote with the projects of the APIs and without their addresses for the tests of the screens, and keeps the one it writes now", async () => {
+    for (const [before, updated] of [
+      [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ A test of the screens that prepares.*\n.*\n/, "\n"), true],
+      [PLAYWRIGHT_CONFIG, false],
+    ] as const) {
+      const root = repository();
+      writeFileSync(join(root, "playwright.config.ts"), before);
+      git(root, "add", ".");
+      git(root, "commit", "-qm", "A configuration the harness wrote");
+      const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
+      const { outcome } = await design(replies([[CALL], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
+      assert.ok(outcome.ok, messages(outcome));
+      assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
+      assert.equal(/brought up to date/.test(messages(outcome)), updated);
+    }
+  });
+
   it("brings a configuration the harness wrote before the projects of the APIs up to date, on the branch of the design, with its test", async () => {
     const root = repository();
     const before = `import { defineConfig } from "@playwright/test";\n\n${PLAYWRIGHT_CONFIG_MARK}\nexport default defineConfig({ projects: [] });\n`;
@@ -148,7 +165,7 @@ describe("a design of the APIs", () => {
     assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
     assert.match(
       messages(outcome),
-      /The playwright\.config\.ts of the test repository, which the harness wrote before the projects of the APIs, is brought up to date on the branch of the design/,
+      /The playwright\.config\.ts of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API\./,
     );
   });
 });

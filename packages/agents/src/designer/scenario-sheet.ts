@@ -1,6 +1,7 @@
 import { effectWords, scenarioTags } from "./scenario-tags.ts";
-import { applicationVariable, tabVariable, type PlannedScenario } from "@open-qa-stack/domain";
-import { apiSkeleton } from "./api-skeleton.ts";
+import { applicationVariable, tabVariable, type ApiKey, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
+import { apiContextLine, apiContextVariable, onApiContext } from "./api-context.ts";
+import { apiSkeleton, laterBodies } from "./api-skeleton.ts";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
 import type { DesignCursor } from "./design-cursor.ts";
 import { oneLine } from "./one-line.ts";
@@ -18,12 +19,21 @@ import { fixturesFor, PLAYWRIGHT_ALONE, type FixturesFile, type TestFixtures } f
  * element the plan gives for it — a field holds a value typed in it — or anywhere on the page when the plan
  * gives none. A scenario of an API has the skeleton of its own, which calls the API and opens no browser.
  *
+ * A step that prepares the data of the test through the API of an application, or puts them back, makes its calls with a
+ * request context of that API, which the test opens first and disposes of last, and asserts that each succeeded.
+ *
  * @param scenario - The scenario.
  * @param screenshots - Whether each step ends with a screenshot attached to the report, as the charter may ask.
  * @param fixtures - What the test is given: the module of its `test`, and the applications that module gives.
+ * @param keys - The key the API of each application asks of every call, by the identifier of the application; none by default.
  * @returns The text of the file.
  */
-export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtures: TestFixtures = PLAYWRIGHT_ALONE): string {
+export function skeleton(
+  scenario: PlannedScenario,
+  screenshots: boolean,
+  fixtures: TestFixtures = PLAYWRIGHT_ALONE,
+  keys: Readonly<Record<string, ApiKey>> = {},
+): string {
   if (scenario.kind === "api") return apiSkeleton(scenario, fixtures);
   // Another application the test acts on is a fixture where the repository gives it, with its tab; or else the test opens that tab.
   const others = scenario.applications ?? [];
@@ -31,11 +41,12 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
   const fromFixture = (line: string) =>
     given.reduce((text, application) => text.replaceAll(tabVariable(application), `${applicationVariable(application)}.page`), line);
   const written = writtenValues(scenario);
+  const codes = scenario.steps.map(codeOf);
   const steps = scenario.steps.map((step, at) => {
     const number = at + 1;
     // The expects of a step done on another application are asserted on the tab of that application.
     const here = (line: string) => (step.application === undefined ? line : onTab(line, step.application));
-    const doing = step.code.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the browser tools returned.`] : step.code;
+    const doing = step.code.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the browser tools returned.`] : codes[at]!;
     const expects = step.expects.flatMap((expect, k) => [
       `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
       ...assertionsOf(expect, written).map(here),
@@ -52,16 +63,41 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
     const attach = screenshots
       ? [here(`await testInfo.attach(${JSON.stringify(String(number))}, { body: await page.screenshot(), contentType: "image/png" });`)]
       : [];
+    // A body a call answered that a later step reads, such as the identifier of the record the test created, leaves its step.
+    const kept = laterBodies(codes, at);
+    const returned = kept.length === 0 ? [] : [`return { ${kept.join(", ")} };`];
     return [
-      `  await test.step(${JSON.stringify(`${number}. ${oneLine(step.action)}`)}, async () => {`,
-      ...[...doing, ...expects, ...compared, ...attach].map((line) => `    ${fromFixture(line)}`),
+      `  ${kept.length === 0 ? "" : `const { ${kept.join(", ")} } = `}await test.step(${JSON.stringify(`${number}. ${oneLine(step.action)}`)}, async () => {`,
+      ...[...doing, ...expects, ...compared, ...attach, ...returned].map((line) => `    ${fromFixture(line)}`),
       "  });",
     ].join("\n");
   });
   // The steps from the one that restores on run whatever the steps before did: a test that fails leaves the data as it found it.
   const restoring = scenario.steps.findIndex((step) => step.restores === true);
+  const opening = restoring === -1 ? 0 : prepared(codes, restoring);
   const deeper = (step: string) => step.replaceAll(/^/gm, "  ");
-  const body = restoring === -1 ? steps : ["  try {", ...steps.slice(0, restoring).map(deeper), "  } finally {", ...steps.slice(restoring).map(deeper), "  }"];
+  const restored =
+    restoring === -1
+      ? steps
+      : [
+          ...steps.slice(0, opening),
+          ...(opening === restoring
+            ? steps.slice(restoring)
+            : ["  try {", ...steps.slice(opening, restoring).map(deeper), "  } finally {", ...steps.slice(restoring).map(deeper), "  }"]),
+        ];
+  // The request context of each API the test calls is disposed of whatever its steps did.
+  const called = calledApplications(scenario);
+  const body =
+    called.length === 0
+      ? restored
+      : [
+          ...called.map((application) => `  ${apiContextLine(application, keys[application])}`),
+          "  try {",
+          ...restored.map(deeper),
+          "  } finally {",
+          ...called.map((application) => `    await ${apiContextVariable(application)}.dispose();`),
+          "  }",
+        ];
   const opened = others.filter((application) => !given.includes(application)).map(tabVariable);
   // The test asks for what its lines name: its page, or its own application for the page objects, and each other application.
   const names = (name: string) => steps.some((step) => new RegExp(`(?<![\\w.$])${name}\\.`).test(step));
@@ -71,6 +107,7 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
     ...(names(own) ? [own] : []),
     ...given.map(applicationVariable),
     ...(opened.length === 0 ? [] : ["context"]),
+    ...(called.length === 0 ? [] : ["playwright"]),
   ];
   const taken = `{ ${asked.join(", ")} }`;
   return [
@@ -84,6 +121,29 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
   ].join("\n");
 }
 
+/** The identifiers of the applications whose API a scenario calls, in the order it first calls each. */
+function calledApplications(scenario: PlannedScenario): string[] {
+  return [...new Set(scenario.steps.flatMap((step) => (step.lines ?? []).filter((line) => line.api === true).map((line) => line.application)))];
+}
+
+/**
+ * How many steps of a test run before the `try` of the step that restores: those up to the last one whose answer that step,
+ * or one after it, reads, as a preparation does. What failed there has nothing to put back.
+ */
+function prepared(codes: readonly (readonly string[])[], restoring: number): number {
+  const read = codes.slice(restoring).join("\n");
+  return codes.slice(0, restoring).findLastIndex((_, at) => laterBodies(codes, at).some((body) => new RegExp(`\\b${body}\\b`).test(read))) + 1;
+}
+
+/** The lines of code of a step: those of each call of an API sent with the request context of that API. */
+function codeOf(step: PlannedStep): string[] {
+  return step.code.flatMap((code, at) => {
+    const line = step.lines?.[at];
+    const lines = code.split("\n");
+    return line?.api === true ? onApiContext(lines, line.application) : [code];
+  });
+}
+
 /**
  * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
  * and the business rule, and why it leaves its data when it does —, its data, the elements of the
@@ -93,9 +153,10 @@ export function skeleton(scenario: PlannedScenario, screenshots: boolean, fixtur
  * @param cursor - Where the design stands, with a scenario open.
  * @param screenshots - Whether each step ends with a screenshot attached to the report.
  * @param fixtures - The file of the fixtures the tests of the repository share, if any.
+ * @param keys - The key the API of each application asks of every call, by the identifier of the application; none by default.
  * @returns The text the agent is told.
  */
-export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtures?: FixturesFile): string {
+export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtures?: FixturesFile, keys: Readonly<Record<string, ApiKey>> = {}): string {
   const scenario = cursor.scenario!;
   const data = scenario.data.length === 0 ? "none" : scenario.data.map((entry) => `${JSON.stringify(entry.value)} (${entry.from})`).join("; ");
   const others =
@@ -111,7 +172,7 @@ export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtur
     `Data: ${data}.`,
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
-    ...(cursor.repairing ? [] : ["", skeleton(scenario, screenshots, fixturesFor(cursor.path!, fixtures))]),
+    ...(cursor.repairing ? [] : ["", skeleton(scenario, screenshots, fixturesFor(cursor.path!, fixtures), keys)]),
     cursor.next(),
   ].join("\n");
 }

@@ -95,6 +95,15 @@ describe("the page objects written from a plan", () => {
     );
   });
 
+  it("write against the page objects a scenario that also calls the API of an application the fixtures do not give: a call acts on no screen", async () => {
+    const pages = new PageObjects({ repositoryRoot: repository(), appsDir: "apps", applications: [SHOP] });
+    const CALL = 'const response1 = await request.post("tickets");';
+    const prepared = scenario([[{ application: "customer-desk", code: CALL, api: true }], [on("shop", "/orders", SEARCH)]]);
+    const [applied] = await pages.apply([prepared]);
+    assert.deepEqual(applied!.steps[0]!.code, [CALL]);
+    assert.notDeepEqual(applied!.steps[1]!.code, [SEARCH]);
+  });
+
   it("add to the page objects the repository has, under the names their classes bear, and gather those it does not touch", async () => {
     const root = repository();
     mkdirSync(join(root, "tests", "shop", "pages"), { recursive: true });

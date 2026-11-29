@@ -13,6 +13,19 @@ const CREATING = /\brequest\.(post|put)\(/;
 const REMOVING = /\brequest\.delete\(/;
 
 /**
+ * The bodies the calls of a step answered that a later step reads, such as the identifier of the record it created: the
+ * step returns them, out of its `test.step`.
+ *
+ * @param codes - The lines of code of each step of the test.
+ * @param at - The index of the step.
+ * @returns The names of the bodies, such as `body3`.
+ */
+export function laterBodies(codes: readonly (readonly string[])[], at: number): string[] {
+  const later = codes.slice(at + 1).join("\n");
+  return [...codes[at]!.join("\n").matchAll(BODY)].map((match) => match[1]!).filter((body) => new RegExp(`\\b${body}\\b`).test(later));
+}
+
+/**
  * The number of the last call a step of an API makes, which its expects are asserted on.
  *
  * @param step - The step, with the code of its calls.
@@ -83,8 +96,7 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
       ...(call === undefined ? [] : apiAssertions(expect, call)),
     ]);
     // A body a later step reads leaves the step it was answered in.
-    const later = codes.slice(at + 1).join("\n");
-    const kept = [...codes[at]!.join("\n").matchAll(BODY)].map((match) => match[1]!).filter((body) => new RegExp(`\\b${body}\\b`).test(later));
+    const kept = laterBodies(codes, at);
     const returned = kept.length === 0 ? [] : [`return { ${kept.join(", ")} };`];
     return [
       `  ${kept.length === 0 ? "" : `const { ${kept.join(", ")} } = `}await test.step(${JSON.stringify(`${number}. ${oneLine(step.action)}`)}, async () => {`,

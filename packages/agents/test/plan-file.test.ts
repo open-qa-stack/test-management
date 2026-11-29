@@ -97,6 +97,15 @@ describe("the file of a plan", () => {
     assert.equal(PLAN_FILE_SUFFIX, ".plan.md");
   });
 
+  it("says of a step that calls the API that it does, to prepare the data of its test or put them back", () => {
+    const CALL = 'const response1 = await request.post("customers");';
+    const calling = {
+      ...SEARCH,
+      steps: [{ action: "Create the customer", code: [CALL], lines: [{ application: SEARCH.application, code: CALL, api: true as const }], expects: [] }],
+    };
+    assert.ok(planFileText({ ...RECORD, scenarios: [calling] }).includes("### Step 1. Create the customer (calls the API)\n"));
+  });
+
   it("says of a step that restores that its test runs it even after a failure", () => {
     const restoring = { ...SEARCH, steps: [...SEARCH.steps, { action: "Put the customer back", code: [], expects: [], restores: true }] };
     const text = planFileText({ ...RECORD, scenarios: [restoring] });

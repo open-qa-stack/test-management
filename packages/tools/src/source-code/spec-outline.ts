@@ -25,6 +25,10 @@ const ACTION_METHODS = new Set([
   "selectOption",
   "setInputFiles",
 ]);
+/** The methods of a request context that send a request. */
+const REQUEST_METHODS = new Set(["fetch", "get", "head", "post", "put", "patch", "delete"]);
+/** The request context a test of the screens opens on the API of an application, named after it, such as `deskApi`. */
+const API_CONTEXT = /^[a-z][A-Za-z0-9]*Api$/;
 /** The methods of a locator that type or choose a value. */
 const TYPING_METHODS = new Set(["fill", "type", "pressSequentially", "selectOption"]);
 
@@ -101,7 +105,8 @@ export class SpecOutline {
   /**
    * Where each call that acts on the application starts in the text, in its order: a method that navigates,
    * clicks, types, presses, checks, chooses, hovers, drags or gives files, a call of the client of the API
-   * (`request`), or a function other than `expect` given the page or that client, such as a block that signs in.
+   * (`request`), a request sent with the request context of an API (`deskApi.post`), or a function other than `expect`
+   * given the page or that client, such as a block that signs in.
    */
   public readonly actions: readonly number[];
 
@@ -161,12 +166,14 @@ function locatorOf(call: Node): SpecLocator[] {
 /** The fixtures of a test that act on the application: its page, and its client of the API. */
 const ACTING_FIXTURES = ["page", "request"];
 
-/** Whether a call acts on the application: one of the action methods, a call of the client of the API, or a function a fixture that acts is given to, neither a step nor an assertion. */
+/** Whether a call acts on the application: one of the action methods, a call of the client of the API or a request sent with the context of one, or a function a fixture that acts is given to, neither a step nor an assertion. */
 function acts(call: Node): boolean {
   const method = methodOf(call);
   if (method !== undefined && ACTION_METHODS.has(method.text)) return true;
   const callee = call.childForFieldName("function")!;
   if (callee.type === "member_expression" && isIdentifier(callee.childForFieldName("object")!, "request")) return true;
+  const object = callee.type === "member_expression" ? callee.childForFieldName("object")! : undefined;
+  if (object?.type === "identifier" && API_CONTEXT.test(object.text) && REQUEST_METHODS.has(method!.text)) return true;
   return (
     !isStep(call) &&
     !isExpect(callee) &&

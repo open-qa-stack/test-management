@@ -62,7 +62,8 @@ export class PageObjects {
     const given = new Set(this.#options.applications.map((application) => application.id));
     const applied: Scenario[] = [];
     for (const scenario of scenarios) {
-      const acted = scenario.steps.flatMap((step) => (step.lines ?? []).map((line) => line.application));
+      // A call of an API acts on no screen, and has no page object.
+      const acted = scenario.steps.flatMap((step) => (step.lines ?? []).filter((line) => line.api !== true).map((line) => line.application));
       if ([scenario.application, ...acted].every((application) => given.has(application))) {
         const steps: PlannedStep[] = [];
         for (const step of scenario.steps) steps.push(await this.#step(step));
