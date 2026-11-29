@@ -46,6 +46,7 @@ const NOW = "2026-11-13T11:00:00.000Z";
 const rules = (runner: TestRunner): ProposalRules => ({
   repositoryRoot: root,
   appsDir: "apps",
+  testsDir: "tests",
   addresses: [],
   variables: ["OQAS_ENVIRONMENT", "SHOP_USERNAME", "SHOP_PASSWORD"],
   secrets: [],

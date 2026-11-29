@@ -104,7 +104,6 @@ export {
   PAGES_INDEX,
   screenMember,
   SHARED_FOLDER,
-  TESTS_FOLDER,
   type ScreenClass,
 } from "./test-repository/application-pages.ts";
 export { applicationVariable, camelName, className } from "./test-repository/application-variable.ts";

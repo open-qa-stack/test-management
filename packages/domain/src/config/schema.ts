@@ -283,6 +283,7 @@ export const configSchema = {
       additionalProperties: false,
       properties: {
         appsDir: relativePath,
+        testsDir: relativePath,
         blocksDir: relativePath,
         journeysDir: relativePath,
         stateDir: relativePath,

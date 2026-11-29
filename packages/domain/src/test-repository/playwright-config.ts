@@ -23,11 +23,12 @@ interface Application {
 }
 interface Configuration {
   applications: Application[];
-  repository?: { appsDir?: string; stateDir?: string };
+  repository?: { appsDir?: string; testsDir?: string; stateDir?: string };
 }
 
 const config = JSON.parse(readFileSync(join(import.meta.dirname, "${CONFIG_FILE_NAME}"), "utf8")) as Configuration;
 const appsDir = config.repository?.appsDir ?? "apps";
+const testsDir = config.repository?.testsDir ?? "tests";
 const stateDir = config.repository?.stateDir ?? ".oqas";
 const environment = process.env.${ENVIRONMENT_VARIABLE};
 const variable = (prefix: string, id: string) => \`\${prefix}_\${id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}\`;
@@ -53,7 +54,7 @@ export default defineConfig({
   // The tests of the API of an application, in its folder api, are a project of their own: they call its API with the request fixture, and open no browser.
   projects: config.applications.flatMap((application) => {
     const env = application.environments.find((candidate) => candidate.name === environment);
-    const testDir = join(appsDir, application.id, "tests");
+    const testDir = join(appsDir, application.id, testsDir);
     const api = apiOf(application.id, env);
     // A test of the screens that prepares its data through the API reads its address here, wherever it runs.
     if (api !== undefined) process.env[variable("OQAS_API_URL", application.id)] = api;

@@ -175,20 +175,29 @@ export function RepositoryCard({ repository = {} }: { readonly repository?: Oqas
           <InputField pointer="/repository/appsDir" label={t("configuration.settings.repository.appsDir")} value={repository.appsDir} code placeholder="apps" />
         </div>
         {/* The other folders are an expert's: their defaults hold. */}
-        <AdvancedFields pointers={["/repository/blocksDir", "/repository/journeysDir", "/repository/stateDir", "/repository/knowledgeDir"]}>
+        <AdvancedFields
+          pointers={["/repository/testsDir", "/repository/blocksDir", "/repository/journeysDir", "/repository/stateDir", "/repository/knowledgeDir"]}
+        >
+          <InputField
+            pointer="/repository/testsDir"
+            label={t("configuration.settings.repository.testsDir")}
+            value={repository.testsDir}
+            code
+            placeholder="tests"
+          />
           <InputField
             pointer="/repository/blocksDir"
             label={t("configuration.settings.repository.blocksDir")}
             value={repository.blocksDir}
             code
-            placeholder="blocs"
+            placeholder="blocks"
           />
           <InputField
             pointer="/repository/journeysDir"
             label={t("configuration.settings.repository.journeysDir")}
             value={repository.journeysDir}
             code
-            placeholder="parcours"
+            placeholder="journeys"
           />
           <InputField
             pointer="/repository/stateDir"

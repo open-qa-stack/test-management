@@ -13,7 +13,7 @@ export function writerCharter(rules: readonly ActiveRule[], repository: Required
   const charter = rules.map((rule) => `- ${rule.id}: ${rule.statement}`);
   return [
     `Charter. Every test is checked against these rules before it runs; a finding names the rule and shows an example.\n${charter.join("\n")}`,
-    `Tests of an application go in ${repository.appsDir}/<application id>/tests/<domain>/<functionality>/. The harness names the file.`,
+    `Tests of an application go in ${repository.appsDir}/<application id>/${repository.testsDir}/<domain>/<functionality>/. The harness names the file.`,
   ].join("\n\n");
 }
 
@@ -31,7 +31,7 @@ export function reviewerCharter(rules: readonly ActiveRule[], repository: Requir
     return lines.join("\n");
   });
   const layout = [
-    `- Tests of an application: ${repository.appsDir}/<application id>/tests/<domain>/<functionality>/`,
+    `- Tests of an application: ${repository.appsDir}/<application id>/${repository.testsDir}/<domain>/<functionality>/`,
     `- Blocks of an application: ${repository.appsDir}/<application id>/${repository.blocksDir}/`,
     `- Journeys across applications: ${repository.journeysDir}/`,
   ];

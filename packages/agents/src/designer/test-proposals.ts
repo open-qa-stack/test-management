@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
   API_TESTS_FOLDER,
-  TESTS_FOLDER,
   type ApiKey,
   type PlannedScenario,
   type TestCheck,
@@ -72,6 +71,8 @@ export interface ProposalRules {
   readonly quality?: QualityJudge;
   /** Folder of the applications, relative to the root of the test repository. */
   readonly appsDir: string;
+  /** Folder of the tests, inside the folder of each application. */
+  readonly testsDir: string;
   /** The addresses no test may hold, as `declaredAddresses` gives them. */
   readonly addresses: readonly string[];
   /** The environment variables a run gives the tests, the only ones a test may read, as `runVariables` gives them. */
@@ -834,7 +835,7 @@ export class TestProposals {
       posix.join(
         this.rules.appsDir,
         scenario.application,
-        TESTS_FOLDER,
+        this.rules.testsDir,
         // The tests of an API are a Playwright project of their own, which opens no browser.
         ...(scenario.kind === "api" ? [API_TESTS_FOLDER] : []),
         scenario.domain,

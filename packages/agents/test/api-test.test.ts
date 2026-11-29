@@ -190,6 +190,7 @@ describe("the gates of a test of an API", () => {
   const rules = (verdict: "passed" | "failed"): ProposalRules => ({
     repositoryRoot: root,
     appsDir: "apps",
+    testsDir: "tests",
     addresses: [],
     variables: ["OQAS_ENVIRONMENT", "SHOP_USERNAME", "SHOP_PASSWORD"],
     secrets: [],

@@ -94,6 +94,6 @@ export const DEFAULT_CHARTER: readonly CharterRule[] = Object.freeze([
       "Name and place files after the repository layout: tests in the folder of their application, in files ending with .spec.ts, reusable blocks as exported functions in the blocks folder of the application, journeys across applications in the journeys folder.",
     rationale: "Playwright finds test files by name and folder, and a fixed layout lets a reader find a test, a block or a journey without searching.",
     source: "https://playwright.dev/docs/test-configuration",
-    example: `// With the default layout, in apps/policy-management/renew-policy.spec.ts:\nimport { openPolicy } from "./blocs/open-policy.ts";`,
+    example: `// With the default layout, in apps/policy-management/renew-policy.spec.ts:\nimport { openPolicy } from "./blocks/open-policy.ts";`,
   },
 ]);

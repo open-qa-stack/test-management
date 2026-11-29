@@ -19,8 +19,9 @@ export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 /** Repository layout used for every key the file leaves out. */
 export const DEFAULT_REPOSITORY: Readonly<Required<Repository>> = Object.freeze({
   appsDir: "apps",
-  blocksDir: "blocs",
-  journeysDir: "parcours",
+  testsDir: "tests",
+  blocksDir: "blocks",
+  journeysDir: "journeys",
   stateDir: STATE_DIR_NAME,
   knowledgeDir: `${STATE_DIR_NAME}/knowledge`,
 });

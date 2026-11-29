@@ -471,23 +471,25 @@ describe("other structural rules", () => {
 });
 
 describe("repository layout", () => {
-  it("defaults to apps/, blocs/, parcours/ and .oqas/", () => {
+  it("defaults to apps/, tests/, blocks/, journeys/ and .oqas/", () => {
     const result = validateConfig(exampleText(), EXAMPLE_ENV);
     assert.ok(result.ok);
     assert.deepEqual(result.config.repository, DEFAULT_REPOSITORY);
     assert.deepEqual(DEFAULT_REPOSITORY, {
       appsDir: "apps",
-      blocksDir: "blocs",
-      journeysDir: "parcours",
+      testsDir: "tests",
+      blocksDir: "blocks",
+      journeysDir: "journeys",
       stateDir: ".oqas",
       knowledgeDir: ".oqas/knowledge",
     });
   });
 
   it("keeps the folders the file sets and refuses one outside the repository", () => {
-    const set = validateVariant((c) => (c["repository"] = { journeysDir: "journeys" }));
+    const set = validateVariant((c) => (c["repository"] = { journeysDir: "parcours", testsDir: "e2e" }));
     assert.ok(set.ok);
-    assert.equal(set.config.repository.journeysDir, "journeys");
+    assert.equal(set.config.repository.journeysDir, "parcours");
+    assert.equal(set.config.repository.testsDir, "e2e");
     assert.equal(set.config.repository.appsDir, "apps");
     const e = only(errorsOf(validateVariant((c) => (c["repository"] = { stateDir: "../state" }))));
     assert.deepEqual([e.path, e.rule], ["/repository/stateDir", "path-outside-root"]);
