@@ -33,21 +33,3 @@ export function agentMemory(
 ): ToolDefinition[] {
   return memoryTools(memory, { ...taker, secrets: configSecrets(config, env) });
 }
-
-/**
- * The tool that reads the memory of the agents, for a task that takes no notes.
- *
- * @param config - The resolved configuration.
- * @param memory - Where the memories of the agents are kept.
- * @param env - The environment the configuration reads.
- * @param taker - Who reads the memories.
- * @returns The tool `recall`.
- */
-export function agentRecall(
-  config: ResolvedConfig,
-  memory: MemoryStorePort,
-  env: Readonly<Record<string, string | undefined>>,
-  taker: NoteTaker,
-): ToolDefinition[] {
-  return agentMemory(config, memory, env, taker).filter((tool) => tool.name === "recall");
-}

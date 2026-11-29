@@ -105,6 +105,16 @@ describe("a design that repairs tests the repository has", () => {
     assert.match(request, /It passes alone, but failed when the whole suite ran, after the tests that change the data: Expected 1-1 of 1, received 1-2 of 2\./);
     assert.match(request, /First call run_test with its text as it is; then make it hold whatever they leave/);
     assert.match(request, /never a total, a count of rows, a pagination text or which row comes first/);
+    // It keeps what broke the test, for the plans after it: it has the tool that remembers, which a session that writes a test lacks.
+    assert.match(request, /Once it passes, keep with remember, as a pitfall, what broke it/);
+    const toolsOf = (at: number) =>
+      sessions(server)
+        .at(at)!
+        .tools.map((tool) => tool.function.name);
+    assert.deepEqual(
+      ["remember", "recall"].map((name) => toolsOf(-1).includes(name)),
+      [true, true],
+    );
   });
 
   it("tells the session that repairs a test what the person asks to change, in their words", async () => {
@@ -130,6 +140,15 @@ describe("a design that repairs tests the repository has", () => {
       /the repository has it in apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts, and the person asks: "Check the heading Orders, not the title of the page\."/,
     );
     assert.match(request, /then change it as the person asks, keep to the scenario below in all they say nothing of, and run it again/);
+    // A repair the person asks for reads the memory, and keeps nothing in it.
+    assert.deepEqual(
+      ["remember", "recall"].map((name) =>
+        sessions(server)
+          .at(-1)!
+          .tools.some((tool) => tool.function.name === name),
+      ),
+      [false, true],
+    );
     assert.doesNotMatch(request, /the person says it fails/);
   });
 
