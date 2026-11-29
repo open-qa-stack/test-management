@@ -61,6 +61,7 @@ export type {
   UncoveredRequest,
 } from "./test/test-plan.ts";
 export { activityRefusal, type EnvironmentActivity } from "./config/environment-activity.ts";
+export { resetApplications, resetCommandOf } from "./config/data-reset.ts";
 export { DEFAULT_BATCH_TESTS, DEFAULT_GUARDRAIL_MINUTES, DEFAULT_IDLE_ROUNDS, DEFAULT_TASK_MINUTES, resolveLimits } from "./config/autonomy.ts";
 export { apiUrlVariable, baseUrlVariable } from "./config/base-url-variable.ts";
 export { attachmentsOf, isProjectWide, isReadIn, sourceApplications } from "./config/knowledge-reach.ts";

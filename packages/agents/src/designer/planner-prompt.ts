@@ -1,4 +1,4 @@
-import { withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
+import { resetCommandOf, withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
 import { TESTS_LIST_TOOL } from "./existing-tests.ts";
 import { scopedToolName } from "@open-qa-stack/tools";
 import { DOMAIN_TOOL, LIST_TOOL, READ_TOOL } from "./knowledge-map.ts";
@@ -139,7 +139,10 @@ export function planRequest(
     brief === undefined
       ? `Next: call ${DOMAIN_TOOL} on the domains above that matter most, read what they hold, ${tried}, then call ${PLAN_TOOL}.`
       : `Next: call ${DOMAIN_TOOL} on the domain the brief is about, read what it needs, ${api ? "call each operation the brief is about" : "do the brief once on the screens"}, then call ${PLAN_TOOL}.`;
-  const known = applications.map((application) => `- ${application.id} (${application.name}, ${application.type}): ${signIn(application, environment)}`);
+  const known = applications.map(
+    (application) =>
+      `- ${application.id} (${application.name}, ${application.type}): ${signIn(application, environment)}${resetting(application, environment)}`,
+  );
   return [
     `Plan Playwright tests for the environment ${environment}.`,
     asked,
@@ -164,6 +167,13 @@ export function planRequest(
       : [`The plan may hold ${maxScenarios} ${maxScenarios === 1 ? "scenario" : "scenarios"}: plan first what matters most.`]),
     next,
   ].join("\n\n");
+}
+
+/** What a test that writes on an application whose data are reset before each run of the tests may leave. */
+function resetting(application: Application, environment: string): string {
+  return resetCommandOf(application, environment) === undefined
+    ? ""
+    : " Its data are reset before each run of the tests: a scenario that writes only on it may leave what it changed, and starts from data as the reset leaves them.";
 }
 
 /** How the agent signs in to an application while it explores: with its fill tool and the name of an account, never a credential. */

@@ -182,6 +182,11 @@ export interface PlanRules {
   /** The scenarios the plan may hold; no bound when left out. */
   readonly maxScenarios?: number;
   /**
+   * The applications whose data are reset before each run of the tests in the environment of the plan: a scenario that
+   * writes only on them need not put back what it changes, nor start from what the exploration left.
+   */
+  readonly reset?: readonly string[];
+  /**
    * Whether the plan is of a round after the first of its design: the tests of the rounds before are written, so a
    * plan with no scenario says the brief is covered, and is closed as such, without a word of what no test can do.
    */
@@ -1384,7 +1389,7 @@ export class PlanProposal {
    * application whose requests cannot be read, on an element whose name says it does.
    */
   private effectErrors(scenario: SubmittedScenario): Refusal[] {
-    if (scenario.effect === "write") return this.replayErrors(scenario);
+    if (scenario.effect === "write") return this.resetBefore(scenario) ? [] : this.replayErrors(scenario);
     if (scenario.steps.some((step) => step.restores === true))
       return [
         {
@@ -1562,7 +1567,7 @@ export class PlanProposal {
    */
   private async staleErrors(scenarios: readonly SubmittedScenario[]): Promise<Refusal[]> {
     const refusals: Refusal[] = [];
-    for (const scenario of scenarios.filter((candidate) => candidate.effect === "write")) {
+    for (const scenario of scenarios.filter((candidate) => candidate.effect === "write" && !this.resetBefore(candidate))) {
       const [first] = scenario.steps;
       const opening = this.cited(scenario, first!.actions);
       const address = opening.at(-1)?.opened;
@@ -1582,6 +1587,16 @@ export class PlanProposal {
       });
     }
     return refusals;
+  }
+
+  /**
+   * Whether the data of every application a scenario acts on are reset before each run of the tests: its application,
+   * with those its cited actions were done on.
+   */
+  private resetBefore(scenario: SubmittedScenario): boolean {
+    const reset = this.rules.reset ?? [];
+    const acted = scenario.steps.flatMap((step) => this.cited(scenario, step.actions).map((action) => action.application));
+    return [scenario.application, ...acted].every((application) => reset.includes(application));
   }
 
   /**

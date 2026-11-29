@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import {
+  resetApplications,
   CONFIG_FILE_NAME,
   GLOBAL_SETUP,
   GLOBAL_SETUP_FILE,
@@ -473,6 +474,7 @@ export class Designer {
           existing,
           ...(this.options.planned === undefined ? {} : { earlier: earlierScenarios(this.options.planned) }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
+          reset: resetApplications(applications, knowledgeBase.environment),
           ...(round > 1 ? { later: true } : {}),
           ...(this.options.visual === true ? { visual: true, uncompared: uncomparedScreens(existing) } : {}),
           ...(api ? { api: true } : {}),
