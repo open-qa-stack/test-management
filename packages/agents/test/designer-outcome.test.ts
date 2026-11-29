@@ -25,7 +25,9 @@ import {
   stateOf,
   planOf,
   specsOf,
+  write,
 } from "./designer-support.ts";
+import { interruptedScenarios } from "../src/designer/existing-tests.ts";
 
 describe("the trace of a design", () => {
   const lines = (path: string) =>
@@ -132,6 +134,55 @@ describe("a design a limit of the autonomy stopped", () => {
     const state = stateOf(outcome);
     assert.deepEqual([planOf(outcome).scenarios.map((scenario) => scenario.id), state.tests.map((test) => test.scenario)], [IDS, ["list-orders"]]);
     assert.deepEqual([state.brief, planOf(outcome).brief], ["Test the orders.", "Test the orders."]);
+  });
+
+  it("is gone on with by the next design on its branch: the scenarios it left are written from its plan, which is not made again", async () => {
+    const stopped = await design(replies([...valid(1), [run(spec("place-order"), "r-place-order")], [look("l1")], [look("l2")], [look("l3")]]), {
+      limits: LIMITS,
+    });
+    assert.equal(stopped.outcome.stoppedBy, "iterations");
+    // No session plans: the first turns are those of the scenarios the stopped design did not close.
+    const { outcome, server } = await design(replies([...write("place-order"), ...write("follow-order")]), {
+      root: stopped.root,
+      plan: false,
+      branch: null,
+      continued: BRANCH,
+    });
+    assert.equal(outcome.ok, true, messages(outcome));
+    assert.deepEqual(
+      outcome.tests.map((test) => test.scenario),
+      ["place-order", "follow-order"],
+    );
+    assert.match(
+      messages(outcome),
+      new RegExp(
+        `The design a limit stopped on ${BRANCH} is gone on with: the scenarios its plan, as it was accepted, leaves without a test are written now, without planning again: place-order, follow-order\\.`,
+      ),
+    );
+    assert.ok(!JSON.stringify(server.requests.map((request) => request.body)).includes("propose_plan"));
+    assert.deepEqual(specsOf(stopped.root).length, 3);
+    // Once every scenario has its test, the next design on the branch plans again.
+    const again = await design(replies([[OPEN]]), { root: stopped.root, branch: null, continued: BRANCH });
+    assert.doesNotMatch(messages(again.outcome), /is gone on with/);
+  });
+
+  it("plans again a design another branch, another kind of pass or page objects never committed leave", async () => {
+    const stopped = await design(replies([[run(spec("list-orders"), "r1")], [look("l1")], [look("l2")], [look("l3")]]), { limits: LIMITS });
+    assert.deepEqual(stopped.outcome.tests, []);
+    // Without page objects, the plan of a design that wrote no test is still gone on with, but only on its own branch and by a pass of its kind.
+    const pass = { api: false, visual: false, levels: ["functional"], pageObjects: false };
+    const left = (changes: Partial<typeof pass>, branch = stateOf(stopped.outcome).branch) =>
+      interruptedScenarios(stopped.root, ".oqas", branch, { ...pass, ...changes }).then((scenarios) => scenarios.map((scenario) => scenario.id));
+    assert.deepEqual(await left({}), IDS);
+    assert.deepEqual(await left({}, "another"), []);
+    assert.deepEqual(await left({ api: true }), []);
+    assert.deepEqual(await left({ visual: true }), []);
+    assert.deepEqual(await left({ levels: ["smoke"] }), []);
+    assert.deepEqual(await left({ pageObjects: true }), []);
+    assert.deepEqual(await interruptedScenarios(repository(), ".oqas", BRANCH, pass), []);
+    // A state whose plan and tests cannot be read leaves nothing to go on with.
+    writeFileSync(stopped.outcome.statePath!, JSON.stringify({ ...stateOf(stopped.outcome), plan: undefined, tests: undefined }));
+    assert.deepEqual(await left({}), []);
   });
 
   it("keeps a plan accepted without a test, with no branch, and commits nothing", async () => {

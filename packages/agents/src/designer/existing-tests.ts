@@ -131,6 +131,56 @@ async function recordedTests(repositoryRoot: string, stateDir: string): Promise<
   return recorded;
 }
 
+/** What a pass of a design writes: the tests of an API or of the screens, visual or not, at the levels it is asked for. */
+export interface PassScope {
+  /** Whether the pass writes the tests of the APIs. */
+  readonly api: boolean;
+  /** Whether the pass writes visual tests. */
+  readonly visual: boolean;
+  /** The levels of the pyramid the pass is asked for. */
+  readonly levels: readonly string[];
+  /** Whether the tests act on the screens through page objects. */
+  readonly pageObjects: boolean;
+}
+
+/**
+ * The scenarios a design a limit stopped planned and left without a test, which the next design on its branch writes
+ * instead of planning again.
+ *
+ * @remarks
+ * The last design of the repository is the one stopped: each scenario of its accepted plan was closed with a test but
+ * those it did not reach. Only a design on its branch goes on with it, and only the scenarios of what the pass writes:
+ * those of another kind or level are left to their own pass. None when the last design closed every scenario, when its
+ * plan cannot be read, or when it was made on another branch. Nor when it wrote no test and the tests use page objects:
+ * it committed nothing, its page objects neither, and its scenarios act on members the repository does not have.
+ *
+ * @param repositoryRoot - Absolute path of the test repository.
+ * @param stateDir - Folder of the state, relative to the root.
+ * @param branch - The branch the design goes on with.
+ * @param pass - What the pass writes.
+ * @returns The scenarios, in the order of their plan; none when there is nothing to go on with.
+ */
+export async function interruptedScenarios(repositoryRoot: string, stateDir: string, branch: string, pass: PassScope): Promise<PlannedScenario[]> {
+  const folder = join(repositoryRoot, stateDir, DESIGNS_FOLDER);
+  const last = (await readdir(folder).catch(() => []))
+    .filter((name) => name.endsWith(".json"))
+    .toSorted((a, b) => a.localeCompare(b))
+    .at(-1);
+  if (last === undefined) return [];
+  const state = JSON.parse(await readFile(join(folder, last), "utf8")) as Partial<DesignState>;
+  const tests = state.tests ?? [];
+  if (state.branch !== branch || (pass.pageObjects && tests.length === 0)) return [];
+  const plan = readPlanFile(await readFile(join(repositoryRoot, state.plan ?? ""), "utf8").catch(() => ""));
+  const closed = new Set(tests.map((test) => test.scenario));
+  return (plan?.scenarios ?? []).filter(
+    (scenario) =>
+      !closed.has(scenario.id) &&
+      (scenario.kind === "api") === pass.api &&
+      (scenario.kind === "visual") === pass.visual &&
+      pass.levels.includes(scenario.level),
+  );
+}
+
 /** The classes of a test a design kept for a person to decide without running it again: its file may be a skeleton, or runs what another runs. */
 export const SET_ASIDE_CLASSES: readonly string[] = ["unfinished", "duplicate", "unfeasible"];
 
