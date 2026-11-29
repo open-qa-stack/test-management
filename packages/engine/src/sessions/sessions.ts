@@ -11,11 +11,13 @@ import {
   type KnowledgeRemap,
   type LaunchRequest,
   type LaunchState,
+  type ResolvedConfig,
   type TestLaunch,
 } from "@open-qa-stack/domain";
 import { hasEnded } from "@open-qa-stack/domain/sessions";
 import type { MessageReceipt, Project, Session, SessionEvent, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
 import { LaunchRun } from "../executions/launch-run.ts";
+import { liveRuntime } from "../runtime/live-runtime.ts";
 import { unmappedEnvironment } from "../knowledge/unmapped.ts";
 import { EventNotifications } from "./event-notifications.ts";
 import { environmentOf } from "../secrets/environment-of.ts";
@@ -178,7 +180,11 @@ export class Sessions {
     };
     busy();
     const env = await environmentOf(this.#host.env);
-    const ready = await LaunchRun.ready({ repository, configuration, store: executions, env, now, ...(runner === undefined ? {} : { runner }) }, request);
+    const openRuntime = (config: ResolvedConfig) => (this.#host.openRuntime ?? liveRuntime)(config, env);
+    const ready = await LaunchRun.ready(
+      { repository, configuration, store: executions, env, now, openRuntime, ...(runner === undefined ? {} : { runner }) },
+      request,
+    );
     // Something may have started while the configuration was read.
     busy();
     const ended = ready

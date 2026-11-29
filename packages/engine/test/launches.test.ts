@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_FILE_NAME, InvalidConfigurationError, LaunchRefusedError, launchProgress, type EndedLaunch } from "@open-qa-stack/domain";
-import { chain } from "@open-qa-stack/testing/test-repository";
+import { MODEL, chain } from "@open-qa-stack/testing/test-repository";
 import { afterEach, describe, it } from "vitest";
-import { KeptMemories } from "@open-qa-stack/testing";
-import { Configuration, NoRepositoryError, Sessions } from "../src/index.ts";
+import { KeptMemories, answer, toolCalls } from "@open-qa-stack/testing";
+import { Configuration, NoRepositoryError, Sessions, liveRuntime } from "../src/index.ts";
 import { MemoryDomainSettingStore } from "./support/memory-domain-setting-store.ts";
 import { eventually } from "./support/eventually.ts";
 import { designDoor, ENV, Hosted } from "./support/hosted.ts";
@@ -62,6 +62,68 @@ describe("tests launched as they are, with no agent", () => {
       seen.some((command) => command.includes("--retries=1")),
       "a test that fails is run once more",
     );
+  });
+
+  it("have the tests that failed read by the analyst once their execution is kept, the readings kept with it", async () => {
+    const reading = {
+      path: SEARCH,
+      title: "the test",
+      qualification: "probable_regression",
+      confidence: 0.8,
+      sources: [{ kind: "history", reference: "passed in every run before" }],
+      text: "It passed before and nothing in it changed.",
+    };
+    hosted = await Hosted.create(
+      [{ body: toolCalls(MODEL, [{ id: "r1", name: "give_readings", arguments: { readings: [reading] } }]) }, { body: answer(MODEL, "Done.") }],
+      {
+        script: { final: () => "unexpected" },
+      },
+    );
+    withTests(hosted.root);
+    await hosted.sessions.launch({ paths: [SEARCH], environment: "local" });
+    const ended = await lastLaunch(hosted.sessions);
+    const execution = await hosted.executions.get(ended.execution!);
+    const { path: _path, title: _title, ...read } = reading;
+    assert.deepEqual(
+      execution!.results.map(({ verdict, reading: kept }) => [verdict, kept]),
+      [["failed", read]],
+    );
+    // The analyst was given the test with what came of it and its file, in the language of the configuration.
+    const request = JSON.stringify(hosted.server.requests[0]!.body);
+    assert.ok(request.includes("One test failed in a run against the environment local."), request);
+    assert.ok(request.includes("History, latest first: never run before."));
+  });
+
+  it("leave a failed test without a reading, and say why, when the model cannot be reached", async () => {
+    hosted = await Hosted.create([], {
+      script: { final: () => "unexpected" },
+      host: { openRuntime: () => Promise.reject(new Error("no model here")) },
+    });
+    withTests(hosted.root);
+    await hosted.sessions.launch({ paths: [SEARCH], environment: "local" });
+    const execution = await hosted.executions.get((await lastLaunch(hosted.sessions)).execution!);
+    assert.deepEqual(execution!.results[0]!.reading, { unavailable: "The model could not be reached: no model here" });
+  });
+
+  it("end as they ended when the analysis fails after it kept its readings", async () => {
+    hosted = await Hosted.create(
+      Array.from({ length: 4 }, () => ({ body: answer(MODEL, "Done.") })),
+      {
+        script: { final: () => "unexpected" },
+        host: {
+          openRuntime: async (config) => {
+            const open = await liveRuntime(config, {});
+            return { runtime: open.runtime, close: () => open.close().then(() => Promise.reject(new Error("the gateway hangs"))) };
+          },
+        },
+      },
+    );
+    withTests(hosted.root);
+    await hosted.sessions.launch({ paths: [SEARCH], environment: "local" });
+    const ended = await lastLaunch(hosted.sessions);
+    assert.equal(ended.failure, undefined);
+    const execution = await hosted.executions.get(ended.execution!);
+    assert.deepEqual(execution!.results[0]!.reading, { unavailable: "The analyst gave no reading of this test." });
   });
 
   it("tell how far they went while they run: how many tests, then each one the runner finished", async () => {

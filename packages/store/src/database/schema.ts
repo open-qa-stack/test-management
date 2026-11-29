@@ -172,6 +172,8 @@ export interface ExecutionResultsTable {
   test_digest: string | null;
   committed: number | null;
   version: number | null;
+  /** What the analyst read of the failure, as the JSON of a `ResultReading`. */
+  reading: string | null;
 }
 
 /**

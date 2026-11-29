@@ -32,3 +32,6 @@ export { DOMAIN_TOOL, LIST_TOOL, READ_TOOL } from "./designer/knowledge-map.ts";
 export { PLAN_TOOL } from "./designer/plan-proposal.ts";
 export { existingTests, SET_ASIDE_CLASSES, setAsideTests, type ExistingTest } from "./designer/existing-tests.ts";
 export { TestRepository } from "./designer/test-repository.ts";
+export { runAgentTask, taskEnd, taskLimits } from "./common/agent-task.ts";
+export { FailureAnalyst, type AnalystSession } from "./failure-analyst/failure-analyst.ts";
+export type { FailedTest } from "./failure-analyst/analyst-prompt.ts";

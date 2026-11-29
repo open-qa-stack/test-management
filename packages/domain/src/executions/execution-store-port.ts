@@ -1,4 +1,5 @@
 import type { Execution, ExecutionList, ExecutionQuery, TestExecution, LastVerdict } from "./execution.ts";
+import type { ExecutionReading } from "./failure-reading.ts";
 import type { TestVersion } from "./test-version.ts";
 
 /** The port of the store of the executions of tests: what the operations on executions ask of what keeps them, whatever keeps them. */
@@ -39,6 +40,15 @@ export interface ExecutionStorePort {
 
   /** @returns The executions of a campaign, each with its results, in any order. */
   ofCampaign(campaignId: string): Promise<Execution[]>;
+
+  /**
+   * Keeps what the analyst read of the tests of an execution, each in place of what was kept of it before; a test the
+   * execution did not run is passed over.
+   *
+   * @param id - The identifier of the execution.
+   * @param readings - What was read of each test.
+   */
+  read(id: string, readings: readonly ExecutionReading[]): Promise<void>;
 
   /** @returns The report of each execution it keeps, relative to the test repository. */
   reports(): Promise<string[]>;

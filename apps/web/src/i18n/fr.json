@@ -862,7 +862,8 @@
         "writer": "Rédacteur d’un test",
         "coherence-reviewer": "Relecteur de cohérence",
         "code-reviewer": "Relecteur du code",
-        "arbiter": "Arbitre"
+        "arbiter": "Arbitre",
+        "failure-analyst": "Analyste des échecs"
       },
       "roles_one": "{{count}} rôle",
       "roles_other": "{{count}} rôles"

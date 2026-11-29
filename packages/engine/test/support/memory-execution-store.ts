@@ -4,6 +4,7 @@ import {
   type Execution,
   type ExecutionList,
   type ExecutionQuery,
+  type ExecutionReading,
   type ExecutionStorePort,
   type TestExecution,
   type LastVerdict,
@@ -56,6 +57,17 @@ export class MemoryExecutionStore implements ExecutionStorePort {
     const items = latest.slice(start, start + limit);
     const page = { items, total: latest.length, start };
     return Promise.resolve(start + limit < latest.length ? { ...page, next: items.at(-1)!.id } : page);
+  }
+
+  read(id: string, readings: readonly ExecutionReading[]): Promise<void> {
+    const at = this.#executions.findIndex((execution) => execution.id === id);
+    if (at === -1) return Promise.resolve();
+    const results = this.#executions[at]!.results.map((result) => {
+      const read = readings.find(({ path, title, project }) => path === result.path && title === result.title && project === result.project);
+      return read === undefined ? result : { ...result, reading: read.reading };
+    });
+    this.#executions[at] = { ...this.#executions[at]!, results };
+    return Promise.resolve();
   }
 
   get(id: string): Promise<Execution | undefined> {
