@@ -415,7 +415,7 @@ describe("the thread of a session", () => {
       try {
         await page.getByText("I write the test now.").waitFor();
         const tops = await page.locator(".summary-fact").evaluateAll((all) => all.map((fact) => fact.getBoundingClientRect().top));
-        assert.equal(tops.length, 3);
+        assert.equal(tops.length, 4);
         assert.equal(new Set(tops).size, rows, `${width}`);
         assert.equal(await overflowOf(page), 0, `${width}`);
       } finally {

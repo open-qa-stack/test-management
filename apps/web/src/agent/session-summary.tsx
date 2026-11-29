@@ -3,7 +3,9 @@ import { durationText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { CopyButton } from "../ui/copy-button.tsx";
 import { Icon } from "../ui/icon.tsx";
+import { levelName } from "../i18n/vocabulary.ts";
 import { identityOf } from "./agents.ts";
+import { liveFacts } from "./live-facts.ts";
 import type { LiveSession } from "./live-session.ts";
 import { SessionBar } from "./session-bar.tsx";
 import { PhaseMark, phaseTitle } from "./phase-row.tsx";
@@ -53,8 +55,9 @@ function nowText(live: LiveSession): string {
 }
 
 /**
- * The summary of a session, at the head of its page. While it goes on: what its agents do now, since when, how many
- * actions they did and the phase they are in, over a banner while its stream is cut. Once it ended: why, when it
+ * The summary of a session, at the head of its page. While it goes on: what its agents do now, how long it has gone on
+ * and within which guardrail, the tests the pass under way closed of those its plan holds, its level among those asked,
+ * and how many actions the agents did, over a banner while its stream is cut. Once it ended: why, when it
  * stopped without ending, then the tests the harness closed, how long it took, the work of its agents and the branch
  * of its tests. Both end on the line of the state of its phases.
  *
@@ -65,7 +68,7 @@ export function SessionSummary({ live, phases }: { readonly live: LiveSession; r
   const { session, frame, script } = live;
   const { result } = session;
   if (script.stage !== "ended") {
-    const current = phases.at(-1);
+    const { guardrailMinutes, tests, level } = liveFacts(script, phases);
     return (
       <section className="summary live" aria-label={t("summary.label")}>
         {live.stream === "reconnecting" && (
@@ -79,8 +82,15 @@ export function SessionSummary({ live, phases }: { readonly live: LiveSession; r
           <span>{nowText(live)}</span>
         </p>
         <dl className="summary-facts">
-          <Fact label={t("summary.opened")} value={hourText(session.openedAt)} />
-          <Fact label={t("summary.phase")} value={current === undefined ? "—" : phaseTitle(current)} />
+          <Fact label={t("summary.duration")} value={durationText(Date.parse(session.lastEventAt) - Date.parse(session.openedAt))}>
+            {guardrailMinutes !== undefined && <span className="summary-detail">{t("summary.guardrail", { minutes: guardrailMinutes })}</span>}
+          </Fact>
+          <Fact label={t("summary.closed")} value={tests?.closed ?? "—"}>
+            {tests !== undefined && <span className="summary-detail">{t("summary.planned", { count: tests.planned })}</span>}
+          </Fact>
+          <Fact label={t("summary.level")} value={level === undefined ? "—" : t("summary.rank", { rank: level.rank, count: level.count })}>
+            {level !== undefined && <span className="summary-detail">{levelName(level.name)}</span>}
+          </Fact>
           <Fact label={t("summary.actions")} value={frame.actions} />
         </dl>
         <PhaseLine phases={phases} />

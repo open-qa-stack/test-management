@@ -1299,7 +1299,7 @@ describe("the screen of a session", () => {
     assert.doesNotMatch(screen("", liveOf(unasked)), /page-hint/);
   });
 
-  it("sums up a session whose agents work: who works and on what, when it opened, its phase, its actions, and the state of its phases", () => {
+  it("sums up a session whose agents work: who works and on what, how long, the tests of its pass, its level, its actions, and the state of its phases", () => {
     const html = screen();
     assert.match(
       html,
@@ -1307,16 +1307,31 @@ describe("the screen of a session", () => {
     );
     assert.match(
       textOf(html),
-      /Rédacteur travaille · A joué le test Ouverte à 14:44 Phase Plan · Vérification rapide Actions des agents 2 Configuration Plan · Vérification rapide Conversation/,
+      /Rédacteur travaille · A joué le test Durée 24 s Tests clos 1 sur 1 planifié Niveau — Actions des agents 2 Configuration Plan · Vérification rapide Conversation/,
     );
     assert.match(html, /<ol class="phase-line" aria-label="État des phases"><li class="done"><span class="phase-mark done" role="img" aria-label="Terminée">/);
     assert.match(html, /<li class="current"><span class="spinner" role="img" aria-label="En cours"><\/span>Plan · Vérification rapide<\/li>/);
-    assert.match(textOf(screen("", replayAt(REASONING, 2))), /Planificateur travaille Ouverte/);
+    assert.match(textOf(screen("", replayAt(REASONING, 2))), /Planificateur travaille Durée/);
     assert.match(
       textOf(screen("", liveWith([{ kind: "say", from: "user", at: "09:00:00", text: "tester la recherche" }], RUNNING))),
-      /Les agents travaillent Ouverte à 14:44 Phase — /,
+      /Les agents travaillent Durée \S+ s Tests clos — Niveau — /,
     );
-    assert.match(textOf(screen("", liveOf(QUEUED, {}, ASKED))), /en attente d’un agent Ouverte/);
+    assert.match(textOf(screen("", liveOf(QUEUED, {}, ASKED))), /en attente d’un agent Durée/);
+    // A run that told its guardrail, with a plan of a level its scope asks for, says both.
+    const scope = {
+      kind: "scope",
+      at: "14:44:06",
+      title: "scope",
+      environment: "local",
+      applications: ["shop"],
+      levels: ["smoke", "functional"],
+      guardrailMinutes: 120,
+    } as Step;
+    const plan = { kind: "plan", at: "14:44:08", title: "plan", scenarios: [{ id: "search", level: "functional", refusals: [] }] } as unknown as Step;
+    assert.match(
+      textOf(screen("", liveWith([scope, plan], RUNNING))),
+      /Durée 24 s sur 120 min au plus Tests clos 0 sur 1 planifié Niveau 2 sur 2 Fonctionnel Actions des agents/,
+    );
     assert.doesNotMatch(html, /disabled|role="progressbar"|session-bar replay|Rejouer/);
   });
 
