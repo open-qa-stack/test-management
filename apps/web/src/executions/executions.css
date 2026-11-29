@@ -220,7 +220,7 @@
 }
 
 .verdict-part.indeterminate {
-  background: var(--ai);
+  background: var(--neutral);
 }
 
 .verdict-words.passed {
@@ -236,7 +236,7 @@
 }
 
 .verdict-words.indeterminate {
-  color: var(--ai);
+  color: var(--neutral);
 }
 
 .verdict-words.failed {

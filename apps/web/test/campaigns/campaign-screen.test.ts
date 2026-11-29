@@ -103,7 +103,7 @@ describe("the screen of a campaign", () => {
   });
 
   it("says whether the campaign passes once it is no longer planned: every test passed, at once or on a retry", () => {
-    assert.match(screen({ value: PROGRESS }), /Recette 4\.2 <span class="badge ai">En cours<\/span> <span class="badge ko">Échoué<\/span><\/h1>/);
+    assert.match(screen({ value: PROGRESS }), /Recette 4\.2 <span class="badge info">En cours<\/span> <span class="badge ko">Échoué<\/span><\/h1>/);
     assert.match(screen({ value: PASSED }), /<span class="badge ok">.*Réussi<\/span>/);
     const flaky = { ...PASSED, results: [{ ...PASSED.results[0]!, verdict: "flaky" as const }, PASSED.results[1]!] };
     assert.match(textOf(screen({ value: flaky })), /En cours Réussi .* 1 réussi 1 instable/);
