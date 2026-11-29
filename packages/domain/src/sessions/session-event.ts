@@ -228,6 +228,25 @@ export interface ScenarioClosedEvent extends EventBase {
   readonly verdict: "passed" | "failed";
 }
 
+/** An agent asked a question, rather than guess. */
+export interface QuestionAskedEvent extends EventBase {
+  readonly type: "question_asked";
+  /** The agent that asks, such as `planner` or `writer`. */
+  readonly role: string;
+  readonly question: string;
+  /** The answers it proposes; none when it proposes none. */
+  readonly choices: readonly string[];
+}
+
+/** A question of an agent was answered, by the person or by the arbiter in their place. */
+export interface QuestionAnsweredEvent extends EventBase {
+  readonly type: "question_answered";
+  /** The agent that asked. */
+  readonly role: string;
+  readonly answer: string;
+  readonly by: "person" | "arbiter";
+}
+
 /** The session changed state. */
 export interface StateChangedEvent extends EventBase {
   readonly type: "state_changed";
@@ -255,4 +274,6 @@ export type SessionEvent =
   | RefusalEvent
   | NoteEvent
   | ScenarioClosedEvent
+  | QuestionAskedEvent
+  | QuestionAnsweredEvent
   | StateChangedEvent;

@@ -381,6 +381,36 @@ describe("the thread of a session", () => {
     assert.deepEqual(linksOf(said), [`${ADDRESS}?verdicts=off&agent=planner`, `${ADDRESS}?verdicts=off&agent=writer`]);
   });
 
+  it("offers the answers a question proposes as buttons while the session goes on and something may be sent, and lists them otherwise", () => {
+    const asked = { kind: "question", at: "14:44:07", role: "writer", question: "Spec or screen?", choices: ["spec", "screen"] } as Step;
+    const drawn = (session: Session, onSay?: () => void) => {
+      const live = liveWith([asked], session);
+      return render(
+        createElement(Thread, {
+          path: PATH,
+          frame: live.frame,
+          lookIndex: undefined,
+          view: EVERYTHING,
+          stage: live.script.stage,
+          ending: live.script.stage === "live" ? "live" : "ended",
+          sources: 0,
+          unfolded: live.unfolded,
+          onUnfold: NO_CONTROLS.unfold,
+          ...(onSay === undefined ? {} : { onSay }),
+        }),
+      );
+    };
+    assert.match(
+      drawn(RUNNING, () => undefined),
+      /<button type="submit" class="btn sm">spec<\/button>/,
+    );
+    assert.doesNotMatch(
+      drawn(INTERRUPTED, () => undefined),
+      /<button type="submit" class="btn sm">spec/,
+    );
+    assert.match(textOf(drawn(RUNNING)), /Spec or screen\? spec · screen/);
+  });
+
   it("makes the name of the agent the thread follows the link that brings the others back", () => {
     const { frame } = liveOf();
     const followed = render(

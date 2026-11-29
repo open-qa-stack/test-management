@@ -368,5 +368,11 @@
     "saved": "{{variable}} est enregistrée sur cette machine, hors du dépôt de tests.",
     "left": "Rien n’a été enregistré.",
     "keys": "Entrée enregistrer · Échap quitter"
+  },
+  "question": {
+    "asks": "Le {{role}} pose une question",
+    "waiting": "En attente d’une réponse : la vôtre, ou celle de l’arbitre.",
+    "byPerson": "Votre réponse :",
+    "byArbiter": "Réponse de l’arbitre :"
   }
 }

@@ -5,7 +5,7 @@ import type { ScriptWording } from "./script-wording.ts";
 import type { SessionScript, SessionStage } from "./session-script.ts";
 import { refusalParts } from "./refusal-parts.ts";
 import { remarksOf } from "./remarks-of.ts";
-import type { NoteStep, ProducedTest, RepeatedNoteStep, ReviewStep, Reviewer, Step, VerdictStep } from "./step.ts";
+import type { NoteStep, ProducedTest, QuestionStep, RepeatedNoteStep, ReviewStep, Reviewer, Step, VerdictStep } from "./step.ts";
 
 /** The agents a thread knows: what one it does not know says or does is left out, as any event it does not know. */
 const AGENTS: ReadonlySet<string> = new Set<AgentRole>(["cartographer", "planner", "plan_reviewer", "writer", "coherence_reviewer", "code_reviewer"]);
@@ -280,6 +280,15 @@ export function scriptOf(session: Session, events: readonly SessionEvent[], word
         if (row === undefined) steps.push(note);
         else steps[steps.length - 1] = row;
         previous = alike;
+        break;
+      }
+      case "question_asked":
+        steps.push({ kind: "question", at, role: event.role, question: event.question, choices: event.choices });
+        break;
+      case "question_answered": {
+        // The answer closes the last question of its agent that waits for one.
+        const open = steps.findLastIndex((step) => step.kind === "question" && step.role === event.role && step.answer === undefined);
+        if (open !== -1) steps[open] = { ...(steps[open] as QuestionStep), answer: { text: event.answer, by: event.by } };
         break;
       }
       case "scenario_closed":

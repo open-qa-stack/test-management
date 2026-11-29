@@ -368,5 +368,11 @@
     "saved": "{{variable}} is saved on this machine, out of the test repository.",
     "left": "Nothing was saved.",
     "keys": "Enter save · Esc leave"
+  },
+  "question": {
+    "asks": "The {{role}} asks a question",
+    "waiting": "Waiting for an answer: yours, or the arbiter’s.",
+    "byPerson": "Your answer:",
+    "byArbiter": "The arbiter’s answer:"
   }
 }

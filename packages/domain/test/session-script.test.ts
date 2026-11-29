@@ -228,6 +228,28 @@ describe("the script of a session", () => {
     ]);
   });
 
+  it("tells a question of an agent as a step of its own, which its answer closes, and leaves an answer to no question out", () => {
+    assert.deepEqual(
+      stepsOf([
+        { type: "question_answered", role: "writer", answer: "Early.", by: "person" },
+        { type: "question_asked", role: "writer", question: "Spec or screen?", choices: ["spec", "screen"] },
+        { type: "question_asked", role: "planner", question: "Which level?", choices: [] },
+        { type: "question_answered", role: "writer", answer: "Keep the spec.", by: "arbiter" },
+      ]),
+      [
+        {
+          kind: "question",
+          at: "14:44:07",
+          role: "writer",
+          question: "Spec or screen?",
+          choices: ["spec", "screen"],
+          answer: { text: "Keep the spec.", by: "arbiter" },
+        },
+        { kind: "question", at: "14:44:08", role: "planner", question: "Which level?", choices: [] },
+      ],
+    );
+  });
+
   it("tells the scope of a later turn only when it differs from the one told before", () => {
     const scope = { type: "scope_resolved", environment: "local", applications: ["shop"], levels: ["functional"] } as const;
     const steps = stepsOf([

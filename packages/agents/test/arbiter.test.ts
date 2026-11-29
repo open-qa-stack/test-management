@@ -84,7 +84,7 @@ describe("the questions of the agents", () => {
     assert.deepEqual(
       journal.entries().map(({ message }) => message),
       [
-        "The writer asks: Spec or screen? (spec / screen)",
+        "The writer asks: Spec or screen? — choices: spec / screen",
         "The arbiter answers the writer: Look at the screen first.",
         "The planner asks: Which level?",
         "The arbiter answers the planner: Look at the screen first.",

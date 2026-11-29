@@ -140,7 +140,9 @@
         "note_one": "{{count}} domain mapped in Discovery.",
         "note_other": "{{count}} domains mapped in Discovery."
       }
-    }
+    },
+    "interactive": "Ask me the questions of the agents",
+    "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place."
   },
   "session": {
     "stopAsked": "stop asked…",
@@ -1969,5 +1971,11 @@
   "copy": {
     "copied": "Copied",
     "failed": "Could not copy: select the text."
+  },
+  "question": {
+    "asks": "{{name}} asks a question",
+    "waiting": "Waiting for an answer: yours, or the Arbiter’s.",
+    "byPerson": "Your answer:",
+    "byArbiter": "The Arbiter’s answer:"
   }
 }

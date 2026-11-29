@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { FormEventHandler, ReactNode } from "react";
 import { Trans } from "react-i18next/TransWithoutContext";
 import { elapsedText } from "../i18n/formats.ts";
 import { i18n, t } from "../i18n/i18n.ts";
@@ -25,6 +25,7 @@ import {
   type Turn,
 } from "@open-qa-stack/domain/sessions";
 import { PlanCard } from "./plan-card.tsx";
+import { QuestionCard } from "./question-card.tsx";
 import { ScopeCard } from "./scope-card.tsx";
 import { SpeakerMark } from "./speaker-mark.tsx";
 import { HarnessVerdict, ReviewVerdict } from "./verdict-card.tsx";
@@ -62,6 +63,8 @@ export interface ThreadProps {
   readonly unfolded: readonly string[];
   /** Unfolds a part of the thread, by its key, or folds it again. */
   readonly onUnfold: (key: string) => void;
+  /** Sends to the agents what a form of the thread holds, such as an answer to a question; none where nothing may be sent. */
+  readonly onSay?: FormEventHandler<HTMLFormElement>;
 }
 
 /** What the links of a thread need to come back to it. */
@@ -73,6 +76,8 @@ interface Back {
   readonly followed: Speaker | undefined;
   readonly unfolded: readonly string[];
   readonly onUnfold: (key: string) => void;
+  /** Sends an answer to a question that waits for one, while the session goes on. */
+  readonly onSay?: FormEventHandler<HTMLFormElement>;
 }
 
 /** The colour family of each verdict of a test the console words; any other reads as it is. */
@@ -463,6 +468,7 @@ function TurnView({ turn, back }: { readonly turn: Turn<ShownStep>; readonly bac
     return <HarnessVerdict step={step} index={index} open={back.unfolded.includes(`text-${index}`)} onUnfold={() => back.onUnfold(`text-${index}`)} />;
   }
   if (step.kind === "plan") return <PlanCard step={step} />;
+  if (step.kind === "question") return <QuestionCard step={step} {...(back.onSay === undefined ? {} : { onSay: back.onSay })} />;
   if (step.kind === "scope") return <ScopeCard step={step} />;
   if (step.kind === "pass") return <Pass step={step} />;
   return <Outcome step={step as OutcomeStep} />;
@@ -551,9 +557,9 @@ function tallyIn(turns: readonly Turn<ShownStep>[]): string | undefined {
  * @returns The thread.
  */
 export function Thread(props: ThreadProps): ReactNode {
-  const { path, frame, lookIndex, view = DEFAULT_VIEW, followed, query = {}, stage, ending, allOpen = false, sources, unfolded, onUnfold } = props;
+  const { path, frame, lookIndex, view = DEFAULT_VIEW, followed, query = {}, stage, ending, allOpen = false, sources, unfolded, onUnfold, onSay } = props;
   const { head, phases } = conversationOf(turnsOf(frame.shown.filter(({ step }) => shows(step, view, followed))), ending);
-  const back: Back = { path, query, lookIndex, followed, unfolded, onUnfold };
+  const back: Back = { path, query, lookIndex, followed, unfolded, onUnfold, ...(stage === "live" && onSay !== undefined ? { onSay } : {}) };
   return (
     <section className="thread" aria-label={t("thread.label")}>
       {frame.shown.length === 0 && <EmptyState title={t(`thread.empty.${stage}.title`)}>{t(`thread.empty.${stage}.body`)}</EmptyState>}

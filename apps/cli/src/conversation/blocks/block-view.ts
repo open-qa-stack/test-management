@@ -1,6 +1,7 @@
 import { createElement as h, type ReactNode } from "react";
 import { ActionBlock } from "./action-block.ts";
 import { NoteBlock } from "./note-block.ts";
+import { QuestionBlock } from "./question-block.ts";
 import { OutcomeBlock } from "./outcome-block.ts";
 import { PassRule } from "../view/pass-rule.ts";
 import { PlanBlock } from "./plan-block.ts";
@@ -43,6 +44,8 @@ export function BlockView({ block, live, theme, width }: BlockViewProps): ReactN
       return h(ScopeBlock, { block, theme });
     case "outcome":
       return h(OutcomeBlock, { block, theme });
+    case "question":
+      return h(QuestionBlock, { block, theme });
     default:
       return h(SaidBlock, { block, theme });
   }

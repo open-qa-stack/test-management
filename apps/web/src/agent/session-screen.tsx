@@ -211,6 +211,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
           query={query}
           unfolded={live.unfolded}
           onUnfold={live.controls.unfold}
+          onSay={live.controls.say}
           {...(followed === undefined ? {} : { followed })}
         />
         <Composer saying={live.saying} ended={script.stage === "ended"} onSay={live.controls.say} onKey={live.controls.sayOnEnter} />

@@ -29,7 +29,8 @@ export function scopeChoicesOf({ revision }: Pick<ConfigurationView, "revision">
 /**
  * Reads the form of the entry of the agent: what to test, the environment, and what of the project to keep the work to.
  *
- * @param data - The fields of the form: `request`, `environment`, and each `application`, `domain` and `level` ticked.
+ * @param data - The fields of the form: `request`, `environment`, each `application`, `domain` and `level` ticked, and
+ * `interactive` when the person asks to be questioned by the agents.
  * @returns The opening of a session; `undefined` for a request that holds nothing but spaces.
  */
 export function openingOf(data: FormData): SessionOpening | undefined {
@@ -49,5 +50,6 @@ export function openingOf(data: FormData): SessionOpening | undefined {
     request,
     ...(environment === "" ? {} : { environment }),
     ...(ticked.length === 0 ? {} : { scope: Object.fromEntries(ticked) as SessionScope }),
+    ...(data.get("interactive") === "on" ? { interactive: true as const } : {}),
   };
 }

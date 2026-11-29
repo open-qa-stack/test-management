@@ -102,7 +102,19 @@ describe("an event of a session, as a person reads it in a terminal", () => {
       eventLine(told({ type: "agent_message", agent: "planner", text: "x".repeat(MAX_FOLLOWED_LENGTH + 5), reasoning: false })),
       `12:34:56 planner: ${"x".repeat(MAX_FOLLOWED_LENGTH)}…`,
     );
-    assert.equal(eventLine({ id: 1, at, type: "question_asked" } as unknown as SessionEvent), "12:34:56 question_asked");
+    assert.equal(eventLine({ id: 1, at, type: "handshake" } as unknown as SessionEvent), "12:34:56 handshake");
+  });
+
+  it("tells a question of an agent with the answers it proposes, and who answered it", () => {
+    assert.equal(
+      eventLine(told({ type: "question_asked", role: "writer", question: "Spec or screen?", choices: ["spec", "screen"] })),
+      "12:34:56 writer asks: Spec or screen? (spec / screen)",
+    );
+    assert.equal(eventLine(told({ type: "question_asked", role: "planner", question: "Which level?", choices: [] })), "12:34:56 planner asks: Which level?");
+    assert.equal(
+      eventLine(told({ type: "question_answered", role: "writer", answer: "Keep the spec.", by: "arbiter" })),
+      "12:34:56 arbiter answers the writer: Keep the spec.",
+    );
   });
 
   it("is one of the work of the agents when it tells what one said, was asked or did, and one the harness tells otherwise", () => {

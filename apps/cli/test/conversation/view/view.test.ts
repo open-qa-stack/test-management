@@ -270,6 +270,29 @@ describe("the scope of a session", () => {
   });
 });
 
+describe("a question of an agent", () => {
+  it("writes who asks, the question and the answers it proposes, then the answer and who gave it, or that it waits for one", () => {
+    const lines = screenOf(
+      showing([
+        { type: "question_asked", role: "writer", question: "Spec or screen?", choices: ["spec", "screen"] },
+        { type: "question_answered", role: "writer", answer: "Keep the spec.", by: "arbiter" },
+        { type: "question_asked", role: "planner", question: "Which level?", choices: [] },
+        { type: "question_answered", role: "planner", answer: "Functional.", by: "person" },
+        { type: "question_asked", role: "planner", question: "Mock the API?", choices: [] },
+      ]),
+      100,
+    );
+    assert.deepEqual(from(lines, "The writer asks a question").slice(0, 4), [
+      "  The writer asks a question",
+      "  Spec or screen?",
+      "  spec · screen",
+      "  The arbiter’s answer: Keep the spec.",
+    ]);
+    assert.ok(lines.includes("  Your answer: Functional."));
+    assert.ok(lines.includes("  Waiting for an answer: yours, or the arbiter’s."));
+  });
+});
+
 describe("a verdict of the harness", () => {
   it("names the scenario and the tool it is about, and writes the page it quotes in full, under what to do", () => {
     const text = 'shop_click: The button matches two elements.\n\nThe page is now at http://localhost:3000/:\n- heading "Orders"\n  - button "Search"';
