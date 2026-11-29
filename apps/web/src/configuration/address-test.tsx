@@ -4,8 +4,13 @@ import { t } from "../i18n/i18n.ts";
 import { EditContext } from "./configuration-edit.ts";
 import type { AddressTest as Test } from "./configuration-state.ts";
 
-/** What the test of an address found, in words that say what to correct. */
-function checkText(check: AddressCheck): string {
+/**
+ * What the test of an address found, in words that say what to correct.
+ *
+ * @param check - What the test found.
+ * @returns The words.
+ */
+export function checkText(check: AddressCheck): string {
   if (check.state === "answers") return t("configuration.address.answers", { status: check.status });
   if (check.state === "unreachable")
     return check.code === undefined ? t("configuration.address.unreachable") : t("configuration.address.unreachableCode", { code: check.code });

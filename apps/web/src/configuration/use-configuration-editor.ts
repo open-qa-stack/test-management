@@ -74,9 +74,10 @@ export function useConfigurationEditor(): ConfigurationEditor {
       sync.checkSource(rank, source, typedConnection(source, values));
     },
     checkAddress: ({ currentTarget }) => {
-      const pointer = currentTarget.dataset["pointer"]!;
-      // The button is offered for a field that holds an address.
-      sync.checkAddress(pointer, valueAt(draft!, pointer) as string);
+      // A button tests the address of one field, or of several, their pointers separated by spaces.
+      const { pointer, pointers = pointer! } = currentTarget.dataset;
+      // The button is offered for fields that hold an address.
+      for (const each of pointers.split(" ")) sync.checkAddress(each, valueAt(draft!, each) as string);
     },
     setUp: () => sync.setUp(draft!, values),
   };

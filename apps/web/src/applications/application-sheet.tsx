@@ -5,6 +5,7 @@ import { withPanel, type Route } from "../routing/route.ts";
 import { Card } from "../ui/card.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { AccountFields, EnvironmentFields, IdentityFields } from "../configuration/application-card.tsx";
+import { AccountsTest } from "../configuration/accounts-test.tsx";
 import { AddButton, nameOf, PlaceErrors, RemoveButton } from "../configuration/configuration-fields.tsx";
 import type { ConfigurationControls } from "../configuration/configuration-screen.tsx";
 import { PartRow } from "../configuration/part-row.tsx";
@@ -72,6 +73,7 @@ export function ApplicationSheet({ application, rank, route, state, controls }: 
             {t("configuration.application.addAccount")}
           </AddButton>
         </div>
+        <AccountsTest at={at} application={application} />
       </Card>
       <Card title={t("configuration.application.environments")}>
         {application.environments.map((part, index) => (
