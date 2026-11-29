@@ -178,5 +178,6 @@ function suiteRepair(path: string, environment: string, failure: string): string
   return [
     `Repair the test of this scenario for the environment ${environment}: the repository has it in ${path}. It passes alone, but failed when the whole suite ran, after the tests that change the data: ${failure}`,
     `It depends on data the other tests change. First call ${RUN_TOOL} with its text as it is; then make it hold whatever they leave: verify what the test itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. A test that changes data creates its own, and leaves those of the others as they were. Run it again once fixed, and keep to the scenario below.`,
+    `Once it passes, keep with remember, as a pitfall, what broke it — the data the other tests change, and how a test holds whatever they leave — so that the plans after you avoid it.`,
   ].join("\n");
 }

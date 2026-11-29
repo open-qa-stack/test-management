@@ -36,7 +36,7 @@ import {
   type MemoryStorePort,
 } from "@open-qa-stack/domain";
 import { PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
-import { agentMemory, agentRecall } from "../common/agent-memory.ts";
+import { agentMemory } from "../common/agent-memory.ts";
 import { runAgentTask, taskEnd, taskLimits, type AgentTask } from "../common/agent-task.ts";
 import { usageOf } from "../common/model-usage.ts";
 import { Journal, type JournalEntry } from "../common/journal.ts";
@@ -576,7 +576,9 @@ export class Designer {
         planned,
       );
       // Each scenario not closed is written in a session of its own, which is given its sheet and nothing else of the plan.
-      const recall = agentRecall(config, this.options.memory, env, { role: "writer", task: id, now });
+      // A session that repairs a test the suite broke keeps what broke it, for the plans after it; the others only read the memory.
+      const lessons = agentMemory(config, this.options.memory, env, { role: "writer", task: id, now });
+      const recall = lessons.filter((tool) => tool.name === "recall");
       let stoppedBy: StopReason["limit"] | undefined;
       for (let scenario = proposals.scenario; scenario !== undefined; scenario = proposals.scenario) {
         // The session has the screens of the applications its scenario acts on, the sources the scenario cites, and those that tell why a run failed.
@@ -595,7 +597,7 @@ export class Designer {
         const looking = beyond.watched([...session.screens.tools(), ...session.reads.tools()]);
         const tools = [
           ...looking,
-          ...recall,
+          ...(repaired?.get(scenario.id)?.suiteFailure === undefined ? recall : lessons),
           ...playwright,
           questions.tool("writer", `The test of the scenario "${scenario.title}".`),
           proposals.trialTool(),

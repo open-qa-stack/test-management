@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { validateConfig } from "@open-qa-stack/domain";
 import { KeptMemories } from "@open-qa-stack/testing";
-import { agentMemory, agentRecall } from "../src/common/agent-memory.ts";
+import { agentMemory } from "../src/common/agent-memory.ts";
 import { configSecrets } from "../src/common/config-secrets.ts";
 
 describe("the memory of the agents", () => {
@@ -54,11 +54,6 @@ describe("the memory of the agents", () => {
     const result = validateConfig(text, {});
     assert.ok(result.ok, JSON.stringify(result));
     assert.equal(agentMemory(result.config, new KeptMemories(), {}, { role: "r", task: "t" }).length, 2);
-    // A task that takes no note is given the tool that reads them alone.
-    assert.deepEqual(
-      agentRecall(result.config, new KeptMemories(), {}, { role: "r", task: "t" }).map((tool) => tool.name),
-      ["recall"],
-    );
   });
 });
 
