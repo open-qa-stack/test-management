@@ -52,7 +52,7 @@ describe("the page of an application", () => {
     assert.match(text, /^Applications shop-tests \/ Applications \/ Shop Shop Retirer l’application Nom .* Avancé Identifiant Minuscules/);
     assert.match(
       text,
-      /Comptes de test clerk Modifier Ajouter un compte Environnements local http:\/\/127\.0\.0\.1:3000 · 1 API Modifier Ajouter un environnement Enregistrée$/,
+      /Comptes de test clerk Modifier Ajouter un compte Tester les comptes Environnements local http:\/\/127\.0\.0\.1:3000 · 1 API Modifier Ajouter un environnement Enregistrée$/,
     );
     assert.doesNotMatch(html, /data-remove="\/applications\/0"/);
     assert.doesNotMatch(html, /<dialog/, "no panel is open");

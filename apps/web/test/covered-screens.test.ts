@@ -851,9 +851,14 @@ describe("the code of the console is covered in full", () => {
 
   it("runs every line of the screens of the applications when they are used in the browser", async () => {
     const instance = new ConfiguredInstance();
-    const [screen, panel, panels] = await app().measure(
-      ["src/applications/applications-page.tsx", "src/ui/side-panel.tsx", "src/configuration/use-panel-controls.ts"],
+    const [screen, panel, panels, accountsTest] = await app().measure(
+      ["src/applications/applications-page.tsx", "src/ui/side-panel.tsx", "src/configuration/use-panel-controls.ts", "src/configuration/accounts-test.tsx"],
       async (page) => {
+        // The accounts of an application are tested at once: their variables, and the address of each environment.
+        await page.goto("http://console.test/#/applications/shop");
+        await page.getByRole("button", { name: "Tester les comptes" }).click();
+        await page.getByRole("status").filter({ hasText: "clerk identifiant manquant, mot de passe manquant" }).waitFor();
+        await page.getByRole("status").filter({ hasText: "local Répond (200)." }).waitFor();
         await page.goto("http://console.test/#/applications");
         // An application is added on a page of its own and saved alone, followed under the identifier it is saved with, then removed.
         await page.getByRole("link", { name: "Ajouter une application" }).click();
@@ -903,6 +908,7 @@ describe("the code of the console is covered in full", () => {
     assert.deepEqual(screen!.uncovered, []);
     assert.deepEqual(panel!.uncovered, []);
     assert.deepEqual(panels!.uncovered, []);
+    assert.deepEqual(accountsTest!.uncovered, []);
   });
 
   it("runs every line of the screen of the configuration when it is used in the browser", async () => {

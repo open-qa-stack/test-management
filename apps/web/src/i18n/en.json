@@ -878,6 +878,16 @@
       "statement": "What a test must, or must not, do",
       "why": "Why",
       "remove": "Remove this rule"
+    },
+    "accounts": {
+      "test": "Test the accounts",
+      "variables": "username {{username}}, password {{password}}",
+      "set": "set",
+      "typed": "typed, to save",
+      "missing": "missing",
+      "noAddress": "no address to test",
+      "untested": "address not tested yet",
+      "unnamed": "no. {{number}}"
     }
   },
   "knowledge": {

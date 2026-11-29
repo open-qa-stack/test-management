@@ -878,6 +878,16 @@
       "statement": "Ce qu’un test doit faire, ou ne pas faire",
       "why": "Pourquoi",
       "remove": "Retirer cette règle"
+    },
+    "accounts": {
+      "test": "Tester les comptes",
+      "variables": "identifiant {{username}}, mot de passe {{password}}",
+      "set": "renseigné",
+      "typed": "tapé, à enregistrer",
+      "missing": "manquant",
+      "noAddress": "aucune adresse à tester",
+      "untested": "adresse pas encore testée",
+      "unnamed": "n° {{number}}"
     }
   },
   "knowledge": {

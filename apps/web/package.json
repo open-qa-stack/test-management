@@ -21,6 +21,7 @@
       "src/configuration/use-item-pages.ts",
       "src/configuration/use-panel-controls.ts",
       "src/applications/applications-page.tsx",
+      "src/configuration/accounts-test.tsx",
    "src/ui/side-panel.tsx",
       "src/ui/copy-button.tsx",
       "src/discovery/discovery-page.tsx",
