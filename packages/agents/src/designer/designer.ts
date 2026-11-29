@@ -52,6 +52,7 @@ import { KNOWLEDGE_BASE_FILE_NAME } from "../cartographer/cartographer.ts";
 import { CARDS_FOLDER } from "../source-cartographer/source-cartographer.ts";
 import { DESIGNS_FOLDER, type DesignedTest, type DesignState, type TestClass } from "./design-state.ts";
 import { MANIFEST_FILE } from "../source-workflow/source-folder.ts";
+import { mappedFeatures } from "./mapped-features.ts";
 import { KnowledgeMap, type WrittenSource } from "./knowledge-map.ts";
 import { CodeReviewer } from "../code-reviewer/code-reviewer.ts";
 import { codeReviewerInstructions, codeReviewerValues } from "../code-reviewer/code-reviewer-prompt.ts";
@@ -459,6 +460,7 @@ export class Designer {
       const existing = await coveringTests(repositoryRoot, config.repository.stateDir, paths);
       // A brief that asks to fix tests the repository has is a repair, which the agent asks for instead of a plan.
       const repairs = new TestRepairs(await plannedTests(repositoryRoot, config.repository.stateDir, paths), paths, () => plan.drafted, journal);
+      const cards = await this.cards(knowledgeBase);
       const plan = new PlanProposal(
         {
           sources: owners,
@@ -475,6 +477,10 @@ export class Designer {
           ...(this.options.planned === undefined ? {} : { earlier: earlierScenarios(this.options.planned) }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
           reset: resetApplications(applications, knowledgeBase.environment),
+          features: mappedFeatures(
+            cards,
+            applications.map((application) => application.id),
+          ),
           ...(round > 1 ? { later: true } : {}),
           ...(this.options.visual === true ? { visual: true, uncompared: uncomparedScreens(existing) } : {}),
           ...(api ? { api: true } : {}),
@@ -484,7 +490,7 @@ export class Designer {
       );
       const offered = [...session.screens.tools(), ...session.reads.tools()];
       const reach = { knowledge: config.knowledge, applications: applications.map((application) => application.id) };
-      const map = new KnowledgeMap(knowledgeBase, await this.cards(knowledgeBase), offered, owners, await this.written(knowledgeBase), reach);
+      const map = new KnowledgeMap(knowledgeBase, cards, offered, owners, await this.written(knowledgeBase), reach);
       const request = planRequest(brief, knowledgeBase.environment, map.domains(), applications, levels, this.options.visual === true, {
         round,
         api,
