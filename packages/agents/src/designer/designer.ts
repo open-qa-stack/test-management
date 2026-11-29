@@ -59,7 +59,16 @@ import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
 import { declaredAddresses, declaredSecrets, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
-import { coveringTests, earlierScenarios, existingTestTools, existingTests, isApiTest, plannedTests, type ExistingTest } from "./existing-tests.ts";
+import {
+  coveringTests,
+  earlierScenarios,
+  existingTestTools,
+  existingTests,
+  interruptedScenarios,
+  isApiTest,
+  plannedTests,
+  type ExistingTest,
+} from "./existing-tests.ts";
 import { ensureFixtures } from "./test-fixtures.ts";
 import { uncomparedScreens, withComparisons } from "./visual-scenarios.ts";
 import { WrittenFiles } from "./written-files.ts";
@@ -471,22 +480,32 @@ export class Designer {
       // Once its plan is accepted or refused, or a repair asked, the session that plans can act on nothing: a message then waits for the agent that writes.
       const open = () => plan.accepted === undefined && plan.refused === undefined && repairs.chosen === undefined;
       const settled = () => plan.accepted !== undefined || plan.drafted || repairs.chosen !== undefined;
-      const last = await sessionOf("plan", session, task, settled, open);
+      // A design that goes on with the branch of one a limit stopped writes the scenarios that one planned and left: it plans nothing again.
+      const pass = { api, visual: this.options.visual === true, levels, pageObjects: config.design.architecture === "page-objects" };
+      const resumed = continuedBranch === undefined ? [] : await interruptedScenarios(repositoryRoot, config.repository.stateDir, continuedBranch, pass);
+      if (resumed.length > 0)
+        journal.record(
+          "info",
+          `The design a limit stopped on ${continuedBranch} is gone on with: the scenarios its plan, as it was accepted, leaves without a test are written now, without planning again: ${resumed.map((scenario) => scenario.id).join(", ")}.`,
+        );
+      const last = resumed.length > 0 ? undefined : await sessionOf("plan", session, task, settled, open);
       // A session that ends once scenarios are kept closes the plan with them: none is lost.
       await plan.close();
       if (plan.refused !== undefined) return failed(`No test was written: the plan was refused: ${plan.refused}`);
-      // The scenarios of a repair are those of the plans that wrote its tests, as they were accepted then.
+      // The scenarios of a repair are those of the plans that wrote its tests, as they were accepted then; so are those gone on with.
       const repairing = repairs.chosen;
-      const accepted = repairing === undefined ? plan.accepted : { scenarios: repairing.map((repair) => repair.scenario) };
+      const recorded = repairing !== undefined || resumed.length > 0;
+      const accepted =
+        repairing !== undefined ? { scenarios: repairing.map((repair) => repair.scenario) } : resumed.length > 0 ? { scenarios: resumed } : plan.accepted;
       const repaired = repairing === undefined ? undefined : repairedTests(repairing, present, this.options.suiteFailures);
       if (accepted === undefined)
         return failed(
           `No test was written: ${obtained(0)}, one per scenario of the plan is expected.`,
-          last.type === "stopped" ? last.reason.limit : undefined,
+          // A design gone on with has its scenarios: only a session that planned leaves a plan unaccepted.
+          last!.type === "stopped" ? last!.reason.limit : undefined,
         );
       // The visual scenarios the agent planned end with the comparison of their screen with its reference.
-      let planned: TestPlan =
-        repairing === undefined ? { ...accepted, scenarios: withComparisons(accepted.scenarios, config.design.visualTolerance) } : accepted;
+      let planned: TestPlan = recorded ? accepted : { ...accepted, scenarios: withComparisons(accepted.scenarios, config.design.visualTolerance) };
       // The agents that write and review code read the API of Playwright at the version the test repository installs.
       const playwright = playwrightTools(await PlaywrightReference.load(repositoryRoot));
       // How the tests are built is a matter of the configuration. Unless each test stands alone, they import their test from the
@@ -499,7 +518,7 @@ export class Designer {
       // the page object of that screen, added to as needed.
       const given = config.applications.filter((application) => fixtures?.applications.includes(application.id));
       const pages = new PageObjects({ repositoryRoot, appsDir, applications: given });
-      if (architecture === "page-objects" && repairing === undefined) planned = { ...planned, scenarios: await pages.apply(planned.scenarios) };
+      if (architecture === "page-objects" && !recorded) planned = { ...planned, scenarios: await pages.apply(planned.scenarios) };
       for (const file of await pages.files()) await written.write(file.path, file.content);
       const proposals = new TestProposals(
         {

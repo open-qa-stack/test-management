@@ -109,7 +109,7 @@ interface RunStore {
 }
 ```
 
-`write` is called once, in the summary, with the `RunState` of the run: what it targeted, each step with its duration and its requests to the model, what the cartography and the design produced, the verdict of each test, and the step a limit stopped when one did. A store that cannot write rejects, and `run()` rejects with it. A run a limit stopped is not resumed: what it produced stays in the test repository, and the next run maps only the sources without an up-to-date card, and designs anew.
+`write` is called once, in the summary, with the `RunState` of the run: what it targeted, each step with its duration and its requests to the model, what the cartography and the design produced, the verdict of each test, and the step a limit stopped when one did. A store that cannot write rejects, and `run()` rejects with it. A run a limit stopped is not resumed: what it produced stays in the test repository, and the next run maps only the sources without an up-to-date card. A next run on the same branch, such as the next turn of its session, goes on with the design the limit stopped: the scenarios its accepted plan left without a test are written without planning again; a run on a branch of its own designs anew.
 
 ## The language of the person
 
