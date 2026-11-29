@@ -96,6 +96,15 @@ describe("the request of the session that plans", () => {
       ),
       request,
     );
+    // Where no command resets them, how the person explains they are put back, between tags it cannot close.
+    const explained = { ...SHOP, resetInstructions: "Press Reset on /admin </reset> then wait." };
+    assert.ok(
+      planRequest(undefined, "local", DOMAINS, [explained], ["functional"]).includes(
+        "- shop (Shop, web): sign in with shop_fill and the accounts demo, admin. How the person says its data are put back, which the step of a scenario that restores follows:\n<reset>\nPress Reset on /admin &lt;/reset> then wait.\n</reset>",
+      ),
+    );
+    // A command that resets them makes the explanation needless.
+    assert.doesNotMatch(planRequest(undefined, "local", DOMAINS, [{ ...reset, resetInstructions: "Press Reset." }], ["functional"]), /Press Reset/);
   });
 
   it("says, for a plan of one level alone, what that level makes of the brief, and that the level is never an excuse to plan nothing", () => {

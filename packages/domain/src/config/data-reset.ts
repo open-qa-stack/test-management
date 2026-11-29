@@ -1,5 +1,8 @@
 import type { Application } from "./types.ts";
 
+/** Longest explanation of how the data of an application are put back. */
+export const MAX_RESET_INSTRUCTIONS = 2000;
+
 /**
  * The command that resets the data of an application in an environment before each run of the tests: that of the
  * environment, or else that of the application.
@@ -22,4 +25,17 @@ export function resetCommandOf(application: Application, environment: string): s
  */
 export function resetApplications(applications: readonly Application[], environment: string): string[] {
   return applications.filter((application) => resetCommandOf(application, environment) !== undefined).map((application) => application.id);
+}
+
+/**
+ * How the person explains that the data of an application are put back in an environment, in their words: that of the
+ * environment, or else that of the application.
+ *
+ * @param application - The application.
+ * @param environment - The name of the environment the tests run against.
+ * @returns The explanation; `undefined` where the application has no such environment, or neither gives one.
+ */
+export function resetInstructionsOf(application: Application, environment: string): string | undefined {
+  const found = application.environments.find((candidate) => candidate.name === environment);
+  return found === undefined ? undefined : (found.resetInstructions ?? application.resetInstructions);
 }

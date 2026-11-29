@@ -69,9 +69,12 @@ Types used below: a *slug* matches `^[a-z0-9]+(-[a-z0-9]+)*$`; a *variable* is t
 | `authentication.method` | `none` or `form` | yes | `"form"` |
 | `authentication.accounts` | array of [accounts](#account) | no | see below |
 | `resetCommand` | non-empty string | no | `"npm run reset-data"` |
+| `resetInstructions` | non-empty string, 2000 characters at most | no | `"The page /admin/reset puts the demo data back with its button Reset."` |
 | `environments` | array of [environments](#environment), at least one | yes | see below |
 
 `resetCommand` is a shell command that puts the data of the application back to their starting state. Before each run of the tests, the `global-setup.ts` of the test repository runs it there, for the environment the tests run against, unless that environment gives a command of its own: the tests may then change the data freely. A command that fails stops the run before its first test, with what it wrote. Give it by environment where one of them is shared and cannot be reset.
+
+`resetInstructions` explains, in the words of the person, how the data are put back where no command does it: a page, a call of the API, a button. The agent that plans is given it, and a scenario that changes data puts them back as it says, in its step that restores. Where `resetCommand` applies, it is not given: the reset does it.
 
 ### Account
 
@@ -91,6 +94,7 @@ Test accounts used to sign in. The format keeps them with the application's auth
 | `uiUrl` | URL | for `web` and `web-and-api` | `"http://localhost:3010"` |
 | `exploration` | `read-only` or `read-write` | no, `read-only` by default | `"read-write"` |
 | `allow` | `design` and `run`, each `true` or `false` | no, both allowed by default | `{ "design": false }` |
+| `resetInstructions` | non-empty string, 2000 characters at most | no, that of the application by default | `"Remove the customers whose name starts with Oqas."` |
 | `resetCommand` | non-empty string | no, that of the application by default | `"docker compose down -v && docker compose up -d --wait"` |
 | `apis` | array of [named APIs](#named-api) | no | see below |
 
@@ -98,7 +102,7 @@ Test accounts used to sign in. The format keeps them with the application's auth
 
 `allow` says what the agents may do in this environment: `design`, write tests there; `run`, run tests there. Each is allowed when left out. Open QA Stack is not meant to work against production: an environment that should not have tests written or run against it says so, and a session that writes tests, or a launch or a campaign that runs them, is refused before it starts, with a message that names the applications that forbid it and what to do. Nothing is refused by the address itself: the person decides.
 
-`resetCommand` resets the data of the application in this environment before each run of the tests, in place of the [command of the application](#application).
+`resetCommand` resets the data of the application in this environment before each run of the tests, in place of the [command of the application](#application), and `resetInstructions` explains how they are put back there, in place of the [explanation of the application](#application).
 
 ### Named API
 

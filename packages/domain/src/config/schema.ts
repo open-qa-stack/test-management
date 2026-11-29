@@ -1,6 +1,7 @@
 import { AGENT_KEYS } from "../agent/agent-key.ts";
 import { MAX_REPLACED_PROMPT } from "../agent/agent-prompt.ts";
 import { MAX_TEAM_INSTRUCTIONS } from "../agent/team-instructions.ts";
+import { MAX_RESET_INSTRUCTIONS } from "./data-reset.ts";
 import { LANGUAGES } from "./language.ts";
 
 /** Pattern every environment variable name must match. */
@@ -42,6 +43,13 @@ const resetCommand = {
   minLength: 1,
   description:
     "A shell command that puts the data of the application back to their starting state, run in the test repository, where the tests run, before each run of them: the tests may then change the data freely.",
+} as const;
+const resetInstructions = {
+  type: "string",
+  minLength: 1,
+  maxLength: MAX_RESET_INSTRUCTIONS,
+  description:
+    "How the data of the application are put back to their starting state, in the words of the person, where no command does it: the agent that plans follows it in the steps of a test that restore what it changed.",
 } as const;
 const positiveInteger = { type: "integer", minimum: 1 } as const;
 const language = { enum: LANGUAGES } as const;
@@ -183,6 +191,10 @@ export const configSchema = {
           ...resetCommand,
           description: `${resetCommand.description} It applies to each environment of the application that gives none of its own.`,
         },
+        resetInstructions: {
+          ...resetInstructions,
+          description: `${resetInstructions.description} It applies to each environment of the application that gives none of its own.`,
+        },
         environments: { type: "array", minItems: 1, items: { $ref: "#/$defs/environment" } },
       },
     },
@@ -206,6 +218,7 @@ export const configSchema = {
           properties: { design: { type: "boolean" }, run: { type: "boolean" } },
         },
         resetCommand: { ...resetCommand, description: `${resetCommand.description} It takes the place of that of the application.` },
+        resetInstructions: { ...resetInstructions, description: `${resetInstructions.description} It takes the place of that of the application.` },
         apis: {
           type: "array",
           items: {

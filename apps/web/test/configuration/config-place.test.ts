@@ -10,6 +10,7 @@ describe("a place of the configuration", () => {
     assert.equal(placeText("/applications/0/id", DOCUMENT), "Shop › Identifiant");
     assert.equal(placeText("/applications/0/environments/0/uiUrl", DOCUMENT), "Shop › Environnement local › Adresse de l’interface");
     assert.equal(placeText("/applications/0/resetCommand", DOCUMENT), "Shop › Commande de remise à zéro des données");
+    assert.equal(placeText("/applications/0/environments/0/resetInstructions", DOCUMENT), "Shop › Environnement local › Comment remettre les données en état");
     assert.equal(placeText("/applications/0/environments/0/resetCommand", DOCUMENT), "Shop › Environnement local › Commande de remise à zéro des données");
     assert.equal(placeText("/applications/0/environments/0/apis/0/baseUrl", DOCUMENT), "Shop › Environnement local › API backend › Adresse de base");
     assert.equal(
