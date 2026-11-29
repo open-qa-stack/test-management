@@ -173,7 +173,7 @@ describe("the page of an application", () => {
     assert.match(keyed, /<label for="secret-SHOP_KEY">Clé d’API<\/label><input id="secret-SHOP_KEY" type="password"/);
     assert.ok(bears(keyed, `${at}/key/header`, 'value="X-Key"', 'class="mono"'));
     assert.ok(bears(keyed, `${at}/key/valueEnv`, 'value="SHOP_KEY"'));
-    assert.match(keyed, new RegExp(`aria-label="Retirer la clé d’API" data-remove="${at}/key"`));
+    assert.match(keyed, new RegExp(`<button type="button" class="btn sm ghost" data-remove="${at}/key">Retirer la clé d’API</button>`));
     assert.doesNotMatch(keyed, /Ajouter une clé d’API/);
   });
 
