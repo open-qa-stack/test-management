@@ -28,7 +28,7 @@ const VALUED = [
 ] as const;
 
 /** The options that take none. */
-const FLAGS = ["--help", "--follow", "--init", "--no-input", "--ui", "--github"] as const;
+const FLAGS = ["--help", "--follow", "--init", "--no-input", "--ui", "--github", "--interactive"] as const;
 
 /** What `oqas model set` is told the connection with, which no other command takes. */
 const MODEL_OPTIONS = "--github, --provider, --key-env and --model set the connection to the model: they go with oqas model set alone.";
@@ -107,7 +107,12 @@ export function parseArguments(argv: readonly string[]): Parsed {
   // An initialisation writes files and runs nothing: it takes the repository, and nothing of a session.
   if (command.name === "init" && (follow || values.output !== undefined))
     return refused("--init writes the files of the test repository and runs nothing: it takes --repository alone.");
-  const decided = decidedFrom(command, values["from-version"]);
+  const interactive = flags.has("--interactive");
+  // A session the person asks to be questioned in is one this command opens: with --brief, or in the conversation.
+  if (interactive && command.name !== "run" && command.name !== "converse" && command.name !== "help")
+    return refused("--interactive has the agents question you before the arbiter answers: it goes with --brief, or the conversation, alone.");
+  const asked = interactive && (command.name === "run" || command.name === "converse") ? { ...command, interactive: true as const } : command;
+  const decided = decidedFrom(asked, values["from-version"]);
   if (typeof decided === "string") return refused(decided);
   const listed: Command = listsExecutions
     ? {

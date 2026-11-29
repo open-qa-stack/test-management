@@ -23,6 +23,8 @@ export interface Conversed {
   readonly repository: string;
   /** The environment its sessions are opened against; the only one the configuration declares when left out. */
   readonly environment?: string;
+  /** Whether its sessions are opened for the agents to question the person; they are not when left out. */
+  readonly interactive?: true | undefined;
   /** The terminal of the person. */
   readonly terminal: CommandTerminal;
   /** The environment and the outputs of the command. */
@@ -36,15 +38,23 @@ export interface Conversed {
  * @param repository - Absolute path of the test repository.
  * @param database - The URL of the database of the instance.
  * @param environment - The environment the sessions are opened against, when the command was given one.
+ * @param interactive - Whether the sessions are opened for the agents to question the person.
  * @returns The context. An instance no host started yet has no project: it is named after the folder of its
  * repository, as a host names it.
  */
-export function contextOf(project: Project, repository: string, database: DatabaseUrl, environment: string | undefined): ConversationContext {
+export function contextOf(
+  project: Project,
+  repository: string,
+  database: DatabaseUrl,
+  environment: string | undefined,
+  interactive = false,
+): ConversationContext {
   return {
     project: project.name ?? basename(repository),
     repository,
     database: database.file === undefined ? "PostgreSQL" : "SQLite",
     ...(environment === undefined ? {} : { environment }),
+    ...(interactive ? { interactive: true as const } : {}),
   };
 }
 
@@ -114,7 +124,7 @@ async function codeOf(sessions: Sessions, id: string): Promise<ExitCodeValue> {
  * when that session had not ended, and `0` when the conversation opened none.
  * @throws What opening the operations raises: the database cannot be told, opened, or has migrations pending.
  */
-export async function converse({ repository, environment, terminal, io }: Conversed): Promise<ExitCodeValue> {
+export async function converse({ repository, environment, interactive, terminal, io }: Conversed): Promise<ExitCodeValue> {
   const reported: string[] = [];
   const quiet: CommandIo = { ...io, stderr: { write: (text) => reported.push(text) } };
   try {
@@ -130,7 +140,7 @@ export async function converse({ repository, environment, terminal, io }: Conver
       const { atOnce, hosted } = await conversation(terminal, {
         sessions,
         latest,
-        context: contextOf(project, repository, databaseOf(io, repository), environment),
+        context: contextOf(project, repository, databaseOf(io, repository), environment, interactive === true),
         theme: themeOf(io.env),
         now: () => (io.now?.() ?? new Date()).getTime(),
         serve: async (port) => {

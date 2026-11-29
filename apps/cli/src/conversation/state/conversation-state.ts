@@ -15,6 +15,8 @@ export interface ConversationContext {
   readonly repository: string;
   /** The environment the sessions are opened against; `undefined` for the only one the configuration declares. */
   readonly environment?: string;
+  /** Whether the sessions are opened for the agents to question the person, before the arbiter answers in their place. */
+  readonly interactive?: true;
   /** The kind of database that keeps the sessions. */
   readonly database: "SQLite" | "PostgreSQL";
 }

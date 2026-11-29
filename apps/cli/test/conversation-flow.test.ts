@@ -315,11 +315,12 @@ describe("where a conversation takes place", () => {
       repository: "/work/shop-tests",
       database: "SQLite",
     });
-    assert.deepEqual(contextOf({ name: "Shop", applications: [] }, "/work/shop-tests", server, "staging"), {
+    assert.deepEqual(contextOf({ name: "Shop", applications: [] }, "/work/shop-tests", server, "staging", true), {
       project: "Shop",
       repository: "/work/shop-tests",
       database: "PostgreSQL",
       environment: "staging",
+      interactive: true,
     });
   });
 });
