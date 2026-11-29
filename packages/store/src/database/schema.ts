@@ -31,6 +31,8 @@ export interface SessionsTable {
   request: string | null;
   environment: string | null;
   scope: StoredJson<SessionScope> | null;
+  /** 1 when the person asked to be questioned by the agents; nothing otherwise. */
+  interactive: number | null;
   opened_at: StoredInstant;
   last_event_at: StoredInstant;
   state: SessionState;

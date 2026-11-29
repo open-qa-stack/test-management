@@ -853,7 +853,8 @@
         "plan-reviewer": "Relecteur du plan",
         "writer": "Rédacteur d’un test",
         "coherence-reviewer": "Relecteur de cohérence",
-        "code-reviewer": "Relecteur du code"
+        "code-reviewer": "Relecteur du code",
+        "arbiter": "Arbitre"
       },
       "roles_one": "{{count}} rôle",
       "roles_other": "{{count}} rôles"

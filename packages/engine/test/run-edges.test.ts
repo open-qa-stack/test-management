@@ -130,6 +130,14 @@ describe("the edges of a run", () => {
     assert.equal(run.runner.finalRuns, 2);
   });
 
+  it("offers the agents that plan and that write to ask a question, whose person it waits for when asked to", async () => {
+    const run = await ran(chain(), { environment: "local", questionWaitMs: 60_000 });
+    assert.equal(run.code, 0, run.err);
+    const offered = run.server.requests.map((request) => JSON.stringify(request.body) ?? "");
+    assert.ok(offered.some((body) => body.includes('"ask_question"') && body.includes('"propose_plan"')));
+    assert.ok(offered.some((body) => body.includes('"ask_question"') && body.includes('"propose_test"')));
+  });
+
   it("stops with 5 on an unexpected error in a step, closes the step, and keeps what the steps before produced", async () => {
     const run = await ran(chain(), { environment: "local", script: { installCrash: true } });
     assert.equal(run.code, 5, run.err);

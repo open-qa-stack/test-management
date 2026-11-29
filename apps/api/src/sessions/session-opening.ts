@@ -3,7 +3,7 @@ import { SessionError } from "./session-error.ts";
 import type { SessionOpening, SessionScope, TestLevel } from "@open-qa-stack/domain/sessions";
 
 /** The fields a client may send; the type keeps the list to those of an opening. */
-const FIELDS = ["request", "environment", "scope"] as const satisfies readonly (keyof SessionOpening)[];
+const FIELDS = ["request", "environment", "scope", "interactive"] as const satisfies readonly (keyof SessionOpening)[];
 
 /** The lists a scope may hold. */
 const SCOPE_FIELDS = ["applications", "domains", "levels"] as const satisfies readonly (keyof SessionScope)[];
@@ -38,8 +38,10 @@ function isText(value: unknown): value is string {
  * {@link MAX_REQUEST_LENGTH}, `environment` that is given and is not a text, is empty or starts with `--`.
  */
 export function sessionOpeningOf(body: unknown): SessionOpening {
-  const { request, environment, scope } = requestBody(body, FIELDS, "a request to open a session");
-  const scoped = scope === undefined ? {} : { scope: scopeOf(scope) };
+  const { request, environment, scope, interactive } = requestBody(body, FIELDS, "a request to open a session");
+  if (interactive !== undefined && typeof interactive !== "boolean")
+    throw new SessionError("invalid_request", "interactive must be true or false when it is given.");
+  const scoped = { ...(scope === undefined ? {} : { scope: scopeOf(scope) }), ...(interactive === true ? { interactive: true as const } : {}) };
   if (!isText(request)) throw new SessionError("invalid_request", "request must be a text that is not empty and does not start with --.");
   if (request.length > MAX_REQUEST_LENGTH) throw new SessionError("invalid_request", `request must not be longer than ${MAX_REQUEST_LENGTH} characters.`);
   if (environment === undefined) return { request, ...scoped };

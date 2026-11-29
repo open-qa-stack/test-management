@@ -1,6 +1,7 @@
 import type { AgentKey } from "@open-qa-stack/domain";
 import { APPLICATION_EXPLORER_PROMPT } from "../application-explorer/application-explorer-prompt.ts";
 import { CARTOGRAPHER_PROMPT } from "../cartographer/cartographer-prompt.ts";
+import { ARBITER_PROMPT } from "../arbiter/arbiter-prompt.ts";
 import { CODE_REVIEWER_PROMPT } from "../code-reviewer/code-reviewer-prompt.ts";
 import { COHERENCE_REVIEWER_PROMPT } from "../coherence-reviewer/coherence-reviewer-prompt.ts";
 import { PLANNER_PROMPT } from "../designer/planner-prompt.ts";
@@ -25,4 +26,5 @@ export const AGENT_PROMPTS: Readonly<Record<AgentKey, PromptTemplate>> = {
   writer: WRITER_PROMPT,
   "coherence-reviewer": COHERENCE_REVIEWER_PROMPT,
   "code-reviewer": CODE_REVIEWER_PROMPT,
+  arbiter: ARBITER_PROMPT,
 };

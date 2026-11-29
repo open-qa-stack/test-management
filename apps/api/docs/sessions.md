@@ -201,6 +201,7 @@ location: sessions/session-2026-11-16T08-12-45-120Z-4be07d1a
 | `request` | What to test, in the words of the person: a text that is not empty, of 4000 characters at most, that does not start with `--`. |
 | `environment` | The environment to work against: a text that is not empty and does not start with `--` when given; the only one the project declares when left out. |
 | `scope` | What of the project to keep the work to, when given: `applications`, `domains` and `levels`, each a list of at most 50 — identifiers of the applications of the configuration and of [the domains of the knowledge](knowledge.md#the-domains-of-the-knowledge), and levels among `smoke`, `functional`, `business`, `cross-application`, `end-to-end`. A list left out or empty takes every one; the session keeps its scope for each of its turns. |
+| `interactive` | `true` for the agents to question the person first when they doubt: a question waits ten minutes for the next message the person sends, then the arbiter answers in their place. Left out, the arbiter answers at once. The session keeps it for each of its turns. |
 
 The answer is the session: `running` when it started at once, `queued` when another session runs and it waits its turn. `Location` is where to read it, as a reference relative to the address of the request: it resolves to the session behind a proxy that serves the API under a prefix. Any other field is refused.
 

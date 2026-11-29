@@ -81,6 +81,7 @@ export async function ran(
     brief?: string;
     follow?: (line: TraceLine) => void;
     lessons?: readonly Lesson[];
+    questionWaitMs?: number;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);
@@ -99,6 +100,7 @@ export async function ran(
       ...(setup.environment === undefined ? {} : { environment: setup.environment }),
       ...(setup.brief === undefined ? {} : { brief: setup.brief }),
       ...(setup.lessons === undefined ? {} : { lessons: setup.lessons }),
+      ...(setup.questionWaitMs === undefined ? {} : { questionWaitMs: setup.questionWaitMs }),
       ...(setup.follow === undefined ? {} : { follow: setup.follow }),
       env: { SHOP_DB_URL: WITNESS },
       ...host.ports,

@@ -143,6 +143,17 @@ describe("a session that is opened", () => {
     ]);
   });
 
+  it("keeps whether its person asked to be questioned by the agents, and none otherwise", async () => {
+    hosted = await Hosted.create([]);
+    const questioned = await hosted.sessions.open({ request: REQUEST, environment: "local", interactive: true });
+    assert.equal(questioned.interactive, true);
+    await hosted.ended(questioned.id);
+    assert.equal((await hosted.sessions.session(questioned.id)).interactive, true);
+    const left = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    assert.equal("interactive" in left, false);
+    await hosted.ended(left.id);
+  });
+
   it("is refused when it is kept to a domain a person excluded, and opens when it is kept to others", async () => {
     hosted = await Hosted.create([]);
     await hosted.domainSettings.set({ id: "billing", excluded: true });

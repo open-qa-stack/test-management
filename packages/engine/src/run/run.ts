@@ -87,6 +87,11 @@ export interface RunOptions {
    * design to its domains; the whole project when left out.
    */
   readonly scope?: SessionScope;
+  /**
+   * How long the agents wait for the person to answer a question, in milliseconds, before the arbiter answers in their
+   * place, for a session whose person asked to be questioned; the arbiter answers at once when left out.
+   */
+  readonly questionWaitMs?: number;
   /** Where the documents of the knowledge sources the instance keeps are read, which the cartography writes to the state folder first. */
   readonly documents: Pick<DocumentStorePort, "documents">;
   /** Where the memories of the agents are kept, which they recall and add to. */
@@ -348,6 +353,7 @@ export class Run {
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),
           ...observed,
+          ...(this.options.questionWaitMs === undefined ? {} : { questionWaitMs: this.options.questionWaitMs }),
           ...(brief === undefined ? {} : { brief }),
           ...(this.options.branch === undefined ? {} : { continuedBranch: this.options.branch }),
         };

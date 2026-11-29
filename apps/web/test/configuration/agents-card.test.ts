@@ -29,7 +29,7 @@ const writer = (agents = AGENTS, ...given: [ReadPrompts?]): string => card("#/co
 describe("what the team asks of the agents", () => {
   it("lists each agent, what the team asks of it, and whether it is wrong, each leading to its panel", () => {
     const html = card();
-    assert.match(textOf(html), /Consignes des agents · ce que l’équipe demande à chacun · 11 rôles Lecteur du code source Son prompt seul Regroupement/);
+    assert.match(textOf(html), /Consignes des agents · ce que l’équipe demande à chacun · 12 rôles Lecteur du code source Son prompt seul Regroupement/);
     assert.match(textOf(html), /Planificateur des tests Son prompt seul Relecteur/);
     assert.match(textOf(html), /Rédacteur d’un test À corriger Suit des consignes de l’équipe Relecteur/);
     // A row leads to the panel of its agent, named for a screen reader.
