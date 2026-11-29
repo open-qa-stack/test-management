@@ -61,6 +61,14 @@ describe("oqas --brief", () => {
     );
   });
 
+  it("opens the session for its agents to question the person, when it is asked to", async () => {
+    terminal = await Terminal.open(chain());
+    const run = await terminal.oqas([...BRIEF, "--interactive"]);
+    assert.equal(run.code, 0, run.err);
+    const listed = await terminal.oqas(["sessions", "--output", "json"]);
+    assert.equal((JSON.parse(listed.out.trim()) as { interactive?: boolean }).interactive, true);
+  });
+
   it("prints what the agents do besides, when it is asked to follow", async () => {
     terminal = await Terminal.open(chain());
     const run = await terminal.oqas([...BRIEF, "--follow"]);

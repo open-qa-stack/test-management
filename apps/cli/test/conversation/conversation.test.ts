@@ -106,6 +106,12 @@ describe("the conversation", () => {
     assert.deepEqual(stage.sessions.openings, [{ request: "Test the search of a customer." }]);
   });
 
+  it("opens its sessions for the agents to question the person when it was asked to", async () => {
+    const stage = await staged([], { context: { ...CONTEXT, interactive: true } });
+    await opening(stage);
+    assert.deepEqual(stage.sessions.openings, [{ request: "Test the search of a customer.", environment: "local", interactive: true }]);
+  });
+
   it("says what the person types to the agents of the session that goes on, shows it with its number, then the agent it was delivered to", async () => {
     const stage = await staged();
     await opening(stage);

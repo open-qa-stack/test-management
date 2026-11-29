@@ -21,9 +21,9 @@ export type Command =
   /** Initialise the test repository as a Playwright project. */
   | { readonly name: "init" }
   /** Open the conversation, where the sessions are opened and followed. */
-  | { readonly name: "converse"; readonly environment?: string }
+  | { readonly name: "converse"; readonly environment?: string; readonly interactive?: true }
   /** Open a session, and follow it to its end. */
-  | { readonly name: "run"; readonly brief: string; readonly environment?: string }
+  | { readonly name: "run"; readonly brief: string; readonly environment?: string; readonly interactive?: true }
   /** List the sessions. */
   | { readonly name: "sessions" }
   /** Print a session and its thread so far. */

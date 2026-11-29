@@ -1,6 +1,6 @@
 /** How to run the command, as `oqas --help` prints it. */
-export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
-       oqas [--repository <folder>] [--environment <name>] --brief <text> [--follow] [--output text|json] [--no-input]
+export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>] [--interactive]
+       oqas [--repository <folder>] [--environment <name>] --brief <text> [--follow] [--interactive] [--output text|json] [--no-input]
        oqas [--repository <folder>] sessions [--output text|json]
        oqas [--repository <folder>] show <session> [--follow] [--output text|json]
        oqas [--repository <folder>] attach <session> [--follow] [--output text|json]
@@ -189,6 +189,8 @@ Options:
   --follow               Print what the agents do besides what the harness tells: each tool call, its result, each message.
   --output text|json     How to print: lines to read, the default, or JSON Lines, one event of the session a line.
   --no-input             Never ask anything on the terminal: without a command, the conversation is not opened.
+  --interactive          With --brief, or in the conversation: the agents ask you first when they hesitate, ten minutes
+                         at most, then the arbiter answers in your place; answer with oqas say, or as any message.
   --ui                   Serve the console of the test repository and print its address; Ctrl-C stops it.
   --host <address>       With --ui, the address to listen on; 127.0.0.1 by default. The console asks nobody who
                          they are: keep it on this machine.

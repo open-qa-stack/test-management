@@ -18,6 +18,16 @@ describe("the arguments of the command", () => {
     );
   });
 
+  it("open the sessions for the agents to question the person with --interactive, with --brief or for the conversation alone", () => {
+    assert.deepEqual(parseArguments(["--brief", "Orders.", "--interactive"]), read({ name: "run", brief: "Orders.", interactive: true }));
+    assert.deepEqual(parseArguments(["--interactive"]), read({ name: "converse", interactive: true }));
+    assert.deepEqual(parseArguments(["--interactive", "--help"]), read({ name: "help" }));
+    assert.deepEqual(
+      parseArguments(["sessions", "--interactive"]),
+      refused("--interactive has the agents question you before the arbiter answers: it goes with --brief, or the conversation, alone."),
+    );
+  });
+
   it("name a command on the sessions that exist, with the words it takes", () => {
     assert.deepEqual(parseArguments(["sessions"]), read({ name: "sessions" }));
     assert.deepEqual(parseArguments(["show", "9f3a1c2b", "--follow"]), read({ name: "show", session: "9f3a1c2b" }, { follow: true }));
@@ -103,9 +113,9 @@ describe("the arguments of the command", () => {
   it("are told by the usage: every command, every option, and the exit codes", () => {
     for (const word of ["sessions", "show <session>", "attach <session>", "say <session> <text>", "stop <session>"])
       assert.ok(USAGE.includes(`  ${word} `), word);
-    for (const option of ["--repository", "--environment", "--brief", "--follow", "--output", "--no-input", "--init", "--help"])
+    for (const option of ["--repository", "--environment", "--brief", "--follow", "--interactive", "--output", "--no-input", "--init", "--help"])
       assert.ok(USAGE.includes(`  ${option}`), option);
-    assert.match(USAGE, /^Usage: oqas \[--repository <folder>\] \[--environment <name>\]\n/);
+    assert.match(USAGE, /^Usage: oqas \[--repository <folder>\] \[--environment <name>\] \[--interactive\]\n/);
     assert.match(
       USAGE,
       /Exit codes of a session followed to its end, and of the conversation for the last session it opened: 0 every test passed, 1 a test failed/,

@@ -78,7 +78,13 @@ async function onSessions(command: Exclude<Command, { name: "help" }>, options: 
     }
     // The conversation and what draws it are loaded here and nowhere else, so that no other command pays for them.
     const { converse } = await import("./conversation/converse.ts");
-    return converse({ repository, terminal: io.terminal, io, ...(command.environment === undefined ? {} : { environment: command.environment }) });
+    return converse({
+      repository,
+      terminal: io.terminal,
+      io,
+      ...(command.environment === undefined ? {} : { environment: command.environment }),
+      interactive: command.interactive,
+    });
   }
   if (command.name === "attach") return withOperations(io, repository, ({ sessions }) => attached({ sessions, command, options, io }));
   if (command.name === "model" && command.action === "setup") return withOperations(io, repository, (operations) => setUp(operations, io));
@@ -146,8 +152,8 @@ interface Hosted {
  */
 function opened({ command, options, io }: Omit<Asked<"run">, "sessions">, repository: string): Promise<ExitCodeValue> {
   return hosting({ options, io }, repository, async (sessions) => {
-    const { brief: request, environment } = command;
-    const { id } = await sessions.open({ request, ...(environment === undefined ? {} : { environment }) });
+    const { brief: request, environment, interactive } = command;
+    const { id } = await sessions.open({ request, ...(environment === undefined ? {} : { environment }), ...(interactive === true ? { interactive } : {}) });
     return { id, after: 0 };
   });
 }

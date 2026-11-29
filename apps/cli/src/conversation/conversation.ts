@@ -164,7 +164,11 @@ export function Conversation({ sessions, context, latest, theme, now, serve, rea
     switch (request.kind) {
       case "open":
         return void sessions
-          .open({ request: request.request, ...(context.environment === undefined ? {} : { environment: context.environment }) })
+          .open({
+            request: request.request,
+            ...(context.environment === undefined ? {} : { environment: context.environment }),
+            ...(context.interactive === true ? { interactive: true } : {}),
+          })
           .then((session) => dispatch({ type: "opened", session, hosted: true }), fail);
       case "remap":
         // The session that maps the knowledge is followed: the one opened here, or the one that maps already.
