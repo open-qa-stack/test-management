@@ -132,6 +132,8 @@ export interface WatchedAnswer {
   readonly body: unknown;
   /** For a call that reads, the paths of the values of its body that changed when the tool made it again at once. */
   readonly changing?: readonly string[];
+  /** The strings its query and its body sent as the agent wrote them, without a placeholder: values the test makes up. */
+  readonly sent: readonly string[];
 }
 
 /** What the designer saw of the screens of one application. */
@@ -322,7 +324,7 @@ export class ScreenWatch {
         execute: async (args) => {
           const result = (await api.execute(args)) as { action?: unknown; code?: unknown; status?: unknown; body?: unknown; changing?: string[] };
           if (typeof result.action !== "number" || typeof result.code !== "string") return result;
-          const { method, path } = args as { method: string; path: string };
+          const { method, path, query, body } = args as { method: string; path: string; query?: unknown; body?: unknown };
           this.done.push({
             number: result.action,
             application,
@@ -334,6 +336,7 @@ export class ScreenWatch {
               status: result.status as number,
               body: result.body,
               ...(result.changing === undefined ? {} : { changing: result.changing }),
+              sent: [query, body].flatMap(stringsOf).filter((value) => !value.includes("{{")),
             },
           });
           this.after.set(result.action, { shown: new Set(), removed: new Set() });
@@ -532,6 +535,9 @@ export class ScreenWatch {
    * without a user interface.
    */
   public showsBeforeTyped(application: string, text: string): boolean {
+    // A value a call of the API sent before any screen showed it is one the test made up, as one it typed is.
+    const sent = this.done.find((action) => action.application === application && action.answer?.sent.some((value) => observedWhole(text, [value])));
+    if (sent !== undefined && !this.shownAfter(application, text).some((number) => number < sent.number)) return false;
     // A value is read whole: 300 is not read in 3000 Bern.
     const first = [...(this.view(application)?.lines ?? [])].find((line) => observedWhole(text, [fieldValue(line) ?? line]));
     return first !== undefined && fieldValue(first) === undefined;
@@ -986,6 +992,13 @@ function namedLocator({ role, name }: { role: string; name: string }): string {
 function namedBy(line: string, text: string): { role: string; name: string } | undefined {
   const target = namedTarget(line);
   return target !== undefined && sameText(target.name, text) ? target : undefined;
+}
+
+/** Every string of a JSON value, however deep. */
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(stringsOf);
+  return [];
 }
 
 /**

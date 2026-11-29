@@ -11,7 +11,7 @@ import {
   type ToolDefinition,
   type UncoveredRequest,
 } from "@open-qa-stack/domain";
-import { redactText, scopedToolName, secretForms } from "@open-qa-stack/tools";
+import { redactText, scopedToolName, secretForms, WRITING_METHODS, type ApiMethod } from "@open-qa-stack/tools";
 import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
 import { checkable, observed, sameText } from "./observed.ts";
@@ -63,7 +63,7 @@ const MAX_EXPECTS = 4;
 const MAX_DATA = 12;
 /** What the agent is told of the actions of a step. */
 const ACTIONS_FIELD =
-  'The numbers of the actions that did this step when you explored, in the order a test does them, as the results of the browser tools gave them in "action", such as [3, 4] for a step done by the actions 3 and 4. The first action of a scenario opens an address; scenarios may cite the same actions, such as those that sign in. Empty for an application without screens.';
+  'The numbers of the actions that did this step when you explored, in the order a test does them, as the results of the browser tools gave them in "action", such as [3, 4] for a step done by the actions 3 and 4. The first action of a scenario on a screen opens an address; scenarios may cite the same actions, such as those that sign in. A step that prepares the data of the test, or puts them back, cites the calls of the tool that calls the API instead. Empty for an application without screens.';
 /** The words of the action of a step that types a value in a field. */
 const TYPING = /\b(?:types?|enters?|fill(?:s|\s+in)?|inputs?|search(?:es)?\s+for)\b/i;
 /** The key Enter pressed, which types no value. */
@@ -874,6 +874,7 @@ export class PlanProposal {
       ...plan.scenarios.flatMap((scenario) => this.elementErrors(scenario)),
       ...plan.scenarios.flatMap((scenario) => this.levelErrors(scenario)),
       ...plan.scenarios.flatMap((scenario) => this.effectErrors(scenario)),
+      ...plan.scenarios.flatMap((scenario) => this.callErrors(scenario)),
     ];
     // A step and its expect of two screens are told once nothing else is wrong: the other refusals say more of what they refuse.
     return refused.length > 0 ? refused : plan.scenarios.flatMap((scenario) => this.screenErrors(scenario));
@@ -1189,8 +1190,11 @@ export class PlanProposal {
       const steps = scenario.steps.map(({ action, actions, expects, restores }, at) => ({
         action,
         ...(restores === true ? { restores } : {}),
-        ...stepApplication(scenario.application, this.cited(scenario, actions)),
-        code: this.cited(scenario, actions).map((done) => (done.application === scenario.application ? done.code : elsewhere(done))),
+        ...stepApplication(
+          scenario.application,
+          this.cited(scenario, actions).filter((done) => !isCall(done)),
+        ),
+        code: this.cited(scenario, actions).map((done) => (done.application === scenario.application || isCall(done) ? done.code : elsewhere(done))),
         lines: this.cited(scenario, actions).map((done) => {
           const screen = this.rules.screens.actedOn(done.number);
           return {
@@ -1198,6 +1202,7 @@ export class PlanProposal {
             ...(screen === undefined ? {} : { screen }),
             code: done.code,
             ...(done.typed === undefined ? {} : { typed: done.typed }),
+            ...(isCall(done) ? { api: true as const } : {}),
           };
         }),
         expects: expects.map((expect, k) => ({
@@ -1210,7 +1215,9 @@ export class PlanProposal {
         ...this.cited(
           scenario,
           scenario.steps.flatMap((step) => step.actions),
-        ).map((done) => done.application),
+        )
+          .filter((done) => !isCall(done))
+          .map((done) => done.application),
       ])
         .split("+")
         .slice(1);
@@ -1334,10 +1341,11 @@ export class PlanProposal {
       });
     });
     // A test of several applications opens a tab for each other one: the tab is empty until an address is opened on it.
+    // A call of an API that prepares the data of the test is on no screen.
     const order = this.cited(
       scenario,
       scenario.steps.flatMap((step) => step.actions),
-    );
+    ).filter((action) => !isCall(action));
     for (const action of order) {
       const opening = order.find((other) => other.application === action.application)!;
       if (action === opening && action.application !== application && action.tool !== "goto")
@@ -1346,7 +1354,7 @@ export class PlanProposal {
           message: `scenario ${scenario.id} cites the action ${action.number} (${action.code}) as the first it does on ${action.application}, and it opens no address: its test opens a tab for ${action.application}, empty until an address is opened on it. Open the address with ${scopedToolName(action.application, "goto")}, do the step from there, and cite that action before the action ${action.number}.`,
         });
     }
-    const first = this.cited(scenario, scenario.steps[0]!.actions)[0];
+    const first = this.cited(scenario, scenario.steps[0]!.actions).find((action) => !isCall(action)) ?? order[0];
     if (first === undefined || first.tool === "goto") return refusals;
     // The address opened last before the first action: the page that action was done on, not one opened after it, such as after a sign-in.
     const opened = done.findLast((action) => action.tool === "goto" && action.number < first.number) ?? done.findLast((action) => action.tool === "goto");
@@ -1375,10 +1383,19 @@ export class PlanProposal {
           message: `scenario ${scenario.id} is said to only read the data of the environment, and one of its steps says it restores: a scenario that changes nothing puts nothing back. Give it the effect write, or remove "restores" from its steps.`,
         },
       ];
-    const writing = this.cited(
+    const cited = this.cited(
       scenario,
       scenario.steps.flatMap((step) => step.actions),
-    ).find((action) => action.changes !== undefined && !this.signsIn(action, action.changes));
+    );
+    const call = cited.find(writingCall);
+    if (call !== undefined)
+      return [
+        {
+          code: "PLAN-EFFECT",
+          message: `scenario ${scenario.id} is said to only read the data of the environment, and it cites the call ${call.number} (${call.answer!.method} ${call.answer!.path}), which creates, changes or removes some. Give it the effect write, and make it pass again once it passed: with data of its own, or a last step that puts back what it changed.`,
+        },
+      ];
+    const writing = cited.find((action) => action.changes !== undefined && !this.signsIn(action, action.changes));
     if (writing === undefined) return [];
     return [
       {
@@ -1386,6 +1403,22 @@ export class PlanProposal {
         message: `scenario ${scenario.id} is said to only read the data of the environment, and it cites the action ${writing.number} (${writing.code}), a click on "${writing.changes}", which may create, change or remove some. Give it the effect write, and make it pass again once it passed: with data of its own, or a last step that puts back what it changed. If this click changes nothing, leave the action out or say so in the intent and give the effect write all the same.`,
       },
     ];
+  }
+
+  /**
+   * What the gates refuse in the calls of an API a scenario of the screens cites: one that did not succeed. Such a call
+   * prepares the data of the test or puts them back, and its test fails where it does not succeed; what an API answers
+   * to a wrong call is for a test of the API.
+   */
+  private callErrors(scenario: SubmittedScenario): Refusal[] {
+    return scenario.steps.flatMap((step, at) =>
+      this.cited(scenario, step.actions)
+        .filter((action) => isCall(action) && (action.answer!.status < 200 || action.answer!.status > 299))
+        .map((call) => ({
+          code: "PLAN-CALL",
+          message: `scenario ${scenario.id}, step ${at + 1}, cites the call ${call.number} (${call.answer!.method} ${call.answer!.path}), which answered ${call.answer!.status}: a call of a test of the screens prepares its data or puts them back, and succeeds. Make the call again until it succeeds, then cite that one; what the API answers to a wrong call is for a test of the API.`,
+        })),
+    );
   }
 
   /**
@@ -1405,8 +1438,8 @@ export class PlanProposal {
    * scenario writes itself, then removes, is none of it.
    */
   private replayErrors(scenario: SubmittedScenario): Refusal[] {
-    // The steps before the first one that clicks an element whose name says it writes; the first step alone when none says so.
-    const writing = scenario.steps.findIndex((step) => this.cited(scenario, step.actions).some((action) => action.changes !== undefined));
+    // The steps before the first one that writes — a click whose name or request says so, or a call that writes —; the first step alone when none does.
+    const writing = scenario.steps.findIndex((step) => this.cited(scenario, step.actions).some(writes));
     const starting = scenario.steps.slice(0, writing === -1 ? 1 : writing);
     return [...this.putBackErrors(scenario, starting.length), ...this.removedErrors(scenario, starting)];
   }
@@ -1426,7 +1459,7 @@ export class PlanProposal {
     const writing = scenario.steps
       .slice(started)
       .flatMap((step) => this.cited(scenario, step.actions))
-      .find((action) => action.changes !== undefined);
+      .find(writes);
     // A text a screen showed before the scenario wrote anything is one the environment held, even when no step of its start expects it whole.
     const before = (text: string) =>
       writing !== undefined && this.rules.screens.shownAfter(this.scope(scenario), text).some((number) => number < writing.number);
@@ -1499,7 +1532,8 @@ export class PlanProposal {
           message: `scenario ${scenario.id} makes ${quotedAll(texts)} go at step ${gone + 1} and brings ${texts.length === 1 ? "it" : "them"} back after, and no step says it restores: a test that fails before the end would leave the data changed. Give "restores": true to the step that puts it back, after step ${gone + 1}; its test runs that step, and those after it, even when an earlier step failed.`,
         },
       ];
-    const first = this.cited(scenario, scenario.steps[at]!.actions)[0];
+    // A step that puts back through the API alone needs no page.
+    const first = this.cited(scenario, scenario.steps[at]!.actions).find((action) => !isCall(action));
     if (first === undefined || first.tool === "goto") return [];
     return [
       {
@@ -1684,6 +1718,21 @@ export class PlanProposal {
 function stepApplication(own: string, cited: readonly WatchedAction[]): { readonly application?: string } {
   const last = cited.at(-1)?.application;
   return last === undefined || last === own ? {} : { application: last };
+}
+
+/** Whether an action is a call of an API, which prepares the data of a test of the screens or puts them back, on no screen. */
+function isCall(action: WatchedAction): boolean {
+  return action.answer !== undefined;
+}
+
+/** Whether an action is a call of an API that creates, changes or removes data. */
+function writingCall(action: WatchedAction): boolean {
+  return action.answer !== undefined && WRITING_METHODS.includes(action.answer.method as ApiMethod);
+}
+
+/** Whether an action writes: a click after which the page sent a request that writes, or a call of an API that writes. */
+function writes(action: WatchedAction): boolean {
+  return action.changes !== undefined || writingCall(action);
 }
 
 /**

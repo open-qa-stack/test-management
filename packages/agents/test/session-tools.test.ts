@@ -15,7 +15,15 @@ function config(): ResolvedConfig {
         name: "Ledger",
         type: "api",
         authentication: { method: "none" },
-        environments: [{ name: "local", apis: [{ name: "api", baseUrl: "http://127.0.0.1:1" }] }],
+        environments: [
+          {
+            name: "local",
+            apis: [
+              { name: "api", baseUrl: "http://127.0.0.1:1" },
+              { name: "admin", baseUrl: "http://127.0.0.1:2" },
+            ],
+          },
+        ],
       },
     ],
     knowledge: [
@@ -31,7 +39,7 @@ function config(): ResolvedConfig {
 }
 
 /** The tools of a session on the applications and the sources of the configuration that are named. */
-function session(applications: readonly string[], sources: readonly string[]) {
+function session(applications: readonly string[], sources: readonly string[], api = false) {
   const resolved = config();
   return sessionTools({
     config: resolved,
@@ -42,24 +50,37 @@ function session(applications: readonly string[], sources: readonly string[]) {
     sources: resolved.knowledge.filter((source) => sources.includes(source.id)),
     start: new Date("2026-11-13T10:00:00.000Z"),
     browser: undefined,
+    api,
   });
 }
 
 const names = (tools: readonly { name: string }[]) => tools.map((tool) => tool.name);
 
 describe("the tools of a session of a design", () => {
-  it("are the browser tools of its applications that have a user interface, watched", async () => {
+  it("are the browser tools of its applications that have a user interface, and the tool that calls the first API of each, watched", async () => {
     const made = session(["shop", "ledger"], []);
     const { screens } = made;
     assert.ok(names(screens.tools()).includes("shop_goto"));
     assert.deepEqual(
       names(screens.tools()).filter((name) => name.startsWith("ledger_")),
-      [],
+      ["ledger_call_api"],
     );
+    // A test of the screens is given the address of the first API alone: the tool calls no other.
+    const call = screens.tools().find((tool) => tool.name === "ledger_call_api")!;
+    assert.equal("api" in (call.parameters as { properties: object }).properties, false);
+    assert.match(call.description, /: api\. Give the method/);
     assert.equal(screens.watches("shop"), true);
     assert.equal(screens.watches("ledger"), false);
     assert.match(screens.tools().find((tool) => tool.name === "shop_goto")!.description, /Returns what the page shows/);
     // No tool was called: no browser started, and there is none to close.
+    await made.close();
+  });
+
+  it("are, for a session of the API, the tool that calls each API of its applications, and no browser tool", async () => {
+    const made = session(["shop", "ledger"], [], true);
+    assert.deepEqual(names(made.screens.tools()), ["ledger_call_api"]);
+    const call = made.screens.tools()[0]!;
+    assert.deepEqual((call.parameters as { properties: { api: unknown } }).properties.api, { enum: ["api", "admin"] });
     await made.close();
   });
 

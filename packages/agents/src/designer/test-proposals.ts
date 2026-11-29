@@ -8,6 +8,7 @@ import { join, posix } from "node:path";
 import {
   API_TESTS_FOLDER,
   TESTS_FOLDER,
+  type ApiKey,
   type PlannedScenario,
   type TestCheck,
   type TestFinding,
@@ -75,6 +76,8 @@ export interface ProposalRules {
   readonly addresses: readonly string[];
   /** The environment variables a run gives the tests, the only ones a test may read, as `runVariables` gives them. */
   readonly variables: readonly string[];
+  /** The key the first API of each application asks of every call in the environment, by the identifier of the application: a test of the screens that calls it sends it. */
+  readonly keys?: Readonly<Record<string, ApiKey>>;
   /** The values no test nor diagnosis may hold, masked in every refusal. */
   readonly secrets: readonly DeclaredSecret[];
   /** The check run on a test the harness found nothing to refuse in, if any. */
@@ -219,7 +222,7 @@ export class TestProposals {
    * @returns The sheet; `undefined` once every scenario is closed.
    */
   public get sheet(): string | undefined {
-    return this.cursor.scenario === undefined ? undefined : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures);
+    return this.cursor.scenario === undefined ? undefined : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys);
   }
 
   /**
@@ -785,7 +788,11 @@ export class TestProposals {
     const content =
       this.rules.repairs?.get(open.scenario.id)?.content ??
       open.cursor.runs.at(-1)?.content ??
-      withTags(skeleton(open.scenario, this.rules.screenshots, fixturesFor(open.path, this.rules.fixtures)), open.scenario, this.idOf(open.scenario));
+      withTags(
+        skeleton(open.scenario, this.rules.screenshots, fixturesFor(open.path, this.rules.fixtures), this.rules.keys),
+        open.scenario,
+        this.idOf(open.scenario),
+      );
     const ran = open.cursor.runs.findLast((run) => run.content === content && judged(run));
     this.kept.push({
       path: open.path,
@@ -861,7 +868,7 @@ export class TestProposals {
     ];
     if (written.length > 0) return written;
     const { outline } = syntax;
-    const sheet = skeleton(scenario, this.rules.screenshots, fixtures);
+    const sheet = skeleton(scenario, this.rules.screenshots, fixtures, this.rules.keys);
     // A locator of the skeleton comes from the plan: the screens of its exploration showed it.
     const given = await locatorsOf(sheet);
     const own = outline.locators.filter((locator) => !given.some((planned) => planned.role === locator.role && planned.text === locator.text));

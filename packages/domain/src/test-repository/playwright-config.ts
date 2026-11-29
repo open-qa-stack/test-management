@@ -55,6 +55,8 @@ export default defineConfig({
     const env = application.environments.find((candidate) => candidate.name === environment);
     const testDir = join(appsDir, application.id, "tests");
     const api = apiOf(application.id, env);
+    // A test of the screens that prepares its data through the API reads its address here, wherever it runs.
+    if (api !== undefined) process.env[variable("OQAS_API_URL", application.id)] = api;
     return [
       { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL: process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env) } },
       ...(api === undefined ? [] : [{ name: \`\${application.id}-api\`, testDir: join(testDir, "api"), use: { baseURL: api, extraHTTPHeaders: keyOf(env) } }]),

@@ -38,8 +38,8 @@ export interface SessionTools {
 }
 
 /**
- * Builds the tools of one session of a design: the browser tools of its applications — or, for a session of the API, the
- * tool that calls the API of each —, and the tools of its knowledge sources, each behind a watch of its own, so that what a session saw and read is its alone.
+ * Builds the tools of one session of a design: the browser tools of its applications and the tool that calls the first API
+ * of each — or, for a session of the API, the tool that calls each of its APIs alone —, and the tools of its knowledge sources, each behind a watch of its own, so that what a session saw and read is its alone.
  *
  * @remarks
  * The browser starts at the first call of a browser tool. The watch of the screens checks on the page, with
@@ -62,11 +62,14 @@ export function sessionTools(scope: SessionScope): SessionTools {
   });
   const secrets = declaredValues(config, env);
   // A session of the API calls it with a tool of its own, whose calls the watch numbers as it numbers those of the browser.
+  // A session of the screens has it too, to prepare the data of a test or put them back, on the first API of each
+  // application alone: the one a test of the screens is given the address of.
   const watching: { screens?: ScreenWatch } = {};
-  const calls = apiTools(applications, { environment: scope.environment, env, secrets, number: () => watching.screens!.nextNumber() });
+  const callable = scope.api === true ? applications : applications.map(firstApiOnly);
+  const calls = apiTools(callable, { environment: scope.environment, env, secrets, number: () => watching.screens!.nextNumber() });
   const screens = new ScreenWatch(
     applications.map((application) => application.id),
-    scope.api === true ? calls : browser.tools,
+    scope.api === true ? calls : [...browser.tools, ...calls],
     (application, targets) => browser.matches(application, targets),
   );
   watching.screens = screens;
@@ -74,6 +77,16 @@ export function sessionTools(scope: SessionScope): SessionTools {
   const tested = applications.map((application) => application.id);
   const tools = knowledgeTools(sources, { repositoryRoot, env, secrets, taskStart: scope.start, applications: tested });
   return { screens, reads: new SourceWatch(sources, withDataHint(tools, sources), secrets), close: () => browser.close() };
+}
+
+/** An application, each of its environments with its first API alone. */
+function firstApiOnly(application: Application): Application {
+  return {
+    ...application,
+    environments: application.environments.map((environment) =>
+      environment.apis === undefined ? environment : { ...environment, apis: environment.apis.slice(0, 1) },
+    ),
+  };
 }
 
 /** The tools of the sources, the search of each base saying that the data of a plan come from results such as its own. */

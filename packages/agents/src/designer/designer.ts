@@ -55,6 +55,7 @@ import { PlanReviewer } from "../plan-reviewer/plan-reviewer.ts";
 import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts";
 import { PlanProposal } from "./plan-proposal.ts";
 import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-prompt.ts";
+import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
 import { declaredAddresses, declaredSecrets, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
@@ -206,6 +207,8 @@ const ACCEPT_EVERY_PLAN: PlanReview = { review: async () => ({ accepted: true })
 
 /** A project of a Playwright configuration for the tests of an API, such as `ledger-api`, however it is written. */
 const API_PROJECT = /-api\b/;
+/** The line of the Playwright configuration the harness writes that gives a test of the screens the address of the API of its application. */
+const API_ADDRESS = /process\.env\[variable\("OQAS_API_URL", application\.id\)\] = /;
 /** The Playwright configuration of a test repository, at its root. */
 const PLAYWRIGHT_CONFIG_FILE = "playwright.config.ts";
 
@@ -311,11 +314,14 @@ export class Designer {
     // such projects would run it with the address of the screens. One the harness wrote is brought up to date on the branch
     // of the design, with its tests, for the person to see when they review it; one a team wrote is theirs to change.
     const playwrightConfig = await readFile(join(repositoryRoot, PLAYWRIGHT_CONFIG_FILE), "utf8").catch(() => undefined);
-    const outdated = api && playwrightConfig !== undefined && !API_PROJECT.test(playwrightConfig);
-    if (outdated && !playwrightConfig.includes(PLAYWRIGHT_CONFIG_MARK))
+    const marked = playwrightConfig?.includes(PLAYWRIGHT_CONFIG_MARK) === true;
+    const projectless = api && playwrightConfig !== undefined && !API_PROJECT.test(playwrightConfig);
+    if (projectless && !marked)
       return failed(
         `No test of an API was designed: the playwright.config.ts of the test repository has no project for the tests of an API, such as ${applications[0]!.id}-api, so they would run with the address of the screens. Give each application that has an API a project of its own, its testDir the folder tests/api of the application and its baseURL the address of its API ending with a slash, as a new test repository has it; then design again.`,
       );
+    // So is one the harness wrote before it gave the tests of the screens the address of each API, which a test that prepares its data calls.
+    const outdated = marked && (projectless || !API_ADDRESS.test(playwrightConfig!));
     // Where the APIs have passes of their own, a pass of the screens where none is has nothing to do either.
     const screened = applications.some((application) =>
       application.environments.some((environment) => environment.name === knowledgeBase.environment && environment.uiUrl !== undefined),
@@ -408,7 +414,7 @@ export class Designer {
       await written.write(PLAYWRIGHT_CONFIG_FILE, PLAYWRIGHT_CONFIG);
       journal.record(
         "info",
-        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which the harness wrote before the projects of the APIs, is brought up to date on the branch of the design: each application that has an API gets a project for its tests.`,
+        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API.`,
       );
     }
     let committed = false;
@@ -503,6 +509,7 @@ export class Designer {
           appsDir: config.repository.appsDir,
           addresses: declaredAddresses(config),
           variables: runVariables(config),
+          keys: firstApiKeys(applications, knowledgeBase.environment),
           secrets: declaredSecrets(config, env),
           ...(this.options.check === undefined ? {} : { check: this.options.check }),
           ...(this.options.reviewTests === true ? { coherence: new CoherenceReviewer(reviewed) } : {}),

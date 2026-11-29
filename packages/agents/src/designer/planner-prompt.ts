@@ -86,6 +86,21 @@ const API_READING = (applications: readonly Application[]) =>
   `This plan is of the APIs alone, and the tests of the screens are written apart: each scenario has the kind api and calls the API of its application with ${applications.map((application) => scopedToolName(application.id, "call_api")).join(", ")}, never a screen. Read the contract of each operation the brief is about and the knowledge of its domain, then call it. For each operation, plan its nominal path, the alternative paths it allows — an optional parameter, another state of the record, another role — and the errors it answers — an input it refuses, a record it does not hold, a call it forbids —; each scenario verifies one business rule, not only that the API answers. A scenario that writes creates its own data, with values that start with Oqas, and ends on the call that removes it; say in leaves why when the API cannot remove it. Say in uncovered each case of an operation no scenario verifies, by its method and its path, and why; the tests of the screens and the visual tests are other passes, never said in uncovered here.`;
 
 /**
+ * What the agent that plans the tests of the screens is told of the API of their applications, for those that have one:
+ * a test may prepare its data through it, or put them back. None when no application has an API.
+ */
+function preparing(applications: readonly Application[], environment: string): string[] {
+  const callable = applications.filter((application) =>
+    application.environments.some((candidate) => candidate.name === environment && (candidate.apis ?? []).length > 0),
+  );
+  if (callable.length === 0) return [];
+  const tools = callable.map((application) => scopedToolName(application.id, "call_api")).join(", ");
+  return [
+    `A test of the screens may prepare its data through the API of its application, with ${tools}: a step that cites calls of the API creates, before the first screen of the test, the record it needs, with values that start with Oqas, or removes what the test created once it is done. A call verifies nothing: what the test checks is on the screens, and every call it cites succeeded.`,
+  ];
+}
+
+/**
  * Writes the request that starts the session that plans: the brief, the domains of the knowledge with what
  * the sources hold of each, the applications and how to sign in to them, then the next call. Nothing else of
  * the knowledge is given: the agent explores it by levels.
@@ -131,7 +146,7 @@ export function planRequest(
     `Knowledge of the applications, by domain:\n${domains.join("\n")}`,
     `Applications:\n${known.join("\n")}`,
     `Levels of the pyramid of tests asked: ${levels.join(", ")}.`,
-    ...(api ? [API_READING(applications)] : []),
+    ...(api ? [API_READING(applications)] : preparing(applications, environment)),
     ...(visual
       ? [VISUAL_READING]
       : levels.length === 1
