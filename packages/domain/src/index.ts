@@ -209,7 +209,16 @@ export type {
   CampaignVerdict,
 } from "./campaigns/campaign.ts";
 export { CAMPAIGN_DETAILS } from "./campaigns/campaign.ts";
-export { campaignCounts, campaignResults, campaignTransition, campaignWindow, campaignVerdict, chosenTests } from "./campaigns/campaign-rules.ts";
+export {
+  campaignCounts,
+  campaignResults,
+  campaignTransition,
+  campaignWindow,
+  campaignVerdict,
+  chosenTests,
+  failureStanding,
+  type FailureStanding,
+} from "./campaigns/campaign-rules.ts";
 export { CampaignRefusedError } from "./campaigns/campaign-refused-error.ts";
 export { UnknownCampaignError } from "./campaigns/unknown-campaign-error.ts";
 export { OPERATIONS, operationIds, type OperationId } from "./operations/operations.ts";

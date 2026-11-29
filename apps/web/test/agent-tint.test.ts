@@ -18,6 +18,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "agent/agent-home-screen.tsx": "the tests the agents wrote, waiting for a review",
   "agent/agent-home.css": "the way to the tests the agents wrote",
   "agent/verdict-card.tsx": "a verdict an agent that reviews gave",
+  "campaigns/campaign-blockers.tsx": "the qualification of a failure the analyst read",
   "knowledge/knowledge-screen.tsx": "a source an agent maps now",
   "memory/memory-screen.tsx": "what an agent noted",
   "review/review-card.tsx": "a test an agent wrote",

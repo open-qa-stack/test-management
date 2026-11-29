@@ -1572,7 +1572,26 @@
     "launchFailed_other": "Relancer les {{count}} échecs",
     "launchNotRun_one": "Lancer le test non joué",
     "launchNotRun_other": "Lancer les {{count}} non joués",
-    "launching": "Les tests de la campagne tournent : les verdicts arrivent à la fin du lancement."
+    "launching": "Les tests de la campagne tournent : les verdicts arrivent à la fin du lancement.",
+    "blockers": "Ce qui empêche de passer",
+    "qualifiedOf_one": "{{count}} échec · {{qualified}} qualifié",
+    "qualifiedOf_other": "{{count}} échecs · {{qualified}} qualifiés",
+    "standings": {
+      "probable_regression_one": "{{count}} régression probable",
+      "probable_regression_other": "{{count}} régressions probables",
+      "flaky_test_one": "{{count}} test fragile",
+      "flaky_test_other": "{{count}} tests fragiles",
+      "missing_data_one": "{{count}} donnée absente",
+      "missing_data_other": "{{count}} données absentes",
+      "external_dependency_one": "{{count}} dépendance externe",
+      "external_dependency_other": "{{count}} dépendances externes",
+      "intended_change_one": "{{count}} changement voulu",
+      "intended_change_other": "{{count}} changements voulus"
+    },
+    "unqualified_one": "{{count}} non qualifié",
+    "unqualified_other": "{{count}} non qualifiés",
+    "notQualified": "Non qualifié",
+    "byAnalyst": "lecture de l’agent"
   },
   "sessionScope": {
     "label": "Périmètre de la session",

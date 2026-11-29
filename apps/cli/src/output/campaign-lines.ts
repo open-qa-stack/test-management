@@ -1,4 +1,4 @@
-import type { Campaign, CampaignCounts, CampaignOverview, CampaignProgress } from "@open-qa-stack/domain";
+import { failureStanding, type Campaign, type CampaignCounts, type CampaignOverview, type CampaignProgress } from "@open-qa-stack/domain";
 
 /** How a campaign stands, in the words of the command. */
 const STATUSES: Readonly<Record<Campaign["status"], string>> = { planned: "planned", ready: "ready", in_progress: "in progress", closed: "closed" };
@@ -38,15 +38,23 @@ export function overviewLine(overview: CampaignOverview): string {
 
 /**
  * @param progress - A campaign with what came of each of its tests.
- * @returns Its line, what was said of it, then a line per test with its verdict and the execution that gave it.
+ * @returns Its line, what was said of it, then a line per test with its verdict and the execution that gave it, and for
+ * a failure how it stands qualified.
  */
 export function progressLines({ campaign, results }: CampaignProgress): string[] {
   return [
     campaignLine(campaign),
     ...detailLines(campaign),
-    ...results.map(
-      ({ verdict, path, title, execution }) =>
-        `${(verdict === "not_run" ? "not run" : verdict).padEnd(7)} ${path} › ${title}${execution === undefined ? "" : `, execution ${execution}`}`,
-    ),
+    ...results.map((result) => {
+      const { verdict, path, title, execution } = result;
+      const standing = verdict === "failed" ? failureStanding(result) : undefined;
+      const qualified =
+        standing === undefined
+          ? verdict === "failed"
+            ? "; not qualified"
+            : ""
+          : `; qualified as ${standing.qualification.replace(/_/g, " ")}${standing.byPerson ? "" : " by the analyst"}${standing.cause === undefined ? "" : ` (${standing.cause})`}`;
+      return `${(verdict === "not_run" ? "not run" : verdict).padEnd(7)} ${path} › ${title}${execution === undefined ? "" : `, execution ${execution}`}${qualified}`;
+    }),
   ];
 }

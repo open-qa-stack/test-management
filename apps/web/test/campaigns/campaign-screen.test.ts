@@ -38,7 +38,7 @@ describe("the screen of a campaign", () => {
     assert.match(textOf(html), /Planifiée Prête En cours Clôturée Environnement local Planifiée le \d+ nov\. 2026/);
     assert.match(
       textOf(html),
-      /Avancement 1 \/ 2 joués 1 échoué 1 non joué 2 tests Échoué Answer an insurance quote \d+ nov\. 2026, \d\d:\d\d Non joué Display the detail of a policy/,
+      /Avancement 1 \/ 2 joués 1 échoué 1 non joué Ce qui empêche de passer 1 échec · 0 qualifié 1 non qualifié Answer an insurance quote Non qualifié 2 tests Échoué Answer an insurance quote \d+ nov\. 2026, \d\d:\d\d Non joué Display the detail of a policy/,
     );
     assert.match(html, /<li class="current" aria-current="step">En cours<\/li>/);
     assert.match(html, /<b title="apps\/policy-management\/tests\/insurance-quotes\/quote-answer\.spec\.ts">Answer an insurance quote<\/b>/);

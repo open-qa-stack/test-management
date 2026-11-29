@@ -31,4 +31,30 @@ describe("a campaign, as a command writes it", () => {
       `flaky   ${PATH} › search, execution e1`,
     ]);
   });
+
+  it("tells of each failure how it stands qualified: by a person, by the analyst with the cause it read, or not at all", () => {
+    const reading = {
+      qualification: "missing_data",
+      confidence: 0.6,
+      sources: [{ kind: "failure", reference: "step 1" }],
+      text: "No order.",
+      cause: "Empty database",
+    } as const;
+    const failed = { path: PATH, verdict: "failed", execution: "e1" } as const;
+    assert.deepEqual(
+      progressLines({
+        campaign: CAMPAIGN,
+        results: [
+          { ...failed, title: "search", reading },
+          { ...failed, title: "filter", qualifications: [{ qualification: "flaky_test", at: "2026-11-30T02:00:00.000Z" }] },
+          { ...failed, title: "sort" },
+        ],
+      }).slice(1),
+      [
+        `failed  ${PATH} › search, execution e1; qualified as missing data by the analyst (Empty database)`,
+        `failed  ${PATH} › filter, execution e1; qualified as flaky test`,
+        `failed  ${PATH} › sort, execution e1; not qualified`,
+      ],
+    );
+  });
 });
