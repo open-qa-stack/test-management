@@ -1149,7 +1149,9 @@
       "application": "Application"
     },
     "added": "Code added",
-    "sound": "Run successfully and reviewed"
+    "sound": "Run successfully and reviewed",
+    "update": "Update proposed",
+    "before": "before"
   },
   "defects": {
     "title": "Defects",

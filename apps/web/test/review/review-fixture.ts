@@ -39,7 +39,7 @@ export const POLICY: ReviewedTest = {
 export const ASIDE: ReviewedTest = { ...QUOTE, id: "33333333-3333-4333-8333-333333333333", title: "List the quotes", status: "set_aside" };
 
 /** The queue of the review: two tests to review and one set aside. */
-export const QUEUE: ReviewQueue = { tests: [QUOTE, POLICY, ASIDE], counts: { inReview: 2, setAside: 1 } };
+export const QUEUE: ReviewQueue = { tests: [QUOTE, POLICY, ASIDE], counts: { inReview: 2, setAside: 1, updates: 0 } };
 
 /** What a person reads of the test of the quotes. */
 export const PROPOSAL: TestProposal = {

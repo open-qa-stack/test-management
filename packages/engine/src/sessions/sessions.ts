@@ -6,10 +6,13 @@ import { setTimeout as pause } from "node:timers/promises";
 import {
   DomainRefusedError,
   LaunchRefusedError,
+  changedUnder,
   resolvedConfig,
+  updateRequest,
   UnknownSessionError,
   type KnowledgeRemap,
   type LaunchRequest,
+  type EndedLaunch,
   type LaunchState,
   type ResolvedConfig,
   type TestLaunch,
@@ -189,9 +192,10 @@ export class Sessions {
     busy();
     const ended = ready
       .run()
-      .then((end) => {
+      .then(async (end) => {
         this.#launched = end;
         if (end.failure !== undefined) this.#host.logger.warn(`The tests launched at ${end.startedAt} kept no execution: ${end.failure}`);
+        else await this.#bringUpToDate(end);
       })
       .finally(() => {
         this.#launching = undefined;
@@ -226,6 +230,22 @@ export class Sessions {
     const dropped = (source === undefined ? declared : [source]).flatMap((id) => [join(cards, `${id}.json`), join(cards, id)]);
     await Promise.all(dropped.map((path) => rm(path, { recursive: true, force: true })));
     return { state: "opened", session: await this.#line((lined) => lined.ask({ purpose: "map", environment }, this.#identity)) };
+  }
+
+  /**
+   * Opens the session that brings up to date the tests of a launch the analyst read as failing because the application
+   * changed on purpose, unless a person qualified them otherwise: it repairs them, and they wait in the review as
+   * updates. It waits its turn behind the launch; one that cannot be opened is told in the log.
+   */
+  async #bringUpToDate(end: EndedLaunch): Promise<void> {
+    // The launch kept its execution just before.
+    const changed = changedUnder((await this.#host.executions.get(end.execution!))!.results);
+    if (changed.length === 0) return;
+    await this.open({ request: updateRequest(changed), environment: end.environment }).catch((error: unknown) =>
+      this.#host.logger.warn(
+        `The tests the application changed under could not be brought up to date: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
   }
 
   /** @returns The launch of tests that runs in this process with how far it went, and the last one that ended in it. */

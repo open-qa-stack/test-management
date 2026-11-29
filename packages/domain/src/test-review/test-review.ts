@@ -70,6 +70,8 @@ export interface ReviewedTest {
   readonly status: ReviewStatus;
   /** The version of what was decided of it, which a decision sends back: 0 while nothing is. */
   readonly version: number;
+  /** Whether it rewrites a test the repository had when its design started, such as one the application changed under: validated, it takes its place. */
+  readonly update?: true;
 }
 
 /** A remark of an agent that reviewed a test: on its coherence with its scenario, or on its code. */
@@ -108,12 +110,17 @@ export interface TestProposal extends ReviewedTest {
   readonly remarks: readonly ReviewRemark[];
   /** Its file first, then those it relies on. */
   readonly files: readonly ProposedFile[];
+  /** For an update, the text of its file when its design started, which it rewrites. */
+  readonly before?: string;
   /** What the person decided, once they did. */
   readonly decision?: TestDecision;
 }
 
-/** The queue of the review: the tests to review, those set aside, and how many of each; those in correction count among those to review. */
+/**
+ * The queue of the review: the tests to review, those set aside, and how many of each; those in correction count among
+ * those to review, and so do the updates, which are counted apart too.
+ */
 export interface ReviewQueue {
   readonly tests: readonly ReviewedTest[];
-  readonly counts: { readonly inReview: number; readonly setAside: number };
+  readonly counts: { readonly inReview: number; readonly setAside: number; readonly updates: number };
 }

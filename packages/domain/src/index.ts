@@ -166,6 +166,7 @@ export type {
 } from "./executions/execution.ts";
 export { EXECUTION_ORIGINS } from "./executions/execution.ts";
 export { QualificationRefusedError } from "./executions/qualification-refused-error.ts";
+export { changedUnder, updateRequest } from "./executions/update-request.ts";
 export {
   FAILURE_QUALIFICATIONS,
   MAX_READING_CAUSE,

@@ -171,7 +171,7 @@ describe("the client of the API, for the documents of the knowledge sources", ()
   });
 
   it("reads the queue of the review, and a test of it by its identifier", async () => {
-    const queue = { tests: [], counts: { inReview: 0, setAside: 0 } };
+    const queue = { tests: [], counts: { inReview: 0, setAside: 0, updates: 0 } };
     const listed = clientOf(() => json(queue));
     assert.deepEqual(await listed.client.reviews(), queue);
     assert.deepEqual(listed.calls, [["/api/reviews", undefined]]);

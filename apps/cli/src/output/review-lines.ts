@@ -6,7 +6,7 @@ const STATUSES = { in_review: "to review", in_correction: "in correction", valid
 /** @returns The line of a test of the queue: its identifier, its status, its title, then where it comes from and how it went. */
 export function reviewLine(test: ReviewedTest): string {
   const reviewed = test.reviewed ? `reviewed, ${test.remarkCount} ${test.remarkCount === 1 ? "remark" : "remarks"}` : "not reviewed";
-  return `${test.id}  ${STATUSES[test.status]}  ${test.title}  (${test.application} › ${test.domain}, ${test.level}; ${test.verdict} after ${test.runs} ${test.runs === 1 ? "run" : "runs"}; ${reviewed})`;
+  return `${test.id}  ${STATUSES[test.status]}${test.update === true ? ", update" : ""}  ${test.title}  (${test.application} › ${test.domain}, ${test.level}; ${test.verdict} after ${test.runs} ${test.runs === 1 ? "run" : "runs"}; ${reviewed})`;
 }
 
 /** @returns The lines of a test to review: its line, why it was written, what it does and verifies, the remarks on it, and its files. */
@@ -24,5 +24,8 @@ export function proposalLines(proposal: TestProposal): string[] {
     `Stands so: ${proposal.reason}`,
     ...proposal.remarks.map(({ about, where, what, rule }) => `Remark on its ${about}, ${where}${rule === undefined ? "" : ` (${rule})`}: ${what}`),
     `Files: ${proposal.files.map(({ path, added }) => `${path} (+${added})`).join(", ")}`,
+    ...(proposal.before === undefined
+      ? []
+      : [`It rewrites ${proposal.path}, which had ${proposal.before.trimEnd().split("\n").length} lines when its design started.`]),
   ];
 }

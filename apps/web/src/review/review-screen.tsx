@@ -51,9 +51,9 @@ export interface ReviewScreenProps {
 
 /** The tests of a view, in the order of the queue. */
 function inView(queue: ReviewQueue, view: ReviewView): readonly ReviewedTest[] {
-  if (view === "updates") return [];
+  if (view === "updates") return queue.tests.filter((test) => test.status !== "set_aside" && test.update === true);
   // The tests in correction stay among the new ones, which they come back to.
-  return queue.tests.filter((test) => (view === "new" ? test.status !== "set_aside" : test.status === "set_aside"));
+  return queue.tests.filter((test) => (view === "new" ? test.status !== "set_aside" && test.update !== true : test.status === "set_aside"));
 }
 
 /**
@@ -80,7 +80,11 @@ export function shownTest(tests: readonly ReviewedTest[], place: ReviewPlace): R
 
 /** The views of the review, each with how many tests it holds. */
 function Views({ queue, place }: { readonly queue: ReviewQueue; readonly place: ReviewPlace }): ReactNode {
-  const counts: Readonly<Record<ReviewView, number>> = { new: queue.counts.inReview, updates: 0, set_aside: queue.counts.setAside };
+  const counts: Readonly<Record<ReviewView, number>> = {
+    new: queue.counts.inReview - queue.counts.updates,
+    updates: queue.counts.updates,
+    set_aside: queue.counts.setAside,
+  };
   return (
     <nav className="review-views" aria-label={t("review.views")}>
       {REVIEW_VIEWS.map((view) => (

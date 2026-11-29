@@ -95,6 +95,7 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
       <header className="review-card-head">
         <div className="review-badges">
           <Badge tone="ai">{t("review.byAgent")}</Badge>
+          {proposal.update === true && <Badge tone="info">{t("review.update")}</Badge>}
           {proposal.status !== "in_review" && (
             <Badge tone={proposal.status === "set_aside" ? "neutral" : "info"}>{t(`review.status.${proposal.status}`)}</Badge>
           )}
@@ -185,6 +186,15 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
       <section className="review-section" aria-labelledby="review-added">
         <h3 id="review-added">{t("review.added")}</h3>
         <div className="review-files">
+          {proposal.before !== undefined && (
+            <details className="review-file">
+              <summary>
+                <span className="mono grow">{proposal.path}</span>
+                <span className="review-file-added">{t("review.before")}</span>
+              </summary>
+              <Code lines={proposal.before.trimEnd().split("\n")} className="review-code-lines" />
+            </details>
+          )}
           {proposal.files.map(({ path, content, added }) => (
             <details key={path} className="review-file">
               <summary>
