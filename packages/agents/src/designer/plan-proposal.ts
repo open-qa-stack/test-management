@@ -1247,21 +1247,23 @@ export class PlanProposal {
   }
 
   /**
-   * What the gates refuse in the actions the steps of a scenario of an application with a user interface
-   * something was done on cite: a step that cites none, an action no browser tool returned or one done on another application,
-   * which the harness could write no code from; a first action that opens no address, the test starting on an
-   * empty page; and an action that typed a value that is none of the data of the scenario, whose line its
-   * test could not keep.
-   */
-  /**
    * What the gates refuse in how a scenario signs in: a test starts signed out, so that a scenario that acts on an
-   * application after the agent signed in to it cites the actions that signed in. A smoke scenario, which only
-   * opens an address, is held to nothing here.
+   * application after the agent signed in to it cites the actions that signed in; and it then stays signed in, so that
+   * it cites them once. A smoke scenario, which only opens an address, is held to nothing here.
    */
   private signInErrors(scenario: SubmittedScenario): Refusal[] {
     if (scenario.level === "smoke") return [];
     const { screens } = this.rules;
     const cited = scenario.steps.flatMap((step) => step.actions).flatMap((number) => screens.action(number) ?? []);
+    // An action that types a credential, or the click that sends it: done twice, the second finds no form to sign in with.
+    const again = cited.find((action, at) => cited.indexOf(action) !== at && (SIGNING_IN.test(action.code) || this.signsIn(action, "")));
+    if (again !== undefined)
+      return [
+        {
+          code: "PLAN-SIGNIN",
+          message: `scenario ${scenario.id} cites the action ${again.number} (${again.code}), which signs in to ${again.application}, more than once: its test signs in once, then stays signed in, and would find no form to sign in with again. Cite each action that signs in once, in the first step that acts on ${again.application}.`,
+        },
+      ];
     return [...new Set(cited.map((action) => action.application))].flatMap((application): Refusal[] => {
       const own = cited.filter((action) => action.application === application);
       if (own.some((action) => SIGNING_IN.test(action.code))) return [];
@@ -1279,6 +1281,13 @@ export class PlanProposal {
     });
   }
 
+  /**
+   * What the gates refuse in the actions the steps of a scenario of an application with a user interface
+   * something was done on cite: a step that cites none, an action no browser tool returned or one done on another application,
+   * which the harness could write no code from; a first action that opens no address, the test starting on an
+   * empty page; and an action that typed a value that is none of the data of the scenario, whose line its
+   * test could not keep.
+   */
   private actionErrors(scenario: SubmittedScenario): Refusal[] {
     const { screens } = this.rules;
     const { application } = scenario;
