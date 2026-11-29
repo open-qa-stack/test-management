@@ -23,6 +23,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "review/review-card.tsx": "a test an agent wrote",
   "shell/navigation.ts": "the count of the tests the agents wrote, waiting for a review",
   "shell/shell.css": "that count, in the menu and in the tabs",
+  "tests/failure-reading-note.tsx": "what the analyst read of a failure",
 };
 
 /** Every file of code of the console, by its path from the folder of the code. */

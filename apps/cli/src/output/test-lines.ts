@@ -1,4 +1,4 @@
-import { resultChange, type ResultChange } from "@open-qa-stack/domain";
+import { isFailureReading, resultChange, type ResultChange, type ResultReading } from "@open-qa-stack/domain";
 import type {
   Execution,
   ExecutionFailure,
@@ -109,10 +109,21 @@ export function executionLines(execution: Execution): string[] {
   return [
     `${executionLine(execution)}${execution.commit === undefined ? "" : `, at the commit ${execution.commit}`}.`,
     ...execution.results.flatMap((result) => {
-      const { verdict, path, title, version, failure } = result;
+      const { verdict, path, title, version, failure, reading } = result;
       const named = `${verdict.padEnd(7)} ${path} › ${title}${version === undefined ? "" : `, version ${version}`}`;
-      return [`${named}${changeNote(result)}`, ...failureLines(failure)];
+      return [`${named}${changeNote(result)}`, ...failureLines(failure), ...analystLines(reading)];
     }),
+  ];
+}
+
+/** What the analyst read of a failure, under it: its qualification and its confidence, why, its cause and its sources; or why it read nothing. */
+function analystLines(reading: ResultReading | undefined): string[] {
+  if (reading === undefined) return [];
+  if (!isFailureReading(reading)) return [`        No reading of the analyst: ${reading.unavailable}`];
+  const cause = reading.cause === undefined ? "" : ` Same cause as other tests: ${reading.cause}.`;
+  return [
+    `        Read by the analyst as ${reading.qualification.replace(/_/g, " ")}, confidence ${reading.confidence.toFixed(2)}: ${reading.text}${cause}`,
+    ...reading.sources.map((source) => `          ${source.kind}: ${source.reference}`),
   ];
 }
 

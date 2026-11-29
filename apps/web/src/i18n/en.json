@@ -1984,5 +1984,27 @@
     "waiting": "Waiting for an answer: yours, or the Arbiter’s.",
     "byPerson": "Your answer:",
     "byArbiter": "The Arbiter’s answer:"
+  },
+  "reading": {
+    "label": "Reading of the agent",
+    "byAgent": "Reading of the agent",
+    "confidence": "confidence {{value}}",
+    "cause": "Same cause as other tests: {{cause}}",
+    "sourcesLabel": "What the reading rests on",
+    "unavailable": "No reading: {{reason}}",
+    "qualifications": {
+      "probable_regression": "Probable regression",
+      "flaky_test": "Flaky test",
+      "missing_data": "Missing data",
+      "external_dependency": "External dependency",
+      "intended_change": "Intended change"
+    },
+    "sources": {
+      "failure": "Failure",
+      "history": "History",
+      "code": "Code",
+      "knowledge": "Knowledge",
+      "commit": "Commit"
+    }
   }
 }

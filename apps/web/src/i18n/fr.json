@@ -1984,5 +1984,27 @@
     "waiting": "En attente d’une réponse : la vôtre, ou celle de l’Arbitre.",
     "byPerson": "Votre réponse :",
     "byArbiter": "Réponse de l’Arbitre :"
+  },
+  "reading": {
+    "label": "Lecture de l’agent",
+    "byAgent": "Lecture de l’agent",
+    "confidence": "confiance {{value}}",
+    "cause": "Même cause que d’autres tests : {{cause}}",
+    "sourcesLabel": "Ce qui fonde la lecture",
+    "unavailable": "Lecture indisponible : {{reason}}",
+    "qualifications": {
+      "probable_regression": "Régression probable",
+      "flaky_test": "Test fragile",
+      "missing_data": "Données absentes",
+      "external_dependency": "Dépendance externe",
+      "intended_change": "Changement voulu"
+    },
+    "sources": {
+      "failure": "Échec",
+      "history": "Historique",
+      "code": "Code",
+      "knowledge": "Connaissance",
+      "commit": "Commit"
+    }
   }
 }

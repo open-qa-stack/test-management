@@ -41,6 +41,37 @@ describe("the failure a test opens on", () => {
     assert.doesNotMatch(card(RESULT), /Signaler/);
   });
 
+  it("shows what the analyst read of the failure, as an agent's reading with its confidence, its cause and its sources, or why it read nothing", () => {
+    const html = card({
+      ...RESULT,
+      failure: { message: "Error: timeout" },
+      reading: {
+        qualification: "intended_change",
+        confidence: 0.9,
+        sources: [
+          { kind: "failure", reference: "step 2: expected Policies, received Contracts" },
+          { kind: "history", reference: "passed in the 10 runs before" },
+        ],
+        text: "The heading was renamed on purpose.",
+        cause: "Heading renamed",
+      },
+    });
+    assert.match(html, /<section class="failure-reading" aria-label="Lecture de l’agent"><header class="failure-reading-head"><span class="badge ai">/);
+    assert.match(
+      textOf(html),
+      /Error: timeout Lecture de l’agent Changement voulu confiance 0,90 The heading was renamed on purpose\. Même cause que d’autres tests : Heading renamed Échec step 2: expected Policies, received Contracts Historique passed in the 10 runs before Lisez/,
+    );
+    const alone = card({
+      ...RESULT,
+      reading: { qualification: "flaky_test", confidence: 0.4, sources: [{ kind: "code", reference: "line 12" }], text: "It waits on a fixed delay." },
+    });
+    assert.match(textOf(alone), /Test fragile confiance 0,40 It waits on a fixed delay\. Code line 12 Lisez/);
+    assert.match(
+      textOf(card({ ...RESULT, reading: { unavailable: "The model could not be reached." } })),
+      /Lecture indisponible : The model could not be reached\. Lisez/,
+    );
+  });
+
   it("is nothing for a test that passed, or never ran", () => {
     assert.equal(card({ ...RESULT, verdict: "passed" }), "");
     assert.equal(card(undefined), "");
