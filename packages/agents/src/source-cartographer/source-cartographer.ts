@@ -2,13 +2,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   validateSourceCard,
-  type AgentEvent,
   type AgentRuntime,
   type ModelUsage,
   type PhaseOutcome,
   type ResolvedConfig,
   type SourceCard,
-  type SourceCardSubmission,
   type SourceManifest,
   type StopReason,
   type ToolDefinition,
@@ -17,24 +15,21 @@ import {
   type MemoryStorePort,
 } from "@open-qa-stack/domain";
 import { DocumentSet, type BrowserAccess, type KnowledgeAccess, type SourceExport, type SourceInventory } from "@open-qa-stack/tools";
-import { knowledgeLanguageRule } from "../common/language-rules.ts";
 import { agentMemory } from "../common/agent-memory.ts";
 import { configSecrets } from "../common/config-secrets.ts";
-import { runAgentTask, taskEnd, taskLimits } from "../common/agent-task.ts";
-import { HandedIn } from "../common/handed-in.ts";
+import { taskLimits } from "../common/agent-task.ts";
 import { Journal, type JournalEntry } from "../common/journal.ts";
-import { NO_USAGE, usageOf } from "../common/model-usage.ts";
+import { NO_USAGE } from "../common/model-usage.ts";
 import { runTrace } from "../common/run-trace.ts";
 import type { Trace } from "../common/trace.ts";
 import { manifestCard } from "../source-workflow/manifest-card.ts";
 import { mapApplication } from "../application-explorer/map-application.ts";
 import { mapDocuments } from "../document-cartographer/map-documents.ts";
+import { mapCode } from "../code-cartographer/map-code.ts";
 import type { SessionsUse } from "../source-workflow/group-elements.ts";
 import { mapExportedSource, type ExportedSourceOptions } from "../source-workflow/map-exported-source.ts";
 import { SourceFolder } from "../source-workflow/source-folder.ts";
-import { cardRules } from "./card-rules.ts";
 import { interfaceSubject, knowledgeSubject, type CardSource, type CardSubject, type InterfaceSource } from "./card-subject.ts";
-import { SOURCE_CARTOGRAPHER_INSTRUCTIONS, SOURCE_CARTOGRAPHER_VALUES, sourceCardRequest } from "./source-cartographer-prompt.ts";
 
 /** What every workflow that leaves a manifest of a source is given. */
 type ManifestWorkflow = Omit<ExportedSourceOptions, "exported" | "partial">;
@@ -102,9 +97,9 @@ export interface SourceCartographyOutcome {
  * The documents of a source are mapped by the agent that reads them, through `mapDocuments`: it chooses its
  * elements and hands each domain in with its file. A source that has an export — a database, a contract — goes through `mapExportedSource`: its export and its manifest
  * are written in the folder of the source beside its card, its elements are grouped into domains batch by
- * batch, and its card is derived from the manifest, unless no element at all was placed. For any other source, the agent gets the tools of this
- * source only and hands its card in with `submit_card`, which must place every element and invent none.
- * The facts the harness read are joined to the card before it is written. Nothing is committed nor pushed.
+ * batch, and its card is derived from the manifest, unless no element at all was placed. Source code is mapped by the agent that
+ * reads it, through `mapCode`: it hands each domain in with its folders and its file, and sets aside those that serve no
+ * functional area. Nothing is committed nor pushed.
  *
  * Every step is traced in the `card` phase, from its `started` line to its `finished` line, even when the
  * cartography throws: the inventory, each message sent to the agent, each event of its session, each
@@ -142,9 +137,8 @@ export class SourceCartographer {
 
   /** Maps the source, every step traced. */
   private async map(trace: Trace, now: () => Date): Promise<Omit<SourceCartographyOutcome, "tracePath">> {
-    const { config, source, repositoryRoot, env } = this.options;
+    const { config, source, repositoryRoot } = this.options;
     const journal = new Journal((entry) => trace.harness("card", { type: "journal", level: entry.level, message: entry.message }, source.id));
-    const events: AgentEvent[] = [];
     let subject: CardSubject;
     try {
       subject = await this.subject();
@@ -170,70 +164,30 @@ export class SourceCartographer {
     if (subject.inventory().items.length === 0) {
       journal.record("info", `The source ${source.id} has no element; its card is empty.`, source.id);
       return {
-        ...(await this.write(
-          cardPath,
-          this.card(subject, { iterations: 0, actions: 0, durationMs: 0 }, "complete", { domains: [], unassigned: [] }, now),
-          journal,
-        )),
+        ...(await this.write(cardPath, this.emptyCard(subject, now), journal)),
         usage: NO_USAGE,
       };
     }
     if (source.type === "document") return this.mapDocumented(source, subject.inventory(), cardPath, journal, trace, now);
-    const submission = new HandedIn(
-      cardRules(source.id, () => subject.inventory(), configSecrets(config, env)),
-      journal,
-    );
-    const notes = this.notes(now);
-    const task = {
-      agent: "source-cartographer" as const,
-      instructions: `${SOURCE_CARTOGRAPHER_INSTRUCTIONS}\n\n${knowledgeLanguageRule(this.options.config.language)}`,
-      values: SOURCE_CARTOGRAPHER_VALUES,
-      tools: [...subject.tools, ...notes, submission.tool()],
-      request: sourceCardRequest(source.id, source.type, subject.inventory()),
-      events,
-      reminder: () => submission.reminder(),
-      sent: (text: string) => trace.harness("card", { type: "message", text }, source.id),
-      received: (event: AgentEvent) => {
-        trace.agent("card", event, source.id);
-        if (event.type === "tool-error") journal.record("error", `${event.tool}: ${event.message}`, source.id);
-      },
-    };
-    await runAgentTask(this.options.runtime, task, taskLimits(config)).finally(() => subject.close());
-    const { last, counters } = taskEnd(events);
-    const usage = usageOf(counters);
-    if (last.type === "error") journal.record("error", `The session failed: ${last.error.message}`, source.id);
-    if (last.type === "stopped") journal.record("error", `The task reached its ${last.reason.limit} limit.`, source.id);
-    const stopped = last.type === "stopped" ? { stoppedBy: last.reason.limit } : {};
-    const accepted = submission.accepted;
-    if (accepted === undefined) {
-      journal.record("error", "No card was written: no card was accepted before the session ended.", source.id);
-      return { kept: false, usage, journal: journal.entries(), ...stopped };
-    }
-    const run = { iterations: counters.iterations, actions: counters.actions, durationMs: Math.round(counters.elapsedMs) };
-    return {
-      ...(await this.write(cardPath, this.card(subject, run, last.type === "end" ? "complete" : "truncated", accepted, now), journal)),
-      usage,
-      ...stopped,
-    };
+    // What is left is source code, which the agent that reads it maps folder by folder.
+    return this.fromManifest(subject.inventory(), cardPath, journal, trace, now, (shared) =>
+      mapCode({ ...shared, inventory: subject.inventory(), tools: subject.tools }),
+    ).finally(() => subject.close());
   }
 
-  /** The card of a submission, with the facts the harness read joined to each element. */
-  private card(subject: CardSubject, run: SourceCard["run"], status: SourceCard["status"], accepted: SourceCardSubmission, now: () => Date): SourceCard {
+  /** The card of a source without any element, made without the model: complete, unless the harness read only part of it. */
+  private emptyCard(subject: CardSubject, now: () => Date): SourceCard {
     const { config, source } = this.options;
-    const inventory = subject.inventory();
     return {
       formatVersion: 1,
       source: { id: source.id, type: source.type },
       fingerprint: subject.fingerprint,
       producedAt: now().toISOString(),
       model: modelOrigin(config.model),
-      run,
-      status: inventory.truncated === true ? "truncated" : status,
-      domains: accepted.domains.map((domain) => ({
-        ...domain,
-        items: domain.items.map((item) => ({ ...item, facts: { ...inventory.facts.get(item.name) } })),
-      })),
-      unassigned: accepted.unassigned,
+      run: { iterations: 0, actions: 0, durationMs: 0 },
+      status: subject.inventory().truncated === true ? "truncated" : "complete",
+      domains: [],
+      unassigned: [],
     };
   }
 

@@ -1,5 +1,4 @@
-import type { KnowledgeBaseError, ResolvedConfig } from "@open-qa-stack/domain";
-import { secretForms, secretPaths } from "@open-qa-stack/tools";
+import type { ResolvedConfig } from "@open-qa-stack/domain";
 
 /**
  * The secrets of a configuration that no text written by an agent may hold: every connection string and the
@@ -19,19 +18,4 @@ export function configSecrets(config: ResolvedConfig, env: Readonly<Record<strin
   const connections = config.knowledge.flatMap((source) => (source.type === "postgresql" ? value(source.connectionStringEnv) : []));
   const key = config.model.mode === "github" || config.model.apiKeyEnv === undefined ? [] : value(config.model.apiKeyEnv);
   return [...new Set([...connections, ...key])];
-}
-
-/**
- * Refuses the strings of a submission that hold a secret, so that no card nor index written in the test
- * repository holds one.
- *
- * @param value - The submission.
- * @param secrets - The secrets of the configuration.
- * @returns An error for each string that holds one, which names its place but never the secret.
- */
-export function secretErrors(value: unknown, secrets: readonly string[]): KnowledgeBaseError[] {
-  return secretPaths(value, secrets.flatMap(secretForms)).map((path) => ({
-    path,
-    message: `${path} holds a secret of the configuration; write it without the secret.`,
-  }));
 }

@@ -842,7 +842,7 @@
         "reset": "Back to the default prompt"
       },
       "names": {
-        "source-cartographer": "Reader of a source",
+        "source-cartographer": "Reader of the source code",
         "source-grouping": "Grouping of the elements of a source",
         "domain-writer": "Writer of a domain",
         "document-cartographer": "Reader of documents",
