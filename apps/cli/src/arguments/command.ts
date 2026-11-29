@@ -7,6 +7,7 @@ import type {
   DefectStatus,
   ExecutionOrigin,
   ExecutionOutcome,
+  FailureQualification,
   LessonDraft,
   MemoryChange,
   ReviewCorrection,
@@ -130,6 +131,16 @@ export type Command =
   | { readonly name: "executions"; readonly action: "list"; readonly outcome?: ExecutionOutcome; readonly origin?: ExecutionOrigin; readonly before?: string }
   /** Print an execution, with what came of each of its tests. */
   | { readonly name: "executions"; readonly action: "show"; readonly execution: string }
+  /** Qualify the failure of a test of an execution, as the person sees it. */
+  | {
+      readonly name: "executions";
+      readonly action: "qualify";
+      readonly execution: string;
+      readonly path: string;
+      readonly title: string;
+      readonly qualification: FailureQualification;
+      readonly comment?: string;
+    }
   /** Serve the console of the test repository, and the sessions opened in it. */
   | { readonly name: "ui"; readonly host: string; readonly port: number };
 

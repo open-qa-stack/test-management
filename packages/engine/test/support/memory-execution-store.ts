@@ -4,6 +4,8 @@ import {
   type Execution,
   type ExecutionList,
   type ExecutionQuery,
+  type ExecutionResult,
+  type HumanQualification,
   type ExecutionReading,
   type ExecutionStorePort,
   type TestExecution,
@@ -66,6 +68,18 @@ export class MemoryExecutionStore implements ExecutionStorePort {
       const read = readings.find(({ path, title, project }) => path === result.path && title === result.title && project === result.project);
       return read === undefined ? result : { ...result, reading: read.reading };
     });
+    this.#executions[at] = { ...this.#executions[at]!, results };
+    return Promise.resolve();
+  }
+
+  qualify(id: string, test: Pick<ExecutionResult, "path" | "title" | "project">, qualification: HumanQualification): Promise<void> {
+    const at = this.#executions.findIndex((execution) => execution.id === id);
+    if (at === -1) return Promise.resolve();
+    const results = this.#executions[at]!.results.map((result) =>
+      result.path === test.path && result.title === test.title && result.project === test.project
+        ? { ...result, qualifications: [...(result.qualifications ?? []), qualification] }
+        : result,
+    );
     this.#executions[at] = { ...this.#executions[at]!, results };
     return Promise.resolve();
   }

@@ -67,6 +67,24 @@ export interface ExecutionReading extends Pick<ExecutionResult, "path" | "title"
   readonly reading: ResultReading;
 }
 
+/** The longest comment a person gives with a qualification, in characters. */
+export const MAX_QUALIFICATION_COMMENT = 600;
+
+/** What a person qualified a failure as: what the analyst read, confirmed, or another qualification, with why when they said it. */
+export interface HumanQualification {
+  readonly qualification: FailureQualification;
+  /** Why, in their words, when they said it. */
+  readonly comment?: string;
+  /** When, as an ISO 8601 date. */
+  readonly at: string;
+}
+
+/** What a person asks to qualify: a failed test of an execution, by its path and its title, as what, and why. */
+export interface QualificationDraft extends Pick<ExecutionResult, "path" | "title"> {
+  readonly qualification: FailureQualification;
+  readonly comment?: string;
+}
+
 /** A text that is no empty string once trimmed, as the given one trimmed, when it is no longer than a bound. */
 function textOf(value: unknown, max: number): string | undefined {
   return typeof value === "string" && value.trim() !== "" && value.trim().length <= max ? value.trim() : undefined;
@@ -109,4 +127,23 @@ export function failureReadingOf(value: unknown): FailureReading | string {
 /** Whether a reading of a failed test is one the analyst gave, rather than why it gave none. */
 export function isFailureReading(reading: ResultReading): reading is FailureReading {
   return !("unavailable" in reading);
+}
+
+/**
+ * Reads what a client asks to qualify.
+ *
+ * @param value - The body: `{ path, title, qualification, comment? }`.
+ * @returns What to qualify, its texts trimmed; or why it is refused, in a sentence that says what to give.
+ */
+export function qualificationDraftOf(value: unknown): QualificationDraft | string {
+  if (!isRecord(value)) return 'A qualification is { "path", "title", "qualification", "comment"? }.';
+  const path = textOf(value["path"], Number.MAX_SAFE_INTEGER);
+  const title = textOf(value["title"], Number.MAX_SAFE_INTEGER);
+  if (path === undefined || title === undefined) return "A qualification names the failed test by its path and its title.";
+  const qualification = FAILURE_QUALIFICATIONS.find((known) => known === value["qualification"]);
+  if (qualification === undefined) return `A failure is qualified as one of ${FAILURE_QUALIFICATIONS.join(", ")}.`;
+  if (value["comment"] === undefined) return { path, title, qualification };
+  const comment = textOf(value["comment"], MAX_QUALIFICATION_COMMENT);
+  if (comment === undefined) return `The comment of a qualification is 1 to ${MAX_QUALIFICATION_COMMENT} characters.`;
+  return { path, title, qualification, comment };
 }

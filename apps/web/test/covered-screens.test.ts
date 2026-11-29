@@ -320,7 +320,36 @@ describe("the code of the console is covered in full", () => {
         // A test whose last run failed reports a defect, written from its failure; the defects then list it.
         const executions = instance.executions;
         const [latest] = executions;
-        instance.executions = [{ ...latest!, results: [{ ...latest!.results[1]!, title: DETAIL_TEST.title }] }, ...executions.slice(1)];
+        const reading = {
+          qualification: "probable_regression",
+          confidence: 0.7,
+          sources: [{ kind: "history", reference: "passed before" }],
+          text: "It passed before.",
+        } as const;
+        instance.executions = [{ ...latest!, results: [{ ...latest!.results[1]!, title: DETAIL_TEST.title, reading }] }, ...executions.slice(1)];
+        // The person confirms the reading of the agent in one press; then qualifies it otherwise, with why, once refused.
+        await page.getByRole("button", { name: "Confirmer la lecture de l’agent" }).click();
+        await page.getByText("Qualifié par la personne : Régression probable").waitFor();
+        await page.getByRole("status").filter({ hasText: "Qualification enregistrée." }).waitFor();
+        instance.qualificationRefusal = "qualification_refused";
+        await page.getByLabel("Ou choisir la qualification").selectOption("missing_data");
+        await page.getByLabel("Pourquoi (facultatif)").fill("No policy on that day.");
+        await page.getByRole("button", { name: "Qualifier l’échec" }).click();
+        await page.getByRole("status").filter({ hasText: "Cet échec ne peut pas être qualifié" }).waitFor();
+        await page.getByRole("button", { name: "Qualifier l’échec" }).click();
+        await page.getByText("Qualifié par la personne : Données absentes").waitFor();
+        await page.getByLabel("Ou choisir la qualification").selectOption("flaky_test");
+        await page.getByLabel("Pourquoi (facultatif)").fill(" ");
+        await page.getByRole("button", { name: "Qualifier l’échec" }).click();
+        await page.getByText("Qualifié par la personne : Test fragile").waitFor();
+        assert.deepEqual(
+          instance.executions[0]!.results[0]!.qualifications?.map(({ qualification, comment }) => [qualification, comment]),
+          [
+            ["probable_regression", undefined],
+            ["missing_data", "No policy on that day."],
+            ["flaky_test", undefined],
+          ],
+        );
         // The card reads the executions again at its pace, and shows the failure.
         await page.getByRole("link", { name: "Signaler l’anomalie" }).click();
         const dialog = page.getByRole("dialog");

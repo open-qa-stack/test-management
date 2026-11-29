@@ -174,6 +174,8 @@ export interface ExecutionResultsTable {
   version: number | null;
   /** What the analyst read of the failure, as the JSON of a `ResultReading`. */
   reading: string | null;
+  /** How people qualified the failure, the oldest first, as the JSON of a list of `HumanQualification`. */
+  qualifications: string | null;
 }
 
 /**

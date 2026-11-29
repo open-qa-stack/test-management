@@ -435,6 +435,7 @@
     "domain_refused": "L’instance refuse : un domaine est exclu, ou son nom est vide ou trop long.",
     "unknown_defect": "L’instance ne garde plus cette anomalie.",
     "defect_refused": "Cette anomalie ne peut pas passer là depuis son état : une anomalie fermée se rouvre avant d’être marquée corrigée.",
+    "qualification_refused": "Cet échec ne peut pas être qualifié : l’exécution n’a pas ce test en échec.",
     "unknown_memory": "L’instance ne garde plus cette leçon.",
     "memory_refused": "Ce qu’un agent a noté vaut pour tout travail et toute application : seuls son texte et son activité changent."
   },
@@ -2006,5 +2007,17 @@
       "knowledge": "Connaissance",
       "commit": "Commit"
     }
+  },
+  "qualification": {
+    "label": "Qualification de la personne",
+    "by": "Qualifié par la personne : {{qualification}}",
+    "reading": "Voir la lecture de l’agent",
+    "form": "Qualifier l’échec",
+    "confirm": "Confirmer la lecture de l’agent",
+    "other": "Ou choisir la qualification",
+    "comment": "Pourquoi (facultatif)",
+    "save": "Qualifier l’échec",
+    "pending": "Enregistrement de la qualification…",
+    "kept": "Qualification enregistrée."
   }
 }

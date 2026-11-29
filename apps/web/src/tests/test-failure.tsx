@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { FormEventHandler, ReactNode } from "react";
 import type { TestExecution } from "@open-qa-stack/domain/sessions";
 import { agentHref } from "../agent/agent-paths.ts";
 import { resultHref } from "../executions/executions-paths.ts";
@@ -7,7 +7,7 @@ import { dateText, durationText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { originName } from "../i18n/vocabulary.ts";
 import { Icon } from "../ui/icon.tsx";
-import { FailureReadingNote } from "./failure-reading-note.tsx";
+import { FailureQualification, type QualifyingState } from "./failure-qualification.tsx";
 
 /** What is asked of the agent for a test that failed: to find why and to repair it, with its path and where it failed. */
 function requestFor(path: string, { result: { title, failure } }: TestExecution): string {
@@ -37,17 +37,21 @@ export interface TestFailureProps {
   readonly latest: TestExecution | undefined;
   /** The link to the panel that reports a defect of it. */
   readonly report?: string;
+  /** Where the qualification of the failure stands. */
+  readonly qualifying?: QualifyingState;
+  /** Keeps a qualification of the failure, from its form; none offers the form. */
+  readonly onQualify?: FormEventHandler<HTMLFormElement> | undefined;
 }
 
 /**
  * The card a test whose last run failed opens on, in the tone of the failure: the step it failed at, when and where,
  * the way to that result, what its assertion expected and received side by side, or else the first line of its
- * error, what the analyst read of it, then what to do — the agent to ask, whose request is written for the person to send, and the defect to report.
+ * error, how it is qualified — by a person, or else by what the analyst read — with the form that qualifies it, then what to do — the agent to ask, whose request is written for the person to send, and the defect to report.
  *
  * @param props - The path of the test, how many steps it writes, its latest execution, and the link that reports a defect of it.
  * @returns The card; nothing for a test whose last run did not fail.
  */
-export function TestFailure({ path, steps, latest, report }: TestFailureProps): ReactNode {
+export function TestFailure({ path, steps, latest, report, qualifying = { pending: false }, onQualify }: TestFailureProps): ReactNode {
   if (latest?.result.verdict !== "failed") return null;
   const { failure } = latest.result;
   return (
@@ -65,7 +69,7 @@ export function TestFailure({ path, steps, latest, report }: TestFailureProps): 
       ) : (
         failure?.message !== undefined && <p className="mono small test-failure-note">{failure.message}</p>
       )}
-      <FailureReadingNote reading={latest.result.reading} />
+      <FailureQualification latest={latest} qualifying={qualifying} onQualify={onQualify} />
       <p className="small muted test-failure-note">{t("test.todo.note")}</p>
       <div className="test-failure-actions">
         <a className="btn primary" href={agentHref(requestFor(path, latest))}>

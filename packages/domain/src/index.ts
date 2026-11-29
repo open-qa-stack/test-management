@@ -165,6 +165,7 @@ export type {
   LastVerdictList,
 } from "./executions/execution.ts";
 export { EXECUTION_ORIGINS } from "./executions/execution.ts";
+export { QualificationRefusedError } from "./executions/qualification-refused-error.ts";
 export {
   FAILURE_QUALIFICATIONS,
   MAX_READING_CAUSE,
@@ -172,8 +173,12 @@ export {
   MAX_READING_TEXT,
   MAX_SOURCE_REFERENCE,
   READING_SOURCE_KINDS,
+  MAX_QUALIFICATION_COMMENT,
   failureReadingOf,
   isFailureReading,
+  qualificationDraftOf,
+  type HumanQualification,
+  type QualificationDraft,
   type FailureQualification,
   type FailureReading,
   type ReadingSource,

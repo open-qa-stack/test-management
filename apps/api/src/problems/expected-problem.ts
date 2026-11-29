@@ -18,6 +18,7 @@ import {
   UnknownDocumentError,
   UnknownDocumentSourceError,
   UnknownExecutionError,
+  QualificationRefusedError,
   UnknownProposalError,
   ReviewRefusedError,
   StaleVersionError,
@@ -130,6 +131,7 @@ export function expectedProblem(error: unknown): Problem | undefined {
   if (error instanceof StaleVersionError) return problemOf("stale_version", error.message);
   if (error instanceof UnknownDefectError) return problemOf("unknown_defect", `${error.message} List them with GET /defects.`);
   if (error instanceof DefectRefusedError) return problemOf("defect_refused", error.message);
+  if (error instanceof QualificationRefusedError) return problemOf("qualification_refused", error.message);
   if (error instanceof UnknownMemoryError) return problemOf("unknown_memory", `${error.message} List them with GET /memory.`);
   if (error instanceof MemoryRefusedError) return problemOf("memory_refused", error.message);
   if (error instanceof LaunchRefusedError) return problemOf("launch_refused", error.message);

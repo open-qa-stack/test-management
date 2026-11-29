@@ -69,3 +69,55 @@ describe("the operations on the executions of tests", () => {
     ]);
   });
 });
+
+describe("the qualification of a failure by a person", () => {
+  const failed = { ...search, verdict: "failed" } as const;
+  const reading = {
+    qualification: "probable_regression",
+    confidence: 0.7,
+    sources: [{ kind: "history", reference: "passed before" }],
+    text: "It passed before.",
+  } as const;
+
+  it("keeps it after those before, on each project the test failed in, the reading left as it was and the verdict unchanged", async () => {
+    const store = new MemoryExecutionStore();
+    await store.add(
+      execution("e1", 9, [
+        { ...failed, reading },
+        { ...failed, project: "shop-mobile" },
+        { ...search, title: "Filter" },
+      ]),
+    );
+    const clock = [new Date("2026-11-29T10:00:00.000Z"), new Date("2026-11-29T11:00:00.000Z")];
+    const executions = new Executions(store, () => clock.shift()!);
+    await executions.qualify("e1", { path: search.path, title: " Search an order ", qualification: "probable_regression" });
+    const again = await executions.qualify("e1", {
+      path: search.path,
+      title: search.title,
+      qualification: "intended_change",
+      comment: " The heading was renamed. ",
+    });
+    assert.deepEqual(again.results[0]!.qualifications, [
+      { qualification: "probable_regression", at: "2026-11-29T10:00:00.000Z" },
+      { qualification: "intended_change", comment: "The heading was renamed.", at: "2026-11-29T11:00:00.000Z" },
+    ]);
+    assert.deepEqual([again.results[0]!.reading, again.results[0]!.verdict], [reading, "failed"]);
+    assert.equal(again.results[1]!.qualifications?.length, 2);
+    assert.equal(again.results[2]!.qualifications, undefined);
+  });
+
+  it("is refused, with what to do, when what is asked is not valid or the execution has no such failed test, and for an execution it does not keep", async () => {
+    const store = new MemoryExecutionStore();
+    await store.add(execution("e1", 9, [failed, { ...search, title: "Filter" }]));
+    const executions = new Executions(store);
+    await assert.rejects(executions.qualify("e1", { path: search.path, title: search.title, qualification: "broken" }), {
+      name: "QualificationRefusedError",
+      message: /^A failure is qualified as one of probable_regression/,
+    });
+    await assert.rejects(executions.qualify("e1", { path: search.path, title: "Filter", qualification: "flaky_test" }), {
+      name: "QualificationRefusedError",
+      message: "The execution e1 has no failed test apps/shop/tests/orders/search.spec.ts › Filter: only a failure is qualified.",
+    });
+    await assert.rejects(executions.qualify("e9", { path: search.path, title: search.title, qualification: "flaky_test" }), UnknownExecutionError);
+  });
+});

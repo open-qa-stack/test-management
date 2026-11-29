@@ -19,6 +19,7 @@ import { TestRelaunch, type RelaunchState } from "./test-relaunch.tsx";
 import { TestCode } from "./test-code.tsx";
 import { TestTree } from "./test-tree.tsx";
 import { TestFailure } from "./test-failure.tsx";
+import type { QualifyingState } from "./failure-qualification.tsx";
 import { DefectReportPanel, type DefectReporting } from "../defects/defect-report-panel.tsx";
 import { TestSteps } from "./test-steps.tsx";
 import { TestEditPanel } from "./test-edit-panel.tsx";
@@ -57,6 +58,10 @@ export interface TestScreenProps {
   readonly reporting?: DefectReporting;
   /** Reports a defect of it, from the form of its panel. */
   readonly onReport?: FormEventHandler<HTMLFormElement>;
+  /** Where the qualification of its last failure stands. */
+  readonly qualifying?: QualifyingState;
+  /** Qualifies its last failure, from the form of the failure. */
+  readonly onQualify?: FormEventHandler<HTMLFormElement>;
 }
 
 /** What the tags of the test say of it, on a line of facts: its level, its domain and functionality, the applications it goes through. */
@@ -248,6 +253,8 @@ export function TestScreen({
   onRelaunch,
   reporting = { pending: false },
   onReport,
+  qualifying = { pending: false },
+  onQualify,
 }: TestScreenProps): ReactNode {
   const test = tests.value?.find((candidate) => candidate.path === path);
   const title = test?.title ?? path;
@@ -284,6 +291,8 @@ export function TestScreen({
               path={path}
               steps={test?.steps.length ?? 0}
               latest={ran[0]}
+              qualifying={qualifying}
+              onQualify={onQualify}
               {...(test === undefined ? {} : { report: withPanel(route, REPORT_PANEL) })}
             />
           ) : (

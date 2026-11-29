@@ -37,6 +37,7 @@ export type ProblemCode =
   | "stale_version"
   | "unknown_defect"
   | "defect_refused"
+  | "qualification_refused"
   | "unknown_memory"
   | "memory_refused"
   | "launch_refused"

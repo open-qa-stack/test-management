@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Header, Param, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Header, Param, Post, Query } from "@nestjs/common";
 import { Executions } from "@open-qa-stack/engine";
 import { EXECUTION_ORIGINS, type ExecutionOrigin } from "@open-qa-stack/domain";
 import type { Execution, ExecutionList, ExecutionOutcome } from "@open-qa-stack/domain/sessions";
@@ -14,7 +14,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{
 /** What the outcomes of a query may be. */
 const OUTCOMES: readonly ExecutionOutcome[] = ["failing", "passing"];
 
-/** `GET /executions` and `GET /executions/:id`: the operations on the executions of tests the instance keeps, said in HTTP. */
+/** `GET /executions`, `GET /executions/:id` and `POST /executions/:id/qualifications`: the operations on the executions of tests the instance keeps, said in HTTP. */
 @Controller("executions")
 export class ExecutionsController {
   readonly #executions: Executions;
@@ -63,5 +63,16 @@ export class ExecutionsController {
   @Header("Cache-Control", "no-store")
   get(@Param("id") id: string): Promise<Execution> {
     return this.#executions.get(id);
+  }
+
+  /**
+   * Qualifies the failure of a test of the execution, as a person sees it: `{ path, title, qualification, comment? }`.
+   *
+   * @returns The execution, with the qualification after those before.
+   */
+  @Post(":id/qualifications")
+  @Header("Cache-Control", "no-store")
+  qualify(@Param("id") id: string, @Body() body: unknown): Promise<Execution> {
+    return this.#executions.qualify(id, body);
   }
 }

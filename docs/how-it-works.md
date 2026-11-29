@@ -42,5 +42,6 @@ The same operations exist in the console, in the terminal and through the API.
 
 - **Review.** Each test waits to be validated or set aside. One set aside can be restored. A correction goes back to the session that wrote the test, and the writer repairs it.
 - **Defects.** A test that fails can report a defect, which is then fixed, closed, or opened again.
+- **Failures.** Once tests launched as they are kept their execution, the failure analyst reads each test that failed — where and why it failed, what came of it in the ten runs before, its file — and gives a reading: a probable regression, a flaky test, missing data, an external dependency or an intended change, with its confidence, its sources and why. It is a diagnosis, never a fact: it changes no verdict, and a failure left unread says why. The person confirms the reading, or qualifies the failure otherwise with why, on the card of the test or with `oqas executions qualify`; their qualification takes the place of the reading, which stays, and each one is kept.
 - **Campaigns.** A campaign is planned against an environment, gets its tests, is made ready, launched, then closed.
 - **Memory.** The agents read it before every task: your instructions, corrections kept as lessons, and what they noted while working. Each line can be reworded or set aside, never lost.

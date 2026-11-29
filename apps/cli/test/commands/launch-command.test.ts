@@ -58,7 +58,16 @@ describe("oqas launch", () => {
     await designed({
       script: { final: (file) => (file.endsWith("test-1.spec.ts") ? "unexpected" : file.endsWith("test-2.spec.ts") ? "skipped" : "expected") },
     });
-    assert.equal((await terminal.oqas(["launch", FIRST, SECOND, ...LOCAL])).code, 1);
+    const failed = await terminal.oqas(["launch", FIRST, SECOND, ...LOCAL, "--output", "json"]);
+    assert.equal(failed.code, 1);
+    // The person qualifies the failure as they see it; a test that did not fail is not qualified.
+    const { id, results } = JSON.parse(failed.out) as Execution;
+    const title = results.find(({ verdict }) => verdict === "failed")!.title;
+    const qualified = await terminal.oqas(["executions", "qualify", id, FIRST, title, "missing_data", "No", "order."]);
+    assert.equal(qualified.code, 0);
+    assert.match(qualified.out, /\n {8}Qualified by the person as missing data on \S+Z: No order\.\n/);
+    const refused = await terminal.oqas(["executions", "qualify", id, SECOND, title, "flaky_test"]);
+    assert.deepEqual([refused.code, refused.err], [3, `The execution ${id} has no failed test ${SECOND} › ${title}: only a failure is qualified.\n`]);
     const skipped = await terminal.oqas(["launch", SECOND, ...LOCAL, "--output", "json"]);
     assert.equal(skipped.code, 2);
     assert.deepEqual(

@@ -1,4 +1,4 @@
-import { isFailureReading, resultChange, type ResultChange, type ResultReading } from "@open-qa-stack/domain";
+import { isFailureReading, resultChange, type HumanQualification, type ResultChange, type ResultReading } from "@open-qa-stack/domain";
 import type {
   Execution,
   ExecutionFailure,
@@ -109,11 +109,18 @@ export function executionLines(execution: Execution): string[] {
   return [
     `${executionLine(execution)}${execution.commit === undefined ? "" : `, at the commit ${execution.commit}`}.`,
     ...execution.results.flatMap((result) => {
-      const { verdict, path, title, version, failure, reading } = result;
+      const { verdict, path, title, version, failure, reading, qualifications = [] } = result;
       const named = `${verdict.padEnd(7)} ${path} › ${title}${version === undefined ? "" : `, version ${version}`}`;
-      return [`${named}${changeNote(result)}`, ...failureLines(failure), ...analystLines(reading)];
+      return [`${named}${changeNote(result)}`, ...failureLines(failure), ...qualifiedLines(qualifications), ...analystLines(reading)];
     }),
   ];
+}
+
+/** How a person last qualified a failure, under it, before what the analyst read: the qualification, why, and when. */
+function qualifiedLines(qualifications: readonly HumanQualification[]): string[] {
+  const last = qualifications.at(-1);
+  if (last === undefined) return [];
+  return [`        Qualified by the person as ${last.qualification.replace(/_/g, " ")} on ${last.at}${last.comment === undefined ? "." : `: ${last.comment}`}`];
 }
 
 /** What the analyst read of a failure, under it: its qualification and its confidence, why, its cause and its sources; or why it read nothing. */

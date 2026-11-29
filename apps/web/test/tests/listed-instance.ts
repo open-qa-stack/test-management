@@ -5,6 +5,7 @@ import type {
   DefectReport,
   DefectStatus,
   Execution,
+  FailureQualification,
   ListedDefect,
   LaunchState,
   RepositoryTest,
@@ -67,6 +68,30 @@ export class ListedInstance {
 
   /** The code the instance refuses the next report or move of a defect with, once; none to take it. */
   public defectRefusal: string | undefined;
+
+  /** The problem the next qualification of a failure is refused with, once; none keeps it. */
+  public qualificationRefusal: string | undefined;
+
+  /** Keeps a qualification of a failure of an execution after those before, unless it is refused once. */
+  #qualified(path: string, body: string): { status: number; body: string } {
+    const refusal = this.qualificationRefusal;
+    this.qualificationRefusal = undefined;
+    if (refusal !== undefined) return { status: 422, body: JSON.stringify({ code: refusal, message: "No such failed test." }) };
+    const id = decodeURIComponent(/^\/api\/executions\/([^/]+)\/qualifications$/.exec(path)![1]!);
+    const { title, qualification, comment } = JSON.parse(body) as { title: string; qualification: FailureQualification; comment?: string };
+    const kept = { qualification, ...(comment === undefined ? {} : { comment }), at: "2026-11-20T11:00:00.000Z" };
+    this.executions = this.executions.map((execution) =>
+      execution.id !== id
+        ? execution
+        : {
+            ...execution,
+            results: execution.results.map((result) =>
+              result.title === title ? { ...result, qualifications: [...(result.qualifications ?? []), kept] } : result,
+            ),
+          },
+    );
+    return { status: 201, body: JSON.stringify(this.executions.find((execution) => execution.id === id)) };
+  }
 
   /** Answers what is asked of the defects; `undefined` for any other path. */
   #defectsApi(path: string, method: string, body: string | undefined): { status: number; body: string } | undefined {
@@ -200,6 +225,7 @@ export class ListedInstance {
     if (defects !== undefined) return defects;
     if (request.path === "/api/configuration" && this.unconfigured) return { status: 503, body: JSON.stringify({ code: "unavailable" }) };
     if (request.path === "/api/tests" && request.method === "PATCH") return this.#changed(request.body!);
+    if (request.path.endsWith("/qualifications") && request.method === "POST") return this.#qualified(request.path, request.body!);
     if (request.path === "/api/tests" && this.untested) return { status: 503, body: JSON.stringify({ code: "unavailable" }) };
     if (request.path === "/api/tests") return { status: 200, body: JSON.stringify({ items: this.tests }) };
     if (request.path === "/api/tests/source") return { status: 200, body: JSON.stringify({ path: DETAIL.path, content: SOURCE }) };

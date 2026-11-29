@@ -32,6 +32,7 @@ const KINDS: Readonly<Record<ProblemCode, ProblemKind>> = {
   stale_version: { status: HttpStatus.CONFLICT, title: "Stale version" },
   unknown_defect: { status: HttpStatus.NOT_FOUND, title: "Unknown defect" },
   defect_refused: { status: HttpStatus.CONFLICT, title: "Defect refused" },
+  qualification_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Qualification refused" },
   unknown_memory: { status: HttpStatus.NOT_FOUND, title: "Unknown memory" },
   memory_refused: { status: HttpStatus.CONFLICT, title: "Memory refused" },
   launch_refused: { status: HttpStatus.CONFLICT, title: "Launch refused" },

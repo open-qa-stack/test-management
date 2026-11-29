@@ -8,12 +8,18 @@ import { print } from "./print.ts";
 /** How many executions `oqas executions` lists at a time. */
 const EXECUTIONS_PAGE = 20;
 
-/** `oqas executions`: lists the executions of tests, the latest first, a page at a time; with `show`, prints one. */
+/** `oqas executions`: lists the executions of tests, the latest first, a page at a time; with `show`, prints one; with `qualify`, qualifies a failure of one, then prints it. */
 export async function executed(
   { executions }: Pick<Operations, "executions">,
   command: Extract<Command, { name: "executions" }>,
   printing: Pick<Asked<"executions">, "options" | "io">,
 ): Promise<ExitCodeValue> {
+  if (command.action === "qualify") {
+    const { execution: id, path, title, qualification, comment } = command;
+    const execution = await executions.qualify(id, { path, title, qualification, ...(comment === undefined ? {} : { comment }) });
+    print(printing, executionLines(execution).join("\n"), execution);
+    return ExitCode.passed;
+  }
   if (command.action === "show") {
     const execution = await executions.get(command.execution);
     print(printing, executionLines(execution).join("\n"), execution);

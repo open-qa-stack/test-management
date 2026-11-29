@@ -80,7 +80,14 @@ describe("the tests and the executions, as a command writes them", () => {
             cause: "Search index empty",
           },
         },
-        { ...filter!, reading: { unavailable: "The model could not be reached." } },
+        {
+          ...filter!,
+          reading: { unavailable: "The model could not be reached." },
+          qualifications: [
+            { qualification: "flaky_test", at: "2026-11-29T10:00:00.000Z" },
+            { qualification: "missing_data", comment: "No order on that day.", at: "2026-11-29T11:00:00.000Z" },
+          ],
+        },
         ...others,
       ],
     } as const;
@@ -91,7 +98,14 @@ describe("the tests and the executions, as a command writes them", () => {
       "          history: passed in the 10 runs before",
       `failed  ${PATH} › filter`,
     ]);
-    assert.equal(executionLines(read)[6], "        No reading of the analyst: The model could not be reached.");
+    assert.deepEqual(executionLines(read).slice(6, 8), [
+      "        Qualified by the person as missing data on 2026-11-29T11:00:00.000Z: No order on that day.",
+      "        No reading of the analyst: The model could not be reached.",
+    ]);
+    assert.equal(
+      executionLines({ ...CAMPAIGN, results: [{ ...filter!, qualifications: [{ qualification: "flaky_test", at: "2026-11-29T10:00:00.000Z" }] }] })[2],
+      "        Qualified by the person as flaky test on 2026-11-29T10:00:00.000Z.",
+    );
     const reading = { qualification: "flaky_test", confidence: 0.3, sources: [{ kind: "code", reference: "line 4" }], text: "A fixed wait." } as const;
     assert.equal(
       executionLines({ ...CAMPAIGN, results: [{ ...search!, reading }] })[3],
