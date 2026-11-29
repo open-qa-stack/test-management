@@ -183,6 +183,13 @@ describe("a request to open a session", () => {
     });
   }
 
+  it("asks for the person to be questioned by the agents when it says so, and refuses what is no boolean", () => {
+    assert.deepEqual(sessionOpeningOf({ request: "cover", interactive: true }), { request: "cover", interactive: true });
+    assert.deepEqual(sessionOpeningOf({ request: "cover", interactive: false }), { request: "cover" });
+    const refusal = refusalOf(() => sessionOpeningOf({ request: "cover", interactive: "yes" }));
+    assert.deepEqual([refusal.failure, refusal.message], ["invalid_request", "interactive must be true or false when it is given."]);
+  });
+
   it("is read by the pipe of the route as it is by itself", () => {
     const pipe = new SessionOpeningPipe();
     assert.deepEqual(pipe.transform({ request: "cover the profile" }), { request: "cover the profile" });

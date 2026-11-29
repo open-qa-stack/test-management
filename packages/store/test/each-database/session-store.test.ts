@@ -84,6 +84,13 @@ describe("a session the store keeps", () => {
     assert.equal(JSON.stringify((await store.session(asked.id))?.scope), JSON.stringify(scope));
   });
 
+  it("keeps whether its person asked to be questioned by the agents, and nothing otherwise", async () => {
+    const questioned = await store.ask({ request: "cover the quotes", interactive: true }, "host");
+    assert.equal(questioned.interactive, true);
+    assert.equal((await store.session(questioned.id))?.interactive, true);
+    assert.equal("interactive" in (await store.ask({ request: "cover the quotes" }, "host")), false);
+  });
+
   it("maps the knowledge when a host asks for it: no request, no event, the purpose kept, in the environment named or none", async () => {
     const asked = await store.ask({ purpose: "map", environment: "local" }, "host");
     assert.deepEqual([asked.purpose, asked.request, asked.environment, asked.state], ["map", undefined, "local", "queued"]);

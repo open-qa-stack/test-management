@@ -39,6 +39,8 @@ import { usageOf } from "../common/model-usage.ts";
 import { Journal, type JournalEntry } from "../common/journal.ts";
 import { testLanguageRule } from "../common/language-rules.ts";
 import { PersonDelivery } from "../common/person-delivery.ts";
+import { AgentQuestions } from "../arbiter/agent-questions.ts";
+import { Arbiter } from "../arbiter/arbiter.ts";
 import type { Inbox } from "../common/inbox.ts";
 import { runTrace } from "../common/run-trace.ts";
 import type { Trace } from "../common/trace.ts";
@@ -152,6 +154,11 @@ export interface DesignerOptions {
   readonly observe?: (line: TraceLine) => void;
   /** The inbox of the run: the session that plans and that of each scenario are given the messages a person sends while they are open, and recalled those delivered earlier in the run. No session hears anyone without it. */
   readonly inbox?: Inbox;
+  /**
+   * For a design a person asked to be questioned in, how long the answer of the person is waited for, in milliseconds,
+   * before the arbiter answers in their place; the arbiter answers at once without it. A person is only waited for with an inbox.
+   */
+  readonly questionWaitMs?: number;
   /** The round of the design this one is, when a design is made in several, each planning what the tests of those before leave out; the first by default. */
   readonly round?: number;
   /** The scenarios the plan may hold; no bound by default. */
@@ -426,6 +433,14 @@ export class Designer {
         `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API.`,
       );
     }
+    // An agent that doubts asks: the person who asked to be questioned first, within the wait, else the arbiter in their place.
+    const waiting = this.options.inbox !== undefined && this.options.questionWaitMs !== undefined;
+    const questions = new AgentQuestions({
+      arbiter: new Arbiter(reviewed),
+      journal,
+      ...(brief === undefined ? {} : { brief }),
+      ...(waiting ? { person: { inbox: this.options.inbox!, waitMs: this.options.questionWaitMs! } } : {}),
+    });
     let committed = false;
     // A session that throws leaves its phase ended as failed.
     try {
@@ -470,8 +485,8 @@ export class Designer {
         ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
       });
       const notes = agentMemory(config, this.options.memory, env, { role: "planner", task: id, now });
-      const tools = [...map.toolset(), ...existingTestTools(present), ...offered, ...notes, repairs.tool(), plan.tool()].map((tool) =>
-        endedWithPlan(tool, plan, repairs),
+      const tools = [...map.toolset(), ...existingTestTools(present), ...offered, ...notes, questions.tool("planner"), repairs.tool(), plan.tool()].map(
+        (tool) => endedWithPlan(tool, plan, repairs),
       );
       // What the plan says of each scenario, its title and its steps, is what its test says: it is written in the language of the tests.
       const testLanguage = testLanguageRule(config.design.testLanguage);
@@ -572,7 +587,14 @@ export class Designer {
         proposals.begin(session);
         const beyond = new SheetWatch(scenario, () => proposals.failedSoFar, journal);
         const looking = beyond.watched([...session.screens.tools(), ...session.reads.tools()]);
-        const tools = [...looking, ...recall, ...playwright, proposals.trialTool(), proposals.tool()];
+        const tools = [
+          ...looking,
+          ...recall,
+          ...playwright,
+          questions.tool("writer", `The test of the scenario "${scenario.title}".`),
+          proposals.trialTool(),
+          proposals.tool(),
+        ];
         const request = writeRequest(
           sheet,
           [about, ...(scenario.applications ?? [])].map((id) => applications.find((application) => application.id === id)!),

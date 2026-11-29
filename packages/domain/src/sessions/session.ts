@@ -50,6 +50,8 @@ export interface Session {
   readonly environment?: string;
   /** What of the project the work is kept to; the whole project when left out. */
   readonly scope?: SessionScope;
+  /** Whether its person asked to be questioned by the agents, before the arbiter answers in their place. */
+  readonly interactive?: true;
   /** When the session was opened, as an ISO 8601 date. */
   readonly openedAt: string;
   /** When its last event happened, as an ISO 8601 date. */
@@ -79,6 +81,8 @@ export interface SessionOpening {
   readonly environment?: string;
   /** What of the project to keep the work to; the whole project when left out. */
   readonly scope?: SessionScope;
+  /** Whether the agents question the person first, before the arbiter answers in their place; they do not when left out. */
+  readonly interactive?: true;
 }
 
 /**

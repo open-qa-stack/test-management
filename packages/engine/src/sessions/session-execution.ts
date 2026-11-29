@@ -12,6 +12,8 @@ import { SessionWriter } from "./session-writer.ts";
 import type { SessionInbox } from "./session-inbox.ts";
 import type { SessionsHost } from "./sessions-host.ts";
 
+/** How long the agents of a session whose person asked to be questioned wait for their answer: ten minutes. */
+export const QUESTION_WAIT_MS = 10 * 60_000;
 /** What an execution is run with, besides what its host gives every session. */
 export interface ExecutionOptions {
   /** The session, which the store just started. */
@@ -69,7 +71,7 @@ export class SessionExecution {
   async run(): Promise<void> {
     const { store, logger, runner, writerPace, now = () => new Date() } = this.#host;
     const { session, repository, inbox, stop, abandoned, wrote } = this.#options;
-    const { id, purpose, request, environment, scope } = session;
+    const { id, purpose, request, environment, scope, interactive } = session;
     const writer = new SessionWriter(store, id, logger, { wrote, lost: () => stop.abort() }, abandoned, writerPace);
     const thread = new RunThread();
     const tell = (line: RunLine | undefined): void => writer.tell(line === undefined ? [] : thread.add(line));
@@ -95,6 +97,8 @@ export class SessionExecution {
         ...(branch === undefined ? {} : { branch }),
         ...(environment === undefined ? {} : { environment }),
         ...(scope === undefined ? {} : { scope }),
+        // A person who asked to be questioned is waited for before the arbiter answers in their place.
+        ...(interactive === true ? { questionWaitMs: QUESTION_WAIT_MS } : {}),
         ...(purpose === undefined ? {} : { purpose }),
         env,
         journal,

@@ -19,6 +19,7 @@ import { defects } from "./0018-defects.ts";
 import { testCorrections } from "./0019-test-corrections.ts";
 import { lessons } from "./0020-lessons.ts";
 import { decisionVersions } from "./0021-decision-versions.ts";
+import { interactiveSessions } from "./0022-interactive-sessions.ts";
 import type { Migration } from "kysely/migration";
 
 /**
@@ -47,4 +48,5 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   "0019_test_corrections": testCorrections,
   "0020_lessons": lessons,
   "0021_decision_versions": decisionVersions,
+  "0022_interactive_sessions": interactiveSessions,
 };

@@ -853,7 +853,8 @@
         "plan-reviewer": "Reviewer of the plan",
         "writer": "Writer of a test",
         "coherence-reviewer": "Reviewer of coherence",
-        "code-reviewer": "Reviewer of code"
+        "code-reviewer": "Reviewer of code",
+        "arbiter": "Arbiter"
       },
       "roles_one": "{{count}} role",
       "roles_other": "{{count}} roles"

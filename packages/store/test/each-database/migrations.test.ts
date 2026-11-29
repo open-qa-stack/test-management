@@ -70,8 +70,9 @@ describe("applying the migrations", () => {
         "0019_test_corrections",
         "0020_lessons",
         "0021_decision_versions",
+        "0022_interactive_sessions",
       ]);
-      assert.equal(await migrate(url), "Applied 21 migrations.");
+      assert.equal(await migrate(url), "Applied 22 migrations.");
       assert.deepEqual(await tables(database), [
         "campaign_tests",
         "campaigns",

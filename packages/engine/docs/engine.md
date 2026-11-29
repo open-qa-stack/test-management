@@ -47,6 +47,7 @@ A port is what differs from a host to another. The engine declares it; the host 
 | `journal` | `JournalOutput` | Tells what the run does, an entry at a time, and has the journal kept once the prerequisites passed. |
 | `follow` | `(line: TraceLine) => void`, optional | Shows each line of the trace of the agents as it is written. |
 | `openInbox` | `(run: RunReference) => Inbox` | Gives the agents what a person says while the run is going. |
+| `questionWaitMs` | `number` | How long the agents wait for the person to answer a question before the arbiter answers in their place; the arbiter answers at once when left out. A session whose person asked to be questioned is run with ten minutes. |
 | `store` | `RunStore` | Writes the state of the run at its end. |
 | `openRuntime` | `(config: ResolvedConfig) => Promise<OpenRuntime>` | Opens the runtime of the agents when the first step that calls the model starts, and closes it in the summary. |
 | `runner` | `CommandRunner` of `@open-qa-stack/domain`, optional | Runs `npm` and the tests. |

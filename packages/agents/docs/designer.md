@@ -145,6 +145,10 @@ An application without a user interface has no browser tools, and none of what f
 
 A plan relies on what the agent read. The tools of the knowledge sources return what they always do; the harness keeps, for each source, every text and number of what its tools returned, each value of the variables the configuration names masked first, up to 200,000 characters, the oldest going first. A call whose result is an error reads nothing. A call of a tool of a source of logs or of source code counts as a look at what a failed run did, and so does a call of a tool of any source for an application without a user interface (see `TEST-LOOK`).
 
+## Questions
+
+The agent that plans and the agent that writes may ask a question when the knowledge and the screens leave them between choices, with `ask_question`: the question, and the answers they see, four at most. A design asks five questions at most: past them, the agent is told to decide and say why. A person who asked to be questioned — the option `questionWaitMs` of the design, with an inbox — is asked first: the next message they send within the wait is the answer. Otherwise, or once the wait is over, the **arbiter** answers in their place: an agent of its own, in a session of its own with `give_answer` as its only tool, told what the person asked of the work, what the agent works on and its question. It decides as a demanding tester would, or sends the agent to look where the answer is — the screen, the specification, the data — rather than let it guess. An arbiter that gives no answer leaves the agent to decide. Each question and each answer is written to the journal, with who answered.
+
 ## Refusals
 
 Every refusal of `propose_plan`, `run_test` and `propose_test` gives each reason on a line of its own, which starts with `Refused (<code>):`, then ends with `Nothing else was refused.`: the agent fixes all of them at once. The journal gives each reason with its code first, such as `[PLAN-ID] The plan was refused by the harness: …`, so that a trial is scored by counting codes.
