@@ -245,6 +245,33 @@
   margin: 0;
 }
 
+/* What the analyst read of the failure: a card of its own in the failure, its badge saying it comes from an agent. */
+.failure-reading {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+}
+
+.failure-reading-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.failure-reading p,
+.failure-reading-sources,
+.failure-reading-none {
+  margin: 0;
+}
+
+.failure-reading-sources {
+  padding-left: var(--space-4);
+}
+
 /*
  * What to do with a failure: on a phone, a bar at the bottom of the screen — a screen under another has no tabs —,
  * the agent to ask on a line of its own; from a tablet, a row in the card.

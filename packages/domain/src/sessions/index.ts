@@ -78,6 +78,15 @@ export type {
   LastVerdictList,
 } from "../executions/execution.ts";
 export { EXECUTION_ORIGINS } from "../executions/execution.ts";
+export {
+  FAILURE_QUALIFICATIONS,
+  isFailureReading,
+  type FailureQualification,
+  type FailureReading,
+  type ReadingSource,
+  type ReadingSourceKind,
+  type ResultReading,
+} from "../executions/failure-reading.ts";
 export { resultChange, type ResultChange } from "../executions/result-change.ts";
 export type { TestVersion, TestVersionList } from "../executions/test-version.ts";
 export type { EndedLaunch, FinishedTest, LaunchProgress, LaunchRequest, LaunchState, TestLaunch } from "../executions/test-launch.ts";

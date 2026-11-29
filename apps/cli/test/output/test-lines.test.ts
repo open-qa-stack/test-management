@@ -65,6 +65,38 @@ describe("the tests and the executions, as a command writes them", () => {
       `flaky   ${PATH} › sort`,
       "        timed out",
     ]);
+    // What the analyst read of each failure goes under it, with its sources; or why it read nothing.
+    const [search, filter, ...others] = CAMPAIGN.results;
+    const read = {
+      ...CAMPAIGN,
+      results: [
+        {
+          ...search!,
+          reading: {
+            qualification: "probable_regression",
+            confidence: 0.85,
+            sources: [{ kind: "history", reference: "passed in the 10 runs before" }],
+            text: "The search finds nothing it found before.",
+            cause: "Search index empty",
+          },
+        },
+        { ...filter!, reading: { unavailable: "The model could not be reached." } },
+        ...others,
+      ],
+    } as const;
+    assert.deepEqual(executionLines(read).slice(1, 6), [
+      `failed  ${PATH} › search, version 2`,
+      "        at step 2, 2. Search: none found",
+      "        Read by the analyst as probable regression, confidence 0.85: The search finds nothing it found before. Same cause as other tests: Search index empty.",
+      "          history: passed in the 10 runs before",
+      `failed  ${PATH} › filter`,
+    ]);
+    assert.equal(executionLines(read)[6], "        No reading of the analyst: The model could not be reached.");
+    const reading = { qualification: "flaky_test", confidence: 0.3, sources: [{ kind: "code", reference: "line 4" }], text: "A fixed wait." } as const;
+    assert.equal(
+      executionLines({ ...CAMPAIGN, results: [{ ...search!, reading }] })[3],
+      "        Read by the analyst as flaky test, confidence 0.30: A fixed wait.",
+    );
     const {
       results: [result],
       report: _report,
