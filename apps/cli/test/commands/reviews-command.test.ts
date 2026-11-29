@@ -20,7 +20,7 @@ describe("oqas reviews", () => {
     const queue = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
     assert.deepEqual(
       [queue.counts, queue.tests.map(({ title }) => title)],
-      [{ inReview: 3, setAside: 0 }, ["The test-1 scenario", "The test-2 scenario", "The test-3 scenario"]],
+      [{ inReview: 3, setAside: 0, updates: 0 }, ["The test-1 scenario", "The test-2 scenario", "The test-3 scenario"]],
     );
     const [first] = queue.tests;
     const shown = await terminal.oqas(["reviews", "show", first!.id]);
@@ -56,7 +56,7 @@ describe("oqas reviews", () => {
     assert.equal((JSON.parse(covered.out) as { decision: { coveredBy: string } }).decision.coveredBy, first!.path);
     assert.deepEqual(await terminal.oqas(["reviews", "validate", second!.id]), { code: 3, out: "", err: `The test ${second!.path} is set aside already.\n` });
     const after = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
-    assert.deepEqual(after.counts, { inReview: 0, setAside: 2 });
+    assert.deepEqual(after.counts, { inReview: 0, setAside: 2, updates: 0 });
     // A test set aside goes back in review; one in review, or validated, is refused.
     // A decision made from a version another replaced is refused, and nothing applied.
     assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id, "--from-version", "0"]), {
@@ -72,7 +72,7 @@ describe("oqas reviews", () => {
     assert.deepEqual(JSON.parse((await terminal.oqas(["reviews", "restore", third!.id, "--output", "json"])).out), { id: third!.id, status: "in_review" });
     assert.deepEqual(await terminal.oqas(["reviews", "restore", second!.id]), { code: 3, out: "", err: `The test ${second!.path} is in review already.\n` });
     const restored = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
-    assert.deepEqual(restored.counts, { inReview: 2, setAside: 0 });
+    assert.deepEqual(restored.counts, { inReview: 2, setAside: 0, updates: 0 });
   });
 
   it("says when the working branch had the test already as its design wrote it", async () => {

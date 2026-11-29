@@ -98,7 +98,7 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       const queue = await fetch(`${api.url}/reviews`);
       assert.deepEqual(
         [queue.status, queue.headers.get("cache-control"), await queue.json()],
-        [200, "no-store", { tests: [], counts: { inReview: 0, setAside: 0 } }],
+        [200, "no-store", { tests: [], counts: { inReview: 0, setAside: 0, updates: 0 } }],
       );
       const unknown = await fetch(`${api.url}/reviews/11111111-1111-4111-8111-111111111111`);
       assert.equal(unknown.status, 404);

@@ -143,15 +143,26 @@ describe("the review of the tests the agents wrote", () => {
     assert.match(screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }), /<button type="button" class="btn" disabled="">Remettre en relecture</);
     const pending = screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }, { ...CONTROLS, pending: true, refusal: "No." });
     assert.match(textOf(pending), /No\. Remise en relecture…$/);
-    const none = { tests: [QUOTE], counts: { inReview: 1, setAside: 0 } };
+    const none = { tests: [QUOTE], counts: { inReview: 1, setAside: 0, updates: 0 } };
     assert.match(textOf(screen("#/review?view=set_aside", { value: none })), /Aucun test écarté Les tests que vous écartez restent consultables ici\.$/);
   });
 
   it("says when every test is reviewed, with a session to start, and that the updates are still to come", () => {
-    const reviewed = screen("#/review", { value: { tests: [ASIDE], counts: { inReview: 0, setAside: 1 } } });
+    const reviewed = screen("#/review", { value: { tests: [ASIDE], counts: { inReview: 0, setAside: 1, updates: 0 } } });
     assert.match(textOf(reviewed), /Tout est relu Aucun test n’attend votre décision\. .* Démarrer une session$/);
     assert.ok(linksOf(reviewed).includes("#/agent"));
     assert.match(textOf(screen("#/review?view=updates")), /Aucune mise à jour Les mises à jour de tests proposées par les agents apparaîtront ici\.$/);
+  });
+
+  it("lists the updates in a view of their own, out of the new tests, each card telling it and the text it rewrites", () => {
+    const update = { ...QUOTE, update: true as const };
+    const queue = { tests: [update, POLICY, ASIDE], counts: { inReview: 2, setAside: 1, updates: 1 } };
+    const updates = textOf(screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, before: 'test("Old");\n' } }));
+    assert.match(updates, /Nouveaux tests 1 Mises à jour 1 Écartés 1 /);
+    assert.match(updates, / Écrit par l’agent Mise à jour proposée /);
+    assert.match(updates, /quote-expiry\.spec\.ts avant test\("Old"\);/);
+    assert.match(textOf(screen("#/review", { value: queue })), /Edit the dates of a policy/);
+    assert.doesNotMatch(textOf(screen("#/review", { value: queue }, { value: PROPOSAL })), /Mise à jour proposée| avant /);
   });
 
   it("tells a visual test, and a test no agent reviewed, which has no remark", () => {

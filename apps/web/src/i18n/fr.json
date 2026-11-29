@@ -1149,7 +1149,9 @@
       "application": "Application"
     },
     "added": "Code ajouté",
-    "sound": "Joué avec succès et relu"
+    "sound": "Joué avec succès et relu",
+    "update": "Mise à jour proposée",
+    "before": "avant"
   },
   "defects": {
     "title": "Anomalies",

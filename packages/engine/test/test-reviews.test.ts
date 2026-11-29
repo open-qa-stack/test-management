@@ -82,12 +82,14 @@ function written(root: string, path: string, text: string): void {
  * A test repository with one design on its branch: a test of the orders that passed, one that opens an order and was
  * reviewed, a page object they rely on, and a test kept unfinished; the state and the plan in the state folder.
  */
-function repository(): string {
+function repository(updated = false): string {
   const root = mkdtempSync(join(tmpdir(), "oqas-reviews-"));
   git(root, "init", "-q", "-b", "main");
   git(root, "config", "user.email", "maintainer@example.com");
   git(root, "config", "user.name", "Maintainer");
   written(root, "package.json", "{}\n");
+  // A test the repository had before the design, which the design rewrote.
+  if (updated) written(root, `${FOLDER}/list-orders.spec.ts`, `test("List the orders", { tag: ["@oqas-id-${LIST}"] }, async () => {\n  // before\n});\n`);
   git(root, "add", "-A");
   git(root, "commit", "-q", "-m", "chore: start");
   const base = git(root, "rev-parse", "HEAD").trim();
@@ -138,11 +140,26 @@ async function configured(): Promise<MemoryConfigurationStore> {
 }
 
 describe("the review of the tests the agents wrote", () => {
+  it("tells an update apart: a test the repository had when its design started, with its text then, counted apart among those to review", async () => {
+    const reviews = new TestReviews(repository(true), await configured(), new MemoryTestDecisionStore(), IDLE);
+    const queue = await reviews.queue();
+    assert.deepEqual(queue.counts, { inReview: 2, setAside: 0, updates: 1 });
+    assert.deepEqual(
+      queue.tests.map(({ title, update }) => [title, update]),
+      [
+        ["The orders are listed", true],
+        ["An order opens", undefined],
+      ],
+    );
+    assert.match((await reviews.proposal(LIST)).before!, /\/\/ before/);
+    assert.equal((await reviews.proposal(OPEN)).before, undefined);
+  });
+
   it("lists the tests a design kept as passing or failing because of the application, whose file its branch has, with what was decided of each", async () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = new TestReviews(repository(), await configured(), decisions, IDLE);
     const queue = await reviews.queue();
-    assert.deepEqual(queue.counts, { inReview: 2, setAside: 0 });
+    assert.deepEqual(queue.counts, { inReview: 2, setAside: 0, updates: 0 });
     assert.deepEqual(
       queue.tests.map(({ id, title, status, verdict, runs, reviewed, remarkCount }) => [id, title, status, verdict, runs, reviewed, remarkCount]),
       [
@@ -158,7 +175,7 @@ describe("the review of the tests the agents wrote", () => {
     await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts`, version: 1 });
     await decisions.set({ id: OPEN, status: "validated", at: "2026-11-27T10:00:00.000Z", version: 1 });
     const decided = await reviews.queue();
-    assert.deepEqual([decided.counts, decided.tests.map(({ id, status }) => [id, status])], [{ inReview: 0, setAside: 1 }, [[LIST, "set_aside"]]]);
+    assert.deepEqual([decided.counts, decided.tests.map(({ id, status }) => [id, status])], [{ inReview: 0, setAside: 1, updates: 0 }, [[LIST, "set_aside"]]]);
   });
 
   it("tells what a person reads to decide of a test: its brief, its intent, its steps, the remarks of its reviewers and the files its design wrote", async () => {

@@ -46,7 +46,11 @@ export class ReviewedInstance {
   #queued(tests: ReviewQueue["tests"]): void {
     this.queue = {
       tests,
-      counts: { inReview: tests.filter(({ status }) => status === "in_review").length, setAside: tests.filter(({ status }) => status === "set_aside").length },
+      counts: {
+        inReview: tests.filter(({ status }) => status === "in_review").length,
+        setAside: tests.filter(({ status }) => status === "set_aside").length,
+        updates: tests.filter(({ status, update }) => status === "in_review" && update === true).length,
+      },
     };
   }
 

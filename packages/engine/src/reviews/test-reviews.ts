@@ -63,6 +63,8 @@ interface Designed {
   readonly state: DesignState;
   readonly test: DesignedTest;
   readonly scenario: PlannedScenario;
+  /** The text of its file when its design started, for a test the design rewrote. */
+  readonly before?: string;
 }
 
 /**
@@ -123,7 +125,11 @@ export class TestReviews {
       .filter((test) => test.status !== "validated");
     return {
       tests,
-      counts: { inReview: tests.filter((test) => test.status !== "set_aside").length, setAside: tests.filter((test) => test.status === "set_aside").length },
+      counts: {
+        inReview: tests.filter((test) => test.status !== "set_aside").length,
+        setAside: tests.filter((test) => test.status === "set_aside").length,
+        updates: tests.filter((test) => test.status !== "set_aside" && test.update === true).length,
+      },
     };
   }
 
@@ -147,6 +153,7 @@ export class TestReviews {
       reason: test.classes.at(-1)!.reason,
       remarks: remarksOf(test),
       files: await this.#files(state, test.path, await this.#reserved()),
+      ...(designed.before === undefined ? {} : { before: designed.before }),
       ...(decision === undefined ? {} : { decision }),
     };
   }
@@ -333,8 +340,10 @@ export class TestReviews {
         const content = await this.#git("show", `${state.branch}:${test.path}`);
         const id = content === undefined ? undefined : TEST_ID.exec(content)?.[1];
         if (scenario === undefined || id === undefined) continue;
+        // A test whose file the revision the design started from had is one it rewrote: an update.
+        const before = await this.#git("show", `${state.base}:${test.path}`);
         found.delete(id);
-        found.set(id, { id, state, test, scenario });
+        found.set(id, { id, state, test, scenario, ...(before === undefined ? {} : { before }) });
       }
     }
     return [...found.values()];
@@ -386,7 +395,7 @@ const STATUS_WORDS: Readonly<Record<ReviewStatus, string>> = {
 };
 
 /** A test of a design as the queue lists it, with where it stands and the version of what a person decided of it. */
-function listed({ id, state, test, scenario }: Designed, status: ReviewStatus, decision: TestDecision | undefined): ReviewedTest {
+function listed({ id, state, test, scenario, before }: Designed, status: ReviewStatus, decision: TestDecision | undefined): ReviewedTest {
   return {
     id,
     path: test.path,
@@ -404,6 +413,7 @@ function listed({ id, state, test, scenario }: Designed, status: ReviewStatus, d
     remarkCount: (test.review?.findings.length ?? 0) + (test.quality?.findings.length ?? 0),
     status,
     version: decision?.version ?? 0,
+    ...(before === undefined ? {} : { update: true as const }),
   };
 }
 

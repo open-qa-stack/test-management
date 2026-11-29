@@ -20,7 +20,7 @@ describe("the code of the console is covered in full", () => {
     const counted: Api = (request) => {
       if (request.path === "/api/tests/verdicts")
         return { status: 200, body: JSON.stringify({ items: [{ path: "a.spec.ts", title: "A", verdict: "failed" }] }) };
-      if (request.path === "/api/reviews") return { status: 200, body: JSON.stringify({ tests: [], counts: { inReview: 3, setAside: 0 } }) };
+      if (request.path === "/api/reviews") return { status: 200, body: JSON.stringify({ tests: [], counts: { inReview: 3, setAside: 0, updates: 0 } }) };
       return instance.api(request);
     };
     const [main, application] = await app().measure(
@@ -229,7 +229,8 @@ describe("the code of the console is covered in full", () => {
     const held: Api = (request) => {
       if (told && request.path === "/api/tests/verdicts")
         return { status: 200, body: JSON.stringify({ items: [{ path: "a.spec.ts", title: "A", verdict: "failed" }] }) };
-      if (told && request.path === "/api/reviews") return { status: 200, body: JSON.stringify({ tests: [], counts: { inReview: 2, setAside: 0 } }) };
+      if (told && request.path === "/api/reviews")
+        return { status: 200, body: JSON.stringify({ tests: [], counts: { inReview: 2, setAside: 0, updates: 0 } }) };
       return instance.api(request);
     };
     const [entry, picker, form] = await app().measure(

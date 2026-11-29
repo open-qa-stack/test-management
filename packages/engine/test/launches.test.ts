@@ -94,6 +94,49 @@ describe("tests launched as they are, with no agent", () => {
     assert.ok(request.includes("History, latest first: never run before."));
   });
 
+  it("open the session that brings up to date the tests the analyst read as an intended change, and say in the log when it cannot be opened", async () => {
+    const reading = {
+      path: SEARCH,
+      title: "the test",
+      qualification: "intended_change",
+      confidence: 0.9,
+      sources: [{ kind: "failure", reference: "expected Orders, received Commands" }],
+      text: "The heading was renamed on purpose.",
+    };
+    const replies = () => [
+      { body: toolCalls(MODEL, [{ id: "r1", name: "give_readings", arguments: { readings: [reading] } }]) },
+      { body: answer(MODEL, "Done.") },
+    ];
+    hosted = await Hosted.create(replies(), { script: { final: () => "unexpected" } });
+    withTests(hosted.root);
+    await hosted.sessions.launch({ paths: [SEARCH], environment: "local" });
+    await lastLaunch(hosted.sessions);
+    const [opened] = await eventually(async () => {
+      const sessions = await hosted.store.sessions();
+      assert.equal(sessions.length, 1);
+      return sessions;
+    });
+    assert.deepEqual(
+      [opened!.environment, opened!.request],
+      [
+        "local",
+        `Repair these tests: they failed because the application changed on purpose, as the failure analyst read it, and each must follow the change.\n- ${SEARCH} › the test: The heading was renamed on purpose.\nKeep to what each verifies: change only what the application changed.`,
+      ],
+    );
+    await hosted.close();
+    hosted = await Hosted.create([...replies(), ...replies()], { script: { final: () => "unexpected" } });
+    // A store refuses with an error, or with what is no error, which is told as it is.
+    let refusal: unknown = new Error("the store is full");
+    hosted.store.before = (command) => (command === "ask" ? Promise.reject(refusal as Error) : undefined);
+    withTests(hosted.root);
+    for (const told of ["the store is full", "the disk is gone"]) {
+      await hosted.sessions.launch({ paths: [SEARCH], environment: "local" });
+      await lastLaunch(hosted.sessions);
+      await eventually(() => assert.equal(hosted.logger.lines.at(-1), `warn The tests the application changed under could not be brought up to date: ${told}`));
+      refusal = "the disk is gone";
+    }
+  });
+
   it("leave a failed test without a reading, and say why, when the model cannot be reached", async () => {
     hosted = await Hosted.create([], {
       script: { final: () => "unexpected" },
