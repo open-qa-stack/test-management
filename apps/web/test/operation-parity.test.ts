@@ -66,6 +66,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Executions.ofFile": { client: "testExecutions" },
   "Executions.verdicts": { client: "testVerdicts" },
   "Executions.versions": { client: "testVersions" },
+  "Executions.qualify": { client: "qualifyFailure" },
   "Campaigns.plan": { client: "planCampaign" },
   "Campaigns.list": { client: "campaigns" },
   "Campaigns.progress": { client: "campaign" },

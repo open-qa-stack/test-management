@@ -9,6 +9,7 @@ import { withPanel, type Route } from "../routing/route.ts";
 import { hearShortcuts } from "../ui/shortcuts.ts";
 import { useRelaunch } from "./use-relaunch.ts";
 import { TestScreen } from "./test-screen.tsx";
+import type { QualifyingState } from "./failure-qualification.tsx";
 
 /**
  * The card of a test of the repository, read again at the pace of the console, which runs it again on demand — its
@@ -20,10 +21,11 @@ export function TestPage({ project, path, route }: { readonly project: string; r
   const [changes, setChanges] = useState(0);
   const [saving, setSaving] = useState<{ readonly pending: boolean; readonly refusal?: string }>({ pending: false });
   const [reporting, setReporting] = useState<{ readonly pending: boolean; readonly refusal?: string }>({ pending: false });
+  const [qualifying, setQualifying] = useState<QualifyingState>({ pending: false });
   const tests = usePolled(() => api.tests(), `tests:${changes}`);
   const source = usePolled(() => api.testSource(path), `${path} source:${changes}`);
   // The executions are read again as each launch ends, which brings the one of a relaunch.
-  const executions = usePolled(() => api.testExecutions(path), `${path}:${ended}`);
+  const executions = usePolled(() => api.testExecutions(path), `${path}:${ended}:${qualifying.kept === true ? "qualified" : ""}:${changes}`);
   const verdicts = usePolled(() => api.testVerdicts(), `verdicts:${ended}`);
   const versions = usePolled(() => api.testVersions(path), `${path} versions:${ended}`);
   // The key presses the button, against the environment chosen: a button that waits takes neither.
@@ -61,6 +63,30 @@ export function TestPage({ project, path, route }: { readonly project: string; r
       (error: ApiError) => setReporting({ pending: false, refusal: error.message }),
     );
   };
+  // A qualification kept is read again with the executions; the agent's reading stays under it.
+  const onQualify: FormEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const form = new FormData(event.currentTarget, submitter);
+    // Each field of the form is a text.
+    const text = (name: string) => form.get(name) as string | null;
+    const comment = text("comment")!.trim();
+    setQualifying({ pending: true });
+    api
+      .qualifyFailure(text("execution")!, {
+        path,
+        title: text("title")!,
+        qualification: (text("confirmed") ?? text("qualification"))!,
+        ...(comment === "" ? {} : { comment }),
+      })
+      .then(
+        () => {
+          setQualifying({ pending: false, kept: true });
+          setChanges((count) => count + 1);
+        },
+        (error: ApiError) => setQualifying({ pending: false, refusal: error.message }),
+      );
+  };
   return (
     <TestScreen
       project={project}
@@ -77,6 +103,8 @@ export function TestPage({ project, path, route }: { readonly project: string; r
       onRelaunch={relaunch.onLaunch}
       reporting={reporting}
       onReport={onReport}
+      qualifying={qualifying}
+      onQualify={onQualify}
     />
   );
 }

@@ -10,6 +10,7 @@ import {
   type TestExecution,
   type LastVerdict,
   type ResultReading,
+  type HumanQualification,
   type ExecutionReading,
   type TestVersion,
 } from "@open-qa-stack/domain";
@@ -44,6 +45,7 @@ function resultOf(row: Selectable<ExecutionResultsTable>): ExecutionResult {
     ...(version === null ? {} : { version }),
     ...(failure === undefined ? {} : { failure }),
     ...(row.reading === null ? {} : { reading: JSON.parse(row.reading) as ResultReading }),
+    ...(row.qualifications === null ? {} : { qualifications: JSON.parse(row.qualifications) as HumanQualification[] }),
   };
 }
 
@@ -148,6 +150,7 @@ export class ExecutionStore implements ExecutionStorePort {
           committed: committed === undefined ? null : Number(committed),
           version,
           reading: null,
+          qualifications: null,
         });
       }
       await transaction.insertInto("execution_results").values(rows).execute();
@@ -317,6 +320,30 @@ export class ExecutionStore implements ExecutionStorePort {
           .where("title", "=", title)
           .where("project", "=", project)
           .execute();
+    });
+  }
+
+  /** Keeps how a person qualified the failure of a test of an execution, after those kept of it before, all of it or nothing. */
+  async qualify(id: string, { path, title, project }: Pick<ExecutionResult, "path" | "title" | "project">, qualification: HumanQualification): Promise<void> {
+    await this.#database.transaction().execute(async (transaction) => {
+      const of = transaction
+        .selectFrom("execution_results")
+        .select("qualifications")
+        .where("execution_id", "=", id)
+        .where("path", "=", path)
+        .where("title", "=", title)
+        .where("project", "=", project);
+      const row = await of.executeTakeFirst();
+      if (row === undefined) return;
+      const before = row.qualifications === null ? [] : (JSON.parse(row.qualifications) as HumanQualification[]);
+      await transaction
+        .updateTable("execution_results")
+        .set({ qualifications: JSON.stringify([...before, qualification]) })
+        .where("execution_id", "=", id)
+        .where("path", "=", path)
+        .where("title", "=", title)
+        .where("project", "=", project)
+        .execute();
     });
   }
 

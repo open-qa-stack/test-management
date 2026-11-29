@@ -22,7 +22,7 @@ export const OPERATIONS = {
   AgentMemory: ["list", "add", "change"],
   TestReadings: ["read", "trace", "capture"],
   TestSources: ["read", "change"],
-  Executions: ["page", "get", "ofFile", "verdicts", "versions"],
+  Executions: ["page", "get", "ofFile", "verdicts", "versions", "qualify"],
   Campaigns: ["plan", "list", "progress", "choose", "ready", "launch", "close"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],

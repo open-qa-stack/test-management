@@ -1,4 +1,4 @@
-import type { ResultReading } from "./failure-reading.ts";
+import type { HumanQualification, ResultReading } from "./failure-reading.ts";
 
 /**
  * Where an execution of tests comes from: `design` for the run of the tests a session of design wrote, `manual` for
@@ -59,6 +59,8 @@ export interface ExecutionResult {
   readonly previous?: Exclude<ExecutionVerdict, "skipped">;
   /** What the analyst read of the failure, or why it read nothing, for a test that failed once the analysis ended; left out before it, or for another verdict. */
   readonly reading?: ResultReading;
+  /** How people qualified the failure, the oldest first: the last takes the place of the reading, which stays. Left out until someone did. */
+  readonly qualifications?: readonly HumanQualification[];
 }
 
 /** An execution of tests, with what came of each one. */

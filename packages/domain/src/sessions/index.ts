@@ -80,8 +80,10 @@ export type {
 export { EXECUTION_ORIGINS } from "../executions/execution.ts";
 export {
   FAILURE_QUALIFICATIONS,
+  MAX_QUALIFICATION_COMMENT,
   isFailureReading,
   type FailureQualification,
+  type HumanQualification,
   type FailureReading,
   type ReadingSource,
   type ReadingSourceKind,

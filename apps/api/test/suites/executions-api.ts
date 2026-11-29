@@ -131,6 +131,31 @@ export function executionsApiSuite(engine: DatabaseEngine): void {
       }
     });
 
+    it("take the qualification of a failure by a person, and refuse one of a test that did not fail", async () => {
+      await new ExecutionStore(database.database).add(EARLIER);
+      const qualify = (body: unknown, id = "e1") =>
+        fetch(`${api.url}/executions/${id}/qualifications`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const kept = await qualify({
+        path: EARLIER.results[1]!.path,
+        title: EARLIER.results[1]!.title,
+        qualification: "missing_data",
+        comment: "No order on that day.",
+      });
+      const execution = (await kept.json()) as Execution;
+      assert.deepEqual(
+        [kept.status, kept.headers.get("cache-control"), execution.results[1]!.qualifications?.map(({ qualification, comment }) => [qualification, comment])],
+        [201, "no-store", [["missing_data", "No order on that day."]]],
+      );
+      for (const [body, id, status, code] of [
+        [{ path: EARLIER.results[0]!.path, title: EARLIER.results[0]!.title, qualification: "flaky_test" }, "e1", 422, "qualification_refused"],
+        [{ path: EARLIER.results[1]!.path, title: EARLIER.results[1]!.title, qualification: "fine" }, "e1", 422, "qualification_refused"],
+        [{ path: EARLIER.results[1]!.path, title: EARLIER.results[1]!.title, qualification: "flaky_test" }, "e9", 404, "unknown_execution"],
+      ] as const) {
+        const answer = await qualify(body, id);
+        assert.deepEqual([answer.status, ((await answer.json()) as Problem).code], [status, code]);
+      }
+    });
+
     it("hold the runs the test repository ran before, once the API starts again", async () => {
       const folder = join(repository, ".oqas", "runs", "run-2026-11-18T22-15-30-250Z");
       mkdirSync(folder, { recursive: true });

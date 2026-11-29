@@ -1,5 +1,5 @@
-import type { Execution, ExecutionList, ExecutionQuery, TestExecution, LastVerdict } from "./execution.ts";
-import type { ExecutionReading } from "./failure-reading.ts";
+import type { Execution, ExecutionList, ExecutionQuery, ExecutionResult, TestExecution, LastVerdict } from "./execution.ts";
+import type { ExecutionReading, HumanQualification } from "./failure-reading.ts";
 import type { TestVersion } from "./test-version.ts";
 
 /** The port of the store of the executions of tests: what the operations on executions ask of what keeps them, whatever keeps them. */
@@ -49,6 +49,15 @@ export interface ExecutionStorePort {
    * @param readings - What was read of each test.
    */
   read(id: string, readings: readonly ExecutionReading[]): Promise<void>;
+
+  /**
+   * Keeps how a person qualified the failure of a test of an execution, after those kept of it before.
+   *
+   * @param id - The identifier of the execution.
+   * @param test - The test, by its path, its titles and its project.
+   * @param qualification - How they qualified it.
+   */
+  qualify(id: string, test: Pick<ExecutionResult, "path" | "title" | "project">, qualification: HumanQualification): Promise<void>;
 
   /** @returns The report of each execution it keeps, relative to the test repository. */
   reports(): Promise<string[]>;

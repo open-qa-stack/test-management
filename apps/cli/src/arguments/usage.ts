@@ -40,6 +40,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] campaigns launch <campaign> [failed|not-run] [--output text|json]
        oqas [--repository <folder>] executions [--outcome failing|passing] [--origin design|manual|campaign] [--before <execution>] [--output text|json]
        oqas [--repository <folder>] executions show <execution> [--output text|json]
+       oqas [--repository <folder>] executions qualify <execution> <test> <title> <qualification> [<why>…] [--output text|json]
        oqas [--repository <folder>] secrets [--output text|json]
        oqas [--repository <folder>] secrets set <variable>
        oqas [--repository <folder>] --ui [--host <address>] [--port <number>]
@@ -167,6 +168,10 @@ Commands:
                          execution.
   executions show <execution>
                          Print an execution, with what came of each of its tests and why a test failed.
+  executions qualify <execution> <test> <title> <qualification> [<why>…]
+                         Qualify the failure of a test as you see it: probable_regression, flaky_test,
+                         missing_data, external_dependency or intended_change; it takes the place of the reading
+                         of the analyst, which stays.
   knowledge domains      List the domains the cartography found in the knowledge.
   knowledge exclude|restore <domain>
                          Keep a domain from the sessions and the agents, or take it back.

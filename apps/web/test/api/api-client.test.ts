@@ -141,6 +141,16 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     );
   });
 
+  it("qualifies the failure of a test of an execution", async () => {
+    const qualified = clientOf(() => json({ id: "e 1" }));
+    const asked = { path: "a.spec.ts", title: "Search", qualification: "flaky_test", comment: "It waits." };
+    assert.deepEqual(await qualified.client.qualifyFailure("e 1", asked), { id: "e 1" });
+    assert.deepEqual(
+      qualified.calls.map(([path, init]) => [path, init?.method, init?.body]),
+      [["/api/executions/e%201/qualifications", "POST", JSON.stringify(asked)]],
+    );
+  });
+
   it("reads the memory of the agents, adds an instruction, and changes a line", async () => {
     const list = { items: [], counts: { active: 0, inactive: 0 } };
     const listed = clientOf(() => json(list));

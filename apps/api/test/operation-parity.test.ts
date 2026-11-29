@@ -70,6 +70,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Executions.ofFile": "GET /tests/executions",
   "Executions.verdicts": "GET /tests/verdicts",
   "Executions.versions": "GET /tests/versions",
+  "Executions.qualify": "POST /executions/e/qualifications",
   "Campaigns.plan": "POST /campaigns",
   "Campaigns.list": "GET /campaigns",
   "Campaigns.progress": "GET /campaigns/c",

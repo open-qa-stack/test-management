@@ -437,6 +437,17 @@ export class ApiClient {
   }
 
   /**
+   * Qualifies the failure of a test of an execution, as the person sees it.
+   *
+   * @param id - The identifier of the execution.
+   * @param asked - The failed test, by its path and its title, the qualification, and why when the person said it.
+   * @returns The execution, with the qualification; the failure carries the code `qualification_refused` when the execution has no such failed test.
+   */
+  public async qualifyFailure(id: string, asked: { path: string; title: string; qualification: string; comment?: string }): Promise<Execution> {
+    return this.#ask<Execution>(`/executions/${encodeURIComponent(id)}/qualifications`, posting(asked));
+  }
+
+  /**
    * Reads the code of a file of tests, as it is now.
    *
    * @param path - The path of the file, relative to the root of the test repository.

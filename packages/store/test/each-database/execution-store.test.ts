@@ -132,6 +132,21 @@ describe("the executions of tests the store keeps", () => {
     );
   });
 
+  it("keep how people qualified a failure, the oldest first, and pass over a test the execution did not run", async () => {
+    await store.add(execution("e1", 10, { results: [result("Search an order", { verdict: "failed" }), result("Filter")] }));
+    const test = { path: "apps/shop/tests/orders/search.spec.ts", title: "Search an order", project: "shop" };
+    const first = { qualification: "flaky_test", at: at(20) } as const;
+    const second = { qualification: "intended_change", comment: "Renamed.", at: at(30) } as const;
+    await store.qualify("e1", test, first);
+    await store.qualify("e1", test, second);
+    await store.qualify("e1", { ...test, title: "Not run" }, first);
+    await store.qualify("e2", test, first);
+    assert.deepEqual(
+      (await store.get("e1"))!.results.map((kept) => kept.qualifications),
+      [[first, second], undefined],
+    );
+  });
+
   it("are read a page at a time, each page going on after the last execution of the one before it, dates tied by identifier", async () => {
     for (const [id, seconds] of [
       ["e1", 10],

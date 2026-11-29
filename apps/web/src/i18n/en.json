@@ -435,6 +435,7 @@
     "domain_refused": "The instance refuses it: a domain is excluded, or its name is empty or too long.",
     "unknown_defect": "The instance no longer keeps this defect.",
     "defect_refused": "This defect cannot move there from where it stands: a defect closed is opened again before it is marked fixed.",
+    "qualification_refused": "This failure cannot be qualified: the execution has no such failed test.",
     "unknown_memory": "The instance no longer keeps this lesson.",
     "memory_refused": "What an agent noted holds for every work and every application: only its text and whether it applies change."
   },
@@ -2006,5 +2007,17 @@
       "knowledge": "Knowledge",
       "commit": "Commit"
     }
+  },
+  "qualification": {
+    "label": "Qualification of the person",
+    "by": "Qualified by the person: {{qualification}}",
+    "reading": "See the reading of the agent",
+    "form": "Qualify the failure",
+    "confirm": "Confirm the reading of the agent",
+    "other": "Or choose the qualification",
+    "comment": "Why (optional)",
+    "save": "Qualify the failure",
+    "pending": "Keeping the qualification…",
+    "kept": "Qualification kept."
   }
 }

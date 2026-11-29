@@ -135,7 +135,11 @@ describe("oqas tests and oqas executions", () => {
       "oqas tests takes nothing, verdicts, read, executions, versions or source then a test, trace then a test and a file, capture then a test, a step and a file, rename then a test, its title and its new title, or step then a test, its title, a step and its new text.",
     );
     await refused(["tests", "--follow"], "oqas tests acts on the tests of the test repository: it takes no --brief, --environment nor --follow.");
-    await refused(["executions", "show"], "oqas executions takes nothing, to list them, or show then an execution.");
+    await refused(["executions", "show"], "oqas executions takes nothing, to list them, show then an execution, or qualify then a failure of one.");
+    await refused(
+      ["executions", "qualify", "e1", FIRST, "test-1", "fine"],
+      "oqas executions qualify takes an execution, the path and the title of a failed test, a qualification — probable_regression, flaky_test, missing_data, external_dependency, intended_change — and why, if you say it.",
+    );
     await refused(["executions", "--follow"], "oqas executions acts on the executions of tests: it takes no --brief, --environment nor --follow.");
     await refused(["executions", "--outcome", "red"], "--outcome needs failing or passing.");
     await refused(["executions", "--origin", "robot"], "--origin needs design or manual or campaign.");
