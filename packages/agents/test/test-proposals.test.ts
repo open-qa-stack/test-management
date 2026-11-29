@@ -47,6 +47,7 @@ const rules = (runner: TestRunner): ProposalRules => ({
   repositoryRoot: root,
   appsDir: "apps",
   addresses: [],
+  variables: ["OQAS_ENVIRONMENT", "SHOP_USERNAME", "SHOP_PASSWORD"],
   secrets: [],
   runner,
   packages: ["@playwright/test"],

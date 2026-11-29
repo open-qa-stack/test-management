@@ -56,7 +56,7 @@ import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts"
 import { PlanProposal } from "./plan-proposal.ts";
 import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-prompt.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
-import { declaredAddresses, declaredSecrets, TEST_MODULE, testPackages } from "./spec-rules.ts";
+import { declaredAddresses, declaredSecrets, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
 import { coveringTests, earlierScenarios, existingTestTools, existingTests, isApiTest, plannedTests, type ExistingTest } from "./existing-tests.ts";
 import { ensureFixtures } from "./test-fixtures.ts";
@@ -502,6 +502,7 @@ export class Designer {
           repositoryRoot,
           appsDir: config.repository.appsDir,
           addresses: declaredAddresses(config),
+          variables: runVariables(config),
           secrets: declaredSecrets(config, env),
           ...(this.options.check === undefined ? {} : { check: this.options.check }),
           ...(this.options.reviewTests === true ? { coherence: new CoherenceReviewer(reviewed) } : {}),
