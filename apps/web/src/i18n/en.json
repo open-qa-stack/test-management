@@ -1923,7 +1923,9 @@
     },
     "notedBy": "Noted by an agent · {{date}}",
     "more_one": "Show the other one",
-    "more_other": "Show the {{count}} others"
+    "more_other": "Show the {{count}} others",
+    "search": "Search",
+    "searchHint": "A word of the line"
   },
   "page": {
     "back": "Back to {{screen}}"

@@ -17,9 +17,20 @@ const screen = (hash: string, memory: PolledState<MemoryList> = { value: MEMORY 
   );
 
 /** What the person does on the screen, which a static rendering never calls. */
-const CONTROLS: MemoryControls = { save: () => assert.fail("nothing is saved"), narrow: () => assert.fail("nothing is narrowed"), pending: false };
+const CONTROLS: MemoryControls = {
+  save: () => assert.fail("nothing is saved"),
+  narrow: () => assert.fail("nothing is narrowed"),
+  search: () => assert.fail("nothing is searched"),
+  pending: false,
+};
 
 describe("the place of the memory in the address", () => {
+  it("keeps the words searched, trimmed, and none when there are none", () => {
+    assert.deepEqual(memoryPlaceOf(parseRoute("#/memory?q=%20risk%20")), { view: "active", search: "risk" });
+    assert.deepEqual(memoryPlaceOf(parseRoute("#/memory?q=%20")), { view: "active" });
+    assert.equal(memoryHref({ view: "active", search: "risk" }), "#/memory?q=risk");
+  });
+
   it("is the active lines of every type without a panel by default, and is written back the same", () => {
     assert.deepEqual(memoryPlaceOf(parseRoute("#/memory")), { view: "active" });
     assert.deepEqual(memoryPlaceOf(parseRoute("#/memory?view=other&type=other&panel=")), { view: "active" });
@@ -49,7 +60,7 @@ describe("the memory of the agents", () => {
     const active = screen("#/memory");
     assert.match(
       textOf(active),
-      /Actives 2 Mises de côté 1 Type Tous les types Consignes Corrections Déduites Consigne Policy Management · Conception \(concepteur, relecteurs\) Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Ajuster Déduite quotes · repère d’écran The quote screens bear data-testid in quote-\*\. Noté par un agent · .* Ajuster$/,
+      /Actives 2 Mises de côté 1 Chercher Type Tous les types Consignes Corrections Déduites Consigne Policy Management · Conception \(concepteur, relecteurs\) Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Ajuster Déduite quotes · repère d’écran The quote screens bear data-testid in quote-\*\. Noté par un agent · .* Ajuster$/,
     );
     assert.ok(linksOf(active).includes("#/memory?panel=l1"));
     assert.ok(linksOf(active).includes("#/memory?panel=add"));
@@ -59,6 +70,12 @@ describe("the memory of the agents", () => {
     assert.match(screen("#/memory?type=inferred"), /<option value="inferred" selected="">Déduites<\/option>/);
     assert.doesNotMatch(textOf(screen("#/memory?type=inferred")), /Create the customers/);
     assert.match(textOf(screen("#/memory?type=correction")), /Aucune leçon active Les leçons viennent de vos consignes/);
+    // Words typed narrow the view to the lines that hold them, whatever their case, and stay in the links of the views.
+    const searched = screen("#/memory?q=CUSTOMERS");
+    assert.match(textOf(searched), /Create the customers by the API/);
+    assert.doesNotMatch(textOf(searched), /The quote screens/);
+    assert.match(searched, /<input type="search" placeholder="Un mot de la consigne" disabled="" value="CUSTOMERS"\/>/);
+    assert.ok(linksOf(searched).includes("#/memory?view=inactive&q=CUSTOMERS"));
     nameApplications([]);
   });
 
