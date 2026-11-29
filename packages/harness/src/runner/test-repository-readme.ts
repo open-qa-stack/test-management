@@ -92,6 +92,8 @@ A test that writes data creates its own or puts back what it changed, so that it
 
 The tests of the API of an application are in its folder \`tests/api\`, a Playwright project of their own, \`<application id>-api\`: they call the API with the \`request\` fixture, each path relative to its address, and open no browser. Each step makes its calls, then asserts the status and the values of the body that show the business rule of the scenario. A test that creates a record removes it at its end, even when a step before failed.
 
+A test of the screens may prepare its data through the API of its application, or put them back: it opens a request context of that API with \`playwright.request.newContext\`, on the address \`playwright.config.ts\` gives in \`OQAS_API_URL_<APPLICATION ID>\` and with the key the API asks, which the browser never sends; it asserts that each call succeeded, and disposes of the context at its end.
+
 ## Visual tests
 
 A visual test opens a screen and compares it with its reference, an image made at its first run and committed beside it. It compares the whole page, and the zones whose content changes from one run to the next are masked in the test, each by its own locator, so that the test tells a change of layout or of look, not one of data. A reference is that of one browser on one machine: run the visual tests where their references were made, and make them again there with \`npx playwright test --grep @kind-visual --update-snapshots\` when a screen is meant to change.
