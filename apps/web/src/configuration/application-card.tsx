@@ -116,7 +116,10 @@ export function ApiKeyFields({ at, api, environment }: { readonly at: string; re
         <InputField pointer={`${at}/key/valueEnv`} label={t("configuration.application.keyEnv")} value={key.valueEnv} code />
       </AdvancedFields>
       <div className="config-actions">
-        <RemoveButton pointer={`${at}/key`} label={t("configuration.application.removeKey")} />
+        {/* Below the API that has its own button to remove it, this one says what it removes. */}
+        <button type="button" className="btn sm ghost" data-remove={`${at}/key`} onClick={click}>
+          {t("configuration.application.removeKey")}
+        </button>
       </div>
     </>
   );
