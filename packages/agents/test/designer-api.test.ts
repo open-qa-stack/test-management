@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { PLAYWRIGHT_CONFIG, PLAYWRIGHT_CONFIG_MARK, type PlannedScenario } from "@open-qa-stack/domain";
+import { GLOBAL_SETUP, PLAYWRIGHT_CONFIG, PLAYWRIGHT_CONFIG_MARK, type PlannedScenario } from "@open-qa-stack/domain";
 import { skeleton } from "../src/designer/scenario-sheet.ts";
 import { withTags } from "../src/designer/scenario-tags.ts";
 import {
@@ -139,6 +139,8 @@ describe("a design of the APIs", () => {
   it("brings up to date a configuration the harness wrote with the projects of the APIs and without their addresses for the tests of the screens, and keeps the one it writes now", async () => {
     for (const [before, updated] of [
       [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ A test of the screens that prepares.*\n.*\n/, "\n"), true],
+      // One written before the setup that resets the data is brought up to date too, with the setup.
+      [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ The data of each application whose.*\n.*\n/, "\n"), true],
       [PLAYWRIGHT_CONFIG, false],
     ] as const) {
       const root = repository();
@@ -150,6 +152,7 @@ describe("a design of the APIs", () => {
       assert.ok(outcome.ok, messages(outcome));
       assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
       assert.equal(/brought up to date/.test(messages(outcome)), updated);
+      if (updated) assert.equal(git(root, "show", `${BRANCH}:global-setup.ts`), GLOBAL_SETUP.trimEnd());
     }
   });
 
@@ -165,7 +168,7 @@ describe("a design of the APIs", () => {
     assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
     assert.match(
       messages(outcome),
-      /The playwright\.config\.ts of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API\./,
+      /The playwright\.config\.ts of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by global-setup\.ts\./,
     );
   });
 });

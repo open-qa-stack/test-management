@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import {
   CONFIG_FILE_NAME,
+  GLOBAL_SETUP,
+  GLOBAL_SETUP_FILE,
   PLAYWRIGHT_CONFIG,
   PLAYWRIGHT_CONFIG_MARK,
   isReadIn,
@@ -337,7 +339,8 @@ export class Designer {
         `No test of an API was designed: the playwright.config.ts of the test repository has no project for the tests of an API, such as ${applications[0]!.id}-api, so they would run with the address of the screens. Give each application that has an API a project of its own, its testDir the folder tests/api of the application and its baseURL the address of its API ending with a slash, as a new test repository has it; then design again.`,
       );
     // So is one the harness wrote before it gave the tests of the screens the address of each API, which a test that prepares its data calls.
-    const outdated = marked && (projectless || !API_ADDRESS.test(playwrightConfig!));
+    // So is one written before the data of each application were reset before each run, by the setup it names.
+    const outdated = marked && (projectless || !API_ADDRESS.test(playwrightConfig!) || !playwrightConfig!.includes(GLOBAL_SETUP_FILE));
     // Where the APIs have passes of their own, a pass of the screens where none is has nothing to do either.
     const screened = applications.some((application) =>
       application.environments.some((environment) => environment.name === knowledgeBase.environment && environment.uiUrl !== undefined),
@@ -428,9 +431,10 @@ export class Designer {
     const written = new WrittenFiles(repositoryRoot);
     if (outdated) {
       await written.write(PLAYWRIGHT_CONFIG_FILE, PLAYWRIGHT_CONFIG);
+      await written.write(GLOBAL_SETUP_FILE, GLOBAL_SETUP);
       journal.record(
         "info",
-        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API.`,
+        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by ${GLOBAL_SETUP_FILE}.`,
       );
     }
     // An agent that doubts asks: the person who asked to be questioned first, within the wait, else the arbiter in their place.

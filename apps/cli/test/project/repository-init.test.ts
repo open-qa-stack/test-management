@@ -61,7 +61,7 @@ describe("the initialisation of a test repository as a Playwright project", () =
     assert.deepEqual([await init(), err], [0, []]);
     assert.deepEqual(out, [
       `The test repository ${root} is a Playwright project at @playwright/test 1.64.1.\n`,
-      "Created: package.json, playwright.config.ts, tsconfig.json, .gitignore, README.md, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
+      "Created: package.json, playwright.config.ts, global-setup.ts, tsconfig.json, .gitignore, README.md, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
       "The folder was no git repository: it is one now, and what was created is committed. Next: run npm install.\n",
     ]);
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { devDependencies: Record<string, string> };
@@ -80,7 +80,7 @@ describe("the initialisation of a test repository as a Playwright project", () =
   it("writes no fixtures for tests that each stand alone, as the configuration may ask", async () => {
     const { root, out, init } = repository({ "oqas.json": JSON.stringify({ ...CONFIG, design: { architecture: "standalone" } }) });
     await init();
-    assert.equal(out[1], "Created: package.json, playwright.config.ts, tsconfig.json, .gitignore, README.md, .github/workflows/tests.yml.\n");
+    assert.equal(out[1], "Created: package.json, playwright.config.ts, global-setup.ts, tsconfig.json, .gitignore, README.md, .github/workflows/tests.yml.\n");
     assert.equal(existsSync(join(root, "tests", "shared", "fixtures.ts")), false);
   });
 
@@ -93,7 +93,7 @@ describe("the initialisation of a test repository as a Playwright project", () =
         '{ "name": "ours" }\n',
         "# Ours\n",
         [
-          "Created: playwright.config.ts, tsconfig.json, .gitignore, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
+          "Created: playwright.config.ts, global-setup.ts, tsconfig.json, .gitignore, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
           "Kept as they were, already there: package.json, README.md.\n",
           "The folder was no git repository: it is one now, and what was created is committed. Next: run npm install.\n",
         ],
@@ -102,7 +102,7 @@ describe("the initialisation of a test repository as a Playwright project", () =
     out.length = 0;
     await init();
     assert.deepEqual(out.slice(1), [
-      "Kept as they were, already there: package.json, playwright.config.ts, tsconfig.json, .gitignore, README.md, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
+      "Kept as they were, already there: package.json, playwright.config.ts, global-setup.ts, tsconfig.json, .gitignore, README.md, tests/shared/fixtures.ts, tests/shop/pages/index.ts, tests/back-office/pages/index.ts, .github/workflows/tests.yml.\n",
       "Nothing was missing.\n",
     ]);
     // In a repository that is one already, what is created is left to commit.

@@ -53,6 +53,7 @@ The automated tests of the applications below, written with [Playwright](https:/
 |---|---|
 ${applications.join("\n")}
 ${shared}| \`playwright.config.ts\` | One project per application of \`oqas.json\`, the reports and what is kept of a failed test. |
+| \`global-setup.ts\` | What runs before each run of the tests: the command of \`oqas.json\` that resets the data of each application in the environment the tests run against, where one is given. |
 | \`${project.stateDir}/\` | What the runs leave: the report, the results, the traces of the failed tests. |
 
 ## Running the tests

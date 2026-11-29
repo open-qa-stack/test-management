@@ -3,6 +3,9 @@ import { CONFIG_FILE_NAME } from "../config/file-names.ts";
 /** Variable that names the environment the tests run against. */
 export const ENVIRONMENT_VARIABLE = "OQAS_ENVIRONMENT";
 
+/** The file of the test repository Playwright runs before each run of the tests, which its configuration names. */
+export const GLOBAL_SETUP_FILE = "global-setup.ts";
+
 /** The comment that opens the Playwright configuration the harness writes, by which a design tells it from one a team wrote. */
 export const PLAYWRIGHT_CONFIG_MARK = `// One project per application of ${CONFIG_FILE_NAME}; the harness gives each its base address when it runs the tests.`;
 
@@ -44,6 +47,8 @@ const keyOf = (env: Environment | undefined) => {
 
 export default defineConfig({
   testDir: appsDir,
+  // The data of each application whose environment gives a command to reset them are reset before each run.
+  globalSetup: "./${GLOBAL_SETUP_FILE}",
   outputDir: join(stateDir, "test-results"),
   // A test left focused never passes for the others, and none is retried: a test that fails once has failed.
   forbidOnly: true,

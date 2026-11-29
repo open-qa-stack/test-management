@@ -37,6 +37,12 @@ export const CONTAINER_NAME_PATTERN = "^[A-Za-z0-9][A-Za-z0-9_.-]*$";
 /** A SHA-256 in hexadecimal, such as the digest of the prompt a team replaced. */
 export const DIGEST_PATTERN = "^[0-9a-f]{64}$";
 
+const resetCommand = {
+  type: "string",
+  minLength: 1,
+  description:
+    "A shell command that puts the data of the application back to their starting state, run in the test repository, where the tests run, before each run of them: the tests may then change the data freely.",
+} as const;
 const positiveInteger = { type: "integer", minimum: 1 } as const;
 const language = { enum: LANGUAGES } as const;
 
@@ -173,6 +179,10 @@ export const configSchema = {
             },
           },
         },
+        resetCommand: {
+          ...resetCommand,
+          description: `${resetCommand.description} It applies to each environment of the application that gives none of its own.`,
+        },
         environments: { type: "array", minItems: 1, items: { $ref: "#/$defs/environment" } },
       },
     },
@@ -195,6 +205,7 @@ export const configSchema = {
             "What the agents may do in this environment, each allowed when left out: `design`, write tests there; `run`, run tests there. A session or a launch an environment does not allow is refused before it starts.",
           properties: { design: { type: "boolean" }, run: { type: "boolean" } },
         },
+        resetCommand: { ...resetCommand, description: `${resetCommand.description} It takes the place of that of the application.` },
         apis: {
           type: "array",
           items: {

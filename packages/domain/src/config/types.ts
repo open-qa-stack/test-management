@@ -50,6 +50,8 @@ export interface Environment {
   exploration?: "read-only" | "read-write";
   /** What the agents may do there, each allowed when left out: write tests, run them. */
   allow?: EnvironmentAllowance;
+  /** The command that resets the data of the application there before each run of the tests, in place of that of the application. */
+  resetCommand?: string;
   apis?: NamedApi[];
 }
 
@@ -67,6 +69,8 @@ export interface Application {
   name: string;
   type: ApplicationType;
   authentication: Authentication;
+  /** The command that resets its data before each run of the tests, in each environment that gives none of its own. */
+  resetCommand?: string;
   environments: Environment[];
 }
 
