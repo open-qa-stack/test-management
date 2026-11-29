@@ -144,6 +144,39 @@ describe("the page of an application", () => {
     assert.match(forbidding, /name="\/applications\/0\/environments\/0\/allow\/run"\/>/, "a run forbidden is unchecked");
   });
 
+  it("offers to add the key an API asks, in Authorization after Bearer and named after the API and the environment, then asks its value beside its folded fields", () => {
+    const panel = "#/applications/shop?panel=environment%3A0";
+    const at = "/applications/0/environments/0/apis/0";
+    assert.match(
+      page(panel),
+      new RegExp(
+        `<button type="button" class="btn sm ghost" data-set="${at}/key" data-value="\\{&quot;header&quot;:&quot;Authorization&quot;,&quot;prefix&quot;:&quot;Bearer &quot;,&quot;valueEnv&quot;:&quot;BACKEND_LOCAL_KEY&quot;\\}">Ajouter une clé d’API</button>`,
+      ),
+    );
+    const document = {
+      ...DOCUMENT,
+      applications: [
+        {
+          ...DOCUMENT.applications[0]!,
+          environments: [
+            {
+              name: "local",
+              uiUrl: "http://127.0.0.1:3000",
+              apis: [{ name: "backend", baseUrl: "http://127.0.0.1:3001", key: { header: "X-Key", valueEnv: "SHOP_KEY" } }],
+            },
+          ],
+        },
+      ],
+    };
+    const view = { ...VIEW, revision: { ...VIEW.revision!, document } };
+    const keyed = page(panel, configurationAfter(INITIAL_CONFIGURATION, { type: "read", view, revisions: REVISIONS }));
+    assert.match(keyed, /<label for="secret-SHOP_KEY">Clé d’API<\/label><input id="secret-SHOP_KEY" type="password"/);
+    assert.ok(bears(keyed, `${at}/key/header`, 'value="X-Key"', 'class="mono"'));
+    assert.ok(bears(keyed, `${at}/key/valueEnv`, 'value="SHOP_KEY"'));
+    assert.match(keyed, new RegExp(`aria-label="Retirer la clé d’API" data-remove="${at}/key"`));
+    assert.doesNotMatch(keyed, /Ajouter une clé d’API/);
+  });
+
   it("offers no test of an address an environment does not give", () => {
     const document = {
       ...DOCUMENT,

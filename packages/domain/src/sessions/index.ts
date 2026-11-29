@@ -38,6 +38,7 @@ export type {
   ModelRole,
   GitHubModel,
   Model,
+  ApiKey,
   NamedApi,
   ProviderKeyModel,
   OqasConfig,

@@ -296,7 +296,8 @@ export class PinnedRun {
 
   /**
    * The environment of the tests: the environment name, the base address of each application, its interface
-   * or else its first API, the address of its first API for its tests of the API, and the variables of the test accounts, which a test reads to sign in.
+   * or else its first API, the address of its first API for its tests of the API, the variables of the test accounts, which a test reads to sign in,
+   * and those of the keys its APIs ask, which the project of its API sends.
    */
   private projectEnv(): Record<string, string> {
     const { config } = this.options;
@@ -309,9 +310,10 @@ export class PinnedRun {
         ...(api === undefined ? [] : [[apiUrlVariable(application.id), api] as const]),
       ];
     });
-    const accounts = config.applications.flatMap((application) =>
-      (application.authentication.accounts ?? []).flatMap((account) => [account.usernameEnv, account.passwordEnv]),
-    );
+    const accounts = config.applications.flatMap((application) => [
+      ...(application.authentication.accounts ?? []).flatMap((account) => [account.usernameEnv, account.passwordEnv]),
+      ...(this.environmentOf(application)?.apis ?? []).flatMap((api) => (api.key === undefined ? [] : [api.key.valueEnv])),
+    ]);
     const credentials = accounts.flatMap((name) => (this.env[name] === undefined ? [] : [[name, this.env[name]] as const]));
     return { [ENVIRONMENT_VARIABLE]: this.options.environment, ...Object.fromEntries(urls), ...Object.fromEntries(credentials) };
   }

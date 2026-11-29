@@ -100,6 +100,19 @@ Test accounts used to sign in. The format keeps them with the application's auth
 |---|---|---|---|
 | `name` | non-empty string, unique within the environment | yes | `"policy-management-backend"` |
 | `baseUrl` | URL | yes | `"http://localhost:8090"` |
+| `key` | [API key](#api-key) | no | see below |
+
+### API key
+
+The key an API of the environment asks of every call. It belongs to the environment, as a test account does: the file names the variable that holds it, never its value.
+
+| Key | Type | Required | Example |
+|---|---|---|---|
+| `header` | header name | yes | `"Authorization"` |
+| `prefix` | string | no | `"Bearer "` |
+| `valueEnv` | variable | yes | `"CUSTOMER_CORE_API_KEY"` |
+
+The agent that explores the API sends the header with every call, without being given the key, and an answer it reads never shows it. The tests of the API get it from their Playwright project, as an extra header of the `request` fixture, so that no test writes it.
 
 ### Knowledge
 

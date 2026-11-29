@@ -10,6 +10,10 @@ describe("a place of the configuration", () => {
     assert.equal(placeText("/applications/0/id", DOCUMENT), "Shop › Identifiant");
     assert.equal(placeText("/applications/0/environments/0/uiUrl", DOCUMENT), "Shop › Environnement local › Adresse de l’interface");
     assert.equal(placeText("/applications/0/environments/0/apis/0/baseUrl", DOCUMENT), "Shop › Environnement local › API backend › Adresse de base");
+    assert.equal(
+      placeText("/applications/0/environments/0/apis/0/key/valueEnv", DOCUMENT),
+      "Shop › Environnement local › API backend › Clé d’API › Variable de la clé",
+    );
     assert.equal(placeText("/applications/0/authentication/accounts/0/passwordEnv", DOCUMENT), "Shop › Compte clerk › Variable du mot de passe");
     assert.equal(placeText("/knowledge/2/connectionStringEnv", DOCUMENT), "Source orders › Variable de la chaîne de connexion");
     assert.equal(placeText("/knowledge/0/attachments/0/application", DOCUMENT), "Source contract › Sert à 1 › Application");

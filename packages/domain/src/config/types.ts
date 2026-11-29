@@ -21,10 +21,25 @@ export interface Authentication {
   accounts?: Account[];
 }
 
+/**
+ * The key an API of an environment asks of every call, given, as a test account is, by the environment variable that
+ * holds it: never its value.
+ */
+export interface ApiKey {
+  /** The header that carries it, such as `Authorization`. */
+  header: string;
+  /** What comes before it in that header, such as `Bearer `; nothing when absent. */
+  prefix?: string;
+  /** The variable that holds it. */
+  valueEnv: string;
+}
+
 /** An API of an environment, named so that knowledge sources can refer to it. */
 export interface NamedApi {
   name: string;
   baseUrl: string;
+  /** The key it asks of every call, if it asks one. */
+  key?: ApiKey;
 }
 
 /** Where an application runs: its user interface and its APIs. */
