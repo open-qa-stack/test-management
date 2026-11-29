@@ -45,6 +45,8 @@ export type Command =
   /** Set the connection to the model, then test it. */
   | { readonly name: "model"; readonly action: "set"; readonly connection: ModelArguments }
   /** List what the team asks of each agent. */
+  /** `oqas charter`: the rules of the test charter, as the configuration in force sets them. */
+  | { readonly name: "charter" }
   | { readonly name: "agents"; readonly action: "list" }
   /** Give an agent the instructions of the team, or take them back. */
   | { readonly name: "agents"; readonly action: "instruct"; readonly agent: AgentKey; readonly instructions?: string }

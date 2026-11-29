@@ -313,6 +313,8 @@ Their rules:
 - **Validation is that of the file**: the schema of `oqas.json` and the rules that span the document, the environment left out. Whether a variable the configuration names is set is told by the run, on the machine that runs it. A revision holds no secret, as the file holds none: only the names of the variables.
 - **A host without a test repository** keeps its configuration all the same, and has no file: `restore` raises `NoRepositoryError`. With neither a revision nor a file, `current`, `synchronise` and `restore` raise `NoConfigurationError`.
 
+`CharterRules.list()` gives the rules of the default test charter, each with its identifier, its statement, its rationale and its source: what a team reads before it sets one aside or adds one of its own, under `charter` of the configuration.
+
 `AgentPrompts.list()` gives the prompt of each agent as the code writes it, with its variables and the SHA-256 of its text: what a team reads before it writes a prompt of its own in its place, under `agents` of the configuration, and what tells it the prompt it replaced has changed since. The runs follow what the team asks of an agent through `TeamRuntime`: a prompt of the team is written with the values of the variables the session gives, in place of the prompt of the agent its instructions start with, and the instructions of the team end them.
 
 ### Testing the connection to the model

@@ -1,4 +1,5 @@
 import type {
+  CharterRuleView,
   AgentPrompt,
   ConfigError,
   ConfigurationView,
@@ -11,6 +12,22 @@ import type {
 import type { Api, ApiAnswer } from "../built-console.ts";
 import { PlayedInstance } from "../played-instance.ts";
 import { REVISIONS, VIEW } from "./configuration-fixture.ts";
+
+/** The rules of the default charter the instance gives: two, as the harness writes them. */
+export const CHARTER_RULES = [
+  {
+    id: "PW-WAIT-01",
+    statement: "Wait on what the page shows, never a fixed time.",
+    rationale: "A fixed wait is either too short or too long.",
+    source: "https://playwright.dev/docs/actionability",
+  },
+  {
+    id: "PW-SHOT-01",
+    statement: "End each step with a screenshot.",
+    rationale: "The person reads a test step by step.",
+    source: "https://playwright.dev/docs/screenshots",
+  },
+];
 
 /** The error the played instance finds in a configuration whose model has no name. */
 export const UNNAMED_MODEL: ConfigError = { kind: "structure", path: "/model/model", rule: "empty-value", message: "Expected a non-empty value." };
@@ -61,6 +78,8 @@ export class ConfiguredInstance {
   public readonly values = new Map<string, string>();
   /** The prompts of the agents the API gives; none when it cannot read them. */
   public prompts: readonly AgentPrompt[] | undefined = [WRITER_PROMPT];
+  /** The rules of the default charter the API gives; none when it cannot read them. */
+  public rules: readonly CharterRuleView[] | undefined = CHARTER_RULES;
 
   /** Records a revision of an origin, which becomes the one in force. */
   #record(document: OqasConfig, origin: RevisionSummary["origin"]): ConfigurationView {
@@ -104,6 +123,7 @@ export class ConfiguredInstance {
     if (!path.startsWith("/api/configuration")) return this.played.api(request);
     if (path === "/api/configuration") return json({ ...this.view, file: this.fileChanged ? "changed" : this.view.file });
     if (path === "/api/configuration/agents") return this.prompts === undefined ? problem("error", 500) : json({ items: this.prompts });
+    if (path === "/api/configuration/charter") return this.rules === undefined ? problem("error", 500) : json({ items: this.rules });
     if (path === "/api/configuration/revisions" && method === "GET") return json({ items: this.revisions });
     if (path === "/api/configuration/validation") return json({ errors: errorsOf(JSON.parse(body!) as OqasConfig) });
     if (path === "/api/configuration/model-connection")

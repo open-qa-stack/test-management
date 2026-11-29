@@ -25,6 +25,7 @@ export const OPERATIONS = {
   Executions: ["page", "get", "ofFile", "verdicts", "versions"],
   Campaigns: ["plan", "list", "progress", "choose", "ready", "launch", "close"],
   AgentPrompts: ["list"],
+  CharterRules: ["list"],
 } as const;
 
 /** An operation of the engine, named `Class.method`. */

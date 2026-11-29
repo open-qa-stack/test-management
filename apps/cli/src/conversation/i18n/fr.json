@@ -110,6 +110,7 @@
     "ui": "Servir la console web depuis ce processus et écrire son adresse",
     "model": "Régler la connexion au modèle pas à pas ; suivi de status ou set, comme oqas model",
     "agents": "instruct, clear, prompt, default, replace ou reset : ce que l’équipe demande à chaque agent, comme oqas agents",
+    "charter": "Les règles de la charte de test, appliquées ou écartées, comme oqas charter",
     "config": "show, import ou export : la configuration en vigueur et oqas.json, comme oqas config",
     "knowledge": "list, mapping, check, remap ou add-document : les sources de connaissance, comme oqas knowledge",
     "applications": "check : tester que chaque adresse des environnements répond, comme oqas applications",

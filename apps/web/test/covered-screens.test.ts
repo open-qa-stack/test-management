@@ -973,8 +973,9 @@ describe("the code of the console is covered in full", () => {
         instance.view = { file: "missing" };
         instance.revisions = [];
         instance.fileChanged = false;
-        // An instance that cannot give the prompts of the agents leaves them unread.
+        // An instance that cannot give the prompts of the agents, nor the rules of the charter, leaves them unread.
         instance.prompts = undefined;
+        instance.rules = undefined;
         await page.goto("http://console.test/#/agent");
         // The screen of the configuration is left, and its draft with it, before it opens again.
         await page.getByRole("navigation", { name: "Parties des réglages" }).waitFor({ state: "detached" });

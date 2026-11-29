@@ -777,7 +777,8 @@
         "design": "Levels",
         "languages": "Languages",
         "agents": "Instructions",
-        "repository": "Test repository"
+        "repository": "Test repository",
+        "charter": "Charter"
       }
     },
     "item": {
@@ -856,6 +857,27 @@
       },
       "roles_one": "{{count}} role",
       "roles_other": "{{count}} roles"
+    },
+    "charter": {
+      "title": "Test charter",
+      "hint": "the rules the designer and the reviewer apply to every test · {{count}} rules of the harness",
+      "reading": "Reading the rules of the charter…",
+      "failed": "The rules of the charter could not be read.",
+      "applied": "Applied",
+      "disabled": "Set aside",
+      "team": "Rule of the team",
+      "source": "What the Playwright documentation says",
+      "disable": "Set this rule aside",
+      "enable": "Apply it again",
+      "reason": "Why it does not apply",
+      "reasonHint": "One sentence, which the designer and the reviewer read.",
+      "add": "Add a rule",
+      "newRule": "New rule",
+      "id": "Identifier",
+      "idHint": "Upper case words and digits separated by hyphens, such as TEAM-NAMING-01.",
+      "statement": "What a test must, or must not, do",
+      "why": "Why",
+      "remove": "Remove this rule"
     }
   },
   "knowledge": {

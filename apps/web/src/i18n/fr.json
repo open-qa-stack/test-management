@@ -777,7 +777,8 @@
         "design": "Niveaux",
         "languages": "Langues",
         "agents": "Consignes",
-        "repository": "Dépôt de tests"
+        "repository": "Dépôt de tests",
+        "charter": "Charte de test"
       }
     },
     "item": {
@@ -856,6 +857,27 @@
       },
       "roles_one": "{{count}} rôle",
       "roles_other": "{{count}} rôles"
+    },
+    "charter": {
+      "title": "Charte de test",
+      "hint": "les règles que le concepteur et le relecteur appliquent à chaque test · {{count}} règles du harnais",
+      "reading": "Lecture des règles de la charte…",
+      "failed": "Les règles de la charte n’ont pas pu être lues.",
+      "applied": "Appliquée",
+      "disabled": "Écartée",
+      "team": "Règle de l’équipe",
+      "source": "Ce que dit la documentation de Playwright",
+      "disable": "Écarter cette règle",
+      "enable": "Appliquer de nouveau",
+      "reason": "Pourquoi elle ne s’applique pas",
+      "reasonHint": "Une phrase, que le concepteur et le relecteur liront.",
+      "add": "Ajouter une règle",
+      "newRule": "Nouvelle règle",
+      "id": "Identifiant",
+      "idHint": "Des mots en majuscules et des chiffres séparés par des tirets, comme EQUIPE-NOMMAGE-01.",
+      "statement": "Ce qu’un test doit faire, ou ne pas faire",
+      "why": "Pourquoi",
+      "remove": "Retirer cette règle"
     }
   },
   "knowledge": {
