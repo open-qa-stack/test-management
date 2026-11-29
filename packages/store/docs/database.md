@@ -82,6 +82,7 @@ The migrations so far:
 | `0018_defects` | The table of the defects a person reported from a test that failed, each under its number: its title, its severity, its description, the test and the execution it comes from, and where it stands — open, fixed or closed — with when it was reported, fixed and closed. |
 | `0019_test_corrections` | The session that corrects a test a person asked to correct, beside the decision of the review that keeps it in correction; the words of the person are its note. |
 | `0020_lessons` | The table of the lessons the people of the project give the agents — what they must keep in mind, the application it is kept to or none for the whole project, the work it is for (design, discovery or all), whether it applies, when it was written, and for one born of a correction the test it was asked of — and, on the memories of the agents, whether a person set one aside, which the agents then recall no more. |
+| `0021_decision_versions` | The version of each decision of a test to review and of each defect, 1 for those kept before, one more at each transition: a decision made from a version another replaced since is refused. |
 
 ## The database of an instance, assembled
 

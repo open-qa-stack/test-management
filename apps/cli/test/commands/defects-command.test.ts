@@ -18,7 +18,12 @@ describe("oqas defects", () => {
       reported.out,
       new RegExp(`^D-1 {2}S2 {2}open {2}The total is wrong {2}\\(The orders are listed, ${PATH.replaceAll(".", "\\.")}; reported \\S+\\)\\n$`),
     );
-    assert.match((await terminal.oqas(["defects", "fix", "D-1"])).out, /^D-1 {2}S2 {2}fixed, to run again {2}/);
+    assert.match((await terminal.oqas(["defects", "fix", "D-1", "--from-version", "1"])).out, /^D-1 {2}S2 {2}fixed, to run again {2}/);
+    assert.deepEqual(await terminal.oqas(["defects", "close", "D-1", "--from-version", "1"]), {
+      code: 3,
+      out: "",
+      err: "The defect D-1 is fixed now, at version 2: the decision was made from version 1. Read it again, then decide.\n",
+    });
     assert.match((await terminal.oqas(["defects", "close", "D-1"])).out, /^D-1 {2}S2 {2}closed {2}/);
     assert.deepEqual(await terminal.oqas(["defects", "fix", "D-1"]), { code: 3, out: "", err: "The defect D-1 is closed: from there it can be open.\n" });
     assert.match((await terminal.oqas(["defects", "open", "D-1"])).out, /^D-1 {2}S2 {2}open {2}/);

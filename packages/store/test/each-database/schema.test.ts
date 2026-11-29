@@ -112,6 +112,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     opened_at: "text",
     fixed_at: "text, or nothing",
     closed_at: "text, or nothing",
+    version: "integer",
   },
   test_decisions: {
     id: "text",
@@ -121,6 +122,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     covered_by: "text, or nothing",
     note: "text, or nothing",
     session: "text, or nothing",
+    version: "integer",
   },
   memories: {
     id: "text",

@@ -220,6 +220,7 @@ describe("the lines of the review", () => {
     reviewed: true,
     remarkCount: 2,
     status: "set_aside",
+    version: 1,
   } as const;
 
   it("say each test of the queue with its status, where it comes from and how it went", () => {

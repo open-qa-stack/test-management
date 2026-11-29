@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
 import { planFileText, type DesignedTest } from "@open-qa-stack/agents";
-import { ReviewRefusedError, UnknownProposalError, type OqasConfig, type PlannedScenario } from "@open-qa-stack/domain";
+import { ReviewRefusedError, StaleVersionError, UnknownProposalError, type OqasConfig, type PlannedScenario } from "@open-qa-stack/domain";
 import { TestReviews, type ReviewSessions } from "../src/index.ts";
 import type { Session } from "@open-qa-stack/domain/sessions";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
@@ -147,8 +147,8 @@ describe("the review of the tests the agents wrote", () => {
       [`${FOLDER}/list-orders.spec.ts`, "shop", "orders", "listing", "oqas/design-20261127T090000Z", "2026-11-27T09:00:00.000Z"],
     );
     // A test set aside stays listed with its status; one validated entered the working branch and leaves the queue.
-    await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts` });
-    await decisions.set({ id: OPEN, status: "validated", at: "2026-11-27T10:00:00.000Z" });
+    await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts`, version: 1 });
+    await decisions.set({ id: OPEN, status: "validated", at: "2026-11-27T10:00:00.000Z", version: 1 });
     const decided = await reviews.queue();
     assert.deepEqual([decided.counts, decided.tests.map(({ id, status }) => [id, status])], [{ inReview: 0, setAside: 1 }, [[LIST, "set_aside"]]]);
   });
@@ -188,8 +188,12 @@ describe("the review of the tests the agents wrote", () => {
     const decisions = new MemoryTestDecisionStore();
     const root = repository();
     const reviews = new TestReviews(root, await configured(), decisions, IDLE);
-    await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope" });
-    assert.deepEqual((await reviews.proposal(LIST))!.decision, { id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope" });
+    await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope", version: 1 });
+    const proposal = await reviews.proposal(LIST);
+    assert.deepEqual(
+      [proposal.decision, proposal.version],
+      [{ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope", version: 1 }, 1],
+    );
     assert.deepEqual((await new TestReviews(undefined, await configured(), decisions, IDLE).queue()).tests, []);
     assert.deepEqual((await new TestReviews(root, new MemoryConfigurationStore(), decisions, IDLE).queue()).tests, []);
     assert.deepEqual((await new TestReviews(mkdtempSync(join(tmpdir(), "oqas-reviews-")), await configured(), decisions, IDLE).queue()).tests, []);
@@ -305,7 +309,15 @@ describe("the decisions of the review", () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
     const decided = await reviews.decide(LIST, { status: "set_aside", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts`, note: "Same steps." });
-    const kept = { id: LIST, at: AT.toISOString(), status: "set_aside", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts`, note: "Same steps." };
+    const kept = {
+      id: LIST,
+      at: AT.toISOString(),
+      version: 1,
+      status: "set_aside",
+      reason: "covered",
+      coveredBy: `${FOLDER}/other.spec.ts`,
+      note: "Same steps.",
+    };
     assert.deepEqual(decided, { decision: kept });
     assert.deepEqual(await decisions.list(), [kept]);
     await assert.rejects(reviews.decide(LIST, { status: "validated" }), new ReviewRefusedError(`The test ${FOLDER}/list-orders.spec.ts is set aside already.`));
@@ -316,9 +328,9 @@ describe("the decisions of the review", () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
     await reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" });
-    await decisions.set({ id: OPEN, status: "validated", at: AT.toISOString() });
+    await decisions.set({ id: OPEN, status: "validated", at: AT.toISOString(), version: 1 });
     await reviews.restore(LIST);
-    assert.deepEqual(await decisions.list(), [{ id: OPEN, status: "validated", at: AT.toISOString() }]);
+    assert.deepEqual(await decisions.list(), [{ id: OPEN, status: "validated", at: AT.toISOString(), version: 1 }]);
     assert.equal((await reviews.proposal(LIST)).status, "in_review");
     await assert.rejects(reviews.restore(LIST), new ReviewRefusedError(`The test ${FOLDER}/list-orders.spec.ts is in review already.`));
     await assert.rejects(
@@ -333,7 +345,7 @@ describe("the decisions of the review", () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = new TestReviews(root, await configured(), decisions, IDLE, () => AT);
     assert.deepEqual(await reviews.decide(OPEN, { status: "validated" }), {
-      decision: { id: OPEN, status: "validated", at: AT.toISOString() },
+      decision: { id: OPEN, status: "validated", at: AT.toISOString(), version: 1 },
       entered: { branch: "main", committed: true },
     });
     assert.equal(git(root, "branch", "--show-current").trim(), "main");
@@ -406,6 +418,35 @@ describe("the decisions of the review", () => {
   });
 });
 
+describe("a decision made from a version another decision replaced", () => {
+  const AT = new Date("2026-11-27T10:00:00.000Z");
+  const PATH = `${FOLDER}/list-orders.spec.ts`;
+
+  it("is refused, with where the test stands and its version, and nothing is applied: the first of two decisions from one version is kept", async () => {
+    const decisions = new MemoryTestDecisionStore();
+    const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
+    assert.equal((await reviews.queue()).tests.find(({ id }) => id === LIST)!.version, 0);
+    await reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" }, 0);
+    const stale = new StaleVersionError(`The test ${PATH} is set aside`, 0, 1);
+    await assert.rejects(reviews.decide(LIST, { status: "validated" }, 0), stale);
+    await assert.rejects(reviews.correct(LIST, { instruction: "Use Max." }, 0), stale);
+    await assert.rejects(reviews.restore(LIST, 0), stale);
+    assert.equal((await reviews.proposal(LIST)).version, 1);
+    // Put back in review from the version read, the test stands as nothing was decided of it.
+    await reviews.restore(LIST, 1);
+    assert.deepEqual([(await reviews.proposal(LIST)).status, (await reviews.proposal(LIST)).version], ["in_review", 0]);
+  });
+
+  it("is refused too when another decision was kept between the read and the write", async () => {
+    const decisions = new MemoryTestDecisionStore();
+    const racing = { list: () => decisions.list(), set: () => Promise.resolve(false), drop: () => Promise.resolve(false) };
+    const reviews = new TestReviews(repository(), await configured(), racing, IDLE, () => AT);
+    await assert.rejects(reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" }), new StaleVersionError(`The test ${PATH} is in review`, 0, 0));
+    await decisions.set({ id: LIST, status: "set_aside", at: AT.toISOString(), reason: "wrong_level", version: 1 });
+    await assert.rejects(reviews.restore(LIST), new StaleVersionError(`The test ${PATH} is set aside`, 1, 1));
+  });
+});
+
 describe("the correction of a test to review", () => {
   const AT = new Date("2026-11-27T10:00:00.000Z");
   const BRANCH = "oqas/design-20261127T090000Z";
@@ -435,7 +476,7 @@ describe("the correction of a test to review", () => {
     const sessions = writers();
     const reviews = new TestReviews(repository(), await configured(), decisions, sessions, () => AT);
     const corrected = await reviews.correct(LIST, { instruction: "Use the order of Max." });
-    const decision = { id: LIST, status: "in_correction", at: AT.toISOString(), instruction: "Use the order of Max.", session: "s1" };
+    const decision = { id: LIST, status: "in_correction", at: AT.toISOString(), instruction: "Use the order of Max.", session: "s1", version: 1 };
     assert.deepEqual([corrected.decision, corrected.session.state], [decision, "running"]);
     assert.deepEqual(sessions.resumed, [
       [
@@ -475,7 +516,7 @@ describe("the correction of a test to review", () => {
     const decisions = new MemoryTestDecisionStore();
     const reviews = (sessions: ReviewSessions) =>
       configured().then((configuration) => new TestReviews(repository(), configuration, decisions, sessions, () => AT));
-    await decisions.set({ id: LIST, status: "set_aside", at: AT.toISOString(), reason: "wrong_level" });
+    await decisions.set({ id: LIST, status: "set_aside", at: AT.toISOString(), reason: "wrong_level", version: 1 });
     await assert.rejects(
       (await reviews(writers())).correct(LIST, { instruction: "x" }),
       new ReviewRefusedError(`The test ${FOLDER}/list-orders.spec.ts is set aside already.`),

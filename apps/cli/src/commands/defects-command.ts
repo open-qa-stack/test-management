@@ -16,7 +16,7 @@ export async function defected(
     print(printing, linesOr(list.items.map(defectLine), "No defect was reported yet."), list);
     return ExitCode.passed;
   }
-  const defect = command.action === "report" ? await defects.report(command.report) : await defects.change(command.id, command.status);
+  const defect = command.action === "report" ? await defects.report(command.report) : await defects.change(command.id, command.status, command.version);
   print(printing, defectLine(defect), defect);
   return ExitCode.passed;
 }

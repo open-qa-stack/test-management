@@ -29,6 +29,7 @@ const KINDS: Readonly<Record<ProblemCode, ProblemKind>> = {
   unknown_execution: { status: HttpStatus.NOT_FOUND, title: "Unknown execution" },
   unknown_proposal: { status: HttpStatus.NOT_FOUND, title: "Unknown proposal" },
   review_refused: { status: HttpStatus.CONFLICT, title: "Review refused" },
+  stale_version: { status: HttpStatus.CONFLICT, title: "Stale version" },
   unknown_defect: { status: HttpStatus.NOT_FOUND, title: "Unknown defect" },
   defect_refused: { status: HttpStatus.CONFLICT, title: "Defect refused" },
   unknown_memory: { status: HttpStatus.NOT_FOUND, title: "Unknown memory" },

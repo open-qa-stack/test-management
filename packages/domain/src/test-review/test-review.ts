@@ -14,8 +14,11 @@ export const SET_ASIDE_REASONS = ["covered", "out_of_scope", "wrong_oracle", "wr
 /** Why a person set a test aside. */
 export type SetAsideReason = (typeof SET_ASIDE_REASONS)[number];
 
-/** What a person decided of a test the agents wrote, under the identifier of its tag `@oqas-id-…`. */
-export type TestDecision =
+/**
+ * What a person decided of a test the agents wrote, under the identifier of its tag `@oqas-id-…`, and its version: 1
+ * for the first decision made of it, one more for each after.
+ */
+export type TestDecision = { readonly version: number } & (
   | { readonly id: string; readonly status: "validated"; readonly at: string }
   | {
       readonly id: string;
@@ -35,7 +38,8 @@ export type TestDecision =
       readonly instruction: string;
       /** The session that corrects it: the one that wrote it, resumed with the instruction. */
       readonly session: string;
-    };
+    }
+);
 
 /** A test the agents wrote, as the queue of the review lists it. */
 export interface ReviewedTest {
@@ -64,6 +68,8 @@ export interface ReviewedTest {
   /** How many remarks the agents that reviewed it made, on its coherence and on its code. */
   readonly remarkCount: number;
   readonly status: ReviewStatus;
+  /** The version of what was decided of it, which a decision sends back: 0 while nothing is. */
+  readonly version: number;
 }
 
 /** A remark of an agent that reviewed a test: on its coherence with its scenario, or on its code. */

@@ -118,7 +118,15 @@ describe("the review of the tests the agents wrote", () => {
     const aside = {
       ...PROPOSAL,
       ...ASIDE,
-      decision: { id: ASIDE.id, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "covered", coveredBy: "apps/x.spec.ts", note: "Same steps." },
+      decision: {
+        id: ASIDE.id,
+        status: "set_aside",
+        at: "2026-11-27T10:00:00.000Z",
+        reason: "covered",
+        coveredBy: "apps/x.spec.ts",
+        note: "Same steps.",
+        version: 1,
+      },
     } as const;
     const text = textOf(screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }));
     assert.match(text, /Écartés 1 1 List the quotes /);
@@ -126,7 +134,7 @@ describe("the review of the tests the agents wrote", () => {
       text,
       / Écrit par l’agent Écarté joué ✔ relu ✔ List the quotes Niveau Fonctionnel Fonction quotes › quote-expiry Application policy-management Écarté : déjà couvert — apps\/x\.spec\.ts · Same steps\. Pourquoi/,
     );
-    const bare = { ...aside, decision: { id: ASIDE.id, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "wrong_level" } } as const;
+    const bare = { ...aside, decision: { id: ASIDE.id, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "wrong_level", version: 1 } } as const;
     assert.match(textOf(screen("#/review?view=set_aside", { value: QUEUE }, { value: bare })), / Écarté : pas au bon niveau Pourquoi/);
     // A test set aside is put back in review, and is neither validated nor set aside again.
     const gestures = screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }, CONTROLS);
@@ -214,7 +222,7 @@ describe("the review of the tests the agents wrote", () => {
       screen("#/review?panel=correct", { value: QUEUE }, { value: PROPOSAL }, { ...CONTROLS, pending: true }),
       /<button type="submit" form="review-correct" class="btn primary" disabled="">Envoi…<\/button>/,
     );
-    const decision = { id: PROPOSAL.id, status: "in_correction", at: "2026-11-27T10:00:00.000Z", instruction: "Use Max.", session: "s1" } as const;
+    const decision = { id: PROPOSAL.id, status: "in_correction", at: "2026-11-27T10:00:00.000Z", instruction: "Use Max.", session: "s1", version: 1 } as const;
     const correcting = { ...PROPOSAL, status: "in_correction", decision } as const;
     const queue = { ...QUEUE, tests: QUEUE.tests.map((test) => (test.id === PROPOSAL.id ? { ...test, status: "in_correction" as const } : test)) };
     const shown = screen("#/review?panel=correct", { value: queue }, { value: correcting }, CONTROLS);

@@ -8,13 +8,15 @@ export class MemoryTestDecisionStore implements TestDecisionStorePort {
     return Promise.resolve([...this.#decisions.values()].toSorted((a, b) => a.id.localeCompare(b.id)));
   }
 
-  set(decision: TestDecision): Promise<void> {
-    this.#decisions.set(decision.id, decision);
-    return Promise.resolve();
+  set(decision: TestDecision): Promise<boolean> {
+    const kept = (this.#decisions.get(decision.id)?.version ?? 0) === decision.version - 1;
+    if (kept) this.#decisions.set(decision.id, decision);
+    return Promise.resolve(kept);
   }
 
-  drop(id: string): Promise<void> {
-    this.#decisions.delete(id);
-    return Promise.resolve();
+  drop(id: string, version: number): Promise<boolean> {
+    const dropped = this.#decisions.get(id)?.version === version;
+    if (dropped) this.#decisions.delete(id);
+    return Promise.resolve(dropped);
   }
 }

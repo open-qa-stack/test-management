@@ -55,6 +55,18 @@ export function defectsApiSuite(engine: DatabaseEngine): void {
       assert.deepEqual(listed.counts, { open: 0, toReplay: 1, closed: 0 });
     });
 
+    it("refuse a move made from a version another move replaced, and apply nothing", async () => {
+      await sent("/defects", "POST", { title: "The total is wrong", severity: "S2", description: "", test: TEST });
+      const first = (await (await sent("/defects/D-1", "PATCH", { status: "fixed", version: 1 })).json()) as ListedDefect;
+      assert.equal(first.version, 2);
+      const second = await sent("/defects/D-1", "PATCH", { status: "closed", version: 1 });
+      assert.deepEqual([second.status, ((await second.json()) as Problem).code], [409, "stale_version"]);
+      const listed = (await (await fetch(`${api.url}/defects`)).json()) as DefectList;
+      assert.deepEqual([listed.items[0]!.status, listed.items[0]!.version], ["fixed", 2]);
+      const wrong = await sent("/defects/D-1", "PATCH", { status: "closed", version: -1 });
+      assert.deepEqual([wrong.status, ((await wrong.json()) as Problem).detail], [400, "The version a decision is made from is a whole number from 0."]);
+    });
+
     it("refuse a body that is no report or no change, and a defect the instance does not keep", async () => {
       const invalid = await sent("/defects", "POST", { title: "", severity: "S2", test: TEST });
       assert.deepEqual([invalid.status, ((await invalid.json()) as Problem).code], [400, "invalid_request"]);

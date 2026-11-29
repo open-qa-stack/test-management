@@ -134,10 +134,10 @@ describe("the client of the API, for the documents of the knowledge sources", ()
       [["/api/defects", "POST", JSON.stringify(report)]],
     );
     const moved = clientOf(() => json({ id: "D 1" }));
-    assert.deepEqual(await moved.client.changeDefect("D 1", "fixed"), { id: "D 1" });
+    assert.deepEqual(await moved.client.changeDefect("D 1", "fixed", 2), { id: "D 1" });
     assert.deepEqual(
       moved.calls.map(([path, init]) => [path, init?.method, init?.body]),
-      [["/api/defects/D%201", "PATCH", '{"status":"fixed"}']],
+      [["/api/defects/D%201", "PATCH", '{"status":"fixed","version":2}']],
     );
   });
 
@@ -170,20 +170,20 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     assert.deepEqual(read.calls, [["/api/reviews/a%20b", undefined]]);
     const decided = { decision: { id: "a", status: "validated", at: "2026-11-27T10:00:00.000Z" }, entered: { branch: "main", committed: true } };
     const decide = clientOf(() => json(decided));
-    assert.deepEqual(await decide.client.decide("a b", { status: "validated" }), decided);
+    assert.deepEqual(await decide.client.decide("a b", { status: "validated" }, 0), decided);
     assert.deepEqual(
       decide.calls.map(([path, init]) => [path, init?.method, init?.body]),
-      [["/api/reviews/a%20b/decision", "PUT", '{"status":"validated"}']],
+      [["/api/reviews/a%20b/decision", "PUT", '{"status":"validated","version":0}']],
     );
     const restored = clientOf(() => new Response(null, { status: 204 }));
-    await restored.client.restore("a b");
-    assert.deepEqual(restored.calls, [["/api/reviews/a%20b/decision", { method: "DELETE" }]]);
+    await restored.client.restore("a b", 1);
+    assert.deepEqual(restored.calls, [["/api/reviews/a%20b/decision?version=1", { method: "DELETE" }]]);
     const corrected = { decision: { id: "a", status: "in_correction", instruction: "Use Max.", session: "s1" }, session: { id: "s1" } };
     const correct = clientOf(() => json(corrected));
-    assert.deepEqual(await correct.client.correct("a b", { instruction: "Use Max." }), corrected);
+    assert.deepEqual(await correct.client.correct("a b", { instruction: "Use Max." }, 0), corrected);
     assert.deepEqual(
       correct.calls.map(([path, init]) => [path, init?.method, init?.body]),
-      [["/api/reviews/a%20b/correction", "POST", '{"instruction":"Use Max."}']],
+      [["/api/reviews/a%20b/correction", "POST", '{"instruction":"Use Max.","version":0}']],
     );
   });
 

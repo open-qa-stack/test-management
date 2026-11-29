@@ -345,11 +345,13 @@ export class ApiClient {
    *
    * @param id - The identifier of its tag `@oqas-id-…`.
    * @param decision - The decision.
+   * @param version - The version of the test the person decided from.
    * @returns The decision kept, and for a test validated the branch it entered; the failure carries the code
-   * `review_refused` when the repository or the instance cannot take it now.
+   * `stale_version` when another decision was kept since the version, and `review_refused` when the repository or the
+   * instance cannot take it now.
    */
-  public async decide(id: string, decision: ReviewDecision): Promise<DecidedTest> {
-    return this.#ask<DecidedTest>(`/reviews/${encodeURIComponent(id)}/decision`, { ...posting(decision), method: "PUT" });
+  public async decide(id: string, decision: ReviewDecision, version: number): Promise<DecidedTest> {
+    return this.#ask<DecidedTest>(`/reviews/${encodeURIComponent(id)}/decision`, { ...posting({ ...decision, version }), method: "PUT" });
   }
 
   /** @returns The lines of the memory of the agents, the latest first, and how many are active and set aside. */
@@ -383,19 +385,21 @@ export class ApiClient {
    *
    * @param id - The identifier of the test.
    * @param correction - What to change.
+   * @param version - The version of the test the person decided from.
    * @returns The decision that keeps the test in correction, and the session resumed to correct it.
    */
-  public async correct(id: string, correction: ReviewCorrection): Promise<CorrectedTest> {
-    return this.#ask<CorrectedTest>(`/reviews/${encodeURIComponent(id)}/correction`, posting(correction));
+  public async correct(id: string, correction: ReviewCorrection, version: number): Promise<CorrectedTest> {
+    return this.#ask<CorrectedTest>(`/reviews/${encodeURIComponent(id)}/correction`, posting({ ...correction, version }));
   }
 
   /**
    * Puts a test set aside back in review, as it was.
    *
    * @param id - The identifier of the test.
+   * @param version - The version of the test the person decided from.
    */
-  public async restore(id: string): Promise<void> {
-    await this.#answer(`/reviews/${encodeURIComponent(id)}/decision`, { method: "DELETE" });
+  public async restore(id: string, version: number): Promise<void> {
+    await this.#answer(`/reviews/${encodeURIComponent(id)}/decision?version=${version}`, { method: "DELETE" });
   }
 
   /**
@@ -422,11 +426,12 @@ export class ApiClient {
    *
    * @param id - Its reference, such as `D-12`.
    * @param status - Where it stands now.
+   * @param version - The version of the defect the person moved it from.
    * @returns The defect as it stands; the failure carries the code `unknown_defect` when the instance keeps none of the reference,
-   * and `defect_refused` when the life of a defect does not allow the move.
+   * `stale_version` when another move was kept since the version, and `defect_refused` when the life of a defect does not allow the move.
    */
-  public async changeDefect(id: string, status: DefectStatus): Promise<ListedDefect> {
-    return this.#ask<ListedDefect>(`/defects/${encodeURIComponent(id)}`, { ...posting({ status }), method: "PATCH" });
+  public async changeDefect(id: string, status: DefectStatus, version: number): Promise<ListedDefect> {
+    return this.#ask<ListedDefect>(`/defects/${encodeURIComponent(id)}`, { ...posting({ status, version }), method: "PATCH" });
   }
 
   /**

@@ -51,19 +51,22 @@ export class DefectStore implements DefectStorePort {
           opened_at: at,
           fixed_at: null,
           closed_at: null,
+          version: 1,
         })
         .execute();
-      return { ...report, id: `${PREFIX}${number}`, status: "open" as const, openedAt: at };
+      return { ...report, id: `${PREFIX}${number}`, status: "open" as const, openedAt: at, version: 1 };
     });
   }
 
-  /** Keeps where a defect stands now. */
-  async set(defect: Defect): Promise<void> {
-    await this.#database
+  /** Keeps where a defect stands now, provided it is still of the version before; whether it was kept. */
+  async set(defect: Defect): Promise<boolean> {
+    const { numUpdatedRows } = await this.#database
       .updateTable("defects")
-      .set({ status: defect.status, fixed_at: defect.fixedAt ?? null, closed_at: defect.closedAt ?? null })
+      .set({ status: defect.status, fixed_at: defect.fixedAt ?? null, closed_at: defect.closedAt ?? null, version: defect.version })
       .where("number", "=", numberOf(defect.id)!)
-      .execute();
+      .where("version", "=", defect.version - 1)
+      .executeTakeFirst();
+    return numUpdatedRows === 1n;
   }
 }
 
@@ -85,5 +88,6 @@ function defectOf(row: Selectable<DefectsTable>): Defect {
     openedAt: row.opened_at,
     ...(row.fixed_at === null ? {} : { fixedAt: row.fixed_at }),
     ...(row.closed_at === null ? {} : { closedAt: row.closed_at }),
+    version: row.version,
   };
 }

@@ -1,11 +1,13 @@
 import { BadRequestException, Body, Controller, Get, Header, Param, Patch, Post } from "@nestjs/common";
 import { defectReportOf, defectStatusOf } from "@open-qa-stack/domain";
+import { versionOf } from "../problems/decision-version.ts";
 import type { DefectList, ListedDefect } from "@open-qa-stack/domain/sessions";
 import { Defects } from "@open-qa-stack/engine";
 
 /**
  * `GET /defects`, `POST /defects` and `PATCH /defects/:id`: the operations of the defects a person reports from a test
- * that failed, said in HTTP. A defect is named by its reference, such as `D-12`.
+ * that failed, said in HTTP. A defect is named by its reference, such as `D-12`; a move may give the `version` it was
+ * made from, which is refused with `stale_version` once another move replaced it.
  */
 @Controller("defects")
 export class DefectsController {
@@ -37,6 +39,6 @@ export class DefectsController {
   change(@Param("id") id: string, @Body() body: unknown): Promise<ListedDefect> {
     const change = defectStatusOf(body);
     if (typeof change === "string") throw new BadRequestException(change);
-    return this.#defects.change(id, change.status);
+    return this.#defects.change(id, change.status, versionOf(body));
   }
 }

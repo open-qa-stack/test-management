@@ -17,6 +17,7 @@ export const QUOTE: ReviewedTest = {
   reviewed: true,
   remarkCount: 1,
   status: "in_review",
+  version: 0,
 };
 
 /** A test of the policies that failed because of the application, and that no agent reviewed. */
