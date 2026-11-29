@@ -116,6 +116,20 @@ describe("criterion 6 — a test that holds a declared address or the value of a
     assert.ok(!traces.includes(DB_URL) && !traces.includes(encodeURIComponent(DB_URL)));
   });
 
+  it("refuses a test that reads a variable no run sets, such as a credential made up, and names those a run sets", async () => {
+    const runner = new FakeTestRunner();
+    const made = spec("x").replace(
+      `await page.goto("/orders");`,
+      `await page.goto("/orders");\n    await page.getByLabel("Email").fill(process.env["SHOP_LOGIN"]!);`,
+    );
+    const { outcome } = await design(replies([[run(made, "made-up")], ...valid(3)]), { runner });
+    assert.match(
+      messages(outcome),
+      /\[TEST-VARIABLE\] .*: The test reads process\.env\.SHOP_LOGIN, which no run sets: it would be undefined\. A test reads only OQAS_ENVIRONMENT, OQAS_BASE_URL_SHOP, OQAS_API_URL_SHOP, SHOP_USERNAME, SHOP_PASSWORD, OQAS_BASE_URL_LEDGER, OQAS_API_URL_LEDGER/,
+    );
+    assert.equal(runner.runs.length, 3);
+  });
+
   it("checks only the variables the environment sets", async () => {
     const { outcome } = await design(replies(valid(3)), { env: { SHOP_USERNAME: USERNAME, SHOP_PASSWORD: "" } });
     assert.equal(outcome.ok, true);

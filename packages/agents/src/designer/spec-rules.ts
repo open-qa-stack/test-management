@@ -1,5 +1,5 @@
 import { dirname, relative, resolve, sep } from "node:path";
-import { secretVariables, type ResolvedConfig } from "@open-qa-stack/domain";
+import { apiUrlVariable, baseUrlVariable, ENVIRONMENT_VARIABLE, secretVariables, type ResolvedConfig } from "@open-qa-stack/domain";
 import { moduleSyntax, secretForms, type ModuleImport, type SpecLocator } from "@open-qa-stack/tools";
 
 /** The only package a generated test may import. */
@@ -124,6 +124,41 @@ export function fileErrors(content: string): string[] {
         "The test writes a file (saveAs, storageState, pdf or a path option); a test writes no file, the runner keeps what it needs. To compare a page with its reference, use await expect(page).toHaveScreenshot().",
       ]
     : [];
+}
+
+/**
+ * The environment variables a run gives the tests: the name of the environment, the base address of each application
+ * and that of its API, the credentials of the test accounts and the keys of the APIs, as the configuration names them.
+ *
+ * @param config - The resolved configuration.
+ * @returns Their names, each once, in the order of the file.
+ */
+export function runVariables(config: ResolvedConfig): string[] {
+  const names = config.applications.flatMap((application) => [
+    baseUrlVariable(application.id),
+    apiUrlVariable(application.id),
+    ...(application.authentication.accounts ?? []).flatMap((account) => [account.usernameEnv, account.passwordEnv]),
+    ...application.environments.flatMap((environment) => (environment.apis ?? []).flatMap((api) => (api.key === undefined ? [] : [api.key.valueEnv]))),
+  ]);
+  return [...new Set([ENVIRONMENT_VARIABLE, ...names])];
+}
+
+/** A variable a test reads from the environment: `process.env.NAME` or `process.env["NAME"]`. */
+const READ_VARIABLE = /process\.env(?:\.([A-Za-z_$][\w$]*)|\[\s*["'`]([^"'`]+)["'`]\s*\])/g;
+
+/**
+ * Refuses a test that reads a variable no run gives the tests, such as the name of a credential the agent made up:
+ * it reads `undefined` at every run.
+ *
+ * @param content - Text of the test.
+ * @param variables - The variables a run gives, as `runVariables` gives them.
+ * @returns A sentence for each such variable, once, which names those a run gives.
+ */
+export function variableErrors(content: string, variables: readonly string[]): string[] {
+  const read = [...content.matchAll(READ_VARIABLE)].map((match) => match[1] ?? match[2]!);
+  return [...new Set(read)]
+    .filter((name) => !variables.includes(name))
+    .map((name) => `The test reads process.env.${name}, which no run sets: it would be undefined. A test reads only ${variables.join(", ")}.`);
 }
 
 /**

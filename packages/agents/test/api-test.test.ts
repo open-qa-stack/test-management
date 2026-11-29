@@ -191,6 +191,7 @@ describe("the gates of a test of an API", () => {
     repositoryRoot: root,
     appsDir: "apps",
     addresses: [],
+    variables: ["OQAS_ENVIRONMENT", "SHOP_USERNAME", "SHOP_PASSWORD"],
     secrets: [],
     runner: runner(verdict),
     packages: ["@playwright/test"],
