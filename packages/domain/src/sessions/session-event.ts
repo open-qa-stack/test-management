@@ -186,6 +186,8 @@ export interface ResolvedScope {
   readonly levels: readonly string[];
   /** The domains of the knowledge its design is kept to; left out for every domain. */
   readonly domains?: readonly string[];
+  /** The guardrail of its autonomy, in minutes, counted from the start of the run; left out when the run told none. */
+  readonly guardrailMinutes?: number;
 }
 
 /** The configuration of the run was resolved: what the session works on. */

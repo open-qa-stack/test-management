@@ -1920,16 +1920,20 @@
   },
   "summary": {
     "label": "Summary of the session",
-    "tests": "Tests closed by the harness",
+    "tests": "Tests the harness closed",
     "duration": "Duration",
     "work": "Work of the agents",
     "branch": "Branch of the test repository",
     "copyBranch": "Copy the name of the branch",
     "interrupted": "The session stopped before its end.",
     "kept": "Everything closed before is kept.",
-    "opened": "Opened at",
-    "phase": "Phase",
-    "actions": "Actions of the agents"
+    "actions": "Actions of the agents",
+    "guardrail": "within {{minutes}} min at most",
+    "closed": "Closed tests",
+    "planned_one": "of {{count}} planned",
+    "planned_other": "of {{count}} planned",
+    "level": "Level",
+    "rank": "{{rank}} of {{count}}"
   },
   "phases": {
     "label": "State of the phases",

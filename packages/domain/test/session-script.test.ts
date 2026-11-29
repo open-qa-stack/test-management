@@ -222,6 +222,10 @@ describe("the script of a session", () => {
     assert.deepEqual(stepsOf([{ type: "scope_resolved", environment: "local", applications: ["shop"], levels: ["functional"], domains: ["orders"] }]), [
       { kind: "scope", at: "14:44:06", title: "scope", environment: "local", applications: ["shop"], levels: ["functional"], domains: ["orders"] },
     ]);
+    // The guardrail of the run goes with its scope.
+    assert.deepEqual(stepsOf([{ type: "scope_resolved", environment: "local", applications: ["shop"], levels: ["functional"], guardrailMinutes: 120 }]), [
+      { kind: "scope", at: "14:44:06", title: "scope", environment: "local", applications: ["shop"], levels: ["functional"], guardrailMinutes: 120 },
+    ]);
   });
 
   it("tells the scope of a later turn only when it differs from the one told before", () => {

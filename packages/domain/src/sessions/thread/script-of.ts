@@ -243,6 +243,7 @@ export function scriptOf(session: Session, events: readonly SessionEvent[], word
           applications: event.applications,
           levels: event.levels,
           ...(event.domains === undefined ? {} : { domains: event.domains }),
+          ...(event.guardrailMinutes === undefined ? {} : { guardrailMinutes: event.guardrailMinutes }),
         });
         break;
       }

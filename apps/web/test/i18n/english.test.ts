@@ -64,7 +64,7 @@ describe("the console in English", () => {
     assert.match(text, /^Agent p \/ Agent \/ Session of Nov 15, 2:44 PM Session of Nov 15, 2:44 PM Passed Replay /);
     assert.match(
       text,
-      /Tests closed by the harness 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions 50 requests to the model Branch of the test repository \S+ /,
+      /Tests the harness closed 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions 50 requests to the model Branch of the test repository \S+ /,
     );
     assert.match(text, /Conversation Also show Verdicts Actions Unfold all /);
     assert.match(text, /Your request: .* Harness hands over to Planner /);

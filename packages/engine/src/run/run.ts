@@ -534,6 +534,7 @@ export class Run {
         applications: config.applications.map((application) => application.id),
         levels: config.design.levels,
         ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
+        guardrailMinutes: config.autonomy.limits.guardrailMinutes,
       },
     });
     return { config, environment, rules: charter.rules, stored: storedDocumentSources(revision.document), durationMs };

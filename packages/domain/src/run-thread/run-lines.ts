@@ -49,8 +49,15 @@ function scopeOf(value: unknown): RunScope | undefined {
   const applications = textsOf(value["applications"]);
   const levels = textsOf(value["levels"]);
   const domains = textsOf(value["domains"]);
+  const { guardrailMinutes } = value;
   if (typeof environment !== "string" || applications === undefined || levels === undefined) return undefined;
-  return { environment, applications, levels, ...(domains === undefined ? {} : { domains }) };
+  return {
+    environment,
+    applications,
+    levels,
+    ...(domains === undefined ? {} : { domains }),
+    ...(typeof guardrailMinutes === "number" ? { guardrailMinutes } : {}),
+  };
 }
 
 /**

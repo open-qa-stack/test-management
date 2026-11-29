@@ -1927,9 +1927,13 @@
     "copyBranch": "Copier le nom de la branche",
     "interrupted": "La session s’est arrêtée sans aller à son terme.",
     "kept": "Tout ce qui a été clos avant reste acquis.",
-    "opened": "Ouverte à",
-    "phase": "Phase",
-    "actions": "Actions des agents"
+    "actions": "Actions des agents",
+    "guardrail": "sur {{minutes}} min au plus",
+    "closed": "Tests clos",
+    "planned_one": "sur {{count}} planifié",
+    "planned_other": "sur {{count}} planifiés",
+    "level": "Niveau",
+    "rank": "{{rank}} sur {{count}}"
   },
   "phases": {
     "label": "État des phases",
