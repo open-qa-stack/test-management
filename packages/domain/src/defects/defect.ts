@@ -54,6 +54,17 @@ export type DefectStage = "open" | "to_replay" | "replayed" | "closed";
 /** A defect, with where it stands for the person who follows it. */
 export interface ListedDefect extends Defect {
   readonly stage: DefectStage;
+  /**
+   * The campaigns not closed it keeps from passing, while it is open: those whose last run of its test failed. Left out
+   * when it keeps none from passing.
+   */
+  readonly blocks?: readonly BlockedCampaign[];
+}
+
+/** A campaign a defect keeps from passing, by its identifier and its name. */
+export interface BlockedCampaign {
+  readonly id: string;
+  readonly name: string;
 }
 
 /** The defects of the instance, the latest reported first, and how many each view holds. */

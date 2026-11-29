@@ -1210,7 +1210,8 @@
       "stage": "État",
       "test": "Test lié",
       "opened": "Signalée le",
-      "gestures": "Gestes"
+      "gestures": "Gestes",
+      "campaign": "Campagne touchée"
     },
     "empty": {
       "open": "Aucune anomalie ouverte",
@@ -1244,7 +1245,8 @@
     "failing_one": "Un test a échoué, depuis l’exécution du {{date}}.",
     "failing_other": "{{count}} tests ont échoué, depuis l’exécution du {{date}}.",
     "seeFailing_one": "Voir le test échoué",
-    "seeFailing_other": "Voir les {{count}} tests échoués"
+    "seeFailing_other": "Voir les {{count}} tests échoués",
+    "blocks": "empêche de passer"
   },
   "test": {
     "reading": "Lecture du test",
