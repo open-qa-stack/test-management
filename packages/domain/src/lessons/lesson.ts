@@ -1,7 +1,7 @@
 import { isRecord } from "../json.ts";
 
-/** Where a lesson comes from: an instruction a person wrote, or the correction they asked of a test. */
-export const LESSON_KINDS = ["instruction", "correction"] as const;
+/** Where a lesson comes from: an instruction a person wrote, the correction they asked of a test, or a test they set aside. */
+export const LESSON_KINDS = ["instruction", "correction", "refusal"] as const;
 
 /** Where a lesson comes from. */
 export type LessonKind = (typeof LESSON_KINDS)[number];
@@ -33,7 +33,7 @@ export interface Lesson extends LessonDraft {
   readonly kind: LessonKind;
   /** When it was written, as an ISO 8601 date. */
   readonly at: string;
-  /** For a correction, the identifier of the test it was asked of. */
+  /** For a correction or a refusal, the identifier of the test it was asked or set aside of. */
   readonly test?: string;
 }
 

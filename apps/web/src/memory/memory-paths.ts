@@ -11,7 +11,7 @@ export const MEMORY_VIEWS = ["active", "inactive"] as const;
 export type MemoryView = (typeof MEMORY_VIEWS)[number];
 
 /** The types of line a view is narrowed to. */
-export const MEMORY_TYPES: readonly MemoryItemType[] = ["instruction", "correction", "inferred"];
+export const MEMORY_TYPES: readonly MemoryItemType[] = ["instruction", "correction", "refusal", "inferred"];
 
 /** Where the memory stands: its view, the type and the words it is narrowed to, and the panel open over it. */
 export interface MemoryPlace {

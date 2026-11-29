@@ -2,8 +2,8 @@ import { isRecord } from "../json.ts";
 import type { MemoryKind } from "../memory/memory.ts";
 import { LESSON_TARGETS, MAX_LESSON, type LessonTarget } from "./lesson.ts";
 
-/** What a line of the memory is: an instruction or a correction a person gave, or what an agent inferred while it worked. */
-export type MemoryItemType = "instruction" | "correction" | "inferred";
+/** What a line of the memory is: an instruction, a correction or a refusal a person gave, or what an agent inferred while it worked. */
+export type MemoryItemType = "instruction" | "correction" | "refusal" | "inferred";
 
 /** A line of the memory of the agents, as a person reads it: a lesson a person gave, or what an agent noted. */
 export interface MemoryItem {

@@ -9,6 +9,7 @@ import {
   CONFIG_FILE_NAME,
   DEFAULT_REPOSITORY,
   isTerminal,
+  MAX_LESSON,
   ReviewRefusedError,
   reviewRefusalOf,
   StaleVersionError,
@@ -18,6 +19,7 @@ import {
   type LessonStorePort,
   type ReviewCorrection,
   type ReviewStatus,
+  type SetAsideReason,
   type DecidedTest,
   type ReviewDecision,
   type SessionQueries,
@@ -173,8 +175,21 @@ export class TestReviews {
       throw new ReviewRefusedError(reviewRefusalOf(designed.test.path, status));
     const at = this.#now().toISOString();
     if (decision.status === "set_aside") {
-      const kept = { id, at, version: version + 1, ...decision };
+      const { remember, ...aside } = decision;
+      const kept = { id, at, version: version + 1, ...aside };
       await this.#keep(designed, kept);
+      // Kept as a lesson, the refusal is given to the agents that design the tests of the application from then on.
+      if (remember === true)
+        await this.#lessons?.add({
+          id: this.#newId(),
+          kind: "refusal",
+          text: refusalLesson(designed.scenario, aside),
+          application: designed.scenario.application,
+          target: "design",
+          active: true,
+          at,
+          test: id,
+        });
       return { decision: kept };
     }
     if (sessions.some(({ state }) => state === "running" || state === "queued"))
@@ -400,4 +415,26 @@ function remarksOf({ review, quality }: DesignedTest): ReviewRemark[] {
       ? []
       : quality.findings.map(({ where, what, rule }): ReviewRemark => ({ about: "code", where, what, ...(rule === undefined ? {} : { rule }) }));
   return [...coherence, ...code];
+}
+
+/** Why a person set a test aside, as the agents that design read it. */
+const REFUSED_FOR: Readonly<Record<SetAsideReason, string>> = {
+  covered: "another test already verifies it",
+  out_of_scope: "it is out of the scope of the tests",
+  wrong_oracle: "what it expects is not what the application should do",
+  wrong_level: "it is not at the right level of the pyramid of tests",
+};
+
+/**
+ * The lesson a test set aside leaves: not to propose its scenario again, and why, in the words of the person too.
+ *
+ * @param scenario - The scenario of the test.
+ * @param aside - Why the person set it aside, and what they added.
+ * @returns The lesson, within the longest a lesson may be.
+ */
+function refusalLesson(scenario: PlannedScenario, aside: Omit<Extract<ReviewDecision, { status: "set_aside" }>, "remember">): string {
+  const covered = aside.coveredBy === undefined ? "" : ` (${aside.coveredBy})`;
+  const note = aside.note === undefined ? "" : ` ${aside.note}`;
+  const text = `Do not propose again the scenario "${scenario.title}": ${REFUSED_FOR[aside.reason]}${covered}.${note}`;
+  return text.length <= MAX_LESSON ? text : `${text.slice(0, MAX_LESSON - 1)}…`;
 }

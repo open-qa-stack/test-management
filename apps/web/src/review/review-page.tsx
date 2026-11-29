@@ -90,6 +90,7 @@ export function ReviewPage({ project, route }: { readonly project: string; reado
         reason: form.get("reason"),
         coveredBy: form.get("coveredBy"),
         note: form.get("note"),
+        remember: form.get("remember") === "on",
       });
       if (typeof decision === "string") setDeciding({ pending: false, refusal: t("review.setAside.incomplete") });
       else decide(decision);
