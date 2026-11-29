@@ -2,6 +2,7 @@ import { byCodeUnits } from "../text-order.ts";
 import { CampaignRefusedError } from "./campaign-refused-error.ts";
 import type { CampaignCounts, CampaignDetails, CampaignResult, CampaignStatus, CampaignTest, CampaignVerdict } from "./campaign.ts";
 import type { Execution } from "../executions/execution.ts";
+import { isFailureReading, type FailureQualification } from "../executions/failure-reading.ts";
 
 /** The one change each state of a campaign takes. */
 const NEXT: Readonly<Record<CampaignStatus, CampaignStatus | undefined>> = {
@@ -84,8 +85,41 @@ export function campaignResults(tests: readonly CampaignTest[], executions: read
   return tests.map((test) => {
     for (const execution of latestFirst) {
       const result = execution.results.find(({ path, title }) => path === test.path && title === test.title);
-      if (result !== undefined) return { ...test, verdict: result.verdict, execution: execution.id, ranAt: execution.ranAt };
+      if (result !== undefined) {
+        const { reading, qualifications } = result;
+        return {
+          ...test,
+          verdict: result.verdict,
+          execution: execution.id,
+          ranAt: execution.ranAt,
+          ...(reading === undefined ? {} : { reading }),
+          ...(qualifications === undefined ? {} : { qualifications }),
+        };
+      }
     }
     return { ...test, verdict: "not_run" };
   });
+}
+
+/** How a failure stands qualified: as a person last qualified it, or else as the analyst read it. */
+export interface FailureStanding {
+  readonly qualification: FailureQualification;
+  /** Whether a person qualified it, rather than the analyst. */
+  readonly byPerson: boolean;
+  /** The cause the analyst read it shares with other failed tests, when it read one. */
+  readonly cause?: string;
+}
+
+/**
+ * How a failure of a campaign stands qualified: as a person last qualified it, or else as the analyst read it.
+ *
+ * @param result - What came of a test of the campaign.
+ * @returns Its qualification and who gave it, with the cause the analyst read; `undefined` while no one qualified it.
+ */
+export function failureStanding({ reading, qualifications = [] }: Pick<CampaignResult, "reading" | "qualifications">): FailureStanding | undefined {
+  const read = reading !== undefined && isFailureReading(reading) ? reading : undefined;
+  const cause = read?.cause === undefined ? {} : { cause: read.cause };
+  const last = qualifications.at(-1);
+  if (last !== undefined) return { qualification: last.qualification, byPerson: true, ...cause };
+  return read === undefined ? undefined : { qualification: read.qualification, byPerson: false, ...cause };
 }

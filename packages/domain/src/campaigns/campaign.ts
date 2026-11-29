@@ -1,4 +1,4 @@
-import type { ExecutionVerdict } from "../executions/execution.ts";
+import type { ExecutionResult, ExecutionVerdict } from "../executions/execution.ts";
 
 /**
  * Where a campaign is in its life: `planned` while its scope may still change, `ready` once its tests are fixed,
@@ -77,6 +77,10 @@ export interface CampaignResult extends CampaignTest {
   readonly execution?: string;
   /** When that execution was kept, as an ISO 8601 date. */
   readonly ranAt?: string;
+  /** What the analyst read of its failure in that execution, or why it read nothing. */
+  readonly reading?: ExecutionResult["reading"];
+  /** How people qualified its failure in that execution, the oldest first. */
+  readonly qualifications?: ExecutionResult["qualifications"];
 }
 
 /** A campaign with what came of each of its tests, as `GET /campaigns/:id` answers. */

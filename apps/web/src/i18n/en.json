@@ -1572,7 +1572,26 @@
     "launchFailed_other": "Launch the {{count}} failures again",
     "launchNotRun_one": "Launch the test not run",
     "launchNotRun_other": "Launch the {{count}} not run",
-    "launching": "The tests of the campaign run: the verdicts come at the end of the launch."
+    "launching": "The tests of the campaign run: the verdicts come at the end of the launch.",
+    "blockers": "What keeps it from passing",
+    "qualifiedOf_one": "{{count}} failure · {{qualified}} qualified",
+    "qualifiedOf_other": "{{count}} failures · {{qualified}} qualified",
+    "standings": {
+      "probable_regression_one": "{{count}} probable regression",
+      "probable_regression_other": "{{count}} probable regressions",
+      "flaky_test_one": "{{count}} flaky test",
+      "flaky_test_other": "{{count}} flaky tests",
+      "missing_data_one": "{{count}} missing data",
+      "missing_data_other": "{{count}} missing data",
+      "external_dependency_one": "{{count}} external dependency",
+      "external_dependency_other": "{{count}} external dependencies",
+      "intended_change_one": "{{count}} intended change",
+      "intended_change_other": "{{count}} intended changes"
+    },
+    "unqualified_one": "{{count}} not qualified",
+    "unqualified_other": "{{count}} not qualified",
+    "notQualified": "Not qualified",
+    "byAnalyst": "agent's reading"
   },
   "sessionScope": {
     "label": "Scope of the session",

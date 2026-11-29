@@ -11,6 +11,7 @@ import { hrefTo } from "../routing/route.ts";
 import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
+import { CampaignBlockers } from "./campaign-blockers.tsx";
 import { CampaignComposer, type ComposerProps } from "./campaign-composer.tsx";
 import { CampaignLifecycle } from "./campaign-lifecycle.tsx";
 import { CampaignProgressCard } from "./campaign-progress.tsx";
@@ -231,6 +232,8 @@ export function CampaignScreen({ project, id, state, launch, gestures, onGesture
       ) : (
         <>
           {campaign.status !== "planned" && <CampaignProgressCard counts={campaignCounts(results)} {...(launch === undefined ? {} : { launch })} />}
+          {/* While a launch of it runs, its failures may be running again: what keeps it from passing waits for its end. */}
+          {launch === undefined && <CampaignBlockers results={results} />}
           <section className="card campaign-results" aria-label={t("campaign.tests")}>
             <div className="campaign-counts small">
               <b>{t("campaign.testCount", { count: results.length })}</b>
