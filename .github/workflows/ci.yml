@@ -212,3 +212,39 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod --audit-level=moderate
+
+  image:
+    # The image of an instance: built, started on an empty test repository, ready on its health check with the console
+    # served, labelled with the commit it was built from, and holding nothing but what runs. It is pushed nowhere.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: docker build --build-arg VERSION=0.0.0-ci --build-arg REVISION="$GITHUB_SHA" --tag test-management:ci .
+      - name: Start
+        env:
+          # A value the instance is started with, which no layer of the image may hold.
+          OQAS_WITNESS: witness-${{ github.run_id }}-not-in-the-image
+        run: |
+          mkdir -p "$RUNNER_TEMP/repository"
+          chmod 777 "$RUNNER_TEMP/repository"
+          docker run --detach --name instance --publish 6727:6727 --env OQAS_WITNESS --volume "$RUNNER_TEMP/repository:/repository" test-management:ci
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:6727/api/health/ready && break; sleep 2; done
+          curl --silent --fail http://127.0.0.1:6727/api/health/ready | grep --quiet '"status":"ready"'
+          curl --silent --fail http://127.0.0.1:6727/ | grep --quiet '<div id="root"'
+      - name: Labels
+        run: |
+          test "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' test-management:ci)" = "$GITHUB_SHA"
+          test "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' test-management:ci)" = "0.0.0-ci"
+      - name: Contents
+        env:
+          OQAS_WITNESS: witness-${{ github.run_id }}-not-in-the-image
+        run: |
+          found=$(docker run --rm --entrypoint sh test-management:ci -c \
+            'find /opt/oqas -path "*/node_modules" -prune -o \( -name "*.test.ts" -o -name "*.test.js" -o -name ".env" -o -name ".env.*" \) -print')
+          test -z "$found" || { echo "The image holds what it must not: $found"; exit 1; }
+          ! docker save test-management:ci | grep --text --quiet "$OQAS_WITNESS"
+      - name: Logs of the instance
+        if: failure()
+        run: docker logs instance || true

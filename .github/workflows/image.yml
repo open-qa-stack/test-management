@@ -1,0 +1,47 @@
+name: image
+
+# Publishes the image of an instance to the registry of the organisation. It is started by hand alone, for a version the
+# maintainer names and confirms: nothing else starts it, and the pipeline of the pull requests only builds and tests
+# the image.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version the image is published as, such as 0.1.0.
+        required: true
+        type: string
+      confirm:
+        description: Type publish to publish it.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: inputs.confirm == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          printf '%s' "$VERSION" | grep --extended-regexp --quiet '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
+            || { echo "The version \"$VERSION\" is not of the form 1.2.3 or 1.2.3-rc.1."; exit 1; }
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: docker build --build-arg VERSION="$VERSION" --build-arg REVISION="$GITHUB_SHA" --tag "ghcr.io/open-qa-stack/test-management:$VERSION" .
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/open-qa-stack/test-management:$VERSION"
