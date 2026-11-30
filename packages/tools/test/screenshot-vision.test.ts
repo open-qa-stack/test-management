@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, it } from "vitest";
 import { ImageToolResult, type Application, type ToolDefinition } from "@open-qa-stack/domain";
 import { testSite, type TestSite } from "@open-qa-stack/testing";
 import { renderedText, type ShadowTree } from "../src/browser/rendered-text.ts";
+import { treeStates } from "../src/browser/tree-states.ts";
 import { browserTools } from "../src/index.ts";
 
 const PASSWORD = "demo-password-42";
@@ -22,6 +23,11 @@ beforeAll(async () => {
     "/": '<h1>Policies</h1><div data-testid="box" style="position: absolute; top: 120px; left: 40px; width: 200px; height: 100px; background: #36c"></div>',
     "/login": '<label for="pw">Password</label><input id="pw" type="password"><label for="code">Code</label><input id="code">',
     "/hint": `<p>Demo account: max@example.com, ${PASSWORD}</p>`,
+    // As in a trial of a local model: grey buttons it took for disabled, and a tab it took for the chosen one.
+    "/states":
+      '<div role="tablist"><button role="tab" aria-selected="false" style="font-weight: bold">Details</button><button role="tab" aria-selected="true">History</button></div>' +
+      '<div id="actions"><button style="color: #aaa; background: #eee">Edit</button><button disabled>Delete</button><input type="checkbox" checked aria-label="Insured"></div>' +
+      "<p>No state here</p>",
     "/long": '<div style="height: 3000px">Long page</div>',
     "/frame": `<iframe srcdoc="<p>Demo account: ${PASSWORD}</p>"></iframe>`,
     "/frame-field": '<iframe srcdoc="<input type=password value=typed-in-a-frame>"></iframe>',
@@ -110,7 +116,7 @@ describe("criterion 2 — with vision, the screenshot tool gives the image, neve
       const result = await shot(tool);
       assert.ok(result instanceof ImageToolResult);
       assert.deepEqual(result.size, { width: 1280, height: 720 });
-      assert.deepEqual(Object.keys(result.value), ["path"]);
+      assert.deepEqual(Object.keys(result.value), ["path", "treeStates"]);
       assert.deepEqual(Buffer.from(result.png), readFileSync(result.value["path"] as string));
     });
   });
@@ -139,6 +145,43 @@ describe("criterion 2 — with vision, the screenshot tool gives the image, neve
       assert.match(screenshot.description, /base no assertion on the image alone/);
       assert.deepEqual(screenshot.parameters["not"], { required: ["fullPage", "within"] });
     });
+  });
+});
+
+describe("criterion 1 of the uses — a state the image suggests is held to what the tree confirms", () => {
+  it("gives with the image each state of the tree, and none that a colour alone suggests", async () => {
+    await withTools(true, async (tool) => {
+      await tool("goto").execute({ url: "/states" });
+      assert.deepEqual((await shot(tool)).value["treeStates"], ['tab "History" [selected]', 'button "Delete" [disabled]', 'checkbox "Insured" [checked]']);
+    });
+  });
+
+  it("reads the states of the captured element alone", async () => {
+    await withTools(true, async (tool) => {
+      await tool("goto").execute({ url: "/states" });
+      assert.deepEqual((await shot(tool, { within: { role: "tablist" } })).value["treeStates"], ['tab "History" [selected]']);
+      assert.deepEqual((await shot(tool, { within: { text: "No state here" } })).value["treeStates"], []);
+    });
+  });
+
+  it("tells the model that a state seen on the image alone is a hypothesis, never asserted nor planned", async () => {
+    await withTools(true, async (tool) => {
+      assert.match(
+        tool("screenshot").description,
+        /A state the image alone suggests, by a colour or a shade, is a hypothesis: name it as one in what you write, and never assert it nor plan it as expected\./,
+      );
+    });
+  });
+
+  it("keeps the states and their mixed forms, and leaves the other attributes", () => {
+    const tree = [
+      '- heading "Policies" [level=1]',
+      '- button "Save" [disabled] [pressed=mixed]',
+      "- checkbox [checked=mixed]",
+      '- link "Home" [cursor=pointer]',
+      "  - text: Plain",
+    ].join("\n");
+    assert.deepEqual(treeStates(tree), ['button "Save" [disabled] [pressed=mixed]', "checkbox [checked=mixed]"]);
   });
 });
 

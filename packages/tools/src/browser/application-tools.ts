@@ -203,7 +203,7 @@ export function applicationTools(application: Application, environment: Environm
     access.vision
       ? {
           name: name("screenshot"),
-          description: `Saves a screenshot of the page ${where}, or of one of its elements, and returns where it is, with the image for you to look at, its type and its size in pixels. The image is never reduced, and one larger than the model is shown whole is not given: to look closer at a part of the page, or at a long page, capture its element. Password fields are covered. Use the image to find what a snapshot renders poorly, such as a button without a name or an icon alone, and base no assertion on the image alone. A task is shown a few images at most; past them, or when the page shows a secret of the configuration, you get the path alone and the reason.`,
+          description: `Saves a screenshot of the page ${where}, or of one of its elements, and returns where it is, with the image for you to look at, its type and its size in pixels. The image is never reduced, and one larger than the model is shown whole is not given: to look closer at a part of the page, or at a long page, capture its element. Password fields are covered. Use the image to find what a snapshot renders poorly, such as a button without a name or an icon alone, and base no assertion on the image alone. With the image comes treeStates: each element of the captured area to which the accessibility tree gives a state (disabled, checked, selected, expanded, pressed), with that state. A state the image alone suggests, by a colour or a shade, is a hypothesis: name it as one in what you write, and never assert it nor plan it as expected. A task is shown a few images at most; past them, or when the page shows a secret of the configuration, you get the path alone and the reason.`,
           parameters: {
             type: "object",
             properties: {
@@ -219,7 +219,7 @@ export function applicationTools(application: Application, environment: Environm
             const before = await page.shownText();
             const png = await page.capture(path, within === undefined ? { fullPage: fullPage ?? false } : { within });
             if ([before, await page.shownText()].some(showsSecret)) return ImageToolResult.withheld({ path }, SECRET_SHOWN);
-            return new ImageToolResult({ path }, png);
+            return new ImageToolResult({ path, treeStates: await page.states(within) }, png);
           }),
         }
       : {

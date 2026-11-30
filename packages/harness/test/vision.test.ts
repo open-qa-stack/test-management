@@ -105,7 +105,7 @@ describe("criterion 2 — with vision, a screenshot reaches the model with its t
       const [image] = imagesOf(server.requests[1]!.body);
       assert.deepEqual(image, readFileSync(join(folder, "shop-1.png")));
       assert.deepEqual(pngSize(image!), { width: 1280, height: 720 });
-      assert.deepEqual(results(events), [{ path: join(folder, "shop-1.png"), image: { mimeType: "image/png", width: 1280, height: 720 } }]);
+      assert.deepEqual(results(events), [{ path: join(folder, "shop-1.png"), treeStates: [], image: { mimeType: "image/png", width: 1280, height: 720 } }]);
     } finally {
       await toolset.close();
       await server.close();
