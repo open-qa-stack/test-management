@@ -194,7 +194,7 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
     assert.deepEqual(await new CharterCheck({ repository, rules: charter.rules }).check({ path: "apps/shop/put-back.spec.ts", content }), []);
   });
 
-  it("ends a visual step with the comparison of the whole page with its reference, and says how the agent masks what changes", () => {
+  it("ends a visual step with the comparison of the whole page with its references, its image then its tree, and says how the agent masks what changes", () => {
     const visual = {
       ...SEARCH,
       kind: "visual" as const,
@@ -213,6 +213,7 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
           '    await page.goto("/orders");',
           "    // When the screen differs from one run to the next, add mask: [a locator of the zone that changes], as precise as can be; never raise the tolerance.",
           '    await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });',
+          '    await expect(page.locator("body")).toMatchAriaSnapshot();',
           "  });",
         ].join("\n"),
       ),
