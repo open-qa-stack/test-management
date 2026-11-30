@@ -7,7 +7,7 @@ ARG PLAYWRIGHT_VERSION=1.64.1
 
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS build
 WORKDIR /opt/oqas
-RUN npm install --global pnpm@10.34.5
+RUN npm install --global --ignore-scripts pnpm@10.34.5
 COPY . .
 # Builds the API and the console, then keeps the dependencies of production alone, and nothing of the tests nor of the docs.
 RUN CI=true pnpm install --frozen-lockfile \
