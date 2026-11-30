@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FailureAnalyst, runAgentTask, taskEnd, taskLimits, type FailedTest } from "@open-qa-stack/agents";
-import type { AgentEvent, Execution, ExecutionStorePort, ResolvedConfig } from "@open-qa-stack/domain";
+import { failureScreenshots, readsImages, type AgentEvent, type Execution, type ExecutionStorePort, type ResolvedConfig } from "@open-qa-stack/domain";
 import type { OpenRuntime } from "../ports/open-runtime.ts";
 import { SpokenRuntime } from "../runtime/spoken-runtime.ts";
 import { TeamRuntime } from "../runtime/team-runtime.ts";
@@ -23,7 +23,8 @@ export interface AnalysisHost {
  * Reads the tests that failed in an execution, and keeps what the analyst read of each with it: a qualification, a
  * confidence, its sources and why, or why it read nothing. Each failed test is given with what came of it in the
  * `HISTORY_LENGTH` runs before, and the text of its file. The analyst speaks the language of the configuration and
- * follows what the team asks of it, under the limits of a task. A runtime that cannot be opened leaves each failed test
+ * follows what the team asks of it, under the limits of a task. A model that reads images is shown the screenshot the
+ * runner took of a test as it failed, while the file is there. A runtime that cannot be opened leaves each failed test
  * with why. An execution without a failed test is not read.
  *
  * @param host - What the analysis works with.
@@ -33,12 +34,27 @@ export interface AnalysisHost {
 export async function analyseFailures(host: AnalysisHost, config: ResolvedConfig, execution: Execution): Promise<void> {
   const failed = execution.results.filter((result) => result.verdict === "failed");
   if (failed.length === 0) return;
+  const report = await readFile(join(host.repository, execution.report), "utf8").catch(() => "");
+  // The next run clears the screenshots of this one: a file gone is no screenshot.
+  const kept = await Promise.all(
+    failureScreenshots(report, config.repository.appsDir).map(async (shot) =>
+      (await access(shot.screenshot).then(
+        () => true,
+        () => false,
+      ))
+        ? [shot]
+        : [],
+    ),
+  );
+  const screenshotOf = (path: string, title: string, project: string) =>
+    kept.flat().find((shot) => shot.path === path && shot.title === title && shot.project === project)?.screenshot;
   const tests: FailedTest[] = await Promise.all(
     failed.map(async ({ path, title, project, failure }) => {
       const before = (await host.store.ofFile(path, HISTORY_LENGTH * 5)).filter(
         (run) => run.id !== execution.id && run.result.title === title && run.result.project === project && run.result.verdict !== "skipped",
       );
       const text = await readFile(join(host.repository, path), "utf8").catch(() => undefined);
+      const screenshot = screenshotOf(path, title, project);
       return {
         path,
         title,
@@ -46,6 +62,7 @@ export async function analyseFailures(host: AnalysisHost, config: ResolvedConfig
         ...(failure === undefined ? {} : { failure }),
         history: before.slice(0, HISTORY_LENGTH).map((run) => run.result.verdict),
         ...(text === undefined ? {} : { text }),
+        ...(screenshot === undefined ? {} : { screenshot }),
       };
     }),
   );
@@ -62,11 +79,14 @@ export async function analyseFailures(host: AnalysisHost, config: ResolvedConfig
   }
   try {
     const runtime = new TeamRuntime(new SpokenRuntime(open.runtime, config.language), config.agents, () => undefined);
-    const analyst = new FailureAnalyst(async (task) => {
-      const events: AgentEvent[] = [];
-      await runAgentTask(runtime, { ...task, events }, taskLimits(config));
-      return taskEnd(events).last;
-    });
+    const analyst = new FailureAnalyst(
+      async (task) => {
+        const events: AgentEvent[] = [];
+        await runAgentTask(runtime, { ...task, events }, taskLimits(config));
+        return taskEnd(events).last;
+      },
+      readsImages(config.model) ? (path) => readFile(path) : undefined,
+    );
     await host.store.read(execution.id, await analyst.read(execution.environment, tests));
   } finally {
     await open.close();

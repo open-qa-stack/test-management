@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "vitest";
 import { resolvedConfig, type Execution, type OqasConfig } from "@open-qa-stack/domain";
-import { answer, scriptedServer, type ScriptedServer } from "@open-qa-stack/testing";
+import { answer, scriptedServer, toolCalls, type ScriptedServer } from "@open-qa-stack/testing";
 import { MODEL, configText } from "@open-qa-stack/testing/test-repository";
 import { analyseFailures } from "../src/executions/failure-analysis.ts";
 import { liveRuntime } from "../src/index.ts";
@@ -77,5 +77,54 @@ describe("the analysis of the failed tests of an execution", () => {
     await store.add(run("e2", 2, "failed"));
     await analyseFailures({ repository: root, store, openRuntime }, config, (await store.get("e2"))!);
     assert.deepEqual((await store.get("e2"))!.results[0]!.reading, { unavailable: "The model could not be reached: the model is down" });
+  });
+
+  it("shows a model that reads images the screenshot of a failure the run left, and tells none it cleared", async () => {
+    root = mkdtempSync(join(tmpdir(), "oqas-analysis-"));
+    const store = new MemoryExecutionStore();
+    const kept = join(root, "search-failed.png");
+    // A PNG image of one pixel.
+    writeFileSync(kept, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    const spec = (title: string, line: number, screenshot: string) => ({
+      title,
+      file: "shop/tests/search.spec.ts",
+      line,
+      tests: [
+        {
+          projectName: "shop",
+          status: "unexpected",
+          expectedStatus: "passed",
+          results: [{ status: "failed", attachments: [{ name: "screenshot", contentType: "image/png", path: screenshot }] }],
+        },
+      ],
+    });
+    mkdirSync(join(root, ".oqas/runs/e1"), { recursive: true });
+    writeFileSync(
+      join(root, ".oqas/runs/e1/report.json"),
+      JSON.stringify({
+        suites: [
+          {
+            title: "shop/tests/search.spec.ts",
+            file: "shop/tests/search.spec.ts",
+            specs: [spec("Search", 3, kept), spec("Filter", 9, join(root, "cleared.png"))],
+          },
+        ],
+      }),
+    );
+    await store.add({ ...run("e1", 1, "failed"), results: [...run("e1", 1, "failed").results, ...run("e1", 1, "failed", "Filter").results] });
+    server = await scriptedServer([
+      { body: toolCalls(MODEL, [{ id: "c1", name: "view_screenshot", arguments: { path: kept } }]) },
+      ...Array.from({ length: 4 }, () => ({ body: answer(MODEL, "Done.") })),
+    ]);
+    const document = JSON.parse(configText(server.baseUrl)) as OqasConfig;
+    const config = resolvedConfig({ ...document, model: { ...document.model, capabilities: ["vision"] } } as OqasConfig);
+    const openRuntime = () => liveRuntime(config, {});
+    await analyseFailures({ repository: root, store, openRuntime }, config, (await store.get("e1"))!);
+    const request = JSON.stringify(server.requests[0]!.body);
+    assert.ok(request.includes(`Screenshot at the failure: ${kept}`), request);
+    assert.ok(!request.includes("cleared.png"));
+    assert.ok(request.includes('"name":"view_screenshot"'));
+    // The image it asked for reaches the model.
+    assert.ok(JSON.stringify(server.requests[1]!.body).includes("data:image/png;base64,iVBORw0KGgo"));
   });
 });

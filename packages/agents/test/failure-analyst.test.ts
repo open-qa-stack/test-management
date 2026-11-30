@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { TerminalEvent } from "@open-qa-stack/domain";
-import { FailureAnalyst, type AnalystSession } from "../src/failure-analyst/failure-analyst.ts";
+import { ImageToolResult, type TerminalEvent } from "@open-qa-stack/domain";
+import { FailureAnalyst, type AnalystSession, type ImageReader } from "../src/failure-analyst/failure-analyst.ts";
 import { ANALYST_INSTRUCTIONS, MAX_TEST_TEXT, analysisRequest, type FailedTest } from "../src/failure-analyst/analyst-prompt.ts";
 
 const COUNTERS = { iterations: 1, actions: 1, elapsedMs: 1 };
@@ -33,7 +33,7 @@ const given = (test: FailedTest, changes: Record<string, unknown> = {}) => ({
 });
 
 /** An analyst whose session gives, call after call, the readings it is given, then ends as told; with the tasks and what each call answered. */
-function analyst(calls: readonly Record<string, unknown>[][], last: TerminalEvent = END) {
+function analyst(calls: readonly Record<string, unknown>[][], last: TerminalEvent = END, readImage?: ImageReader) {
   const tasks: Parameters<AnalystSession>[0][] = [];
   const answers: string[] = [];
   const reminders: (string | undefined)[] = [];
@@ -45,7 +45,7 @@ function analyst(calls: readonly Record<string, unknown>[][], last: TerminalEven
     }
     reminders.push(task.reminder());
     return last;
-  });
+  }, readImage);
   return { read, tasks, answers, reminders };
 }
 
@@ -84,7 +84,7 @@ describe("the analyst of the failed tests", () => {
       [
         {
           unavailable:
-            'Its reading was refused: A reading rests on 1 to 5 sources, each { "kind": one of failure, history, code, knowledge, commit, "reference": 1 to 300 characters }: no reading without a source.',
+            'Its reading was refused: A reading rests on 1 to 5 sources, each { "kind": one of failure, history, code, knowledge, commit, screenshot, "reference": 1 to 300 characters }: no reading without a source.',
         },
         { unavailable: "The analyst gave no reading of this test." },
       ],
@@ -130,5 +130,57 @@ describe("the request of the analyst", () => {
     assert.ok(request.startsWith("One test failed in a run.\n\n"));
     assert.ok(request.includes("Failure: error: Timeout\n"));
     assert.ok(request.includes(`<test>\n${"x".repeat(MAX_TEST_TEXT)}\n</test>`));
+  });
+});
+
+describe("the screenshot of a failure", () => {
+  /** A PNG image of one pixel. */
+  const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const SHOT = "/repo/.oqas/test-results/search/test-failed-1.png";
+  const WITH_SHOT: readonly FailedTest[] = [{ ...TESTS[0]!, screenshot: SHOT }, TESTS[1]!];
+
+  it("is shown to an analyst whose model reads images, which is told to cite it and to hold a state it suggests as a hypothesis", async () => {
+    const asked: string[] = [];
+    const { read, tasks } = analyst([], END, (path) => {
+      asked.push(path);
+      return Promise.resolve(PIXEL);
+    });
+    await read.read("local", WITH_SHOT);
+    const view = tasks[0]!.tools[1]!;
+    assert.deepEqual([view.name, view.parameters["properties"]], ["view_screenshot", { path: { enum: [SHOT] } }]);
+    const shown = await view.execute({ path: SHOT });
+    assert.ok(shown instanceof ImageToolResult);
+    assert.deepEqual([shown.value, shown.size, asked], [{ path: SHOT }, { width: 1, height: 1 }, [SHOT]]);
+    const request = tasks[0]!.request;
+    assert.ok(request.includes(`received: Commands\nScreenshot at the failure: ${SHOT}\nHistory`));
+    assert.ok(
+      request.includes(
+        "Look at the screenshot of a failure with view_screenshot and cite it as a source of the kind screenshot, by its path. A state the image alone suggests, such as a button that looks disabled or a tab that looks chosen, is a hypothesis unless the failure confirms it: say it is one.",
+      ),
+    );
+    assert.ok(request.includes("Kinds of sources: failure, history, code, knowledge, commit, screenshot."));
+  });
+
+  it("is not told of to an analyst whose model reads no image, nor is any tool given when no test has one", async () => {
+    const blind = analyst([]);
+    await blind.read.read("local", WITH_SHOT);
+    assert.deepEqual(
+      blind.tasks[0]!.tools.map((tool) => tool.name),
+      ["give_readings"],
+    );
+    assert.ok(!blind.tasks[0]!.request.includes("Screenshot"));
+    assert.ok(blind.tasks[0]!.request.includes("Kinds of sources: failure, history, code, knowledge, commit."));
+    const none = analyst([], END, () => Promise.resolve(PIXEL));
+    await none.read.read("local", TESTS);
+    assert.deepEqual(
+      none.tasks[0]!.tools.map((tool) => tool.name),
+      ["give_readings"],
+    );
+  });
+
+  it("accepts a reading that cites it", async () => {
+    const { read } = analyst([[given(TESTS[0]!, { sources: [{ kind: "screenshot", reference: SHOT }] })]], END, () => Promise.resolve(PIXEL));
+    const [reading] = await read.read("local", WITH_SHOT);
+    assert.deepEqual((reading!.reading as { sources: unknown }).sources, [{ kind: "screenshot", reference: SHOT }]);
   });
 });

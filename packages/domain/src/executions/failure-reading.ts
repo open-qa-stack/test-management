@@ -13,9 +13,9 @@ export type FailureQualification = (typeof FAILURE_QUALIFICATIONS)[number];
 
 /**
  * What a source of a reading points at: the failure the report gives, the history of the test, a line of code, a source
- * of the knowledge of the project, or a commit.
+ * of the knowledge of the project, a commit, or the screenshot the runner took as the test failed.
  */
-export const READING_SOURCE_KINDS = ["failure", "history", "code", "knowledge", "commit"] as const;
+export const READING_SOURCE_KINDS = ["failure", "history", "code", "knowledge", "commit", "screenshot"] as const;
 
 /** What a source of a reading points at. */
 export type ReadingSourceKind = (typeof READING_SOURCE_KINDS)[number];
