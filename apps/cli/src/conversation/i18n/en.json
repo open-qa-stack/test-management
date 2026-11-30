@@ -120,6 +120,7 @@
     "memory": "The memory of the agents, or add an instruction, or on, off or reword a line, as oqas memory does",
     "launch": "Launch tests as they are, with no agent, in this process, and tell their execution once they ended, as oqas launch does",
     "campaigns": "plan, choose, ready, launch, show or close: the campaigns of tests, as oqas campaigns does",
+    "schedules": "add, pause, resume or remove: the scheduled launches, as oqas schedules does",
     "executions": "The executions of tests, the latest first, or show one, as oqas executions does",
     "secrets": "List the variables the configuration names, and where the value of each comes from",
     "repository": "Tell where the test repository stands: git, and its Playwright project, as oqas repository does",

@@ -46,11 +46,12 @@ export class MemoryExecutionStore implements ExecutionStorePort {
     return Promise.resolve();
   }
 
-  page({ limit, before, outcome, origin, campaign, since }: ExecutionQuery): Promise<ExecutionList> {
+  page({ limit, before, outcome, origin, campaign, schedule, since }: ExecutionQuery): Promise<ExecutionList> {
     const latest = this.#latest().filter(
-      ({ results, ranAt, origin: from, campaignId }) =>
+      ({ results, ranAt, origin: from, campaignId, scheduleId }) =>
         (origin === undefined || from === origin) &&
         (campaign === undefined || campaignId === campaign) &&
+        (schedule === undefined || scheduleId === schedule) &&
         (outcome === undefined || results.some(({ verdict }) => verdict === "failed") === (outcome === "failing")) &&
         (since === undefined || ranAt >= since),
     );

@@ -14,6 +14,7 @@ import { configured, fileChecked, historied } from "./config-command.ts";
 import { executed } from "./executions-command.ts";
 import { checked, documented, domainChanged, domained, known, mapped } from "./knowledge-command.ts";
 import { launched } from "./launch-command.ts";
+import { scheduled } from "./schedules-command.ts";
 import { modelled } from "./model-command.ts";
 import type { Operations } from "./operations.ts";
 import type { PrintingCommand } from "./printing-command.ts";
@@ -101,5 +102,7 @@ export async function runPrinting(
       // The tests of a campaign are read with the configuration of oqas.json, as those of oqas tests are.
       await configuration.inForce();
       return await campaigned(operations, command, { options, io });
+    case "schedules":
+      return await scheduled(operations, command, { options, io });
   }
 }

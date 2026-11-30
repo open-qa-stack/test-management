@@ -286,6 +286,26 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     );
   });
 
+  it("reads the schedules, makes one, pauses, resumes and removes one by its routes, its identifier encoded", async () => {
+    const schedule = { id: "s 1", name: "Nuit", timing: { time: "03:12" }, active: true, createdAt: "2026-11-30T09:00:00.000Z" };
+    const { client, calls } = clientOf(() => json(schedule));
+    assert.deepEqual(await client.schedules(), schedule);
+    assert.deepEqual(await client.planSchedule({ name: "Nuit", timing: { time: "03:12" } }), schedule);
+    await client.pauseSchedule("s 1");
+    await client.resumeSchedule("s 1");
+    await client.removeSchedule("s 1");
+    assert.deepEqual(
+      calls.map(([path, init]) => [path, init?.method ?? "GET", init?.body]),
+      [
+        ["/api/schedules", "GET", undefined],
+        ["/api/schedules", "POST", JSON.stringify({ name: "Nuit", timing: { time: "03:12" } })],
+        ["/api/schedules/s%201/pause", "POST", undefined],
+        ["/api/schedules/s%201/resumption", "POST", undefined],
+        ["/api/schedules/s%201", "DELETE", undefined],
+      ],
+    );
+  });
+
   it("reads the executions of the tests a page at a time, one by its identifier, and those of a file out of the envelope the API answers", async () => {
     const execution = { id: "e 1", origin: "design", ranAt: "2026-11-19T10:00:05.000Z", report: "r.json", results: [] };
     const page = { items: [execution], total: 2, start: 0, next: "e 1" };

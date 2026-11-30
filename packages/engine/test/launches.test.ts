@@ -64,6 +64,16 @@ describe("tests launched as they are, with no agent", () => {
     );
   });
 
+  it("keep their execution as one from the schedule that launched them", async () => {
+    hosted = await Hosted.create([]);
+    withTests(hosted.root);
+    const launch = await hosted.sessions.launch({ paths: [SEARCH], environment: "local", schedule: "s1" });
+    assert.equal(launch.schedule, "s1");
+    const ended = await lastLaunch(hosted.sessions);
+    const execution = await hosted.executions.get(ended.execution!);
+    assert.deepEqual([execution?.origin, execution?.scheduleId, execution?.campaignId], ["schedule", "s1", undefined]);
+  });
+
   it("have the tests that failed read by the analyst once their execution is kept, the readings kept with it", async () => {
     const reading = {
       path: SEARCH,

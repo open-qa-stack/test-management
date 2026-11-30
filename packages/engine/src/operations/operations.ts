@@ -2,6 +2,7 @@ import { OPERATIONS } from "@open-qa-stack/domain";
 import type { AgentPrompts } from "../agents/agent-prompts.ts";
 import type { CharterRules } from "../charter/charter-rules.ts";
 import type { Campaigns } from "../campaigns/campaigns.ts";
+import type { Schedules } from "../schedules/schedules.ts";
 import type { Configuration } from "../configuration/configuration.ts";
 import type { ModelConnection } from "../configuration/model-connection.ts";
 import type { EnvironmentAddresses } from "../configuration/environment-addresses.ts";
@@ -42,6 +43,7 @@ export interface EngineClasses {
   readonly Executions: Executions;
   readonly PastRuns: PastRuns;
   readonly Campaigns: Campaigns;
+  readonly Schedules: Schedules;
   readonly AgentPrompts: AgentPrompts;
   readonly CharterRules: CharterRules;
 }
@@ -63,6 +65,7 @@ export const ENGINE_OPERATIONS: MethodsOf = OPERATIONS;
  * - `KnowledgeDomains.forget`: the execution of a session forgets what was set of the domains its cartography no longer found.
  * - `PastRuns.take`: a host keeps the runs of the repository as executions as it starts.
  * - `RepositoryTests.list`: the campaigns check the tests they choose against it.
+ * - `Schedules.start` and `Schedules.stop`: the host that launches the tests of the schedules starts and stops them as it starts and stops.
  */
 export const HOST_METHODS = {
   Sessions: ["start", "stop"],
@@ -71,4 +74,5 @@ export const HOST_METHODS = {
   KnowledgeDomains: ["forget"],
   PastRuns: ["take"],
   RepositoryTests: ["list"],
+  Schedules: ["start", "stop"],
 } as const satisfies MethodsOf;

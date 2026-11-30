@@ -30,6 +30,8 @@ export interface CampaignsScreenProps {
   readonly planning: PlanningState;
   /** Plans the campaign the form describes. */
   readonly onPlan: FormEventHandler<HTMLFormElement>;
+  /** What the screen shows under the campaigns: the scheduled launches. */
+  readonly children?: ReactNode;
 }
 
 /** What the form that plans a campaign needs, and whether the project has none yet. */
@@ -149,7 +151,7 @@ function PlanSteps({ tests }: Pick<CampaignsScreenProps, "tests">): ReactNode {
 }
 
 /** The campaigns of the project, the latest planned first, beside the form that plans another; the steps of one before the first. */
-export function CampaignsScreen({ project, state, environments, tests, planning, onPlan }: CampaignsScreenProps): ReactNode {
+export function CampaignsScreen({ project, state, environments, tests, planning, onPlan, children }: CampaignsScreenProps): ReactNode {
   const title = t("campaigns.title");
   const list = state.value;
   return (
@@ -170,6 +172,7 @@ export function CampaignsScreen({ project, state, environments, tests, planning,
           </section>
         )}
       </div>
+      {children}
     </Page>
   );
 }

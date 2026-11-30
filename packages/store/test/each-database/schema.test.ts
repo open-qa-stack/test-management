@@ -75,6 +75,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     origin: "text",
     session_id: "text, or nothing",
     campaign_id: "text, or nothing",
+    schedule_id: "text, or nothing",
     ran_at: "instant",
     commit_sha: "text, or nothing",
     environment: "text, or nothing",
@@ -151,6 +152,19 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     active: "integer",
     written_at: "text",
     test: "text, or nothing",
+  },
+  schedules: {
+    id: "text",
+    name: "text",
+    time: "text",
+    day: "text, or nothing",
+    campaign_id: "text, or nothing",
+    environment: "text, or nothing",
+    paths: "json",
+    active: "integer",
+    created_at: "instant",
+    last_at: "instant, or nothing",
+    last_refusal: "text, or nothing",
   },
 };
 

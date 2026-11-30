@@ -66,12 +66,22 @@ function versionOf({
 }
 
 /** A row of the executions as what it says of the execution, but its report and its results, its empty columns left out. */
-function headOf({ id, origin, session_id, campaign_id, ran_at, commit_sha, environment }: Selectable<ExecutionsTable>): Omit<Execution, "report" | "results"> {
+function headOf({
+  id,
+  origin,
+  session_id,
+  campaign_id,
+  schedule_id,
+  ran_at,
+  commit_sha,
+  environment,
+}: Selectable<ExecutionsTable>): Omit<Execution, "report" | "results"> {
   return {
     id,
     origin,
     ...(session_id === null ? {} : { sessionId: session_id }),
     ...(campaign_id === null ? {} : { campaignId: campaign_id }),
+    ...(schedule_id === null ? {} : { scheduleId: schedule_id }),
     ranAt: instant(ran_at),
     ...(commit_sha === null ? {} : { commit: commit_sha }),
     ...(environment === null ? {} : { environment }),
@@ -111,7 +121,7 @@ export class ExecutionStore implements ExecutionStorePort {
 
   /** Keeps an execution with all of its results and the versions of their tests, or nothing of it. */
   async add(execution: Execution): Promise<void> {
-    const { id, origin, sessionId, campaignId, ranAt, commit, environment, report, results } = execution;
+    const { id, origin, sessionId, campaignId, scheduleId, ranAt, commit, environment, report, results } = execution;
     await this.#database.transaction().execute(async (transaction) => {
       await transaction
         .insertInto("executions")
@@ -120,6 +130,7 @@ export class ExecutionStore implements ExecutionStorePort {
           origin,
           session_id: sessionId ?? null,
           campaign_id: campaignId ?? null,
+          schedule_id: scheduleId ?? null,
           ran_at: instant(ranAt),
           commit_sha: commit ?? null,
           environment: environment ?? null,
@@ -162,11 +173,12 @@ export class ExecutionStore implements ExecutionStorePort {
    * many the query keeps and the rank of the first of the page among them.
    * @throws `UnknownExecutionError` when the page starts after an execution it does not keep.
    */
-  async page({ limit, before, outcome, origin, campaign, since }: ExecutionQuery): Promise<ExecutionList> {
+  async page({ limit, before, outcome, origin, campaign, schedule, since }: ExecutionQuery): Promise<ExecutionList> {
     let kept = this.#database.selectFrom("executions");
     if (outcome !== undefined) kept = kept.where((builder) => (outcome === "failing" ? failed(builder) : builder.not(failed(builder))));
     if (origin !== undefined) kept = kept.where("origin", "=", origin);
     if (campaign !== undefined) kept = kept.where("campaign_id", "=", campaign);
+    if (schedule !== undefined) kept = kept.where("schedule_id", "=", schedule);
     if (since !== undefined) kept = kept.where("ran_at", ">=", instant(since));
     let shown = kept.selectAll("executions");
     let start = 0;
@@ -223,6 +235,7 @@ export class ExecutionStore implements ExecutionStorePort {
         "executions.origin",
         "executions.session_id",
         "executions.campaign_id",
+        "executions.schedule_id",
         "executions.ran_at",
         "executions.commit_sha",
         "executions.environment",

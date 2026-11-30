@@ -9,6 +9,9 @@ import type {
   DefectReport,
   DefectStatus,
   CampaignTest,
+  Schedule,
+  ScheduleList,
+  SchedulePlan,
   ConfigError,
   ConfigurationCheck,
   ConfigurationView,
@@ -631,6 +634,35 @@ export class ApiClient {
   /** Closes a campaign in progress, for good. */
   public closeCampaign(id: string): Promise<Campaign> {
     return this.#ask<Campaign>(`/campaigns/${encodeURIComponent(id)}/closure`, { method: "POST" });
+  }
+
+  /** @returns The schedules, the latest made first, with when each runs next and the latest execution it launched. */
+  public schedules(): Promise<ScheduleList> {
+    return this.#ask<ScheduleList>("/schedules");
+  }
+
+  /**
+   * Makes a schedule, active.
+   *
+   * @returns The schedule; the failure carries the code `schedule_refused` for a time, a day, a campaign or an environment that is none.
+   */
+  public planSchedule(plan: SchedulePlan): Promise<Schedule> {
+    return this.#ask<Schedule>("/schedules", posting(plan));
+  }
+
+  /** Pauses a schedule; the failure carries the code `unknown_schedule` when the instance keeps none under the identifier. */
+  public pauseSchedule(id: string): Promise<Schedule> {
+    return this.#ask<Schedule>(`/schedules/${encodeURIComponent(id)}/pause`, { method: "POST" });
+  }
+
+  /** Resumes a schedule, which waits for its next occurrence. */
+  public resumeSchedule(id: string): Promise<Schedule> {
+    return this.#ask<Schedule>(`/schedules/${encodeURIComponent(id)}/resumption`, { method: "POST" });
+  }
+
+  /** Removes a schedule; the executions it launched stay. */
+  public async removeSchedule(id: string): Promise<void> {
+    await this.#answer(`/schedules/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   /**

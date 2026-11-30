@@ -5,6 +5,7 @@ import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
 import { campaignHref, declaredEnvironments } from "./campaigns-paths.ts";
 import { CampaignsScreen, type PlanningState } from "./campaigns-screen.tsx";
+import { SchedulesPage } from "./schedules-page.tsx";
 
 /** The campaigns of the instance, read again at the pace of the console, with the form that plans another. */
 export function CampaignsPage({ project }: { readonly project: string }): ReactNode {
@@ -34,5 +35,9 @@ export function CampaignsPage({ project }: { readonly project: string }): ReactN
       (error: ApiError) => setPlanning({ pending: false, refusal: error.message }),
     );
   };
-  return <CampaignsScreen project={project} state={state} environments={environments} tests={tests} planning={planning} onPlan={onPlan} />;
+  return (
+    <CampaignsScreen project={project} state={state} environments={environments} tests={tests} planning={planning} onPlan={onPlan}>
+      <SchedulesPage campaigns={state.value?.items ?? []} environments={environments} />
+    </CampaignsScreen>
+  );
 }

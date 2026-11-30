@@ -78,6 +78,11 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Campaigns.ready": "POST /campaigns/c/readiness",
   "Campaigns.launch": "POST /campaigns/c/launches",
   "Campaigns.close": "POST /campaigns/c/closure",
+  "Schedules.plan": "POST /schedules",
+  "Schedules.list": "GET /schedules",
+  "Schedules.pause": "POST /schedules/s/pause",
+  "Schedules.resume": "POST /schedules/s/resumption",
+  "Schedules.remove": "DELETE /schedules/s",
   "AgentPrompts.list": "GET /configuration/agents",
   "CharterRules.list": "GET /configuration/charter",
 };

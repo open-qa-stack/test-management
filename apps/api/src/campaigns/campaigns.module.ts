@@ -27,5 +27,6 @@ import { CampaignsController } from "./campaigns.controller.ts";
       ) => new Campaigns({ store, executions, tests: new RepositoryTests(repository, configuration, identities), launcher: sessions }),
     },
   ],
+  exports: [Campaigns],
 })
 export class CampaignsModule {}

@@ -74,6 +74,11 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Campaigns.ready": { client: "readyCampaign" },
   "Campaigns.launch": { client: "launchCampaign" },
   "Campaigns.close": { client: "closeCampaign" },
+  "Schedules.plan": { client: "planSchedule" },
+  "Schedules.list": { client: "schedules" },
+  "Schedules.pause": { client: "pauseSchedule" },
+  "Schedules.resume": { client: "resumeSchedule" },
+  "Schedules.remove": { client: "removeSchedule" },
   "AgentPrompts.list": { client: "agentPrompts" },
   "CharterRules.list": { client: "charterRules" },
 };

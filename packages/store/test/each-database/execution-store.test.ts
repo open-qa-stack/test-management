@@ -195,6 +195,14 @@ describe("the executions of tests the store keeps", () => {
     assert.deepEqual(await store.page({ limit: 25, campaign: "c1" }), { items: [launched], total: 1, start: 0 });
   });
 
+  it("are read by the schedule that launched them, which they keep once it is removed", async () => {
+    const launched = execution("e1", 10, { origin: "schedule", scheduleId: "s1" });
+    await store.add(launched);
+    await store.add(execution("e2", 20));
+    assert.deepEqual(await store.page({ limit: 25, schedule: "s1" }), { items: [launched], total: 1, start: 0 });
+    assert.deepEqual(await store.get("e1"), launched);
+  });
+
   it("are read by what came of their tests: failing when one of them failed, passing when none did", async () => {
     const failing = execution("e1", 10, { results: [result("Search an order"), result("Filter", { verdict: "failed" })] });
     const passing = execution("e2", 20, { results: [result("Search an order", { verdict: "flaky" })] });

@@ -17,6 +17,7 @@ import {
   ModelConnection,
   RepositorySetup,
   RepositoryTests,
+  Schedules,
   Secrets,
   Sessions,
   START_ADVICE,
@@ -62,6 +63,8 @@ export interface Operations {
   readonly memory: AgentMemory;
   /** The campaigns of tests of the instance. */
   readonly campaigns: Campaigns;
+  /** The schedules of the instance, whose tests the process that hosts it launches. */
+  readonly schedules: Schedules;
   /** The domains the cartography found in the knowledge. */
   readonly domains: KnowledgeDomains;
   /** Where the test repository stands, and its preparation. */
@@ -136,12 +139,22 @@ export async function openOperations(
     throw error;
   }
   const tests = new RepositoryTests(repository, instance.configuration, instance.tests);
+  const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
   return {
     sessions,
     configuration,
     domains: new KnowledgeDomains(repository, instance.configuration, instance.domainSettings),
     setup: new RepositorySetup(repository, configuration),
-    campaigns: new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions }),
+    campaigns,
+    schedules: new Schedules({
+      store: instance.schedules,
+      executions: instance.executions,
+      campaigns: instance.campaigns,
+      configuration,
+      launcher: sessions,
+      campaignLauncher: campaigns,
+      logger,
+    }),
     documents: new KnowledgeDocuments(instance.documents, instance.configuration),
     secrets,
     sources: new KnowledgeSources(repository, secrets, instance.documents),

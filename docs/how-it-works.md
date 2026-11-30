@@ -33,7 +33,7 @@ Once the design is over, Playwright runs the whole suite, and each test gets a v
 What is kept:
 
 - **your test repository**, in git: tests, page objects, fixtures, tags by level and by domain, and the plan;
-- **the instance**, in SQLite by default: the sessions and every event, the reviews, the defects, the memory, the campaigns, the executions and the configuration;
+- **the instance**, in SQLite by default: the sessions and every event, the reviews, the defects, the memory, the campaigns, the schedules, the executions and the configuration;
 - **the traces**: every request, every refusal and every token.
 
 ## 4. People decide
@@ -44,4 +44,5 @@ The same operations exist in the console, in the terminal and through the API.
 - **Defects.** A test that fails can report a defect, which is then fixed, closed, or opened again. An open defect tells the campaigns not closed it keeps from passing: those whose last run of its test failed.
 - **Failures.** Once tests launched as they are kept their execution, the failure analyst reads each test that failed — where and why it failed, what came of it in the ten runs before, its file, and, with a model that reads images, the screenshot the runner took as it failed — and gives a reading: a probable regression, a flaky test, missing data, an external dependency or an intended change, with its confidence, its sources and why. A state the screenshot alone suggests, such as a button that looks disabled, is a hypothesis unless the failure confirms it. It is a diagnosis, never a fact: it changes no verdict, and a failure left unread says why. The person confirms the reading, or qualifies the failure otherwise with why, on the card of the test or with `oqas executions qualify`; their qualification takes the place of the reading, which stays, and each one is kept. A failure read as an intended change, unless the person qualified it otherwise, opens a session that repairs the test to follow the change; the test it rewrites waits in the review as an update.
 - **Campaigns.** A campaign is planned against an environment, gets its tests, is made ready, launched, then closed. What keeps it from passing is told on its screen: each test whose last run failed, how it stands qualified — by a person, or else by the reading of the analyst, with the cause it shares with others — and how many of each.
+- **Schedules.** A schedule launches a campaign, or files of tests against an environment, every day or one day of the week at a time, in the process of the instance. An occurrence a session or another launch keeps from running launches nothing, and the schedule says why; one that came while the instance was stopped is not made up for.
 - **Memory.** The agents read it before every task: your instructions, corrections kept as lessons, and what they noted while working. Each line can be reworded or set aside, never lost.

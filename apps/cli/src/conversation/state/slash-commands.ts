@@ -21,6 +21,7 @@ interface RunningCommand {
     | "memory"
     | "launch"
     | "campaigns"
+    | "schedules"
     | "executions"
     | "repository"
     | "init";
@@ -50,6 +51,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { name: "memory", runs: ["memory"] },
   { name: "launch", runs: ["launch"] },
   { name: "campaigns", runs: ["campaigns"] },
+  { name: "schedules", runs: ["schedules"] },
   { name: "executions", runs: ["executions"] },
   { name: "secrets", runs: ["secrets"] },
   { name: "repository", runs: ["repository"] },

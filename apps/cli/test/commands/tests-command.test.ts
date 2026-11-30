@@ -142,7 +142,7 @@ describe("oqas tests and oqas executions", () => {
     );
     await refused(["executions", "--follow"], "oqas executions acts on the executions of tests: it takes no --brief, --environment nor --follow.");
     await refused(["executions", "--outcome", "red"], "--outcome needs failing or passing.");
-    await refused(["executions", "--origin", "robot"], "--origin needs design or manual or campaign.");
+    await refused(["executions", "--origin", "robot"], "--origin needs design or manual or campaign or schedule.");
     await refused(["tests", "--before", "e1"], "--outcome, --origin and --before choose the executions oqas executions lists: they go with it alone.");
   });
 });

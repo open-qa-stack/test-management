@@ -6,6 +6,7 @@ import type {
   DefectReport,
   DefectStatus,
   ExecutionOrigin,
+  SchedulePlan,
   ExecutionOutcome,
   FailureQualification,
   LessonDraft,
@@ -127,6 +128,12 @@ export type Command =
   | { readonly name: "campaigns"; readonly action: "choose"; readonly campaign: string; readonly paths: readonly string[] }
   /** Launch the tests of a campaign, every one or some, in this process, and follow them to their end. */
   | { readonly name: "campaigns"; readonly action: "launch"; readonly campaign: string; readonly only?: CampaignLaunchScope }
+  /** List the schedules, the latest made first, with when each runs next and what came of its latest launch. */
+  | { readonly name: "schedules"; readonly action: "list" }
+  /** Make a schedule, active, that launches tests at a time of the day. */
+  | { readonly name: "schedules"; readonly action: "add"; readonly plan: SchedulePlan }
+  /** Pause a schedule, resume it, or remove it. */
+  | { readonly name: "schedules"; readonly action: "pause" | "resume" | "remove"; readonly schedule: string }
   /** List the executions of tests, the latest first, a page at a time. */
   | { readonly name: "executions"; readonly action: "list"; readonly outcome?: ExecutionOutcome; readonly origin?: ExecutionOrigin; readonly before?: string }
   /** Print an execution, with what came of each of its tests. */

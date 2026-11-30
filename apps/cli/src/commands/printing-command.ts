@@ -26,6 +26,7 @@ export type PrintingCommand =
           | "executions"
           | "launch"
           | "campaigns"
+          | "schedules"
           | "project"
           | "repository";
       }
@@ -52,6 +53,7 @@ const PRINTING: Readonly<Record<PrintingCommand["name"], true>> = {
   executions: true,
   launch: true,
   campaigns: true,
+  schedules: true,
   project: true,
   repository: true,
 };

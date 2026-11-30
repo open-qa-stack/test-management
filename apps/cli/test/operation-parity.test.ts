@@ -78,6 +78,11 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing>> = {
   "Campaigns.ready": ["campaigns", "ready", "c"],
   "Campaigns.launch": ["campaigns", "launch", "c", "failed"],
   "Campaigns.close": ["campaigns", "close", "c"],
+  "Schedules.plan": ["schedules", "add", "Nightly", "03:12", "monday", "--campaign", "c"],
+  "Schedules.list": ["schedules"],
+  "Schedules.pause": ["schedules", "pause", "s"],
+  "Schedules.resume": ["schedules", "resume", "s"],
+  "Schedules.remove": ["schedules", "remove", "s"],
   "AgentPrompts.list": ["agents", "default", "writer"],
   "CharterRules.list": ["charter"],
 };
@@ -155,6 +160,11 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "Campaigns.ready": { typed: "/campaigns ready c" },
   "Campaigns.launch": { typed: "/campaigns launch c failed" },
   "Campaigns.close": { typed: "/campaigns close c" },
+  "Schedules.plan": { typed: "/schedules add Nightly 03:12 orders.spec.ts --environment local" },
+  "Schedules.list": { typed: "/schedules" },
+  "Schedules.pause": { typed: "/schedules pause s" },
+  "Schedules.resume": { typed: "/schedules resume s" },
+  "Schedules.remove": { typed: "/schedules remove s" },
   "AgentPrompts.list": { typed: "/agents default writer" },
   "CharterRules.list": { typed: "/charter" },
 };

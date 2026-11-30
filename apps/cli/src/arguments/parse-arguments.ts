@@ -25,6 +25,7 @@ const VALUED = [
   "--until",
   "--owner",
   "--from-version",
+  "--campaign",
 ] as const;
 
 /** The options that take none. */
@@ -64,6 +65,7 @@ export function parseArguments(argv: readonly string[]): Parsed {
     until?: string;
     owner?: string;
     "from-version"?: string;
+    campaign?: string;
   } = {};
   const flags = new Set<string>();
   const words: string[] = [];
@@ -88,11 +90,16 @@ export function parseArguments(argv: readonly string[]): Parsed {
   // The conversation asks on the terminal, and prints a screen, not lines: it goes with where it takes place, and with nothing else.
   const asks = !flags.has("--no-input") && !follow && values.output === undefined;
   const connection = { github: flags.has("--github"), provider, keyEnv, model };
-  const command = flags.has("--ui") && !help ? served(beside, host, port) : commandOf(words, { environment, brief, follow, help, init, asks, connection });
+  const command =
+    flags.has("--ui") && !help
+      ? served(beside, host, port)
+      : commandOf(words, { environment, campaign: values.campaign, brief, follow, help, init, asks, connection });
   if (typeof command === "string") return refused(command);
   const setsTheModel = command.name === "model" && command.action === "set";
   if (!setsTheModel && command.name !== "help" && (connection.github || [provider, keyEnv, model].some((value) => value !== undefined)))
     return refused(MODEL_OPTIONS);
+  if (values.campaign !== undefined && command.name !== "schedules" && command.name !== "help")
+    return refused("--campaign names the campaign a schedule launches: it goes with oqas schedules add alone.");
   const listsExecutions = command.name === "executions" && command.action === "list";
   if (!listsExecutions && command.name !== "help" && [outcome, origin, before].some((value) => value !== undefined))
     return refused("--outcome, --origin and --before choose the executions oqas executions lists: they go with it alone.");

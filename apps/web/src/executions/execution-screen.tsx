@@ -68,6 +68,8 @@ function Origin({ execution, sessions }: { readonly execution: Execution; readon
         <a href={campaignHref(execution.campaignId)}>{t("execution.forCampaign")}</a>
       ) : execution.origin === "manual" ? (
         <div>{t("execution.manual")}</div>
+      ) : execution.origin === "schedule" ? (
+        <div>{t("execution.bySchedule")}</div>
       ) : execution.sessionId === undefined ? (
         <div>{t("execution.noSession")}</div>
       ) : (

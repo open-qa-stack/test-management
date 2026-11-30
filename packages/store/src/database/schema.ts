@@ -1,4 +1,4 @@
-import type { CampaignStatus, ExecutionOrigin, ExecutionVerdict, MemoryKind, OqasConfig, RevisionOrigin } from "@open-qa-stack/domain";
+import type { CampaignStatus, ExecutionOrigin, ScheduleDay, ExecutionVerdict, MemoryKind, OqasConfig, RevisionOrigin } from "@open-qa-stack/domain";
 import type { AgentRole, Application, SessionEvent, SessionResult, SessionScope, SessionState } from "@open-qa-stack/domain/sessions";
 import type { StoredBoolean, StoredInstant, StoredJson } from "./stored-values.ts";
 
@@ -136,13 +136,14 @@ export interface CampaignTestsTable {
 /**
  * The executions of tests, each under its identifier. The origin is a text, as the state of a session is. The session
  * of an execution it ran is emptied when the session goes; the commit is empty for a test repository without one; the
- * campaign is empty for an execution launched for none, the environment for one kept before the instance kept it.
+ * campaign is empty for an execution launched for none, the schedule for one no schedule launched, the environment for one kept before the instance kept it.
  */
 export interface ExecutionsTable {
   id: string;
   origin: ExecutionOrigin;
   session_id: string | null;
   campaign_id: string | null;
+  schedule_id: string | null;
   ran_at: StoredInstant;
   commit_sha: string | null;
   environment: string | null;
@@ -274,6 +275,26 @@ export interface DefectsTable {
 }
 
 /**
+ * The schedules, each under its identifier. The day is empty for one that runs every day; the campaign is empty for one
+ * that launches files of tests, the environment for one of a campaign or that takes the only one declared; the paths
+ * are a JSON array, empty for every test. Active is 1, paused 0. The latest occurrence is empty until one came, its
+ * refusal when it launched.
+ */
+export interface SchedulesTable {
+  id: string;
+  name: string;
+  time: string;
+  day: ScheduleDay | null;
+  campaign_id: string | null;
+  environment: string | null;
+  paths: StoredJson<string[]>;
+  active: number;
+  created_at: StoredInstant;
+  last_at: StoredInstant | null;
+  last_refusal: string | null;
+}
+
+/**
  * The schema of the database of an instance, on every database the store supports: the tables the migrations
  * create, and what the statements of the store are checked against.
  */
@@ -295,4 +316,5 @@ export interface StoreSchema {
   defects: DefectsTable;
   memories: MemoriesTable;
   lessons: LessonsTable;
+  schedules: SchedulesTable;
 }

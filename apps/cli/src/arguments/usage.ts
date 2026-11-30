@@ -38,7 +38,10 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] campaigns show|ready|close <campaign> [--output text|json]
        oqas [--repository <folder>] campaigns choose <campaign> <test>... [--output text|json]
        oqas [--repository <folder>] campaigns launch <campaign> [failed|not-run] [--output text|json]
-       oqas [--repository <folder>] executions [--outcome failing|passing] [--origin design|manual|campaign] [--before <execution>] [--output text|json]
+       oqas [--repository <folder>] schedules [--output text|json]
+       oqas [--repository <folder>] schedules add <name> <HH:MM> [<day>] [<test>...] [--environment <name>|--campaign <campaign>] [--output text|json]
+       oqas [--repository <folder>] schedules pause|resume|remove <schedule> [--output text|json]
+       oqas [--repository <folder>] executions [--outcome failing|passing] [--origin design|manual|campaign|schedule] [--before <execution>] [--output text|json]
        oqas [--repository <folder>] executions show <execution> [--output text|json]
        oqas [--repository <folder>] executions qualify <execution> <test> <title> <qualification> [<why>…] [--output text|json]
        oqas [--repository <folder>] secrets [--output text|json]
@@ -163,6 +166,13 @@ Commands:
                          Print a campaign with what came of each of its tests.
   campaigns close <campaign>
                          Close a campaign for good: what came of its tests is fixed.
+  schedules              List the schedules, the latest made first, with when each runs next and its latest execution.
+  schedules add <name> <HH:MM> [<day>] [<test>...]
+                         Make a schedule that launches tests by itself every day, or on a day of the week such as
+                         monday, at a time of this machine: every test or those of the files named, against
+                         --environment, or the tests of --campaign. oqas --ui launches them while it runs.
+  schedules pause|resume|remove <schedule>
+                         Pause a schedule, resume it without making up for what it missed, or remove it.
   executions             List the executions of tests, the latest first, twenty at a time: --outcome keeps those
                          where a test failed or none did, --origin those of an origin, --before starts after an
                          execution.
@@ -206,8 +216,10 @@ Options:
   --model <id>           With model set: the model to use, as the connection names it.
   --outcome failing|passing
                          With executions: keep those where a test failed, or those where none did.
-  --origin design|manual|campaign
-                         With executions: keep those a session ran, those launched by hand, or those of a campaign.
+  --origin design|manual|campaign|schedule
+                         With executions: keep those a session ran, those launched by hand, those of a campaign, or
+                         those a schedule launched.
+  --campaign <campaign>  With schedules add: the campaign whose tests the schedule launches.
   --objective <text>     With campaigns plan: what the campaign is for.
   --target <version>     With campaigns plan: the version of the application it tests.
   --from <day>, --until <day>
