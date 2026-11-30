@@ -5,6 +5,7 @@ import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
 import { distinguishable } from "./recommended-target.ts";
 import { renderedText } from "./rendered-text.ts";
 import { shortText } from "./short-text.ts";
+import { treeStates } from "./tree-states.ts";
 import { locate, targetCode, type NameMatch, type Target } from "./target.ts";
 
 /** Entries of each kind a page log keeps. */
@@ -269,6 +270,18 @@ export class ApplicationPage {
     } catch (failure) {
       throw await this.failed(failure, `${targetCode(area.within)} did not appear within ${this.timeouts.actionMs} ms.`, area.within);
     }
+  }
+
+  /**
+   * Reads the states the accessibility tree gives the elements of the page, or of one element and what it
+   * holds: disabled, checked, selected, expanded, pressed.
+   *
+   * @param within - The one element to read, such as the one just captured; the whole page otherwise.
+   * @returns One line per element with a state, as `treeStates` writes it.
+   * @throws Error when the page cannot be read, for instance while it navigates.
+   */
+  public async states(within?: Target): Promise<string[]> {
+    return treeStates(await (within === undefined ? this.page : locate(this.page, within)).ariaSnapshot());
   }
 
   /**
