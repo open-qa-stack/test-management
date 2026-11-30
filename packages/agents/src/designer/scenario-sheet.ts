@@ -51,14 +51,15 @@ export function skeleton(
       `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
       ...assertionsOf(expect, written).map(here),
     ]);
-    // A visual step ends with the comparison of the whole page with its reference. What changes from one run to the next is for
-    // the agent that writes the test to find and mask.
+    // A visual step ends with the comparison of the whole page with its reference, its image then its accessibility tree. What
+    // changes from one run to the next is for the agent that writes the test to find and mask.
     const compared =
       step.screenshot === undefined
         ? []
         : [
             "// When the screen differs from one run to the next, add mask: [a locator of the zone that changes], as precise as can be; never raise the tolerance.",
             here(`await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: ${step.screenshot.tolerance} });`),
+            here(`await expect(page.locator("body")).toMatchAriaSnapshot();`),
           ];
     const attach = screenshots
       ? [here(`await testInfo.attach(${JSON.stringify(String(number))}, { body: await page.screenshot(), contentType: "image/png" });`)]

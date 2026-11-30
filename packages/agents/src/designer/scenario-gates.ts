@@ -10,6 +10,8 @@ const TEXT_MATCHERS = new Set(["toHaveText", "toContainText", "toHaveValue"]);
 
 /** The comparison of a whole screen with its reference: of the page of the test, or of the page of another application. */
 const WHOLE_SCREEN = /^await expect\((?:\w+\.)?page\)\.toHaveScreenshot\(/;
+/** The comparison of the accessibility tree of a whole page with its reference. */
+const WHOLE_TREE = /^await expect\((?:\w+\.)?page\.locator\("body"\)\)\.toMatchAriaSnapshot\(\)/;
 
 /** What the gates tell the agent would be accepted, once they refused the same reason three times. */
 export interface ScenarioHelp {
@@ -54,18 +56,19 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
     const asserted = range === undefined ? [] : outline.assertions.filter((assertion) => range.start <= assertion.start && assertion.start < range.end);
     if (range !== undefined && !outline.actions.some((start) => range.start <= start && start < range.end))
       refusals.push(actionRefusal(number, step, help.codes));
-    // A visual step compares the whole page, at the tolerance of the plan: one that compares a part of it, or lets more differ, verifies less.
+    // A visual step compares the whole page, its image at the tolerance of the plan and its tree: one that compares a part of it, or lets more differ, verifies less.
     if (range !== undefined && step.screenshot !== undefined) {
-      const kept = asserted.some(
-        (assertion) =>
-          WHOLE_SCREEN.test(assertion.code) &&
-          assertion.code.includes("fullPage: true") &&
-          assertion.code.includes(`maxDiffPixelRatio: ${step.screenshot!.tolerance} `),
-      );
+      const kept =
+        asserted.some(
+          (assertion) =>
+            WHOLE_SCREEN.test(assertion.code) &&
+            assertion.code.includes("fullPage: true") &&
+            assertion.code.includes(`maxDiffPixelRatio: ${step.screenshot!.tolerance} `),
+        ) && asserted.some((assertion) => WHOLE_TREE.test(assertion.code));
       if (!kept)
         refusals.push({
           code: "TEST-VISUAL",
-          message: `step ${number} must compare the whole screen with its reference, at the tolerance of the plan: await expect(page).toHaveScreenshot({ fullPage: true, …, maxDiffPixelRatio: ${step.screenshot.tolerance} }). A zone that changes is added to mask; the comparison is never held to one element nor to what the window shows, and the tolerance never raised.`,
+          message: `step ${number} must compare the whole screen with its references, its image at the tolerance of the plan and its accessibility tree: await expect(page).toHaveScreenshot({ fullPage: true, …, maxDiffPixelRatio: ${step.screenshot.tolerance} }); then await expect(page.locator("body")).toMatchAriaSnapshot();. A zone that changes is added to mask; the comparison is never held to one element nor to what the window shows, and the tolerance never raised.`,
           remedy: help.skeleton,
         });
     }

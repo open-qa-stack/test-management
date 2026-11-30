@@ -266,26 +266,32 @@ describe("the gates of a visual test", () => {
     return scenarioErrors(syntax.outline, visual, { skeleton: "The skeleton.", codes: [] });
   };
 
-  it("keep the comparison of the whole page at the tolerance of the plan, with whatever the agent masked", async () => {
+  const TREE = 'await expect(page.locator("body")).toMatchAriaSnapshot();';
+
+  it("keep the comparison of the whole page, its image at the tolerance of the plan, with whatever the agent masked, and its tree", async () => {
     assert.deepEqual(
       await codes(
-        'await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", mask: [page.getByRole("cell", { name: "Total" })], maxDiffPixelRatio: 0.01 });',
+        `await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", mask: [page.getByRole("cell", { name: "Total" })], maxDiffPixelRatio: 0.01 });\n    ${TREE}`,
       ),
       [],
     );
   });
 
-  it("refuse one held to an element, one whose tolerance is raised, one of what the window shows alone, and a step that compares nothing", async () => {
+  it("refuse an image held to an element, one whose tolerance is raised, one of what the window shows alone, a step without the tree or with that of a part, and one that compares nothing", async () => {
     const refused = {
       code: "TEST-VISUAL",
       message:
-        "step 1 must compare the whole screen with its reference, at the tolerance of the plan: await expect(page).toHaveScreenshot({ fullPage: true, …, maxDiffPixelRatio: 0.01 }). A zone that changes is added to mask; the comparison is never held to one element nor to what the window shows, and the tolerance never raised.",
+        'step 1 must compare the whole screen with its references, its image at the tolerance of the plan and its accessibility tree: await expect(page).toHaveScreenshot({ fullPage: true, …, maxDiffPixelRatio: 0.01 }); then await expect(page.locator("body")).toMatchAriaSnapshot();. A zone that changes is added to mask; the comparison is never held to one element nor to what the window shows, and the tolerance never raised.',
       remedy: "The skeleton.",
     };
+    const whole = 'await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });';
     for (const comparison of [
-      'await expect(page.getByRole("heading", { name: "Orders" })).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });',
-      'await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.2 });',
-      'await expect(page).toHaveScreenshot({ animations: "disabled", maxDiffPixelRatio: 0.01 });',
+      `await expect(page.getByRole("heading", { name: "Orders" })).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });\n    ${TREE}`,
+      `await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.2 });\n    ${TREE}`,
+      `await expect(page).toHaveScreenshot({ animations: "disabled", maxDiffPixelRatio: 0.01 });\n    ${TREE}`,
+      whole,
+      `${whole}\n    await expect(page.getByRole("main")).toMatchAriaSnapshot();`,
+      TREE,
       "",
     ])
       assert.deepEqual(await codes(comparison), [refused], comparison);

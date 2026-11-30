@@ -121,7 +121,7 @@ const FILE_WRITE = /\.(saveAs|storageState|pdf)\s*\(|\bpath\s*:/;
 export function fileErrors(content: string): string[] {
   return FILE_WRITE.test(content)
     ? [
-        "The test writes a file (saveAs, storageState, pdf or a path option); a test writes no file, the runner keeps what it needs. To compare a page with its reference, use await expect(page).toHaveScreenshot().",
+        'The test writes a file (saveAs, storageState, pdf or a path option); a test writes no file, the runner keeps what it needs. To compare a page with its references, use await expect(page).toHaveScreenshot() and await expect(page.locator("body")).toMatchAriaSnapshot().',
       ]
     : [];
 }
