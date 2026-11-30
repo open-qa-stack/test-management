@@ -73,6 +73,17 @@ The request is a session: the command runs it in your test repository as `oqas -
 
 The console runs the sessions opened through it one at a time: the next one waits its turn. A session opened with `oqas --brief` runs in its terminal; run one at a time on a test repository. It listens on your machine alone, and asks nobody who they are: [the command](../apps/cli/docs/oqas-command.md#the-console) says what it serves, on which port, and how it stops.
 
+### From a container image
+
+The repository builds the same console into one image, on the official Playwright image at the version the workspace pins, which runs the tests of the repository it is given. No image is published yet: build it from the clone, then start it on your test repository.
+
+```sh
+docker build -t test-management <clone>
+docker run --rm -p 127.0.0.1:6727:6727 -v "$PWD:/repository" test-management
+```
+
+The console is at `http://127.0.0.1:6727`. Inside the container it listens beyond the machine, so that the port can be published: publish it on this machine alone, as above, since the console asks nobody who they are. The state of the instance stays in `.oqas` of the folder mounted; the keys you type stay there too, never in the image. The image takes the arguments of `oqas` as well: `docker run --rm -it -v "$PWD:/repository" test-management --repository /repository` opens the conversation.
+
 An instance that several people share is a server that stays, [the API](../apps/api/docs/running.md), which serves the same console and can keep its database on a PostgreSQL server: [the database](../packages/store/docs/database.md#one-schema-two-databases) says how.
 
 ## What the repository holds afterwards
