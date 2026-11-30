@@ -9,6 +9,7 @@ import {
   validateConfig,
   type CommandRunner,
   type EndedLaunch,
+  type ExecutionOrigin,
   type ExecutionStorePort,
   type LaunchProgress,
   type LaunchRequest,
@@ -44,10 +45,16 @@ export interface LaunchHost {
   readonly now: () => Date;
 }
 
+/** Where the execution of a launch comes from: the schedule that launched it, else the campaign it is for, else a person. */
+function originOf({ campaign, schedule }: TestLaunch): ExecutionOrigin {
+  if (schedule !== undefined) return "schedule";
+  return campaign === undefined ? "manual" : "campaign";
+}
+
 /**
  * One launch of tests of the repository, as they are, with no agent: the runner runs them at the version the
  * lockfile installs, against an environment the configuration declares, and their execution is kept with the
- * origin `manual`, or `campaign` for the tests of a campaign, as that of a session is. A test that fails is run once
+ * origin `manual`, `campaign` for the tests of a campaign, or `schedule` for those a schedule launched, as that of a session is. A test that fails is run once
  * more: one that passes then is flaky. Once the execution is kept, the analyst reads the tests that failed, : what it read is kept with the execution, before the launch ends.
  *
  * @remarks
@@ -104,6 +111,7 @@ export class LaunchRun {
       environment,
       paths: [...(request.paths ?? [])],
       ...(request.campaign === undefined ? {} : { campaign: request.campaign }),
+      ...(request.schedule === undefined ? {} : { schedule: request.schedule }),
     };
     return new LaunchRun(host, result.config, launch);
   }
@@ -115,7 +123,7 @@ export class LaunchRun {
    */
   async run(): Promise<EndedLaunch> {
     const { repository, configuration, store, env, runner, now } = this.#host;
-    const { environment, paths, campaign } = this.launch;
+    const { environment, paths, campaign, schedule } = this.launch;
     const ended = (end: Pick<EndedLaunch, "execution" | "failure">): EndedLaunch => ({ ...this.launch, endedAt: now().toISOString(), ...end });
     try {
       const pinned = new PinnedRun({
@@ -134,10 +142,12 @@ export class LaunchRun {
       if (!prepared.ok) return ended({ failure: prepared.reason });
       const { result } = await pinned.run();
       if (result.report === undefined) return ended({ failure: result.tests[0]?.reason ?? "The runner wrote no report." });
-      const execution = await new ExecutionRecorder({ repository, configuration, store, now }).record(
-        result.report,
-        campaign === undefined ? { origin: "manual", environment } : { origin: "campaign", campaignId: campaign, environment },
-      );
+      const execution = await new ExecutionRecorder({ repository, configuration, store, now }).record(result.report, {
+        origin: originOf(this.launch),
+        environment,
+        ...(campaign === undefined ? {} : { campaignId: campaign }),
+        ...(schedule === undefined ? {} : { scheduleId: schedule }),
+      });
       // The run read the report it wrote: the recorder reads it as well.
       const kept = (await store.get(execution!.id))!;
       // The execution is kept: an analysis that fails leaves its tests without a reading, and the launch as it ended.

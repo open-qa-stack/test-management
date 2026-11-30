@@ -19,7 +19,7 @@ describe("the commands a person may be typing", () => {
     assert.deepEqual(hintedCommands("/"), SLASH_COMMANDS);
     assert.deepEqual(
       hintedCommands("/s").map(({ name }) => name),
-      ["sessions", "stop", "secrets"],
+      ["sessions", "stop", "schedules", "secrets"],
     );
     assert.deepEqual(
       hintedCommands("/stop").map(({ name }) => name),

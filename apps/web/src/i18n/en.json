@@ -426,6 +426,8 @@
     "launch_refused": "The tests cannot be launched now: a session or another launch is running, or the environment asked for is not declared.",
     "unknown_campaign": "The instance does not keep this campaign.",
     "campaign_refused": "The campaign refuses this change: its state does not allow it, a test it names is not in the repository, or no test is chosen yet.",
+    "unknown_schedule": "The instance does not keep this schedule.",
+    "schedule_refused": "The schedule is refused: check its name, its time (HH:MM on 24 hours), its day, and what it launches — an existing campaign, or tests against a declared environment.",
     "unexplained": "The instance ran into an error.",
     "unreachable": "The instance does not answer.",
     "unreadable": "The answer of the instance cannot be read.",
@@ -1428,6 +1430,7 @@
     "noTest": "No test ran in this execution.",
     "forCampaign": "Launched for a campaign →",
     "manual": "Launched by hand, with no agent.",
+    "bySchedule": "Launched by a schedule, with no agent.",
     "first": "First run of these tests.",
     "search": "Search a test",
     "noMatch": "No test matches this search.",
@@ -1538,6 +1541,47 @@
         "title": "It is frozen, then launched",
         "note": "Each launch keeps what came of each test."
       }
+    }
+  },
+  "schedules": {
+    "title": "Scheduled launches",
+    "lead": "Tests that launch themselves, every day or one day of the week, at the time of this machine, while the console runs.",
+    "reading": "Reading the scheduled launches…",
+    "none": "No launch is scheduled.",
+    "everyDay": "Every day at {{time}}",
+    "onDay": "On {{day}} at {{time}}",
+    "allTests": "Every test",
+    "testsOn": "Tests on {{environment}}",
+    "campaign": "Campaign {{name}}",
+    "unknownCampaign": "Campaign removed",
+    "next": "Next launch: {{date}}",
+    "paused": "Paused",
+    "refused": "Launched nothing on {{date}}: {{refusal}}",
+    "lastExecution_one": "Latest execution: {{count}} failure out of {{total}} tests →",
+    "lastExecution_other": "Latest execution: {{count}} failures out of {{total}} tests →",
+    "pause": "Pause",
+    "resume": "Resume",
+    "remove": "Remove",
+    "days": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "form": {
+      "title": "Schedule a launch",
+      "name": "Name of the launch",
+      "namePlaceholder": "Nightly",
+      "time": "Time",
+      "day": "Day",
+      "everyDay": "Every day",
+      "what": "What it launches",
+      "environment": "Environment of the tests",
+      "submit": "Schedule",
+      "pending": "Scheduling…"
     }
   },
   "campaign": {
@@ -1860,7 +1904,8 @@
     "origins": {
       "design": "Agent session",
       "manual": "Manual launch",
-      "campaign": "Campaign"
+      "campaign": "Campaign",
+      "schedule": "Schedule"
     },
     "phases": {
       "configuration": "Configuration",

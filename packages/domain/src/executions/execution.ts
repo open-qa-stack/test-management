@@ -3,12 +3,12 @@ import type { HumanQualification, ResultReading } from "./failure-reading.ts";
 /**
  * Where an execution of tests comes from: `design` for the run of the tests a session of design wrote, `manual` for
  * tests of the repository a person launched as they are, with no agent, `campaign` for the tests of a campaign
- * launched so.
+ * launched so, `schedule` for tests a schedule launched at one of its occurrences.
  */
-export type ExecutionOrigin = "design" | "manual" | "campaign";
+export type ExecutionOrigin = "design" | "manual" | "campaign" | "schedule";
 
 /** The origins of an execution, in the order a person chooses among them. */
-export const EXECUTION_ORIGINS: readonly ExecutionOrigin[] = ["design", "manual", "campaign"];
+export const EXECUTION_ORIGINS: readonly ExecutionOrigin[] = ["design", "manual", "campaign", "schedule"];
 
 /**
  * What came of a test in an execution, as the runner reported it: `passed` when it went as expected, `failed` when it
@@ -71,6 +71,8 @@ export interface Execution {
   readonly sessionId?: string;
   /** The campaign the execution belongs to, for one launched for a campaign. */
   readonly campaignId?: string;
+  /** The schedule that launched the execution, for one a schedule launched; kept after the schedule is removed. */
+  readonly scheduleId?: string;
   /** When the execution was kept, as an ISO 8601 date. */
   readonly ranAt: string;
   /** The environment its tests ran against; left out for an execution kept before the instance kept it. */
@@ -108,6 +110,8 @@ export interface ExecutionQuery {
   readonly origin?: ExecutionOrigin;
   /** The identifier of the campaign the executions were launched for. */
   readonly campaign?: string;
+  /** The identifier of the schedule that launched the executions. */
+  readonly schedule?: string;
   /** An ISO 8601 date: only the executions kept from then on. */
   readonly since?: string;
 }

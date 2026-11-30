@@ -9,6 +9,8 @@ import type {
   ListedDefect,
   LaunchState,
   RepositoryTest,
+  ScheduleOverview,
+  SchedulePlan,
   TestChange,
   TestExecution,
   TestReading,
@@ -47,6 +49,12 @@ export class ListedInstance {
 
   /** The launch of tests that runs, and the last one that ended. */
   public launches: LaunchState = {};
+
+  /** The scheduled launches of the instance, the latest made first. */
+  public schedules: ScheduleOverview[] = [];
+
+  /** The code the instance refuses the next schedule with, once; none to take it. */
+  public scheduleRefusal: string | undefined;
 
   /** The code the instance refuses the next change of a campaign with, once; none to take it. */
   public refusal: string | undefined;
@@ -212,6 +220,29 @@ export class ListedInstance {
     return { status: 200, body: JSON.stringify(found) };
   }
 
+  /** What the API answers of the scheduled launches; `undefined` for any other path. */
+  #schedulesApi(path: string, method: string, body: string | undefined): { status: number; body: string } | undefined {
+    if (path === "/api/schedules" && method === "POST") {
+      const refusal = this.scheduleRefusal;
+      this.scheduleRefusal = undefined;
+      if (refusal !== undefined) return { status: 422, body: JSON.stringify({ code: refusal, detail: "No." }) };
+      const plan = JSON.parse(body!) as SchedulePlan;
+      const schedule = { ...plan, id: `s${this.schedules.length + 1}`, active: true, createdAt: "2026-11-30T09:00:00.000Z", next: "2026-12-01T02:00:00.000Z" };
+      this.schedules.unshift(schedule);
+      return { status: 201, body: JSON.stringify(schedule) };
+    }
+    if (path === "/api/schedules") return { status: 200, body: JSON.stringify({ items: this.schedules }) };
+    const [, id, gesture] = /^\/api\/schedules\/([^/]+)(?:\/(\w+))?$/.exec(path) ?? [];
+    if (id === undefined) return undefined;
+    if (method === "DELETE") {
+      this.schedules = this.schedules.filter((schedule) => schedule.id !== id);
+      return { status: 204, body: "" };
+    }
+    const active = gesture === "resumption";
+    this.schedules = this.schedules.map((schedule) => (schedule.id === id ? { ...schedule, active } : schedule));
+    return { status: 200, body: JSON.stringify(this.schedules.find((schedule) => schedule.id === id)) };
+  }
+
   /** What came of the tests of a file in each execution, the latest first: its results in the executions. */
   #ofFile(): readonly TestExecution[] {
     return this.executions.flatMap(({ report: _report, results, ...head }) => results.map((result) => ({ ...head, result })));
@@ -221,6 +252,8 @@ export class ListedInstance {
   public readonly api: Api = (request) => {
     const campaigns = this.#campaignsApi(request.path, request.method, request.body);
     if (campaigns !== undefined) return campaigns;
+    const schedules = this.#schedulesApi(request.path, request.method, request.body);
+    if (schedules !== undefined) return schedules;
     const defects = this.#defectsApi(request.path, request.method, request.body);
     if (defects !== undefined) return defects;
     if (request.path === "/api/configuration" && this.unconfigured) return { status: 503, body: JSON.stringify({ code: "unavailable" }) };

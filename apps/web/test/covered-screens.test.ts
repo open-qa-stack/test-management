@@ -481,8 +481,8 @@ describe("the code of the console is covered in full", () => {
         await page.evaluate(() => (window.location.hash = "#/campaigns"));
         await page.getByRole("link", { name: /Recette 4\.2/ }).waitFor();
         instance.untested = false;
-        await page.getByRole("textbox", { name: "Nom" }).fill("Recette 4.3");
-        await page.getByRole("textbox", { name: "Environnement" }).fill("local");
+        await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Recette 4.3");
+        await page.getByRole("textbox", { name: "Environnement", exact: true }).fill("local");
         await page.getByText("En dire plus").click();
         await page.getByLabel("Version visée").fill("4.3");
         await page.getByLabel("Dernier jour").fill("2026-12-05");
@@ -523,12 +523,57 @@ describe("the code of the console is covered in full", () => {
         // Once the configuration is read again, the form offers the environments it declares.
         instance.unconfigured = false;
         await page.evaluate(() => (window.location.hash = "#/campaigns"));
-        await page.locator('select[name="environment"]').waitFor();
+        await page.locator('.campaign-plan select[name="environment"]').waitFor();
       },
       instance.api,
     );
     assert.ok(list!.lines.length > 0 && one!.lines.length > 0, "the pages are in the build");
     assert.deepEqual([list!.uncovered, one!.uncovered], [[], []]);
+  });
+
+  it("runs every line of the scheduled launches when they are used in the browser: schedule one, refused then taken, pause it, resume it, remove it", async () => {
+    const instance = new ListedInstance();
+    const [section] = await app().measure(
+      ["src/campaigns/schedules-page.tsx"],
+      async (page) => {
+        await page.goto("http://console.test/#/campaigns");
+        await page.getByText("Aucun lancement planifié.").waitFor();
+        await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Nuit");
+        await page.locator('.schedule-plan select[name="day"]').selectOption("monday");
+        instance.scheduleRefusal = "schedule_refused";
+        await page.getByRole("button", { name: "Planifier", exact: true }).click();
+        await page.getByText("La planification est refusée").waitFor();
+        await page.getByRole("button", { name: "Planifier", exact: true }).click();
+        await page.getByText("Le lundi à 03:00").waitFor();
+        await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Recette");
+        await page.locator('.schedule-plan select[name="what"]').selectOption("c1");
+        await page.getByRole("button", { name: "Planifier", exact: true }).click();
+        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor();
+        await page.getByRole("button", { name: "Mettre en pause" }).first().click();
+        await page.getByRole("button", { name: "Reprendre" }).waitFor();
+        await page.getByRole("button", { name: "Reprendre" }).click();
+        await page.getByRole("button", { name: "Supprimer" }).first().click();
+        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor({ state: "detached" });
+        // The environment is typed while the configuration cannot be read.
+        instance.unconfigured = true;
+        await page.evaluate(() => (window.location.hash = "#/agent"));
+        await page.evaluate(() => (window.location.hash = "#/campaigns"));
+        await page.locator('.schedule-plan input[name="environment"]').fill("");
+        await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Tout");
+        await page.getByRole("button", { name: "Planifier", exact: true }).click();
+        await page.getByText("Tous les jours à 03:00 · Tous les tests").waitFor();
+      },
+      instance.api,
+    );
+    assert.ok(section!.lines.length > 0, "the page is in the build");
+    assert.deepEqual(section!.uncovered, []);
+    assert.deepEqual(
+      instance.schedules.map(({ name, timing, environment, campaign }) => [name, timing, environment, campaign]),
+      [
+        ["Tout", { time: "03:00" }, undefined, undefined],
+        ["Nuit", { time: "03:00", day: "monday" }, "local", undefined],
+      ],
+    );
   });
 
   it("lets the screens of the campaigns fit the width of a small phone", async () => {

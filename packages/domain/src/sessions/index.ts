@@ -107,6 +107,8 @@ export type {
   CampaignVerdict,
 } from "../campaigns/campaign.ts";
 export { CAMPAIGN_DETAILS } from "../campaigns/campaign.ts";
+export type { Schedule, ScheduleDay, ScheduleList, ScheduleOccurrence, ScheduleOverview, SchedulePlan, ScheduleTiming } from "../schedules/schedule.ts";
+export { SCHEDULE_DAYS } from "../schedules/schedule.ts";
 export { testFacets, type TestFacets } from "../repository-tests/test-facets.ts";
 export { campaignCounts, campaignVerdict, failureStanding, type FailureStanding } from "../campaigns/campaign-rules.ts";
 export type { TestReading } from "../repository-tests/test-reading.ts";

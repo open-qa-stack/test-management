@@ -38,6 +38,8 @@ const KINDS: Readonly<Record<ProblemCode, ProblemKind>> = {
   launch_refused: { status: HttpStatus.CONFLICT, title: "Launch refused" },
   unknown_campaign: { status: HttpStatus.NOT_FOUND, title: "Unknown campaign" },
   campaign_refused: { status: HttpStatus.CONFLICT, title: "Campaign refused" },
+  unknown_schedule: { status: HttpStatus.NOT_FOUND, title: "Unknown schedule" },
+  schedule_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Schedule refused" },
   unknown_domain: { status: HttpStatus.NOT_FOUND, title: "Unknown domain" },
   domain_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Domain refused" },
   unknown_secret: { status: HttpStatus.NOT_FOUND, title: "Unknown variable" },

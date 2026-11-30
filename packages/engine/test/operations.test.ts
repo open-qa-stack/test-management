@@ -25,6 +25,7 @@ import {
   Defects,
   AgentMemory,
   TestSources,
+  Schedules,
   type EngineClasses,
 } from "../src/index.ts";
 import * as engine from "../src/index.ts";
@@ -50,6 +51,7 @@ const CLASSES: { readonly [C in keyof EngineClasses]: { readonly prototype: obje
   Executions,
   PastRuns,
   Campaigns,
+  Schedules,
   AgentPrompts,
   CharterRules,
 };

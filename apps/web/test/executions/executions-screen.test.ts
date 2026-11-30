@@ -55,7 +55,7 @@ describe("the executions of the tests", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /^Exécutions Les exécutions des tests, la plus récente d’abord\. Résultat Toutes Avec un échec Sans échec Origine Toutes les origines Session de l’agent Lancement manuel Campagne Période Toutes les dates Dernières 24 heures 7 derniers jours 30 derniers jours 19 nov\. 2026, \d\d:\d\d Session de l’agent · Test the policies 5 tests · 9 s 2 réussis 1 échoué Voir l’échec Détail par test /,
+      /^Exécutions Les exécutions des tests, la plus récente d’abord\. Résultat Toutes Avec un échec Sans échec Origine Toutes les origines Session de l’agent Lancement manuel Campagne Planification Période Toutes les dates Dernières 24 heures 7 derniers jours 30 derniers jours 19 nov\. 2026, \d\d:\d\d Session de l’agent · Test the policies 5 tests · 9 s 2 réussis 1 échoué Voir l’échec Détail par test /,
     );
     assert.match(html, /<span class="tests-mark failed" role="img" aria-label="Échoué">/);
     assert.match(html, new RegExp(`<a href="#/agent/sessions/${SESSION.id}">Test the policies</a>`));

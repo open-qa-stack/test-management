@@ -329,6 +329,7 @@ content-type: application/problem+json; charset=utf-8
 | `launch_refused` | `409` | `/problems/launch-refused` | Tests that cannot be launched now: see [launching tests](executions.md#launching-tests). |
 | `unknown_domain`, `domain_refused` | `404`, `422` | `/problems/unknown-domain`, … | The refusals of [the domains of the knowledge](knowledge.md#the-domains-of-the-knowledge): among them, a session kept to a domain that is excluded. |
 | `unknown_campaign`, `campaign_refused` | `404`, `409` | `/problems/unknown-campaign`, … | The refusals of [the campaigns](campaigns.md#problems). |
+| `unknown_schedule`, `schedule_refused` | `404`, `422` | `/problems/unknown-schedule`, … | The refusals of [the schedules](schedules.md#problems). |
 | `error` | any other | `/problems/error` | Anything else: a route that does not exist (`404`), a media type the API does not read (`415`), or a failure of the API (`500`). |
 
 A failure of the API is logged on the instance and answered `500` with a detail that says nothing of it: the message of such an error may name a file or an address of the machine.

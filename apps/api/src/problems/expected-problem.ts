@@ -7,6 +7,8 @@ import {
   LaunchRefusedError,
   CampaignRefusedError,
   UnknownCampaignError,
+  ScheduleRefusedError,
+  UnknownScheduleError,
   NoConfigurationError,
   SessionEndedError,
   SessionStateError,
@@ -73,6 +75,9 @@ const NO_TEST = "List the tests of the repository with GET /tests: a test is nam
 /** What a client is told of a campaign the instance does not keep. */
 const NO_CAMPAIGN = "List the campaigns it keeps with GET /campaigns.";
 
+/** What a client is told of a schedule the instance does not keep. */
+const NO_SCHEDULE = "List the schedules it keeps with GET /schedules.";
+
 /** What a client is told of an execution the instance does not keep. */
 const NO_EXECUTION = "List the executions it keeps with GET /executions.";
 const NO_PROPOSAL = "List the tests to review with GET /reviews.";
@@ -137,6 +142,8 @@ export function expectedProblem(error: unknown): Problem | undefined {
   if (error instanceof LaunchRefusedError) return problemOf("launch_refused", error.message);
   if (error instanceof UnknownCampaignError) return problemOf("unknown_campaign", `${error.message} ${NO_CAMPAIGN}`);
   if (error instanceof CampaignRefusedError) return problemOf("campaign_refused", error.message);
+  if (error instanceof UnknownScheduleError) return problemOf("unknown_schedule", `${error.message} ${NO_SCHEDULE}`);
+  if (error instanceof ScheduleRefusedError) return problemOf("schedule_refused", error.message);
   if (error instanceof UnknownDomainError) return problemOf("unknown_domain", `${error.message} ${NO_DOMAIN}`);
   if (error instanceof DomainRefusedError) return problemOf("domain_refused", error.message);
   if (error instanceof UnknownSecretError) return problemOf("unknown_secret", `${error.message} ${NO_SECRET}`);

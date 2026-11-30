@@ -3,7 +3,7 @@
 An execution is a run of the Playwright tests of the test repository, with what came of each test. The instance keeps
 them in its database. An execution comes from a session of design — once a session runs the tests it wrote, the execution
 is kept from the report of the runner, before the session ends — or from a [launch of tests](#launching-tests): tests of the
-repository a person runs again as they are, with no agent. Its `origin` says which: `design` or `manual`. The routes are the
+repository a person runs again as they are, with no agent. Its `origin` says which: `design`, `manual`, `campaign` or `schedule`. The routes are the
 operations of the engine, said in HTTP.
 
 The runs the test repository ran before the instance kept its executions, the folders `<stateDir>/runs/run-<date>/`, are taken when the API starts, once each: they are dated by the start of their run, belong to no session, and keep no version, since the commit and the files of then are gone.
@@ -78,7 +78,7 @@ A page holds `limit` executions, 25 when the query does not say, 100 at most. Th
 
 | Field | What it says |
 |---|---|
-| `origin` | Where the execution comes from: `design` for the tests a session of design ran, `manual` for tests a person launched, `campaign` for those of a campaign. |
+| `origin` | Where the execution comes from: `design` for the tests a session of design ran, `manual` for tests a person launched, `campaign` for those of a campaign, `schedule` for those a [schedule](schedules.md) launched, which then names it as `scheduleId`. |
 | `sessionId` | The session that ran it; left out once that session is gone, or for an execution no session ran. |
 | `environment` | The environment its tests ran against; left out for an execution kept before the instance kept it. |
 | `commit` | The commit the test repository was at; left out for a folder without one. |

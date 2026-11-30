@@ -7,6 +7,8 @@ import {
   SessionEndedError,
   TestChangeRefusedError,
   UnknownCampaignError,
+  UnknownScheduleError,
+  ScheduleRefusedError,
   UnknownCaptureError,
   UnknownDocumentError,
   UnknownDocumentSourceError,
@@ -55,6 +57,8 @@ const REFUSALS = [
   LaunchRefusedError,
   UnknownCampaignError,
   CampaignRefusedError,
+  UnknownScheduleError,
+  ScheduleRefusedError,
   UnknownDocumentError,
   UnknownDocumentSourceError,
 ];

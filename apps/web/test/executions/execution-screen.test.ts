@@ -77,8 +77,9 @@ describe("the screen of an execution", () => {
     assert.match(told(), /Edit a policy 5 s Détails techniques/);
   });
 
-  it("says an execution was launched by hand, or for a campaign, which it leads to", () => {
+  it("says an execution was launched by hand, by a schedule, or for a campaign, which it leads to", () => {
     assert.match(textOf(screen({ value: { ...PAST, origin: "manual" } })), /Lancée à la main, sans agent\./);
+    assert.match(textOf(screen({ value: { ...PAST, origin: "schedule", scheduleId: "s1" } })), /Lancée par une planification, sans agent\./);
     const html = screen({ value: { ...PAST, origin: "campaign", campaignId: "c1" } });
     assert.match(html, /<a href="#\/campaigns\/view\?id=c1">Lancée pour une campagne →<\/a>/);
   });

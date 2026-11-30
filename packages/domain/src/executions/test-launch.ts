@@ -8,6 +8,8 @@ export interface LaunchRequest {
   readonly environment?: string;
   /** The campaign the tests are launched for: their execution belongs to it. */
   readonly campaign?: string;
+  /** The schedule that launches the tests, at one of its occurrences: their execution comes from it. */
+  readonly schedule?: string;
 }
 
 /** A test a launch finished, as the runner told it while the others still ran. */
@@ -35,6 +37,8 @@ export interface TestLaunch {
   readonly paths: readonly string[];
   /** The campaign it runs the tests of, for one launched for a campaign. */
   readonly campaign?: string;
+  /** The schedule it was launched by, for one a schedule launched. */
+  readonly schedule?: string;
   /** How far it went, for one that runs; left out once it ended, and until the runner started. */
   readonly progress?: LaunchProgress;
 }

@@ -24,6 +24,7 @@ export const OPERATIONS = {
   TestSources: ["read", "change"],
   Executions: ["page", "get", "ofFile", "verdicts", "versions", "qualify"],
   Campaigns: ["plan", "list", "progress", "choose", "ready", "launch", "close"],
+  Schedules: ["plan", "list", "pause", "resume", "remove"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],
 } as const;

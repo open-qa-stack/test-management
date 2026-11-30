@@ -221,6 +221,12 @@ export {
 } from "./campaigns/campaign-rules.ts";
 export { CampaignRefusedError } from "./campaigns/campaign-refused-error.ts";
 export { UnknownCampaignError } from "./campaigns/unknown-campaign-error.ts";
+export type { Schedule, ScheduleDay, ScheduleList, ScheduleOccurrence, ScheduleOverview, SchedulePlan, ScheduleTiming } from "./schedules/schedule.ts";
+export { SCHEDULE_DAYS } from "./schedules/schedule.ts";
+export { nextOccurrence, schedulePlan } from "./schedules/schedule-rules.ts";
+export { ScheduleRefusedError } from "./schedules/schedule-refused-error.ts";
+export { UnknownScheduleError } from "./schedules/unknown-schedule-error.ts";
+export type { ScheduleStorePort } from "./schedules/schedule-store-port.ts";
 export { OPERATIONS, operationIds, type OperationId } from "./operations/operations.ts";
 export { declaredSecrets } from "./secrets/declared-secrets.ts";
 export type { SourceCheck } from "./knowledge-check/source-check.ts";

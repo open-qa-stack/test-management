@@ -123,6 +123,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/tests …` | Runs [`oqas tests`](#the-tests-and-their-executions) with the same words. |
 | `/launch …` | Runs [`oqas launch`](#launching-tests) with the same words, in the process of the conversation: the input stays free while the tests run, and their execution is told once they ended. |
 | `/campaigns …` | Runs [`oqas campaigns`](#campaigns) with the same words; `/campaigns launch` runs in the process of the conversation, as `/launch` does. |
+| `/schedules …` | Runs [`oqas schedules`](#schedules) with the same words. |
 | `/executions …` | Runs [`oqas executions`](#the-tests-and-their-executions) with the same words. |
 | `/secrets` | Runs [`oqas secrets`](#the-values-of-the-variables): the variables the configuration names, and where the value of each comes from. `/secrets set <variable>` opens a field over the input, where the value is typed unseen, then saved as `oqas secrets set` saves it; Esc leaves, and nothing is saved. |
 | `/repository` | Runs [`oqas repository`](#the-configuration). |
@@ -130,7 +131,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/help` | Lists the commands and the keys. |
 | `/quit` | Leaves the conversation. |
 
-`/config`, `/knowledge`, `/tests`, `/launch`, `/campaigns`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
+`/config`, `/knowledge`, `/tests`, `/launch`, `/campaigns`, `/schedules`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
 
 A slash lists the commands as you type; Tab completes the first of them, and the start of a name is enough when no other command shares it.
 
@@ -400,6 +401,10 @@ It exits with `0` when each answers, with `4` when one does not, and with `3` wh
 ## Campaigns
 
 A campaign is made of tests of the repository chosen one by one, run against one environment until it is closed. `oqas campaigns plan <name> --environment <name>` plans one, with no test yet, and prints its identifier; `--objective`, `--target`, `--from`, `--until` and `--owner` say what it is for, the version of the application it tests, the days it is meant to run and who answers for it, which `oqas campaigns show` prints. `oqas campaigns choose <campaign> <test>...` chooses its tests, every test of the files named, while it is planned: they may change until `oqas campaigns ready <campaign>` fixes them. `oqas campaigns launch <campaign>` then launches its tests as [`oqas launch`](#launching-tests) does, in this process, and with the same exit codes; followed by `failed` or `not-run`, it launches only the tests that failed, or those no execution of it ran yet. `oqas campaigns show <campaign>` prints it with what came of each test, the verdict of the latest execution of it that ran the test; `oqas campaigns` lists them all, the latest planned first, with how many tests came to each verdict. `oqas campaigns close <campaign>` closes it for good. A step out of turn — launching a campaign still planned, choosing the tests of one that is ready — is refused with `3`, with what the campaign goes through.
+
+## Schedules
+
+A schedule launches tests by itself every day, or on one day of the week, at a time of this machine. `oqas schedules add <name> <HH:MM> [<day>] [<test>...] --environment <name>` makes one that launches every test, or those of the files named, against the environment; `oqas schedules add <name> <HH:MM> [<day>] --campaign <campaign>` makes one that launches the tests of a campaign, against its environment. `oqas schedules` lists them, with when each runs next, why its latest occurrence launched nothing when it did not, and its latest execution; `oqas schedules pause|resume|remove <schedule>` pauses one, resumes it without making up for what it missed, or removes it, the executions it launched staying. The tests are launched by the process that hosts the instance, `oqas --ui`, while it runs: what keeps one from running — a session or another launch under way — launches nothing, and the schedule says why. A time that is no time of the day, a day that is none of the week, a campaign the instance does not keep or an environment the configuration does not declare is refused with `3`.
 
 ## Speaking to a session
 

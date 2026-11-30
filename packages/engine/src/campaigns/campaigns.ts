@@ -131,17 +131,23 @@ export class Campaigns {
    *
    * @param id - The identifier of the campaign.
    * @param only - Which of its tests: those that failed, or those no execution of it ran yet; every one when left out.
+   * @param schedule - The schedule that launches them, at one of its occurrences; left out for a person.
    * @returns The launch, which runs.
    * @throws `UnknownCampaignError` when the instance keeps none under the identifier.
    * @throws `CampaignRefusedError` when it is planned or closed, or when none of its tests is of those asked for.
    * @throws What the launch raises: `LaunchRefusedError` while a session or another launch runs, among others.
    */
-  async launch(id: string, only?: CampaignLaunchScope): Promise<TestLaunch> {
+  async launch(id: string, only?: CampaignLaunchScope, schedule?: string): Promise<TestLaunch> {
     const campaign = await this.#campaign(id);
     if (campaign.status !== "in_progress") campaignTransition(campaign.status, "in_progress");
     const tests = only === undefined ? campaign.tests : await this.#only(campaign, only);
     const paths = [...new Set(tests.map(({ path }) => path))];
-    const launch = await this.#host.launcher.launch({ paths, environment: campaign.environment, campaign: id });
+    const launch = await this.#host.launcher.launch({
+      paths,
+      environment: campaign.environment,
+      campaign: id,
+      ...(schedule === undefined ? {} : { schedule }),
+    });
     // Of two first launches at once, the first puts it in progress: the second finds it there already.
     if (campaign.status === "ready") await this.#host.store.move(id, "ready", "in_progress");
     return launch;

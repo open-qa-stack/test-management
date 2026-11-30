@@ -5,6 +5,7 @@ import { agentsOf } from "./agents-arguments.ts";
 import { applicationsOf } from "./applications-arguments.ts";
 import { campaignsOf } from "./campaigns-arguments.ts";
 import { charterOf } from "./charter-arguments.ts";
+import { schedulesOf } from "./schedules-arguments.ts";
 import type { Command } from "./command.ts";
 import { configured } from "./config-arguments.ts";
 import { executionsOf } from "./executions-arguments.ts";
@@ -21,6 +22,8 @@ export function commandOf(
   words: readonly string[],
   options: {
     readonly environment: string | undefined;
+    /** The campaign `oqas schedules add` launches. */
+    readonly campaign?: string | undefined;
     readonly brief: string | undefined;
     readonly follow: boolean;
     readonly help: boolean;
@@ -31,7 +34,7 @@ export function commandOf(
     readonly connection: ConnectionOptions;
   },
 ): Command | string {
-  const { environment, brief, follow, help, init, asks, connection } = options;
+  const { environment, campaign, brief, follow, help, init, asks, connection } = options;
   if (help) return { name: "help" };
   const opens = environment !== undefined || brief !== undefined;
   const [name, ...rest] = words;
@@ -55,6 +58,7 @@ export function commandOf(
   if (name === "memory") return memoryOf(rest, opens || follow);
   if (name === "executions") return executionsOf(rest, opens || follow);
   if (name === "campaigns") return campaignsOf(rest, { environment, brief, follow });
+  if (name === "schedules") return schedulesOf(rest, { environment, campaign, brief, follow });
   if (name === "repository" || name === "project")
     return opens || follow || rest.length > 0 ? `oqas ${name} takes nothing after it, and no --brief, --environment nor --follow.` : { name };
   if (name === "launch") {

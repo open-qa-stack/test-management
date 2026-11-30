@@ -103,6 +103,20 @@ describe("a campaign", () => {
     );
   });
 
+  it("launched by a schedule, keeps an execution of the campaign that comes from the schedule", async () => {
+    const { campaigns } = await campaignsOf(REPOSITORY);
+    const id = await chosen(campaigns, "Recette", [QUOTE]);
+    await campaigns.ready(id);
+    assert.equal((await campaigns.launch(id, undefined, "s1")).schedule, "s1");
+    const [execution] = await eventually(async () => {
+      const kept = await hosted.executions.ofCampaign(id);
+      assert.equal(kept.length, 1);
+      return kept;
+    });
+    assert.deepEqual([execution!.origin, execution!.campaignId, execution!.scheduleId], ["schedule", id, "s1"]);
+    await eventually(async () => assert.equal((await hosted.sessions.launches()).running, undefined));
+  });
+
   it("launches the files of its tests in its environment, goes in progress, and gives each test its verdict in its latest execution", async () => {
     const { campaigns } = await campaignsOf(REPOSITORY);
     const id = await chosen(campaigns, "Recette", [QUOTE]);
