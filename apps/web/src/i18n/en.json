@@ -2050,7 +2050,8 @@
       "history": "History",
       "code": "Code",
       "knowledge": "Knowledge",
-      "commit": "Commit"
+      "commit": "Commit",
+      "screenshot": "Screenshot"
     }
   },
   "qualification": {

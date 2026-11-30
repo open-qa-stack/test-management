@@ -232,6 +232,7 @@ export { UnknownSecretError } from "./secrets/unknown-secret-error.ts";
 export type { CampaignStorePort } from "./campaigns/campaign-store-port.ts";
 export { resultChange, type ResultChange } from "./executions/result-change.ts";
 export { executionResults } from "./executions/execution-results.ts";
+export { failureScreenshots, type FailureScreenshot } from "./executions/failure-screenshots.ts";
 export type { ExecutionStorePort } from "./executions/execution-store-port.ts";
 export { testFacets, type TestFacets } from "./repository-tests/test-facets.ts";
 export type { TestReading } from "./repository-tests/test-reading.ts";

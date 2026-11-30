@@ -3,16 +3,20 @@ import {
   MAX_READING_SOURCES,
   READING_SOURCE_KINDS,
   failureReadingOf,
+  ImageToolResult,
   type ExecutionReading,
   type FailureReading,
   type TerminalEvent,
   type ToolDefinition,
 } from "@open-qa-stack/domain";
 import type { AgentTask } from "../common/agent-task.ts";
-import { ANALYST_INSTRUCTIONS, ANALYST_VALUES, READINGS_TOOL, analysisRequest, type FailedTest } from "./analyst-prompt.ts";
+import { ANALYST_INSTRUCTIONS, ANALYST_VALUES, READINGS_TOOL, SCREENSHOT_TOOL, analysisRequest, type FailedTest } from "./analyst-prompt.ts";
 
 /** Runs the session of the analyst, and gives how it ended. */
 export type AnalystSession = (task: Pick<AgentTask, "agent" | "instructions" | "values" | "tools" | "request" | "reminder">) => Promise<TerminalEvent>;
+
+/** Reads the PNG image of a screenshot. */
+export type ImageReader = (path: string) => Promise<Uint8Array>;
 
 /** What names a failed test in what the analyst gives. */
 const keyOf = ({ path, title }: { readonly path: string; readonly title: string }): string => JSON.stringify([path, title]);
@@ -26,14 +30,20 @@ const keyOf = ({ path, title }: { readonly path: string; readonly title: string 
  * the rules of the domain — a qualification it knows, a confidence from 0 to 1, a source at least —; one refused is told
  * with why, and the analyst is reminded of the tests it has not read until the session ends. A test left without a
  * reading is given why: the last refusal of its reading, how the session ended, or that none was given. The readings
- * change nothing of the verdicts.
+ * change nothing of the verdicts. When its model reads images, the analyst is told the screenshot the runner took of
+ * each test as it failed, and looks at it with `view_screenshot`, which shows it the image.
  */
 export class FailureAnalyst {
   private readonly run: AnalystSession;
+  private readonly readImage: ImageReader | undefined;
 
-  /** @param run - Runs the session of the analysis, under the limits of its caller. */
-  public constructor(run: AnalystSession) {
+  /**
+   * @param run - Runs the session of the analysis, under the limits of its caller.
+   * @param readImage - Reads a screenshot, when the model of the analyst reads images; without it, the analyst is not told of them.
+   */
+  public constructor(run: AnalystSession, readImage?: ImageReader) {
     this.run = run;
+    this.readImage = readImage;
   }
 
   /**
@@ -114,12 +124,28 @@ export class FailureAnalyst {
         return [...told, next].join("\n");
       },
     };
+    const screenshots = tests.flatMap((test) => (test.screenshot === undefined ? [] : [test.screenshot]));
+    const readImage = this.readImage;
+    const view: ToolDefinition[] =
+      readImage === undefined || screenshots.length === 0
+        ? []
+        : [
+            {
+              name: SCREENSHOT_TOOL,
+              description: "Shows the screenshot the runner took of a failed test as it failed, named by its path as the request gives it.",
+              parameters: { type: "object", properties: { path: { enum: screenshots } }, required: ["path"], additionalProperties: false },
+              execute: async (args) => {
+                const { path } = args as { path: string };
+                return new ImageToolResult({ path }, await readImage(path));
+              },
+            },
+          ];
     const last = await this.run({
       agent: "failure-analyst",
       instructions: ANALYST_INSTRUCTIONS,
       values: ANALYST_VALUES,
-      tools: [tool],
-      request: analysisRequest(environment, tests),
+      tools: [tool, ...view],
+      request: analysisRequest(environment, tests, view.length > 0),
       reminder: () => {
         const left = unread();
         return left.length === 0

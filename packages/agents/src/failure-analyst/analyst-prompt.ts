@@ -4,6 +4,9 @@ import { promptOf, type PromptTemplate, type PromptValues } from "../common/prom
 /** Name of the tool the analyst gives its readings with. */
 export const READINGS_TOOL = "give_readings";
 
+/** Name of the tool the analyst looks at the screenshot of a failure with, when its model reads images. */
+export const SCREENSHOT_TOOL = "view_screenshot";
+
 /** The prompt of the agent that reads the failed tests of an execution, with the tool it reads them with. */
 export const ANALYST_PROMPT = {
   template: `You read the tests that failed in one run of an automated test suite, and say for each what most likely made it fail. You change no test and you act on no application: a reading is a diagnosis, never a fact.
@@ -41,6 +44,8 @@ export interface FailedTest {
   readonly history: readonly ExecutionVerdict[];
   /** The text of its file, when it could be read. */
   readonly text?: string;
+  /** Where the runner wrote the screenshot it took as the test failed, when it took one. */
+  readonly screenshot?: string;
 }
 
 /** How a test failed, as the report says it, on a line or two. */
@@ -59,13 +64,16 @@ function failureText({ step, message, expected, received }: ExecutionFailure = {
  *
  * @param environment - The environment the tests ran against, when the execution tells it.
  * @param tests - The failed tests, in the order of the report.
+ * @param seesImages - Whether the analyst can look at the screenshots of the failures: each is then told, with how to cite it.
  * @returns The message to send to the analyst.
  */
-export function analysisRequest(environment: string | undefined, tests: readonly FailedTest[]): string {
+export function analysisRequest(environment: string | undefined, tests: readonly FailedTest[], seesImages = false): string {
+  const shown = seesImages && tests.some((test) => test.screenshot !== undefined);
   const described = tests.map((test, at) =>
     [
       `${at + 1}. ${test.path} › ${test.title} (project ${test.project})`,
       `Failure: ${failureText(test.failure)}`,
+      ...(shown && test.screenshot !== undefined ? [`Screenshot at the failure: ${test.screenshot}`] : []),
       `History, latest first: ${test.history.length === 0 ? "never run before." : test.history.join(", ")}`,
       test.text === undefined
         ? "Its file could not be read."
@@ -75,7 +83,12 @@ export function analysisRequest(environment: string | undefined, tests: readonly
   return [
     `${tests.length === 1 ? "One test" : `${tests.length} tests`} failed in a run${environment === undefined ? "" : ` against the environment ${environment}`}.`,
     described.join("\n\n"),
-    `Qualifications: ${FAILURE_QUALIFICATIONS.join(", ")}. Kinds of sources: ${READING_SOURCE_KINDS.join(", ")}.`,
+    ...(shown
+      ? [
+          `Look at the screenshot of a failure with ${SCREENSHOT_TOOL} and cite it as a source of the kind screenshot, by its path. A state the image alone suggests, such as a button that looks disabled or a tab that looks chosen, is a hypothesis unless the failure confirms it: say it is one.`,
+        ]
+      : []),
+    `Qualifications: ${FAILURE_QUALIFICATIONS.join(", ")}. Kinds of sources: ${READING_SOURCE_KINDS.filter((kind) => shown || kind !== "screenshot").join(", ")}.`,
     `Next: call ${READINGS_TOOL} with a reading of each failed test, named by its path and its title.`,
   ].join("\n\n");
 }
