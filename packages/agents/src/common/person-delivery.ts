@@ -84,8 +84,8 @@ export class PersonDelivery {
 
 /** The result of a tool with the messages of the person beside what it returned. */
 function carrying(result: unknown, person: string): unknown {
-  // The image of a result goes on to the model: only what is read with it gains the messages.
-  if (result instanceof ImageToolResult) return new ImageToolResult(carrying(result.value, person) as Readonly<Record<string, unknown>>, result.png);
+  // The images of a result go on to the model: only what is read with them gains the messages.
+  if (result instanceof ImageToolResult) return new ImageToolResult(carrying(result.value, person) as Readonly<Record<string, unknown>>, ...result.pngs);
   const plain = typeof result === "object" && result !== null && !Array.isArray(result) && !("person" in result);
   return plain ? { ...result, person } : { result, person };
 }

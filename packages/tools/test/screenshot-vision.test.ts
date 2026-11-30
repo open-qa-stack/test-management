@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, it } from "vitest";
 import { ImageToolResult, type Application, type ToolDefinition } from "@open-qa-stack/domain";
 import { testSite, type TestSite } from "@open-qa-stack/testing";
 import { renderedText, type ShadowTree } from "../src/browser/rendered-text.ts";
+import { MAX_TREE_CHANGES, treeChanges } from "../src/browser/tree-changes.ts";
 import { treeStates } from "../src/browser/tree-states.ts";
 import { browserTools } from "../src/index.ts";
 
@@ -23,6 +24,9 @@ beforeAll(async () => {
     "/": '<h1>Policies</h1><div data-testid="box" style="position: absolute; top: 120px; left: 40px; width: 200px; height: 100px; background: #36c"></div>',
     "/login": '<label for="pw">Password</label><input id="pw" type="password"><label for="code">Code</label><input id="code">',
     "/hint": `<p>Demo account: max@example.com, ${PASSWORD}</p>`,
+    "/toggle":
+      "<button aria-expanded=\"false\" onclick=\"this.setAttribute('aria-expanded', 'true'); document.getElementById('details').hidden = false\">Details</button><p id=\"details\" hidden>Insured since 2019</p>",
+    "/reveal": `<button onclick="document.getElementById('hint').textContent = '${PASSWORD}'">Hint</button><p id="hint"></p>`,
     // As in a trial of a local model: grey buttons it took for disabled, and a tab it took for the chosen one.
     "/states":
       '<div role="tablist"><button role="tab" aria-selected="false" style="font-weight: bold">Details</button><button role="tab" aria-selected="true">History</button></div>' +
@@ -115,24 +119,24 @@ describe("criterion 2 — with vision, the screenshot tool gives the image, neve
     await withTools(true, async (tool) => {
       const result = await shot(tool);
       assert.ok(result instanceof ImageToolResult);
-      assert.deepEqual(result.size, { width: 1280, height: 720 });
+      assert.deepEqual(result.sizes[0], { width: 1280, height: 720 });
       assert.deepEqual(Object.keys(result.value), ["path", "treeStates"]);
-      assert.deepEqual(Buffer.from(result.png), readFileSync(result.value["path"] as string));
+      assert.deepEqual(Buffer.from(result.pngs[0]!), readFileSync(result.value["path"] as string));
     });
   });
 
   it("gives the whole page when asked, at the same width", async () => {
     await withTools(true, async (tool) => {
       await tool("goto").execute({ url: "/long" });
-      const { size } = await shot(tool, { fullPage: true });
-      assert.equal(size.width, 1280);
-      assert.ok(size.height > 3000);
+      const [size] = (await shot(tool, { fullPage: true })).sizes;
+      assert.equal(size!.width, 1280);
+      assert.ok(size!.height > 3000);
     });
   });
 
   it("crops to one element at the scale of the page, rather than reducing", async () => {
     await withTools(true, async (tool) => {
-      assert.deepEqual((await shot(tool, { within: { testId: "box" } })).size, { width: 200, height: 100 });
+      assert.deepEqual((await shot(tool, { within: { testId: "box" } })).sizes[0], { width: 200, height: 100 });
       await assert.rejects(tool("screenshot").execute({ within: { testId: "missing" } }), /^Error: page\.getByTestId\("missing"\) matches no element\./);
     });
   });
@@ -229,7 +233,7 @@ describe("criterion 3 — no image of a page that shows a secret goes to the mod
         const result = await tool("screenshot").execute({});
         if (!vision) return readFileSync((result as { path: string }).path);
         assert.ok(result instanceof ImageToolResult, "the image of the page is given");
-        return Buffer.from(result.png);
+        return Buffer.from(result.pngs[0]!);
       });
     const [covered, empty] = [await filled(true, true), await filled(true, false)];
     assert.deepEqual(covered, empty, "the image does not change with what the password field holds");
@@ -240,9 +244,84 @@ describe("criterion 3 — no image of a page that shows a secret goes to the mod
     const image = async (url: string) =>
       withTools(true, async (tool) => {
         await tool("goto").execute({ url });
-        return Buffer.from((await shot(tool)).png);
+        return Buffer.from((await shot(tool)).pngs[0]!);
       });
     assert.deepEqual(await image("/frame-field"), await image("/frame-empty"));
+  });
+});
+
+describe("criterion 3 of the uses — the page before and after an action, two images at most", () => {
+  it("gives the screenshot before and the same area after, with what the tree lost and gained and its states now", async () => {
+    await withTools(true, async (tool) => {
+      await tool("goto").execute({ url: "/toggle" });
+      const before = (await shot(tool)).value["path"] as string;
+      await tool("click").execute({ target: { role: "button", name: "Details" } });
+      const compared = (await tool("compare").execute({ before })) as ImageToolResult;
+      assert.ok(compared instanceof ImageToolResult);
+      assert.equal(compared.pngs.length, 2);
+      assert.deepEqual(Buffer.from(compared.pngs[0]!), readFileSync(before));
+      assert.deepEqual(Buffer.from(compared.pngs[1]!), readFileSync(compared.value["after"] as string));
+      assert.deepEqual(compared.value["treeChanges"], {
+        removed: ['- button "Details"'],
+        added: ['- button "Details" [expanded]', "- paragraph: Insured since 2019"],
+      });
+      assert.deepEqual(compared.value["treeStates"], ['button "Details" [expanded]']);
+      // The capture after may itself be compared with later.
+      const again = (await tool("compare").execute({ before: compared.value["after"] })) as ImageToolResult;
+      assert.deepEqual(again.value["treeChanges"], { removed: [], added: [] });
+    });
+  });
+
+  it("captures the element the screenshot before captured", async () => {
+    await withTools(true, async (tool) => {
+      await tool("goto").execute({ url: "/" });
+      const before = (await shot(tool, { within: { testId: "box" } })).value["path"] as string;
+      assert.deepEqual(((await tool("compare").execute({ before })) as ImageToolResult).sizes, [
+        { width: 200, height: 100 },
+        { width: 200, height: 100 },
+      ]);
+    });
+  });
+
+  it("refuses a screenshot it did not take, or one it withheld, saying which it may compare with", async () => {
+    await withTools(true, async (tool) => {
+      await assert.rejects(tool("compare").execute({ before: "elsewhere.png" }), {
+        message: "elsewhere.png is no screenshot of Shop this task may compare the page with: take one with shop_screenshot first.",
+      });
+      await tool("goto").execute({ url: "/hint" });
+      const withheld = ((await tool("screenshot").execute({})) as { path: string }).path;
+      await tool("goto").execute({ url: "/" });
+      const kept = (await shot(tool)).value["path"] as string;
+      await assert.rejects(tool("compare").execute({ before: withheld }), {
+        message: `${withheld} is no screenshot of Shop this task may compare the page with: those it may compare with are ${kept}.`,
+      });
+    });
+  });
+
+  it("gives the path alone when the page after shows a secret", async () => {
+    await withTools(true, async (tool) => {
+      await tool("goto").execute({ url: "/reveal" });
+      const before = (await shot(tool)).value["path"] as string;
+      await tool("click").execute({ target: { role: "button", name: "Hint" } });
+      const result = await tool("compare").execute({ before });
+      assert.deepEqual(result, { before, after: join(folder, "shop-2.png"), imageNotShown: SECRET_SHOWN });
+    });
+  });
+
+  it("is a tool of a model that reads images only, which it tells that a change the images alone suggest is a hypothesis", async () => {
+    await withTools(false, async (tool) => assert.equal(tool("compare"), undefined));
+    await withTools(true, async (tool) => assert.match(tool("compare").description, /is a hypothesis unless the tree confirms it/));
+  });
+
+  it("tells the changes of a tree without its indentation, as many times as a line appears, cut past the most it gives", () => {
+    assert.deepEqual(treeChanges("- list:\n  - listitem: A\n  - listitem: A", "- list:\n    - listitem: A\n- listitem: B\n\n"), {
+      removed: ["- listitem: A"],
+      added: ["- listitem: B"],
+    });
+    const many = Array.from({ length: MAX_TREE_CHANGES + 2 }, (_, at) => `- text: ${at}`).join("\n");
+    const { added } = treeChanges("", many);
+    assert.equal(added.length, MAX_TREE_CHANGES + 1);
+    assert.equal(added.at(-1), "… and 2 more lines");
   });
 });
 

@@ -148,9 +148,9 @@ function sdkTool(tool: ToolDefinition, relay: EventRelay, images: SessionImages)
     parameters: { ...tool.parameters },
     handler: async (args, invocation) => {
       const reply = await run(args, invocation.toolCallId);
-      if (!("image" in reply)) return JSON.stringify(reply);
-      const { image, ...text } = reply;
-      return { textResultForLlm: JSON.stringify(text), binaryResultsForLlm: [{ type: "image", ...image }], resultType: "success" };
+      if (!("images" in reply)) return JSON.stringify(reply);
+      const { images, ...text } = reply;
+      return { textResultForLlm: JSON.stringify(text), binaryResultsForLlm: images.map((image) => ({ type: "image", ...image })), resultType: "success" };
     },
   };
 }

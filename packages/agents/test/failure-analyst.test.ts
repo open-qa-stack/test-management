@@ -150,7 +150,7 @@ describe("the screenshot of a failure", () => {
     assert.deepEqual([view.name, view.parameters["properties"]], ["view_screenshot", { path: { enum: [SHOT] } }]);
     const shown = await view.execute({ path: SHOT });
     assert.ok(shown instanceof ImageToolResult);
-    assert.deepEqual([shown.value, shown.size, asked], [{ path: SHOT }, { width: 1, height: 1 }, [SHOT]]);
+    assert.deepEqual([shown.value, shown.sizes[0], asked], [{ path: SHOT }, { width: 1, height: 1 }, [SHOT]]);
     const request = tasks[0]!.request;
     assert.ok(request.includes(`received: Commands\nScreenshot at the failure: ${SHOT}\nHistory`));
     assert.ok(
