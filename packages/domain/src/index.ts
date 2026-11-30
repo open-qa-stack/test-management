@@ -16,7 +16,7 @@ export type { JsonSchema, ToolDefinition } from "./agent/tool-definition.ts";
 export { isRecord, parseJson, textOf } from "./json.ts";
 export { byCodeUnits } from "./text-order.ts";
 export { imageTokens, PIXELS_PER_TOKEN } from "./image/image-tokens.ts";
-export { ImageToolResult } from "./image/image-tool-result.ts";
+export { ImageToolResult, MAX_RESULT_IMAGES } from "./image/image-tool-result.ts";
 export { pngSize, type ImageSize } from "./image/png-size.ts";
 export type { CharterFinding, CompilerFinding, FindingPosition, ProposedTest, TestCheck, TestFinding } from "./test/test-check.ts";
 export type { Verdict } from "./test/verdict.ts";

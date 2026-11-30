@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { imageTokens, ImageToolResult, pngSize } from "../src/index.ts";
+import { imageTokens, ImageToolResult, MAX_RESULT_IMAGES, pngSize } from "../src/index.ts";
 
 /** The first bytes of a PNG image of `width` × `height` pixels: its signature and its header. */
 function pngHeader(width: number, height: number): Uint8Array {
@@ -41,11 +41,30 @@ describe("a tool result with an image", () => {
   it("holds what the model reads, the image and its size", () => {
     const png = pngHeader(1280, 720);
     const result = new ImageToolResult({ path: "shop-1.png" }, png);
-    assert.deepEqual([result.value, result.png, result.size], [{ path: "shop-1.png" }, png, { width: 1280, height: 720 }]);
+    assert.deepEqual([result.value, result.pngs, result.sizes], [{ path: "shop-1.png" }, [png], [{ width: 1280, height: 720 }]]);
   });
 
-  it("is refused for an image that is not a PNG image", () => {
+  it("holds two images, in their order, to compare a screen before and after an action", () => {
+    const [before, after] = [pngHeader(1280, 720), pngHeader(200, 100)];
+    const result = new ImageToolResult({ before: "shop-1.png", after: "shop-2.png" }, before, after);
+    assert.deepEqual(
+      [result.pngs, result.sizes],
+      [
+        [before, after],
+        [
+          { width: 1280, height: 720 },
+          { width: 200, height: 100 },
+        ],
+      ],
+    );
+  });
+
+  it("is refused for an image that is not a PNG image, and without an image or with more than two", () => {
     assert.throws(() => new ImageToolResult({}, new Uint8Array(40)), { message: "The image is not a PNG image." });
+    assert.equal(MAX_RESULT_IMAGES, 2);
+    assert.throws(() => new ImageToolResult({}), { message: "A result gives 1 to 2 images, not 0." });
+    const png = pngHeader(1, 1);
+    assert.throws(() => new ImageToolResult({}, png, png, png), { message: "A result gives 1 to 2 images, not 3." });
   });
 
   it("says, without the image, why the model is not shown it", () => {

@@ -129,7 +129,7 @@ describe("a session that hears the person", () => {
       ],
     );
     assert.ok(shot instanceof ImageToolResult);
-    assert.deepEqual([shot.value, shot.png], [{ path: "shot.png", person: tag(5, "After shot.") }, PNG]);
+    assert.deepEqual([shot.value, shot.pngs], [{ path: "shot.png", person: tag(5, "After shot.") }, [PNG]]);
   });
 
   it("is sent a message pending when its turn ends as one more turn, which takes none of its reminders", async () => {

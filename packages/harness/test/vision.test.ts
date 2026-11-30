@@ -162,15 +162,15 @@ describe(`the images the SDK would reduce — larger than ${MAX_IMAGE_SIDE} pixe
     const heavy = Buffer.concat([png(1280, 800), Buffer.alloc(MAX_IMAGE_BYTES)]);
     const images = new SessionImages(true);
     const result = images.shownResult(new ImageToolResult({ path: "a.png" }, heavy));
-    assert.ok(!("image" in result));
+    assert.ok(!("images" in result));
     assert.match((result.result as { imageNotShown: string }).imageNotShown, /^The image is 1280 × 800 pixels and \d+ bytes, more than/);
     images.record(result);
     const shot = new ImageToolResult({ path: "b.png" }, png(1280, 800));
     for (let i = 0; i < MAX_SESSION_IMAGES; i++) {
-      assert.ok("image" in images.shownResult(shot), "asking does not count");
+      assert.ok("images" in images.shownResult(shot), "asking does not count");
       images.record(images.shownResult(shot));
     }
-    assert.ok(!("image" in images.shownResult(shot)));
+    assert.ok(!("images" in images.shownResult(shot)));
   });
 });
 
@@ -296,5 +296,49 @@ describe("the images of a request", () => {
     for (const part of [image("https://example.com/a.png"), image("data:image/jpeg;base64,AAAA"), { type: "input_audio" }]) {
       assert.throws(() => canonicalRequest(request([part])), /The gateway reads texts and PNG images only/);
     }
+  });
+});
+
+describe("the two images of one result, a screen before and after an action", () => {
+  it("are shown together, in their order, and both reach the model after the result", async () => {
+    const [before, after] = [png(1280, 800), png(640, 400)];
+    const compare: ToolDefinition = {
+      name: "app_compare",
+      description: "Compares the page with an earlier screenshot.",
+      parameters: { type: "object" },
+      execute: () => Promise.resolve(new ImageToolResult({ before: "app-1.png", after: "app-2.png" }, before, after)),
+    };
+    const server = await scriptedServer([{ body: toolCalls(MODEL, [{ id: "c1", name: "app_compare", arguments: {} }]) }, { body: answer(MODEL, "Done.") }]);
+    try {
+      const events = await withRuntime(
+        { kind: "live", upstream: { baseUrl: server.baseUrl } },
+        MODEL,
+        (runtime) => exchange(runtime, { instructions: "Explore.", tools: [compare] }, "Go."),
+        undefined,
+        true,
+      );
+      assert.deepEqual(results(events), [{ before: "app-1.png", after: "app-2.png", images: [SHOWN, { mimeType: "image/png", width: 640, height: 400 }] }]);
+      assert.deepEqual(imagesOf(server.requests.at(-1)!.body), [before, after]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("count as two against the bound of the task, and are withheld both when only one more would fit", () => {
+    const images = new SessionImages(true);
+    const pair = new ImageToolResult({ before: "a.png", after: "b.png" }, png(1280, 800), png(1280, 800));
+    images.record(images.shownResult(pair));
+    const left = images.shownResult(pair);
+    assert.deepEqual(left, {
+      result: { before: "a.png", after: "b.png", imageNotShown: "Only 1 of the 2 images of this result would fit in the 3 a task may hold: none is shown." },
+    });
+    assert.ok("images" in images.shownResult(new ImageToolResult({ path: "c.png" }, png(1280, 800))));
+  });
+
+  it("are withheld both when one of them is too large", () => {
+    const pair = new ImageToolResult({ before: "a.png", after: "b.png" }, png(1280, 800), png(1280, MAX_IMAGE_SIDE + 1));
+    const shown = new SessionImages(true).shownResult(pair);
+    assert.ok(!("images" in shown));
+    assert.match((shown.result as { imageNotShown: string }).imageNotShown, /^The image is 1280 × 2001 pixels/);
   });
 });

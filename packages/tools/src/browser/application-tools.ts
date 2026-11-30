@@ -7,6 +7,8 @@ import { LOG_CAPACITY, type ApplicationPage, type PageScope, type PageState, typ
 import type { BrowserSession } from "./browser-session.ts";
 import { secretForms } from "./redact.ts";
 import { TARGET_SCHEMA, targetCode, type Target } from "./target.ts";
+import { treeChanges } from "./tree-changes.ts";
+import { treeStates } from "./tree-states.ts";
 
 /** Longest wait an agent may ask for, in milliseconds. */
 export const MAX_WAIT_MS = 15_000;
@@ -16,6 +18,11 @@ export const DEFAULT_WAIT_MS = 5000;
 const DEFAULT_LOG_ENTRIES = 20;
 /** Why the model is not shown the screenshot of a page that shows a secret. */
 const SECRET_SHOWN = "The page shows a secret of the configuration: its image is not shown.";
+
+/** What the area of a screenshot was. */
+type Area = { readonly within: Target } | { readonly fullPage: boolean };
+/** A screenshot a task took and may compare the page with later: its area, its image and the tree of that area then. */
+type Captured = { readonly area: Area; readonly png: Buffer; readonly tree: string };
 
 /** The credential of a declared test account, which the model never sees. */
 type Credential = { readonly account: string; readonly field: "username" | "password" };
@@ -78,6 +85,19 @@ export function applicationTools(application: Application, environment: Environm
   const where = `of ${application.name} (${environment.name})`;
   let screenshots = 0;
   const screenshotPath = () => join(access.screenshotsDir, `${application.id}-${++screenshots}.png`);
+  // The screenshots the model may compare the page with, by path: those whose image it could be given.
+  const captured = new Map<string, Captured>();
+  /** Captures an area, and keeps it to compare with; the image is not given when the page shows a secret. */
+  const captureArea = async (page: ApplicationPage, area: Area): Promise<{ path: string; png: Buffer; tree: string } | { path: string; withheld: true }> => {
+    const path = screenshotPath();
+    // Read before and after, so that a page that changes during the capture is held to both of its states.
+    const before = await page.shownText();
+    const png = await page.capture(path, area);
+    if ([before, await page.shownText()].some(showsSecret)) return { path, withheld: true };
+    const tree = await page.tree("within" in area ? area.within : undefined);
+    captured.set(path, { area, png, tree });
+    return { path, png, tree };
+  };
   return [
     {
       name: name("goto"),
@@ -214,12 +234,9 @@ export function applicationTools(application: Application, environment: Environm
             additionalProperties: false,
           },
           execute: on(async (page, { fullPage, within }: { fullPage?: boolean; within?: Target }) => {
-            const path = screenshotPath();
-            // Read before and after, so that a page that changes during the capture is held to both of its states.
-            const before = await page.shownText();
-            const png = await page.capture(path, within === undefined ? { fullPage: fullPage ?? false } : { within });
-            if ([before, await page.shownText()].some(showsSecret)) return ImageToolResult.withheld({ path }, SECRET_SHOWN);
-            return new ImageToolResult({ path, treeStates: await page.states(within) }, png);
+            const shot = await captureArea(page, within === undefined ? { fullPage: fullPage ?? false } : { within });
+            if ("withheld" in shot) return ImageToolResult.withheld({ path: shot.path }, SECRET_SHOWN);
+            return new ImageToolResult({ path: shot.path, treeStates: treeStates(shot.tree) }, shot.png);
           }),
         }
       : {
@@ -236,6 +253,35 @@ export function applicationTools(application: Application, environment: Environm
             return { path };
           }),
         },
+    ...(access.vision
+      ? [
+          {
+            name: name("compare"),
+            description: `Compares the page ${where} as it is now with a screenshot this task took of it earlier, named by its path: captures the same area again, and gives both images, before then after, with what the accessibility tree of that area lost and gained in between (treeChanges) and the states it gives now (treeStates). Use it after an action, to see what the action changed on the screen. A change the images alone suggest, such as a colour or a state, is a hypothesis unless the tree confirms it: name it as one, and never assert it nor plan it as expected.`,
+            parameters: {
+              type: "object",
+              properties: { before: { type: "string", minLength: 1, description: "The path of the earlier screenshot, as its result gave it." } },
+              required: ["before"],
+              additionalProperties: false,
+            },
+            execute: on(async (page, { before }: { before: string }) => {
+              const earlier = captured.get(before);
+              if (earlier === undefined) {
+                const known = [...captured.keys()];
+                const hint = known.length === 0 ? `take one with ${name("screenshot")} first` : `those it may compare with are ${known.join(", ")}`;
+                throw new Error(`${before} is no screenshot of ${application.name} this task may compare the page with: ${hint}.`);
+              }
+              const shot = await captureArea(page, earlier.area);
+              if ("withheld" in shot) return ImageToolResult.withheld({ before, after: shot.path }, SECRET_SHOWN);
+              return new ImageToolResult(
+                { before, after: shot.path, treeChanges: treeChanges(earlier.tree, shot.tree), treeStates: treeStates(shot.tree) },
+                earlier.png,
+                shot.png,
+              );
+            }),
+          } satisfies ToolDefinition,
+        ]
+      : []),
     {
       name: name("network"),
       description: `Returns the latest requests of the page ${where}, with their status: the document and its API calls, and the assets when asked.`,
