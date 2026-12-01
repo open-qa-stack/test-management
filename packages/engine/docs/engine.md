@@ -391,6 +391,20 @@ const tests = await new RepositoryTests(repositoryRoot, instance.configuration).
 
 [The API](../../../apps/api/docs/tests.md) says it in HTTP.
 
+`RepositoryBlocks` gives the catalogue of the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — read from their files at each call: nothing is kept. The compiler of TypeScript reads the blocks, for their inputs, what they give back and their documentation comment; the files of tests and of journeys are read for what they import. The rules of the catalogue are `blockCatalog` of `@open-qa-stack/domain`.
+
+```ts
+import { RepositoryBlocks } from "@open-qa-stack/engine";
+
+const { items, anomalies } = await new RepositoryBlocks(repositoryRoot, instance.configuration).catalog();
+```
+
+| Operation | What it does |
+| --- | --- |
+| `catalog()` | The blocks of the repository, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description and the tests and journeys that import it; then what keeps some apart. None for a host without a repository, or before a revision is in force. |
+
+[The API](../../../apps/api/docs/blocks.md) says it in HTTP.
+
 ## The operations on the executions of tests
 
 `Executions` reads the executions of tests the instance keeps, from the store the host gives it. The operations on sessions keep the execution of the tests each session ran (see [the end of a session](#the-end-of-a-session)): each test is named by the path of its file and its titles, with the version it ran at: the commit of the test repository, the SHA-256 of its file, and that of the test itself without its comments nor its layout, with whether the test was the same in the commit. The store numbers the versions of each test by the latter, which `versions` reads for the tests of a file.

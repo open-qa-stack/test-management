@@ -3,6 +3,7 @@ import { playwrightVersion } from "@open-qa-stack/tools";
 import type { Arguments } from "../arguments/arguments.ts";
 import { RepositoryInit } from "../project/repository-init.ts";
 import { instructed } from "./agents-command.ts";
+import { blocked } from "./blocks-command.ts";
 import { chartered } from "./charter-command.ts";
 import { reviewed } from "./reviews-command.ts";
 import { defected } from "./defects-command.ts";
@@ -59,6 +60,10 @@ export async function runPrinting(
       return await instructed({ configuration, command, options, io });
     case "charter":
       return await chartered({ configuration, options, io });
+    case "blocks":
+      // The blocks are read with the configuration of oqas.json, which says where the applications are.
+      await configuration.inForce();
+      return blocked(await operations.blocks.catalog(), { options, io });
     case "project":
       return projected(await sessions.project(), { options, io });
     case "repository":

@@ -1,0 +1,187 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join, posix } from "node:path";
+import type { BlockFile, BlockInput, ExportedFunction, ImportingFile } from "@open-qa-stack/domain";
+import type { ConciseBody, Expression, FunctionLikeDeclaration, Node, ParameterDeclaration } from "typescript/unstable/ast";
+import {
+  isArrowFunction,
+  isAwaitExpression,
+  isBlock,
+  isCallExpression,
+  isFunctionDeclaration,
+  isFunctionExpression,
+  isIdentifier,
+  isNoSubstitutionTemplateLiteral,
+  isObjectBindingPattern,
+  isPropertyAccessExpression,
+  isReturnStatement,
+  isStringLiteral,
+  isVariableDeclaration,
+} from "typescript/unstable/ast/is";
+import { API, SignatureKind, type Checker, type Symbol, type Type } from "typescript/unstable/sync";
+import { moduleSyntax } from "./module-syntax.ts";
+
+/** Where the test repository holds its blocks and its journeys, each folder relative to its root. */
+export interface BlockLayout {
+  /** The folder of the applications. */
+  readonly appsDir: string;
+  /** The folder of the blocks, inside that of each application. */
+  readonly blocksDir: string;
+  /** The folder of the journeys across applications. */
+  readonly journeysDir: string;
+}
+
+/** The files the catalogue of the blocks is made from. */
+export interface BlockSources {
+  /** The files of the blocks folders, in the order of their paths. */
+  readonly files: readonly BlockFile[];
+  /** The files of tests and of journeys, with what they import. */
+  readonly importers: readonly ImportingFile[];
+}
+
+/** A file of tests, by its name. */
+const TEST_FILE = /\.(?:spec|test)\.[mc]?ts$/;
+/** A file of TypeScript code that declares no types only. */
+const CODE_FILE = /(?<!\.d)\.[mc]?ts$/;
+/** The types of what a block acts with, which are not inputs: the page, its context, the client of an API, the test. */
+const CONTEXT_TYPES = new Set(["Page", "BrowserContext", "Browser", "APIRequestContext", "TestInfo"]);
+/** A promise, whose type is that of what it gives. */
+const PROMISE = /^Promise<([\s\S]*)>$/;
+
+/** The files under a folder a name keeps, each by its path relative to the root, in the order of their paths. */
+async function filesUnder(root: string, folder: string, keeps: (name: string) => boolean): Promise<string[]> {
+  const entries = await readdir(join(root, folder), { withFileTypes: true }).catch(() => []);
+  const found: string[] = [];
+  for (const entry of entries.toSorted((a, b) => a.name.localeCompare(b.name))) {
+    const path = posix.join(folder, entry.name);
+    if (entry.isDirectory() && entry.name !== "node_modules") found.push(...(await filesUnder(root, path, keeps)));
+    else if (entry.isFile() && keeps(entry.name)) found.push(path);
+  }
+  return found;
+}
+
+/** What a file imports, as its declarations write it; `undefined` for a file a syntax error keeps from being read. */
+async function importsOf(root: string, path: string): Promise<string[] | undefined> {
+  const syntax = await moduleSyntax(await readFile(join(root, path), "utf8"));
+  return syntax.ok ? syntax.imports.flatMap(({ module }) => module ?? []) : undefined;
+}
+
+/**
+ * The files a catalogue of the blocks is made from: those of the blocks folder of each application, with the functions
+ * they export as the compiler reads them, and the files of tests and of journeys, with what they import.
+ *
+ * @remarks
+ * The compiler of TypeScript reads the blocks, with the configuration of the repository when it has one: it gives the
+ * types of what a block takes and gives back, whether or not its code writes them. It is started only for a repository
+ * that has blocks. A file of tests is read for its imports only.
+ *
+ * @param root - Absolute path of the test repository.
+ * @param layout - Where it holds its applications, their blocks and its journeys.
+ */
+export async function blockSources(root: string, { appsDir, blocksDir, journeysDir }: BlockLayout): Promise<BlockSources> {
+  const applications = (await readdir(join(root, appsDir), { withFileTypes: true }).catch(() => []))
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => name)
+    .toSorted();
+  const read: { path: string; application: string; imports: string[] | undefined }[] = [];
+  for (const application of applications)
+    for (const path of await filesUnder(root, posix.join(appsDir, application, blocksDir), (name) => CODE_FILE.test(name) && !TEST_FILE.test(name)))
+      read.push({ path, application, imports: await importsOf(root, path) });
+  const readable = read.filter(({ imports }) => imports !== undefined).map(({ path }) => path);
+  const functions = readable.length === 0 ? new Map<string, ExportedFunction[]>() : exportedFunctions(root, readable);
+  const files = read.map(({ path, application, imports }) =>
+    imports === undefined
+      ? { path, application, functions: [], imports: [], unreadable: true }
+      : { path, application, functions: functions.get(path)!, imports },
+  );
+  const importers: ImportingFile[] = [];
+  for (const [kind, folder] of [
+    ["test", appsDir],
+    ["journey", journeysDir],
+  ] as const)
+    for (const path of await filesUnder(root, folder, (name) => TEST_FILE.test(name)))
+      importers.push({ path, kind, imports: (await importsOf(root, path)) ?? [] });
+  return { files, importers };
+}
+
+/**
+ * The functions files export, as the compiler reads them, in one session of the compiler.
+ *
+ * @param root - Absolute path of the test repository.
+ * @param paths - The files, relative to the root, none with a syntax error.
+ * @returns The functions of each file, by its path.
+ */
+function exportedFunctions(root: string, paths: readonly string[]): Map<string, ExportedFunction[]> {
+  const api = new API({ cwd: root });
+  try {
+    const absolute = paths.map((path) => join(root, path));
+    const snapshot = api.updateSnapshot({ openFiles: absolute });
+    return new Map(
+      paths.map((path, index) => {
+        const { program, checker } = snapshot.getDefaultProjectForFile(absolute[index]!)!;
+        const module = checker.getSymbolAtLocation(program.getSourceFile(absolute[index]!)!);
+        const exported = module === undefined ? [] : checker.getExportsOfModule(module);
+        return [path, exported.flatMap((symbol) => exportedFunction(checker, symbol) ?? [])];
+      }),
+    );
+  } finally {
+    api.close();
+  }
+}
+
+/** The function an exported symbol declares, as a block would be; `undefined` for another export. */
+function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | undefined {
+  const declaration = functionOf(symbol.valueDeclaration?.resolve());
+  if (declaration === undefined) return undefined;
+  const [signature] = checker.getSignaturesOfType(checker.getTypeOfSymbol(symbol)!, SignatureKind.Call);
+  const inputs = signature!
+    .getParameters()
+    .flatMap((parameter, index) => inputsOf(checker, checker.getTypeOfSymbol(parameter)!, parameter.name, declaration.parameters[index]!));
+  const returned = checker.typeToString(checker.getReturnTypeOfSignature(signature!)!);
+  const output = PROMISE.exec(returned)?.[1] ?? returned;
+  const title = stepTitle(declaration.body);
+  const description = checker.getDocumentationCommentOfSymbol(symbol);
+  return {
+    name: symbol.name,
+    ...(title === undefined ? {} : { title }),
+    inputs,
+    ...(output === "void" ? {} : { output }),
+    ...(description === "" ? {} : { description }),
+  };
+}
+
+/** The function a declaration gives: a function declared, or one a variable is given. */
+function functionOf(node: Node | undefined): FunctionLikeDeclaration | undefined {
+  if (node !== undefined && isFunctionDeclaration(node)) return node;
+  const initializer = node !== undefined && isVariableDeclaration(node) ? node.initializer : undefined;
+  return initializer !== undefined && (isArrowFunction(initializer) || isFunctionExpression(initializer)) ? initializer : undefined;
+}
+
+/** The inputs a parameter gives: none for what a block acts with, each property it destructures, or itself. */
+function inputsOf(checker: Checker, type: Type, name: string, parameter: ParameterDeclaration): BlockInput[] {
+  const written = checker.typeToString(type);
+  if (CONTEXT_TYPES.has(written)) return [];
+  if (!isObjectBindingPattern(parameter.name)) return [{ name, type: written }];
+  return parameter.name.elements.map((element) => {
+    const property = (element.propertyName ?? element.name)!.getText();
+    const declared = checker.getPropertyOfType(type, property);
+    return { name: property, type: declared === undefined ? written : checker.typeToString(checker.getTypeOfSymbol(declared)!) };
+  });
+}
+
+/** The title of the step a body returns last, written as a text; `undefined` for a body that returns none. */
+function stepTitle(body: ConciseBody | undefined): string | undefined {
+  if (body === undefined) return undefined;
+  if (!isBlock(body)) return stepCalled(body);
+  const last = body.statements.at(-1);
+  return last !== undefined && isReturnStatement(last) && last.expression !== undefined ? stepCalled(last.expression) : undefined;
+}
+
+/** The title of the step an expression calls, awaited or not: `test.step("…", …)`. */
+function stepCalled(expression: Expression): string | undefined {
+  const call = isAwaitExpression(expression) ? expression.expression : expression;
+  if (!isCallExpression(call) || !isPropertyAccessExpression(call.expression)) return undefined;
+  const { expression: object, name } = call.expression;
+  if (!isIdentifier(object) || object.text !== "test" || name.getText() !== "step") return undefined;
+  const [title] = call.arguments;
+  return title !== undefined && (isStringLiteral(title) || isNoSubstitutionTemplateLiteral(title)) ? title.text : undefined;
+}

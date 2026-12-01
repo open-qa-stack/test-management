@@ -16,6 +16,7 @@ interface RunningCommand {
     | "applications"
     | "secrets"
     | "tests"
+    | "blocks"
     | "reviews"
     | "defects"
     | "memory"
@@ -46,6 +47,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { name: "knowledge", runs: ["knowledge"] },
   { name: "applications", runs: ["applications"] },
   { name: "tests", runs: ["tests"] },
+  { name: "blocks", runs: ["blocks"] },
   { name: "reviews", runs: ["reviews"] },
   { name: "defects", runs: ["defects"] },
   { name: "memory", runs: ["memory"] },

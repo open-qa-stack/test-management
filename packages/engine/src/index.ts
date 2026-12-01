@@ -18,6 +18,7 @@ export { AgentPrompts } from "./agents/agent-prompts.ts";
 export { CharterRules } from "./charter/charter-rules.ts";
 export { PastRuns } from "./executions/past-runs.ts";
 export { KnowledgeDocuments } from "./documents/knowledge-documents.ts";
+export { RepositoryBlocks } from "./blocks/repository-blocks.ts";
 export { RepositoryTests } from "./tests/repository-tests.ts";
 export { TestReviews, type ReviewSessions } from "./reviews/test-reviews.ts";
 export { AgentMemory } from "./memory/agent-memory.ts";

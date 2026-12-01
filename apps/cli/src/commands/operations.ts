@@ -16,6 +16,7 @@ import {
   liveRuntime,
   ModelConnection,
   RepositorySetup,
+  RepositoryBlocks,
   RepositoryTests,
   Schedules,
   Secrets,
@@ -47,6 +48,8 @@ export interface Operations {
   readonly addresses: EnvironmentAddresses;
   /** Where the cartography of the knowledge stands. */
   readonly mapping: KnowledgeMapping;
+  /** The catalogue of the blocks of the test repository. */
+  readonly blocks: RepositoryBlocks;
   /** The tests of the test repository. */
   readonly tests: RepositoryTests;
   /** The tests of the test repository read in steps, from the runs that ran them. */
@@ -160,6 +163,7 @@ export async function openOperations(
     sources: new KnowledgeSources(repository, secrets, instance.documents),
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
+    blocks: new RepositoryBlocks(repository, instance.configuration),
     tests,
     readings: new TestReadings(repository, instance.configuration, instance.executions),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),

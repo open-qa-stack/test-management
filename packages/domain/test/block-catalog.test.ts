@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { blockCatalog, importedModule } from "../src/blocks/block-catalog.ts";
+import type { BlockFile, ExportedFunction } from "../src/blocks/block.ts";
+
+const QUOTE: ExportedFunction = {
+  name: "requestQuote",
+  title: "Request a quote",
+  inputs: [
+    { name: "type", type: '"car" | "home"' },
+    { name: "deductible", type: "number" },
+  ],
+  output: "string",
+  description: "Requests a quote for an insurance.",
+};
+
+/** A file of the blocks folder of `customer-self-service`. */
+function file(name: string, functions: readonly ExportedFunction[], imports: readonly string[] = []): BlockFile {
+  return { path: `apps/customer-self-service/blocks/${name}.ts`, application: "customer-self-service", functions, imports };
+}
+
+describe("the catalogue of the blocks", () => {
+  it("keeps three functions that return their step as blocks and names the fourth as an anomaly", () => {
+    const catalog = blockCatalog(
+      [
+        file("quote", [QUOTE, { name: "signIn", title: "Sign in", inputs: [] }]),
+        file("policy", [
+          { name: "openPolicy", title: "Open a policy", inputs: [] },
+          { name: "formatAmount", inputs: [{ name: "amount", type: "number" }], output: "string" },
+        ]),
+      ],
+      [],
+    );
+    assert.deepEqual(
+      catalog.items.map(({ name }) => name),
+      ["requestQuote", "signIn", "openPolicy"],
+    );
+    assert.deepEqual(catalog.anomalies, [{ kind: "not_a_step", path: "apps/customer-self-service/blocks/policy.ts", name: "formatAmount" }]);
+  });
+
+  it("gives each block its application, its name, its title, its inputs, its output and its description", () => {
+    assert.deepEqual(blockCatalog([file("quote", [QUOTE])], []).items, [
+      { application: "customer-self-service", path: "apps/customer-self-service/blocks/quote.ts", ...QUOTE, usedBy: { tests: [], journeys: [] } },
+    ]);
+  });
+
+  it("gives no output nor description to a block that has none", () => {
+    const [block] = blockCatalog([file("quote", [{ name: "signIn", title: "Sign in", inputs: [] }])], []).items;
+    assert.equal(block !== undefined && ("output" in block || "description" in block), false);
+  });
+
+  it("names both blocks of one title as anomalies and keeps them", () => {
+    const catalog = blockCatalog([file("quote", [QUOTE]), file("again", [{ ...QUOTE, name: "askQuote" }])], []);
+    assert.equal(catalog.items.length, 2);
+    assert.deepEqual(catalog.anomalies, [
+      { kind: "duplicate_title", path: "apps/customer-self-service/blocks/quote.ts", name: "requestQuote", title: "Request a quote" },
+      { kind: "duplicate_title", path: "apps/customer-self-service/blocks/again.ts", name: "askQuote", title: "Request a quote" },
+    ]);
+  });
+
+  it("lists the two tests and the journey that import a block, apart, and not a test that does not", () => {
+    const catalog = blockCatalog(
+      [file("quote", [QUOTE])],
+      [
+        { path: "apps/customer-self-service/tests/quotes/car.spec.ts", kind: "test", imports: ["../../blocks/quote.ts", "@playwright/test"] },
+        { path: "apps/customer-self-service/tests/quotes/home.spec.ts", kind: "test", imports: ["../../blocks/quote.js"] },
+        { path: "apps/customer-self-service/tests/policies/open.spec.ts", kind: "test", imports: ["../../blocks/policy.ts"] },
+        { path: "journeys/claim.spec.ts", kind: "journey", imports: ["../apps/customer-self-service/blocks/quote"] },
+      ],
+    );
+    assert.deepEqual(catalog.items[0]?.usedBy, {
+      tests: ["apps/customer-self-service/tests/quotes/car.spec.ts", "apps/customer-self-service/tests/quotes/home.spec.ts"],
+      journeys: ["journeys/claim.spec.ts"],
+    });
+  });
+
+  it("counts an import of the folder of an index file as one of the file", () => {
+    const index: BlockFile = { ...file("index", [QUOTE]) };
+    const catalog = blockCatalog([index], [{ path: "apps/customer-self-service/tests/car.spec.ts", kind: "test", imports: ["../blocks"] }]);
+    assert.deepEqual(catalog.items[0]?.usedBy.tests, ["apps/customer-self-service/tests/car.spec.ts"]);
+  });
+
+  it("names a block file that imports a file of tests as an anomaly", () => {
+    const catalog = blockCatalog([file("quote", [QUOTE], ["../tests/quote.spec.ts", "./shared.ts"])], []);
+    assert.deepEqual(catalog.anomalies, [{ kind: "imports_test", path: "apps/customer-self-service/blocks/quote.ts", imported: "../tests/quote.spec.ts" }]);
+  });
+
+  it("names a block file a syntax error keeps from being read as an anomaly", () => {
+    const catalog = blockCatalog([{ ...file("quote", []), unreadable: true }], []);
+    assert.deepEqual(catalog.anomalies, [{ kind: "unreadable", path: "apps/customer-self-service/blocks/quote.ts" }]);
+  });
+});
+
+describe("the file an import names", () => {
+  it("is its path from the root, without its extension", () => {
+    assert.equal(importedModule("apps/shop/tests/a.spec.ts", "../blocks/cart.ts"), "apps/shop/blocks/cart");
+  });
+
+  it("is none for a package", () => {
+    assert.equal(importedModule("apps/shop/tests/a.spec.ts", "@playwright/test"), undefined);
+  });
+});

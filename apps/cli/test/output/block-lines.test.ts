@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import type { Block } from "@open-qa-stack/domain";
+import { blockAnomalyLine, blockLines } from "../../src/output/block-lines.ts";
+
+const BLOCK: Block = {
+  application: "shop",
+  name: "addToCart",
+  title: "Add to the cart",
+  inputs: [],
+  path: "apps/shop/blocks/cart.ts",
+  usedBy: { tests: ["a.spec.ts", "b.spec.ts"], journeys: ["c.spec.ts", "d.spec.ts"] },
+};
+
+describe("the lines of a block", () => {
+  it("count the tests and the journeys that use it in the plural", () => {
+    assert.equal(blockLines(BLOCK).at(-1), "  used by 2 tests and 2 journeys");
+  });
+
+  it("name only the journeys of a block no test uses", () => {
+    assert.equal(blockLines({ ...BLOCK, usedBy: { tests: [], journeys: ["c.spec.ts"] } }).at(-1), "  used by 1 journey");
+  });
+});
+
+describe("the line of what the catalogue keeps apart", () => {
+  it("tells each kind", () => {
+    assert.deepEqual(
+      [
+        blockAnomalyLine({ kind: "duplicate_title", path: "a.ts", name: "a", title: "Search" }),
+        blockAnomalyLine({ kind: "imports_test", path: "a.ts", imported: "../t.spec.ts" }),
+        blockAnomalyLine({ kind: "unreadable", path: "a.ts" }),
+      ],
+      [
+        'a.ts: a has the title "Search" another block has: results cannot tell them apart.',
+        "a.ts: imports the file of tests ../t.spec.ts: a block is composed by tests, never the reverse.",
+        "a.ts: a syntax error keeps it from being read.",
+      ],
+    );
+  });
+});

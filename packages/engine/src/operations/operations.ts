@@ -18,6 +18,7 @@ import type { Sessions } from "../sessions/sessions.ts";
 import type { TestReviews } from "../reviews/test-reviews.ts";
 import type { Defects } from "../defects/defects.ts";
 import type { AgentMemory } from "../memory/agent-memory.ts";
+import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 import type { RepositoryTests } from "../tests/repository-tests.ts";
 import type { TestReadings } from "../tests/test-readings.ts";
 import type { TestSources } from "../tests/test-sources.ts";
@@ -35,6 +36,7 @@ export interface EngineClasses {
   readonly KnowledgeSources: KnowledgeSources;
   readonly KnowledgeMapping: KnowledgeMapping;
   readonly RepositoryTests: RepositoryTests;
+  readonly RepositoryBlocks: RepositoryBlocks;
   readonly TestReviews: TestReviews;
   readonly Defects: Defects;
   readonly AgentMemory: AgentMemory;

@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "vitest";
+import { Logger } from "@nestjs/common";
+import { SessionDatabase, type DatabaseEngine } from "@open-qa-stack/store/testing";
+import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
+import { sessionsApi, type TestApi } from "../support/sessions-api.ts";
+import type { BlockCatalog } from "@open-qa-stack/domain/sessions";
+
+/** A block of the shop: a function of its blocks folder that returns its step. */
+const CART = [
+  "declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };",
+  "/** Adds an item to the cart. */",
+  'export const addToCart = (item: string) => test.step("Add to the cart", async () => {});',
+  "export const total = () => 3;",
+  "",
+].join("\n");
+
+/**
+ * The tests of the route of the catalogue of the blocks over a database, written once for every database the store
+ * supports: the configuration in force, which names the folders, is in the database.
+ *
+ * @param engine - The database to run them on.
+ */
+export function blocksApiSuite(engine: DatabaseEngine): void {
+  let database: SessionDatabase;
+  let repository: string;
+  let api: TestApi;
+  beforeAll(async () => {
+    database = await SessionDatabase.create(engine, new Logger("Database"));
+  });
+  beforeEach(async () => {
+    await database.clear();
+    repository = mkdtempSync(join(tmpdir(), "oqas-api-blocks-"));
+    writeFileSync(join(repository, "oqas.json"), fixtureConfig("http://127.0.0.1:9/v1", "http://127.0.0.1:9/"));
+    mkdirSync(join(repository, "apps", "shop", "blocks"), { recursive: true });
+    writeFileSync(join(repository, "apps", "shop", "blocks", "cart.ts"), CART);
+    mkdirSync(join(repository, "apps", "shop", "tests"), { recursive: true });
+    writeFileSync(join(repository, "apps", "shop", "tests", "cart.spec.ts"), 'import { addToCart } from "../blocks/cart.ts";\n');
+    api = await sessionsApi({ database: database.url, repository });
+  });
+  afterEach(async () => {
+    await api.close();
+    rmSync(repository, { recursive: true, force: true });
+  });
+  afterAll(() => database.drop());
+
+  describe(`the catalogue of the blocks on ${engine.name}`, () => {
+    it("gives the blocks of the repository as their files are now, with what keeps some apart", async () => {
+      const response = await fetch(`${api.url}/blocks`);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.deepEqual((await response.json()) as BlockCatalog, {
+        items: [
+          {
+            application: "shop",
+            name: "addToCart",
+            title: "Add to the cart",
+            inputs: [{ name: "item", type: "string" }],
+            description: "Adds an item to the cart.",
+            path: "apps/shop/blocks/cart.ts",
+            usedBy: { tests: ["apps/shop/tests/cart.spec.ts"], journeys: [] },
+          },
+        ],
+        anomalies: [{ kind: "not_a_step", path: "apps/shop/blocks/cart.ts", name: "total" }],
+      });
+    });
+  });
+}
