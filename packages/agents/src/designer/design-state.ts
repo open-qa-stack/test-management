@@ -109,6 +109,8 @@ export interface DesignedTest {
   readonly quality?: QualityReview;
   /** The references of its visual comparisons, written with it, relative to the root of the test repository. */
   readonly references?: readonly string[];
+  /** The blocks of the repository it reuses, each as `<application>/<name>`: those of the files of blocks it imports. */
+  readonly blocks?: readonly string[];
   /** The code of the check the harness closed its scenario on, when it did: the gate that refused it five times, `TEST-STOP` when none of its runs gave a verdict, `SESSION-END` when its session ended first. */
   readonly closedBy?: string;
 }

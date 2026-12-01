@@ -25,6 +25,8 @@ export interface Block {
   readonly name: string;
   /** The title of its step, as reports give it, such as `Request a quote`. */
   readonly title: string;
+  /** How a test calls it, every parameter with its type, such as `(page: Page, type: "car" | "home") => Promise<string>`. */
+  readonly signature: string;
   /** What it takes, in order. */
   readonly inputs: readonly BlockInput[];
   /** The type of what it gives back once its step is over; none for a block that gives nothing back. */
@@ -59,6 +61,8 @@ export interface ExportedFunction {
   readonly name: string;
   /** The title of the step its body returns; none when its body returns no `test.step` with a written title. */
   readonly title?: string;
+  /** Every parameter with its type, then what it gives back, such as `(page: Page, id: number) => Promise<string>`. */
+  readonly signature: string;
   readonly inputs: readonly BlockInput[];
   /** The type of what it gives back, its promise unwrapped; none for `void`. */
   readonly output?: string;

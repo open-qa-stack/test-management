@@ -25,6 +25,19 @@ function modulesOf(path: string): string[] {
 }
 
 /**
+ * The blocks a file imports: those of each file of blocks it imports, by a relative path.
+ *
+ * @param from - The path of the importing file, relative to the root.
+ * @param specifiers - What its imports write, such as `../../blocks/quote.ts`.
+ * @param blocks - The blocks it may import.
+ * @returns Those whose file it imports, in their order.
+ */
+export function importedBlocks<Imported extends Pick<Block, "path">>(from: string, specifiers: readonly string[], blocks: readonly Imported[]): Imported[] {
+  const modules = new Set(specifiers.flatMap((specifier) => importedModule(from, specifier) ?? []));
+  return blocks.filter((block) => modulesOf(block.path).some((module) => modules.has(module)));
+}
+
+/**
  * The catalogue of the blocks of a test repository, from what the compiler reads of its files.
  *
  * @remarks
@@ -41,13 +54,14 @@ export function blockCatalog(files: readonly BlockFile[], importers: readonly Im
   const found: Omit<Block, "usedBy">[] = [];
   for (const { path, application, functions, imports, unreadable } of files) {
     if (unreadable === true) anomalies.push({ kind: "unreadable", path });
-    for (const { name, title, inputs, output, description } of functions) {
+    for (const { name, title, signature, inputs, output, description } of functions) {
       if (title === undefined) anomalies.push({ kind: "not_a_step", path, name });
       else
         found.push({
           application,
           name,
           title,
+          signature,
           inputs,
           ...(output === undefined ? {} : { output }),
           ...(description === undefined ? {} : { description }),
@@ -58,14 +72,9 @@ export function blockCatalog(files: readonly BlockFile[], importers: readonly Im
   }
   for (const { path, name, title } of found)
     if (found.filter((block) => block.title === title).length > 1) anomalies.push({ kind: "duplicate_title", path, name, title });
-  const users = importers.map(({ path, kind, imports }) => ({
-    path,
-    kind,
-    modules: new Set(imports.flatMap((specifier) => importedModule(path, specifier) ?? [])),
-  }));
+  const users = importers.map(({ path, kind, imports }) => ({ path, kind, blocks: new Set(importedBlocks(path, imports, found)) }));
   const items = found.map((block) => {
-    const modules = modulesOf(block.path);
-    const using = users.filter((user) => modules.some((module) => user.modules.has(module)));
+    const using = users.filter((user) => user.blocks.has(block));
     const tests = using.filter(({ kind }) => kind === "test").map(({ path }) => path);
     const journeys = using.filter(({ kind }) => kind === "journey").map(({ path }) => path);
     return { ...block, usedBy: { tests, journeys } };

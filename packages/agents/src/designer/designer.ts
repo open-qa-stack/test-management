@@ -34,8 +34,9 @@ import {
   type UncoveredRequest,
   modelOrigin,
   type MemoryStorePort,
+  blockCatalog,
 } from "@open-qa-stack/domain";
-import { PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
+import { blockSources, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
 import { agentMemory } from "../common/agent-memory.ts";
 import { runAgentTask, taskEnd, taskLimits, type AgentTask } from "../common/agent-task.ts";
 import { usageOf } from "../common/model-usage.ts";
@@ -65,6 +66,7 @@ import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
 import { declaredAddresses, declaredSecrets, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
+import { reusedBlocks } from "./reused-blocks.ts";
 import {
   coveringTests,
   earlierScenarios,
@@ -556,6 +558,9 @@ export class Designer {
       const pages = new PageObjects({ repositoryRoot, appsDir, applications: given });
       if (architecture === "page-objects" && !recorded) planned = { ...planned, scenarios: await pages.apply(planned.scenarios) };
       for (const file of await pages.files()) await written.write(file.path, file.content);
+      // The blocks of the repository, which the test of each scenario imports rather than write their actions again.
+      const sources = await blockSources(repositoryRoot, config.repository);
+      const { items: blocks } = blockCatalog(sources.files, sources.importers);
       const proposals = new TestProposals(
         {
           repositoryRoot,
@@ -582,6 +587,7 @@ export class Designer {
           runner: this.options.runner,
           packages,
           ...(fixtures === undefined ? {} : { fixtures }),
+          blocks,
           screenshots: this.options.screenshots ?? false,
           now,
           ...(repaired === undefined ? {} : { repairs: repaired }),
@@ -642,10 +648,19 @@ export class Designer {
         if (proposals.writing) proposals.giveUp(SESSION_END);
       }
       const tests = proposals.accepted;
-      const kept = tests.map(({ content: _content, references, ...test }) => ({
-        ...test,
-        ...(references.length === 0 ? {} : { references: references.map((reference) => reference.path) }),
-      }));
+      const kept = await Promise.all(
+        tests.map(async ({ content, references, ...test }) => {
+          const reused = await reusedBlocks(test.path, content, blocks);
+          return {
+            ...test,
+            ...(references.length === 0 ? {} : { references: references.map((reference) => reference.path) }),
+            ...(reused.length === 0 ? {} : { blocks: reused }),
+          };
+        }),
+      );
+      const reusing = kept.filter((test) => test.blocks !== undefined);
+      if (reusing.length > 0)
+        journal.record("info", `Blocks the tests reuse: ${reusing.map((test) => `${test.path} (${test.blocks!.join(", ")})`).join("; ")}.`);
       // A plan without a scenario says why no test can do what the brief asks: it is kept, and there is nothing to write.
       if (planned.scenarios.length === 0)
         journal.record(

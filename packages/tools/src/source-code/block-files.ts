@@ -133,16 +133,22 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
   const declaration = functionOf(symbol.valueDeclaration?.resolve());
   if (declaration === undefined) return undefined;
   const [signature] = checker.getSignaturesOfType(checker.getTypeOfSymbol(symbol)!, SignatureKind.Call);
-  const inputs = signature!
-    .getParameters()
-    .flatMap((parameter, index) => inputsOf(checker, checker.getTypeOfSymbol(parameter)!, parameter.name, declaration.parameters[index]!));
+  const parameters = signature!.getParameters().map((parameter, index) => ({
+    symbol: parameter,
+    type: checker.getTypeOfSymbol(parameter)!,
+    declaration: declaration.parameters[index]!,
+  }));
+  const inputs = parameters.flatMap(({ symbol: parameter, type, declaration: declared }) => inputsOf(checker, type, parameter.name, declared));
   const returned = checker.typeToString(checker.getReturnTypeOfSignature(signature!)!);
   const output = PROMISE.exec(returned)?.[1] ?? returned;
   const title = stepTitle(declaration.body);
   const description = checker.getDocumentationCommentOfSymbol(symbol);
+  // What a test writes to call it: each parameter as declared, the page first, with its type as the compiler infers it.
+  const written = parameters.map(({ type, declaration: declared }) => `${declared.name.getText()}: ${checker.typeToString(type)}`);
   return {
     name: symbol.name,
     ...(title === undefined ? {} : { title }),
+    signature: `(${written.join(", ")}) => ${returned}`,
     inputs,
     ...(output === "void" ? {} : { output }),
     ...(description === "" ? {} : { description }),
