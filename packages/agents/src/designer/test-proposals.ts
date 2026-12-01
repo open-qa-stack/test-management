@@ -8,6 +8,7 @@ import { join, posix } from "node:path";
 import {
   API_TESTS_FOLDER,
   type ApiKey,
+  type Block,
   type PlannedScenario,
   type TestCheck,
   type TestFinding,
@@ -89,6 +90,8 @@ export interface ProposalRules {
   readonly packages: readonly string[];
   /** The file of the fixtures the tests of the repository share; a test imports Playwright itself without one. */
   readonly fixtures?: FixturesFile;
+  /** The blocks of the test repository, which the sheet of a scenario tells of those of its applications; none by default. */
+  readonly blocks?: readonly Block[];
   /** Whether each step of a test ends with a screenshot attached to the report, as the charter may ask. */
   readonly screenshots: boolean;
   /** The clock of the dates a test is classed at. */
@@ -223,7 +226,9 @@ export class TestProposals {
    * @returns The sheet; `undefined` once every scenario is closed.
    */
   public get sheet(): string | undefined {
-    return this.cursor.scenario === undefined ? undefined : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys);
+    return this.cursor.scenario === undefined
+      ? undefined
+      : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys, this.rules.blocks);
   }
 
   /**

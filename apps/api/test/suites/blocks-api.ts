@@ -57,6 +57,7 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
             application: "shop",
             name: "addToCart",
             title: "Add to the cart",
+            signature: "(item: string) => Promise<void>",
             inputs: [{ name: "item", type: "string" }],
             description: "Adds an item to the cart.",
             path: "apps/shop/blocks/cart.ts",

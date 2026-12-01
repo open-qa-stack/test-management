@@ -7,6 +7,7 @@ const BLOCK: Block = {
   application: "shop",
   name: "addToCart",
   title: "Add to the cart",
+  signature: "(page: Page) => Promise<void>",
   inputs: [],
   path: "apps/shop/blocks/cart.ts",
   usedBy: { tests: ["a.spec.ts", "b.spec.ts"], journeys: ["c.spec.ts", "d.spec.ts"] },

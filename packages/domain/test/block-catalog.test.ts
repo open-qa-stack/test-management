@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { blockCatalog, importedModule } from "../src/blocks/block-catalog.ts";
+import { blockCatalog, importedBlocks, importedModule } from "../src/blocks/block-catalog.ts";
 import type { BlockFile, ExportedFunction } from "../src/blocks/block.ts";
 
 const QUOTE: ExportedFunction = {
   name: "requestQuote",
   title: "Request a quote",
+  signature: '(page: Page, { type, deductible }: { type: "car" | "home"; deductible: number; }) => Promise<string>',
   inputs: [
     { name: "type", type: '"car" | "home"' },
     { name: "deductible", type: "number" },
@@ -23,10 +24,10 @@ describe("the catalogue of the blocks", () => {
   it("keeps three functions that return their step as blocks and names the fourth as an anomaly", () => {
     const catalog = blockCatalog(
       [
-        file("quote", [QUOTE, { name: "signIn", title: "Sign in", inputs: [] }]),
+        file("quote", [QUOTE, { name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [] }]),
         file("policy", [
-          { name: "openPolicy", title: "Open a policy", inputs: [] },
-          { name: "formatAmount", inputs: [{ name: "amount", type: "number" }], output: "string" },
+          { name: "openPolicy", title: "Open a policy", signature: "(page: Page) => Promise<void>", inputs: [] },
+          { name: "formatAmount", signature: "(amount: number) => string", inputs: [{ name: "amount", type: "number" }], output: "string" },
         ]),
       ],
       [],
@@ -45,7 +46,7 @@ describe("the catalogue of the blocks", () => {
   });
 
   it("gives no output nor description to a block that has none", () => {
-    const [block] = blockCatalog([file("quote", [{ name: "signIn", title: "Sign in", inputs: [] }])], []).items;
+    const [block] = blockCatalog([file("quote", [{ name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [] }])], []).items;
     assert.equal(block !== undefined && ("output" in block || "description" in block), false);
   });
 
@@ -98,5 +99,12 @@ describe("the file an import names", () => {
 
   it("is none for a package", () => {
     assert.equal(importedModule("apps/shop/tests/a.spec.ts", "@playwright/test"), undefined);
+  });
+});
+
+describe("the blocks a file imports", () => {
+  it("are those of the files of blocks it imports, in their order", () => {
+    const blocks = [{ path: "apps/shop/blocks/cart.ts" }, { path: "apps/shop/blocks/pay.ts" }, { path: "apps/shop/blocks/index.ts" }];
+    assert.deepEqual(importedBlocks("apps/shop/tests/a.spec.ts", ["../blocks", "@playwright/test", "../blocks/cart.js"], blocks), [blocks[0], blocks[2]]);
   });
 });

@@ -380,3 +380,35 @@ describe("criterion 3 — with two valid tests the design fails, the journal say
     assert.doesNotMatch(git(root, "status", "--porcelain", "--untracked-files=all"), /fixtures/);
   });
 });
+
+describe("the blocks of the test repository", () => {
+  /** A block of the shop that opens its orders. */
+  const ORDERS_BLOCK = [
+    "declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };",
+    "/** Opens the orders. */",
+    'export const openOrders = (page: { goto(url: string): Promise<unknown> }) => test.step("Open the orders", async () => { await page.goto("/orders"); });',
+    "",
+  ].join("\n");
+
+  it("are told to the session of each scenario of their application, and the blocks a test imports are kept with it", async () => {
+    const root = repository();
+    mkdirSync(join(root, "apps", "shop", "blocks"), { recursive: true });
+    writeFileSync(join(root, "apps", "shop", "blocks", "orders.ts"), ORDERS_BLOCK);
+    git(root, "add", "apps");
+    git(root, "commit", "-q", "-m", "test: add a block of the shop");
+    const reusing = spec("list-orders").replace("\n\n", '\nimport { openOrders } from "../../../blocks/orders.ts";\n\n');
+    const { outcome, server } = await design(replies([...write("list-orders", reusing), ...write("place-order"), ...write("follow-order")]), { root });
+    assert.equal(outcome.ok, true, messages(outcome));
+    assert.ok(
+      asked(server, 1).includes(
+        '\n- openOrders(page: { goto(url: string): Promise<unknown>; }) => Promise<void>, step "Open the orders", from "../../../blocks/orders.ts": Opens the orders.\n',
+      ),
+      asked(server, 1),
+    );
+    assert.deepEqual(
+      stateOf(outcome).tests.map((test) => test.blocks),
+      [["shop/openOrders"], undefined, undefined],
+    );
+    assert.match(messages(outcome), /Blocks the tests reuse: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts \(shop\/openOrders\)\./);
+  });
+});

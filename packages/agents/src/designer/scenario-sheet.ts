@@ -1,8 +1,9 @@
 import { effectWords, scenarioTags } from "./scenario-tags.ts";
-import { applicationVariable, tabVariable, type ApiKey, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
+import { applicationVariable, tabVariable, type ApiKey, type Block, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
 import { apiContextLine, apiContextVariable, onApiContext } from "./api-context.ts";
 import { apiSkeleton, laterBodies } from "./api-skeleton.ts";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
+import { blockSheet } from "./block-sheet.ts";
 import type { DesignCursor } from "./design-cursor.ts";
 import { oneLine } from "./one-line.ts";
 import { onTab } from "./tab-variable.ts";
@@ -148,16 +149,23 @@ function codeOf(step: PlannedStep): string[] {
 /**
  * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
  * and the business rule, and why it leaves its data when it does —, its data, the elements of the
- * sources it cites, its file and the skeleton of its test, then the line that names the next call. A scenario that repairs a
+ * sources it cites, its file, the blocks it may import and the skeleton of its test, then the line that names the next call. A scenario that repairs a
  * test the repository has is given no skeleton: its test is that one, which the request gives.
  *
  * @param cursor - Where the design stands, with a scenario open.
  * @param screenshots - Whether each step ends with a screenshot attached to the report.
  * @param fixtures - The file of the fixtures the tests of the repository share, if any.
  * @param keys - The key the API of each application asks of every call, by the identifier of the application; none by default.
+ * @param blocks - The blocks of the test repository, which the test may import; none by default.
  * @returns The text the agent is told.
  */
-export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtures?: FixturesFile, keys: Readonly<Record<string, ApiKey>> = {}): string {
+export function scenarioSheet(
+  cursor: DesignCursor,
+  screenshots: boolean,
+  fixtures?: FixturesFile,
+  keys: Readonly<Record<string, ApiKey>> = {},
+  blocks: readonly Block[] = [],
+): string {
   const scenario = cursor.scenario!;
   const data = scenario.data.length === 0 ? "none" : scenario.data.map((entry) => `${JSON.stringify(entry.value)} (${entry.from})`).join("; ");
   const others =
@@ -173,6 +181,7 @@ export function scenarioSheet(cursor: DesignCursor, screenshots: boolean, fixtur
     `Data: ${data}.`,
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
+    ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks),
     ...(cursor.repairing ? [] : ["", skeleton(scenario, screenshots, fixturesFor(cursor.path!, fixtures), keys)]),
     cursor.next(),
   ].join("\n");

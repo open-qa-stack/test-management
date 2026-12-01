@@ -346,4 +346,4 @@ export { MemoryRefusedError } from "./lessons/memory-refused-error.ts";
 export type { MemoryStorePort } from "./memory/memory-store-port.ts";
 export type { RepositoryPreparation, RepositoryState } from "./test-repository/repository-setup-state.ts";
 export type { Block, BlockAnomaly, BlockCatalog, BlockFile, BlockInput, BlockUse, ExportedFunction, ImportingFile } from "./blocks/block.ts";
-export { blockCatalog, importedModule } from "./blocks/block-catalog.ts";
+export { blockCatalog, importedBlocks, importedModule } from "./blocks/block-catalog.ts";

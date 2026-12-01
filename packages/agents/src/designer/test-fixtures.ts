@@ -58,6 +58,17 @@ export async function ensureFixtures(
  */
 export function fixturesFor(testPath: string, file: FixturesFile | undefined): TestFixtures {
   if (file === undefined) return PLAYWRIGHT_ALONE;
-  const module = posix.relative(posix.dirname(testPath), file.path);
-  return { module: module.startsWith(".") ? module : `./${module}`, applications: file.applications };
+  return { module: relativeModule(testPath, file.path), applications: file.applications };
+}
+
+/**
+ * How a test imports a file of the test repository.
+ *
+ * @param testPath - Path of the test, relative to the root of the test repository.
+ * @param path - Path of the file, relative to the same root.
+ * @returns The module, relative to the folder of the test, such as `../../fixtures.ts`.
+ */
+export function relativeModule(testPath: string, path: string): string {
+  const module = posix.relative(posix.dirname(testPath), path);
+  return module.startsWith(".") ? module : `./${module}`;
 }

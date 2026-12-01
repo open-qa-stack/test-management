@@ -23,6 +23,7 @@ GET /api/blocks
       "application": "customer-self-service",
       "name": "requestQuote",
       "title": "Request a quote",
+      "signature": "(page: Page, { type, deductible }: { type: \"car\" | \"home\"; deductible: number; }) => Promise<string>",
       "inputs": [
         { "name": "type", "type": "\"car\" | \"home\"" },
         { "name": "deductible", "type": "number" }
@@ -50,6 +51,7 @@ export function requestQuote(page: Page, { type, deductible }: { type: "car" | "
 
 The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the repository when it has one: the types are those it gives, whether or not the code writes them.
 
+- `signature` is how a test calls the block: every parameter as the function declares it, the page among them, with its type, then what it gives back.
 - `inputs` are the parameters of the block, but the page, its context, the browser, the client of an API and the information on the test it acts with (`Page`, `BrowserContext`, `Browser`, `APIRequestContext`, `TestInfo`). A parameter the block destructures gives one input per property.
 - `output` is the type of what the block gives back once its step is over, its promise unwrapped; a block that gives nothing back has none.
 - `description` is the documentation comment of the function; a block without one has none.

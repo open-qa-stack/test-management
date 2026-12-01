@@ -233,11 +233,11 @@ The code of each step is that of the calls it cites, as the tool gave it; the st
 
 ## Writing each test
 
-The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path; nothing is written in the blocks nor the journeys folders.
+The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path; nothing is written in the blocks nor the journeys folders. A test reuses the blocks the repository has (see [The blocks](#the-blocks)).
 
 Each scenario is written in a session of its own. Until its session begins, and once the scenario is closed, `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`: `the scenario of this session is closed. Answer with one sentence; call no more tools.`
 
-The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data, the elements of the sources it cites, its file, then the skeleton of its test, then the next call:
+The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data, the elements of the sources it cites, its file, the blocks it may import, then the skeleton of its test, then the next call:
 
 ```text
 Scenario 1 of 3: search-order-by-customer — Search an order by customer name (functional, nominal), application shop.
@@ -363,6 +363,17 @@ The gates of every test apply — one test, its steps in order, a call in each s
 | `TEST-ANSWER` | A status or a value an expect of the plan names that no assertion of its step holds, with `toBe`, `toEqual` or `toStrictEqual`. The refusal gives every assertion of the step. |
 
 When a run fails, the agent is told to read what the API answered at the failed step, and to fix the form of a call or of an assertion; an expected status or value is never changed.
+
+### The blocks
+
+The blocks of the test repository are read at the start of each design, as `GET /api/blocks` gives them (see the [catalogue of the blocks](../../../apps/api/docs/blocks.md)). The sheet of a scenario tells, after its file, those of the applications it acts on: for each, how a test calls it, the title of its step, the module the test imports it from and its description; neither its code nor what the catalogue keeps apart. A step that does what a block does imports it and calls it, rather than write its actions again:
+
+```text
+Blocks of these applications: a step that does what one does imports it and calls it, rather than write its actions again.
+- openOrders(page: Page) => Promise<void>, step "Open the orders", from "../../../blocks/orders.ts": Opens the orders.
+```
+
+The design state gives, in `blocks`, the blocks each test reuses, as `<application>/<name>`: those of the files of blocks it imports, as the catalogue counts them. The journal names them once the tests are written: `Blocks the tests reuse: apps/shop/tests/orders/listing/list-orders.spec.ts (shop/openOrders).` The designer writes no block.
 
 ### The review of a test for coherence
 

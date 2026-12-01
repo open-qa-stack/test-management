@@ -41,6 +41,7 @@ describe("the catalogue of the blocks of the test repository", () => {
           application: "shop",
           name: "addToCart",
           title: "Add to the cart",
+          signature: "(item: string) => Promise<number>",
           inputs: [{ name: "item", type: "string" }],
           output: "number",
           description: "Adds an item to the cart.",
