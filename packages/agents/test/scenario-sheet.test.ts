@@ -11,10 +11,11 @@ import { scenarioSheet, skeleton } from "../src/designer/scenario-sheet.ts";
 
 /** Types of `@playwright/test` that a skeleton uses. */
 const PLAYWRIGHT_TYPES = `
-export interface Locator { click(): Promise<void>; fill(value: string): Promise<void>; filter(options: { visible?: boolean }): Locator; }
+export interface Locator { click(): Promise<void>; fill(value: string): Promise<void>; filter(options: { visible?: boolean }): Locator; count(): Promise<number>; inputValue(): Promise<string>; }
 export interface BrowserContext { newPage(): Promise<Page>; }
 export interface Page {
   goto(url: string): Promise<void>;
+  reload(): Promise<void>;
   screenshot(): Promise<Uint8Array>;
   getByText(text: string): Locator;
   getByRole(role: string, options?: { name?: string; exact?: boolean }): Locator;
@@ -29,7 +30,9 @@ export interface APIRequestContext {
 export interface PlaywrightWorkerArgs { request: { newContext(options: { baseURL?: string; extraHTTPHeaders?: Record<string, string> }): Promise<APIRequestContext> }; }
 type Body = (fixtures: { page: Page; context: BrowserContext; playwright: PlaywrightWorkerArgs }, testInfo: TestInfo) => Promise<void>;
 export declare const test: ((title: string, body: Body) => void) & ((title: string, details: { tag: string[] }, body: Body) => void) & { step<T>(title: string, body: () => Promise<T>): Promise<T> };
-export declare const expect: (actual: unknown) => { toBeOK(): Promise<void>; toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveValue(value: string): Promise<void>; toHaveCount(count: number): Promise<void>; not: { toHaveCount(count: number): Promise<void> } };
+export declare const expect: ((actual: unknown) => { toBeOK(): Promise<void>; toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveValue(value: string): Promise<void>; toHaveCount(count: number): Promise<void>; not: { toHaveCount(count: number): Promise<void> } }) & {
+  poll(read: () => Promise<unknown>): { toBe(expected: unknown): Promise<void>; toBeGreaterThan(expected: number): Promise<void> };
+};
 `;
 
 const repository = mkdtempSync(join(tmpdir(), "skeleton-"));
@@ -372,6 +375,53 @@ describe("the skeleton of a test of several applications", () => {
     const partly = skeleton(two, false, { module: "../fixtures.ts", applications: ["customer-desk"] });
     assert.ok(partly.includes("async ({ page, customerDesk, context }) => {\n  const billingPage = await context.newPage();\n"), partly);
     assert.ok((await moduleSyntax(partly)).ok);
+  });
+
+  it("polls, at each passage to another application, in a step of its own, until the effect reached it, opening again the address the step ends on", async () => {
+    const back = {
+      action: "Open the order again",
+      code: ['await page.getByRole("link", { name: "ORD-1042", exact: true }).click();'],
+      expects: [
+        {
+          result: "The order holds the ticket",
+          shows: ["Ticket 12"],
+          absent: [],
+          elements: [{ text: "Ticket 12", locator: 'page.getByLabel("Ticket", { exact: true })', field: true }],
+        },
+      ],
+    };
+    const content = skeleton({ ...CROSSING, steps: [...CROSSING.steps, back] }, false);
+    const relays = content.split("\n").filter((line) => line.includes("Relay from"));
+    assert.deepEqual(
+      relays.map((line) => line.trim()),
+      ['await test.step("Relay from shop to customer-desk", async () => {', 'await test.step("Relay from customer-desk to shop", async () => {'],
+    );
+    const lines = content.split("\n").map((line) => line.trim());
+    const toDesk = lines.indexOf('await test.step("Relay from shop to customer-desk", async () => {');
+    assert.deepEqual(lines.slice(toDesk - 1, toDesk + 8), [
+      'await customerDeskPage.goto(new URL("/tickets", process.env.OQAS_BASE_URL_CUSTOMER_DESK).href);',
+      'await test.step("Relay from shop to customer-desk", async () => {',
+      "// What was done on shop reached customer-desk: poll until it shows it.",
+      "await expect.poll(async () => {",
+      "await customerDeskPage.reload();",
+      'return customerDeskPage.getByRole("link", { name: "Ticket 12", exact: true }).filter({ visible: true }).count();',
+      "}).toBeGreaterThan(0);",
+      "});",
+      "// Expect 2.1: The ticket of the order shows.",
+    ]);
+    const toShop = lines.indexOf('await test.step("Relay from customer-desk to shop", async () => {');
+    assert.deepEqual(lines.slice(toShop + 2, toShop + 5), [
+      "await expect.poll(async () => {",
+      'return page.getByLabel("Ticket", { exact: true }).inputValue();',
+      '}).toBe("Ticket 12");',
+    ]);
+    assert.ok((await moduleSyntax(content)).ok);
+  });
+
+  it("checks no relay for a step on the application of the step before it, nor for one that expects no text to show", () => {
+    const quiet = { ...CROSSING.steps[1]!, expects: [{ result: "Nothing left", shows: [], absent: ["Ticket 12"], elements: [] }] };
+    assert.doesNotMatch(skeleton({ ...CROSSING, steps: [CROSSING.steps[0]!, quiet] }, false), /Relay|expect\.poll/);
+    assert.doesNotMatch(skeleton(SEARCH, false), /Relay|expect\.poll/);
   });
 
   it("asks for the application of the test when a line acts on one of its page objects, and for its page only when a line acts on it", () => {
