@@ -1,0 +1,90 @@
+/** A value a block takes, beside the page, the context or the client it acts with. */
+export interface BlockInput {
+  /** Its name: that of a parameter, or of a property of a parameter the block destructures. */
+  readonly name: string;
+  /** Its type, as the compiler writes it, such as `"car" | "home"`. */
+  readonly type: string;
+}
+
+/** The files of tests that import a block, by their paths. */
+export interface BlockUse {
+  /** The tests of the applications. */
+  readonly tests: readonly string[];
+  /** The journeys across applications. */
+  readonly journeys: readonly string[];
+}
+
+/**
+ * A block of the test repository: a business action a test composes with others, written as an exported function of
+ * the blocks folder of an application whose body returns its step, `test.step`.
+ */
+export interface Block {
+  /** The application whose folder holds it. */
+  readonly application: string;
+  /** The name it is exported under, such as `requestQuote`. */
+  readonly name: string;
+  /** The title of its step, as reports give it, such as `Request a quote`. */
+  readonly title: string;
+  /** What it takes, in order. */
+  readonly inputs: readonly BlockInput[];
+  /** The type of what it gives back once its step is over; none for a block that gives nothing back. */
+  readonly output?: string;
+  /** What it does, as its documentation comment says; none without one. */
+  readonly description?: string;
+  /** The path of its file, relative to the root of the test repository. */
+  readonly path: string;
+  /** The tests and the journeys that import it. */
+  readonly usedBy: BlockUse;
+}
+
+/**
+ * What the catalogue keeps apart from the blocks: a function of a blocks folder that does not return its step, two
+ * blocks of one title, which results could not tell apart, a block file that imports a file of tests, or one that
+ * cannot be read.
+ */
+export type BlockAnomaly =
+  | { readonly kind: "not_a_step"; readonly path: string; readonly name: string }
+  | { readonly kind: "duplicate_title"; readonly path: string; readonly name: string; readonly title: string }
+  | { readonly kind: "imports_test"; readonly path: string; readonly imported: string }
+  | { readonly kind: "unreadable"; readonly path: string };
+
+/** The blocks of the test repository, as `GET /blocks` answers, with what keeps some of them apart. */
+export interface BlockCatalog {
+  readonly items: readonly Block[];
+  readonly anomalies: readonly BlockAnomaly[];
+}
+
+/** A function a file of a blocks folder exports, as the compiler reads it. */
+export interface ExportedFunction {
+  readonly name: string;
+  /** The title of the step its body returns; none when its body returns no `test.step` with a written title. */
+  readonly title?: string;
+  readonly inputs: readonly BlockInput[];
+  /** The type of what it gives back, its promise unwrapped; none for `void`. */
+  readonly output?: string;
+  readonly description?: string;
+}
+
+/** A file of a blocks folder, as the compiler reads it. */
+export interface BlockFile {
+  /** Its path, relative to the root of the test repository. */
+  readonly path: string;
+  /** The application whose folder holds it. */
+  readonly application: string;
+  /** The functions it exports, in the order of the file; none for a file that cannot be read. */
+  readonly functions: readonly ExportedFunction[];
+  /** What it imports, as its declarations write it, such as `../tests/quote.spec.ts`. */
+  readonly imports: readonly string[];
+  /** Whether a syntax error keeps it from being read. */
+  readonly unreadable?: boolean;
+}
+
+/** A file of tests, as the compiler reads it: what it imports. */
+export interface ImportingFile {
+  /** Its path, relative to the root of the test repository. */
+  readonly path: string;
+  /** A test of an application, or a journey across applications. */
+  readonly kind: "test" | "journey";
+  /** What it imports, as its declarations write it, such as `./blocks/quote.ts`. */
+  readonly imports: readonly string[];
+}

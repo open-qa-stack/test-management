@@ -32,6 +32,7 @@ The command is a presentation of [the operations on sessions](../../../packages/
 | `oqas say <session> <text>` | Says something to the agents of a session that goes on: see [Speaking to a session](#speaking-to-a-session). Goes on with a session that ended: see [Going on with a session that ended](#going-on-with-a-session-that-ended). |
 | `oqas stop <session>` | Interrupts a session that goes on: see [Stopping a session](#stopping-a-session). |
 | `oqas charter` | Lists the rules of the test charter the designer and the reviewer apply: each rule of the harness, applied or set aside with why, then the rules of the team, as `charter` of the configuration in force sets them. |
+| `oqas blocks` | Lists the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — each with its signature, its title, its description and the tests and journeys that import it, then the functions kept apart and why. |
 | `oqas agents` | Lists what the team asks of each agent: its own prompt alone, a prompt of the team, instructions of the team. |
 | `oqas agents instruct <agent> <text>` | Adds instructions of the team at the end of the prompt of an agent; `oqas agents clear <agent>` takes them back. |
 | `oqas agents prompt <agent>` | Prints the prompt of an agent in force; `oqas agents default <agent>` prints it as the code writes it, with its variables. |
@@ -121,6 +122,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/config show\|import\|export\|history\|check` | Runs [`oqas config`](#the-configuration) with the same words. |
 | `/knowledge list\|mapping\|check\|add-document …` | Runs [`oqas knowledge`](#the-knowledge) with the same words. |
 | `/tests …` | Runs [`oqas tests`](#the-tests-and-their-executions) with the same words. |
+| `/blocks` | Runs [`oqas blocks`](#blocks). |
 | `/launch …` | Runs [`oqas launch`](#launching-tests) with the same words, in the process of the conversation: the input stays free while the tests run, and their execution is told once they ended. |
 | `/campaigns …` | Runs [`oqas campaigns`](#campaigns) with the same words; `/campaigns launch` runs in the process of the conversation, as `/launch` does. |
 | `/schedules …` | Runs [`oqas schedules`](#schedules) with the same words. |
@@ -131,7 +133,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/help` | Lists the commands and the keys. |
 | `/quit` | Leaves the conversation. |
 
-`/config`, `/knowledge`, `/tests`, `/launch`, `/campaigns`, `/schedules`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
+`/config`, `/knowledge`, `/tests`, `/blocks`, `/launch`, `/campaigns`, `/schedules`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
 
 A slash lists the commands as you type; Tab completes the first of them, and the start of a name is enough when no other command shares it.
 
@@ -393,6 +395,10 @@ It exits with `0` when each answers, with `4` when one does not, and with `3` wh
 - `oqas tests verdicts` lists what came of each test the last time it ran; `oqas tests executions <test>` lists what came of the tests of the file in the latest executions that ran them; `oqas tests versions <test>` lists their versions, the latest first.
 
 `oqas executions` lists the executions of tests the instance keeps, the latest first, twenty at a time: where each comes from — a session, a campaign or a launch by hand —, when it ran and how many of its tests passed. `--outcome failing` keeps those where a test failed, `--outcome passing` those where none did, `--origin` those of an origin, and `--before <execution>` starts the page after an execution. `oqas executions show <execution>` prints one, with the verdict and the version of each test, what changed since its last run — a new failure, one that failed already, or a test fixed —, and where and why a test failed. With `--output json`, each command prints what the API answers for the same question.
+
+## Blocks
+
+`oqas blocks` lists the blocks of the test repository: the exported functions of the blocks folder of each application, `apps/<application>/blocks/` by default, whose body returns its step, `test.step`, with a written title. A line gives the application, the signature of the block — its inputs and what it gives back, as the compiler of TypeScript types them, the page and its context left out —, the title of its step and its file; then its documentation comment, and the tests and journeys that import it. The functions kept apart follow, each with why: one that does not return its step, two blocks of one title, which results could not tell apart, a block file that imports a file of tests, or one a syntax error keeps from being read. The configuration in force is brought in step with `oqas.json` first, which says where the applications, their blocks and the journeys are. With `--output json`, it prints what `GET /api/blocks` answers; see [the blocks](../../api/docs/blocks.md).
 
 ## Launching tests
 

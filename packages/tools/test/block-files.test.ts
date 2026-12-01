@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, it } from "vitest";
+import { blockSources } from "../src/source-code/block-files.ts";
+
+const LAYOUT = { appsDir: "apps", blocksDir: "blocks", journeysDir: "journeys" };
+
+/** The fixtures the blocks import, as a repository declares them for the compiler. */
+const PLAYWRIGHT = `export interface Page { goto(url: string): Promise<void> }
+export interface TestInfo { title: string }
+export declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };
+`;
+
+const QUOTE = `import { test, type Page } from "../../../fixtures.ts";
+
+/** Requests a quote for an insurance. */
+export function requestQuote(page: Page, { type, deductible }: { type: "car" | "home"; deductible: number }): Promise<string> {
+  return test.step("Request a quote", async () => {
+    await page.goto("/quote");
+    return \`\${type}-\${deductible}\`;
+  });
+}
+
+export const signIn = async (page: Page, user: string) => await test.step(\`Sign in\`, async () => { await page.goto(user); });
+
+export const openPolicy = function (page: Page, { id: policy }: { id: number }) {
+  page.goto("/");
+  return test.step("Open a policy", async () => policy);
+};
+
+export function formatAmount(amount: number): string {
+  return amount.toFixed(2);
+}
+
+export function untitled(page: Page, title: string) {
+  return test.step(title, async () => {});
+}
+
+export function other(page: Page) {
+  return page.goto("/");
+}
+
+export function declared(page: Page): Promise<void>;
+export function declared(page: Page) {
+  return test.run("x");
+}
+
+export const LIMIT = 3;
+export const typed = (page: Page) => describe.step("Not a test", async () => {});
+`;
+
+const CORNERS = `import { test } from "../../../fixtures.ts";
+import "./quote.ts";
+import { bad } from "../tests/quote.spec.ts";
+
+export function plain() {}
+export function stepless() { return; }
+export const call = () => run();
+export const named = () => steps.step("x");
+export const loose = ({ a }: any) => test.step("Loose", async () => a);
+export class Basket {}
+export type Amount = number;
+const where = "x";
+void import(where);
+`;
+
+const roots: string[] = [];
+
+/** A test repository with these files, each by its path from the root. */
+async function repository(files: Readonly<Record<string, string>>): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "oqas-blocks-"));
+  roots.push(root);
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+  return root;
+}
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+});
+
+describe("the files of the blocks", () => {
+  it("gives each function a blocks folder exports with its step, its inputs, its output and its description", async () => {
+    const root = await repository({
+      "fixtures.ts": PLAYWRIGHT,
+      "apps/customer-self-service/blocks/quote.ts": QUOTE,
+      "apps/customer-self-service/blocks/types.d.ts": "export type X = number;",
+    });
+    const { files } = await blockSources(root, LAYOUT);
+    assert.deepEqual(files, [
+      {
+        path: "apps/customer-self-service/blocks/quote.ts",
+        application: "customer-self-service",
+        imports: ["../../../fixtures.ts"],
+        functions: [
+          {
+            name: "requestQuote",
+            title: "Request a quote",
+            inputs: [
+              { name: "type", type: '"car" | "home"' },
+              { name: "deductible", type: "number" },
+            ],
+            output: "string",
+            description: "Requests a quote for an insurance.",
+          },
+          { name: "signIn", title: "Sign in", inputs: [{ name: "user", type: "string" }] },
+          { name: "openPolicy", title: "Open a policy", inputs: [{ name: "id", type: "number" }], output: "number" },
+          { name: "formatAmount", inputs: [{ name: "amount", type: "number" }], output: "string" },
+          { name: "untitled", inputs: [{ name: "title", type: "string" }] },
+          { name: "other", inputs: [] },
+          { name: "declared", inputs: [] },
+          { name: "typed", inputs: [], output: "any" },
+        ],
+      },
+    ]);
+  });
+
+  it("finds no step in a body that does not return one, and reads what a block file imports", async () => {
+    const root = await repository({ "fixtures.ts": PLAYWRIGHT, "apps/shop/blocks/corners.ts": CORNERS, "apps/shop/blocks/script.ts": "const x = 1;" });
+    const [file, script] = (await blockSources(root, LAYOUT)).files;
+    assert.deepEqual(script?.functions, []);
+    assert.deepEqual(file?.imports, ["../../../fixtures.ts", "./quote.ts", "../tests/quote.spec.ts"]);
+    assert.deepEqual(
+      file?.functions.map(({ name, title, inputs }) => [name, title, inputs]),
+      [
+        ["plain", undefined, []],
+        ["stepless", undefined, []],
+        ["call", undefined, []],
+        ["named", undefined, []],
+        ["loose", "Loose", [{ name: "a", type: "any" }]],
+      ],
+    );
+  });
+
+  it("names a block file with a syntax error as one that cannot be read, without the compiler", async () => {
+    const root = await repository({ "apps/shop/blocks/broken.ts": "export function (" });
+    assert.deepEqual((await blockSources(root, LAYOUT)).files, [
+      { path: "apps/shop/blocks/broken.ts", application: "shop", functions: [], imports: [], unreadable: true },
+    ]);
+  });
+
+  it("reads what the tests and the journeys import, a file of tests in a blocks folder not counting as a block", async () => {
+    const root = await repository({
+      "apps/bank/README.md": "",
+      "apps/shop/README.md": "",
+      "apps/shop/blocks/cart.spec.ts": "",
+      "apps/shop/tests/node_modules/x.spec.ts": "",
+      "apps/shop/tests/cart/add.spec.ts": 'import { addToCart } from "../../blocks/cart.ts";',
+      "apps/shop/tests/cart/broken.spec.ts": "import {",
+      "journeys/order.spec.ts": 'import { addToCart } from "../apps/shop/blocks/cart.ts";',
+    });
+    assert.deepEqual(await blockSources(root, LAYOUT), {
+      files: [],
+      importers: [
+        { path: "apps/shop/blocks/cart.spec.ts", kind: "test", imports: [] },
+        { path: "apps/shop/tests/cart/add.spec.ts", kind: "test", imports: ["../../blocks/cart.ts"] },
+        { path: "apps/shop/tests/cart/broken.spec.ts", kind: "test", imports: [] },
+        { path: "journeys/order.spec.ts", kind: "journey", imports: ["../apps/shop/blocks/cart.ts"] },
+      ],
+    });
+  });
+
+  it("gives nothing for a repository without applications", async () => {
+    assert.deepEqual(await blockSources(await repository({}), LAYOUT), { files: [], importers: [] });
+  });
+});

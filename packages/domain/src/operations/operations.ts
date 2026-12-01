@@ -17,6 +17,7 @@ export const OPERATIONS = {
   KnowledgeSources: ["check"],
   KnowledgeMapping: ["state"],
   RepositoryTests: ["listed"],
+  RepositoryBlocks: ["catalog"],
   TestReviews: ["queue", "proposal", "decide", "restore", "correct"],
   Defects: ["list", "report", "change"],
   AgentMemory: ["list", "add", "change"],

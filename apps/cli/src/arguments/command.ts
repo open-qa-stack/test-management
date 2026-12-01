@@ -49,6 +49,8 @@ export type Command =
   /** List what the team asks of each agent. */
   /** `oqas charter`: the rules of the test charter, as the configuration in force sets them. */
   | { readonly name: "charter" }
+  /** `oqas blocks`: the catalogue of the blocks of the test repository, with what keeps some apart. */
+  | { readonly name: "blocks" }
   | { readonly name: "agents"; readonly action: "list" }
   /** Give an agent the instructions of the team, or take them back. */
   | { readonly name: "agents"; readonly action: "instruct"; readonly agent: AgentKey; readonly instructions?: string }

@@ -4,6 +4,7 @@ import { reviewsOf } from "./reviews-arguments.ts";
 import { agentsOf } from "./agents-arguments.ts";
 import { applicationsOf } from "./applications-arguments.ts";
 import { campaignsOf } from "./campaigns-arguments.ts";
+import { blocksOf } from "./blocks-arguments.ts";
 import { charterOf } from "./charter-arguments.ts";
 import { schedulesOf } from "./schedules-arguments.ts";
 import type { Command } from "./command.ts";
@@ -50,6 +51,7 @@ export function commandOf(
   if (name === "applications") return applicationsOf(rest, opens || follow);
   if (name === "agents") return agentsOf(rest, opens || follow);
   if (name === "charter") return charterOf(rest, opens || follow);
+  if (name === "blocks") return blocksOf(rest, opens || follow);
   if (name === "model") return modelOf(rest, opens || follow, connection, asks);
   if (name === "secrets") return secretsOf(rest, opens || follow);
   if (name === "tests") return testsOf(rest, opens || follow);
