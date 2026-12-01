@@ -41,6 +41,8 @@ export interface TestProject {
   }[];
   /** Folder of the applications, relative to the root of the repository. */
   readonly appsDir: string;
+  /** Folder of the journeys across applications, relative to the root of the repository. */
+  readonly journeysDir: string;
   /** Folder of what the runs leave, relative to the root of the repository. */
   readonly stateDir: string;
   /** Path of the file of the fixtures the tests share, relative to the root of the repository; none for tests that each stand alone. */
@@ -114,7 +116,7 @@ export function testRepositoryBase(project: TestProject): BaseFile[] {
       skipLibCheck: true,
       types: ["node"],
     },
-    include: [appsDir, "playwright.config.ts", GLOBAL_SETUP_FILE],
+    include: [appsDir, project.journeysDir, "playwright.config.ts", GLOBAL_SETUP_FILE],
   };
   const ignored = [
     "node_modules/",

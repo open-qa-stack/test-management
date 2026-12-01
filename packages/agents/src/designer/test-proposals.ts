@@ -10,6 +10,7 @@ import {
   type ApiKey,
   type Block,
   type PlannedScenario,
+  type ScenarioLevel,
   type TestCheck,
   type TestFinding,
   type TestPlan,
@@ -49,6 +50,8 @@ export const TEST_DUPLICATE = "TEST-DUPLICATE";
 export const TEST_COHERENCE = "TEST-COHERENCE";
 /** The code of the warning that tells an agent what the reviewer of its code found in its test. */
 export const TEST_QUALITY = "TEST-QUALITY";
+/** The levels whose tests are journeys across applications. */
+const JOURNEY_LEVELS: ReadonlySet<ScenarioLevel> = new Set(["cross-application", "end-to-end"]);
 /** How what the agent is told of a scenario that is closed ends: its session is over. */
 const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** Longest error told to the agent for a test that did not pass. */
@@ -74,6 +77,12 @@ export interface ProposalRules {
   readonly appsDir: string;
   /** Folder of the tests, inside the folder of each application. */
   readonly testsDir: string;
+  /**
+   * Folder of the journeys across applications, relative to the root: the test of a scenario of the level
+   * cross-application or end-to-end goes there, under the application it starts in; with the tests of that
+   * application without it.
+   */
+  readonly journeysDir?: string;
   /** The addresses no test may hold, as `declaredAddresses` gives them. */
   readonly addresses: readonly string[];
   /** The environment variables a run gives the tests, the only ones a test may read, as `runVariables` gives them. */
@@ -829,18 +838,19 @@ export class TestProposals {
   }
 
   /**
-   * The file of the test of a scenario: named after it, in the folder of the tests of its application, under its domain then its
-   * functionality, with a number when that path is taken; the file of the test it repairs, for a scenario that repairs one.
+   * The file of the test of a scenario: named after it, in the folder of the tests of its application — or, for a journey across
+   * applications, in the folder of the journeys under the application it starts in —, under its domain then its functionality, with
+   * a number when that path is taken; the file of the test it repairs, for a scenario that repairs one.
    */
   private place(scenario: PlannedScenario): string {
     const repaired = this.rules.repairs?.get(scenario.id);
     if (repaired !== undefined) return repaired.path;
     const taken = (path: string) => this.kept.some((test) => test.path === path) || existsSync(join(this.rules.repositoryRoot, path));
+    const { journeysDir } = this.rules;
+    const journey = journeysDir !== undefined && JOURNEY_LEVELS.has(scenario.level);
     const name = (rank: number) =>
       posix.join(
-        this.rules.appsDir,
-        scenario.application,
-        this.rules.testsDir,
+        ...(journey ? [journeysDir, scenario.application] : [this.rules.appsDir, scenario.application, this.rules.testsDir]),
         // The tests of an API are a Playwright project of their own, which opens no browser.
         ...(scenario.kind === "api" ? [API_TESTS_FOLDER] : []),
         scenario.domain,

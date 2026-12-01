@@ -48,6 +48,11 @@ describe("what came of each test of an execution, from the report of the runner"
     ]);
   });
 
+  it("names a journey across applications by its path in the folder of the journeys, which the runner gives from the folder of the applications", () => {
+    const journey = REPORT.replaceAll('"orders/search.spec.ts"', '"../journeys/shop/orders/search.spec.ts"');
+    assert.equal(executionResults(journey, "apps")?.[0]?.path, "journeys/shop/orders/search.spec.ts");
+  });
+
   it("gives each test of a report the titles that name it, without its project nor its line", () => {
     assert.deepEqual(
       reportEntries(REPORT)?.map(({ id, title }) => [id, title]),

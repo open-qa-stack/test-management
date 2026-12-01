@@ -99,7 +99,13 @@ describe("a test of the repository read in steps", () => {
     );
   });
 
-  it("has no view for a test no run kept ran, nor for a path outside the folder of the applications, nor without a repository", async () => {
+  it("is read for a journey across applications, which the runner names from the folder of the applications", async () => {
+    const journey = report("passed", []).replaceAll("shop/tests/orders/search.spec.ts", "../journeys/shop/orders/search.spec.ts");
+    const read = await (await readings(repository({ "run-2026-11-19T08-00-00-000Z": journey }))).read("journeys/shop/orders/search.spec.ts");
+    assert.deepEqual([read.run, read.view?.id], ["run-2026-11-19T08-00-00-000Z", "shop › ../journeys/shop/orders/search.spec.ts:3 › Search an order"]);
+  });
+
+  it("has no view for a test no run kept ran, nor for a path outside the folders of the tests, nor without a repository", async () => {
     const root = repository({ "run-2026-11-19T08-00-00-000Z": report("passed", []) });
     assert.deepEqual(await (await readings(root)).read("apps/shop/tests/other.spec.ts"), { path: "apps/shop/tests/other.spec.ts" });
     assert.deepEqual(await (await readings(root)).read("shop/tests/orders/search.spec.ts"), { path: "shop/tests/orders/search.spec.ts" });

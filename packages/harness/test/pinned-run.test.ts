@@ -522,6 +522,7 @@ const PROJECT = {
     { id: "back-office", name: "Back Office", ui: false },
   ],
   appsDir: "tests",
+  journeysDir: "journeys",
   stateDir: ".oqas",
   fixturesFile: "tests/shared/fixtures.ts",
   pageObjects: true,
@@ -573,6 +574,7 @@ describe("criterion 12 — the base of the test repository", () => {
     const text = (path: string) => files.find((file) => file.path === path)!.content;
     assert.deepEqual((JSON.parse(text("tsconfig.json")) as { include: string[]; compilerOptions: { strict: boolean } }).include, [
       "tests",
+      "journeys",
       "playwright.config.ts",
       "global-setup.ts",
     ]);
@@ -583,6 +585,8 @@ describe("criterion 12 — the base of the test repository", () => {
     for (const said of [
       "| `tests/shop/tests/` | The tests of Shop: a folder per domain, then one per functionality. |",
       "| `tests/back-office/tests/` | The tests of Back Office: a folder per domain, then one per functionality. |",
+      "| `journeys/<application id>/` | The journeys across applications that start in that application",
+      "| `npm test -- --project=<application id>-journeys` | The journeys that start in one application. |",
       "| `tests/shared/fixtures.ts` | The fixtures every test shares",
       "| `tests/<application id>/pages/` | The page objects of an application",
       "## Fixtures and page objects",
@@ -666,19 +670,24 @@ describe("criterion 12 — the base of the test repository", () => {
       // The tests of an API are a project of their own, its address ending with a slash, its key sent with every call; the project of the application leaves them out.
       assert.deepEqual(loaded.projects, [
         { name: "shop", testDir: "tests/shop/tests", testIgnore: "tests/shop/tests/api/**", use: { baseURL: "http://shop.test" } },
+        // The journeys that start in an application have a project of their own, with its address.
+        { name: "shop-journeys", testDir: "journeys/shop", use: { baseURL: "http://shop.test" } },
         {
           name: "back-office",
           testDir: "tests/back-office/tests",
           testIgnore: "tests/back-office/tests/api/**",
           use: { baseURL: "http://seen-from-the-container:3020" },
         },
+        { name: "back-office-journeys", testDir: "journeys/back-office", use: { baseURL: "http://seen-from-the-container:3020" } },
         { name: "ledger", testDir: "tests/ledger/tests", testIgnore: "tests/ledger/tests/api/**", use: { baseURL: "http://ledger.test/api" } },
+        { name: "ledger-journeys", testDir: "journeys/ledger", use: { baseURL: "http://ledger.test/api" } },
         {
           name: "ledger-api",
           testDir: "tests/ledger/tests/api",
           use: { baseURL: "http://ledger.test/api/", extraHTTPHeaders: { Authorization: "Bearer k-1" } },
         },
         { name: "desk", testDir: "tests/desk/tests", testIgnore: "tests/desk/tests/api/**", use: { baseURL: "http://desk.test" } },
+        { name: "desk-journeys", testDir: "journeys/desk", use: { baseURL: "http://desk.test" } },
         { name: "desk-api", testDir: "tests/desk/tests/api", use: { baseURL: "http://seen-from-the-container:3030/api/", extraHTTPHeaders: {} } },
       ]);
     } finally {

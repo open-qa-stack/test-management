@@ -9,7 +9,13 @@ export const GLOBAL_SETUP_FILE = "global-setup.ts";
 /** The comment that opens the Playwright configuration the harness writes, by which a design tells it from one a team wrote. */
 export const PLAYWRIGHT_CONFIG_MARK = `// One project per application of ${CONFIG_FILE_NAME}; the harness gives each its base address when it runs the tests.`;
 
-/** The Playwright configuration of a test repository: a project per application, its tests in its folder, and one for the tests of its API. */
+/** The suffix of the Playwright project of the journeys that start in an application, after its identifier. */
+export const JOURNEYS_PROJECT_SUFFIX = "-journeys";
+
+/**
+ * The Playwright configuration of a test repository: a project per application, its tests in its folder, one for the
+ * tests of its API, and one for the journeys across applications that start in it, in its folder of the journeys.
+ */
 export const PLAYWRIGHT_CONFIG = `import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
@@ -26,12 +32,13 @@ interface Application {
 }
 interface Configuration {
   applications: Application[];
-  repository?: { appsDir?: string; testsDir?: string; stateDir?: string };
+  repository?: { appsDir?: string; testsDir?: string; journeysDir?: string; stateDir?: string };
 }
 
 const config = JSON.parse(readFileSync(join(import.meta.dirname, "${CONFIG_FILE_NAME}"), "utf8")) as Configuration;
 const appsDir = config.repository?.appsDir ?? "apps";
 const testsDir = config.repository?.testsDir ?? "tests";
+const journeysDir = config.repository?.journeysDir ?? "journeys";
 const stateDir = config.repository?.stateDir ?? ".oqas";
 const environment = process.env.${ENVIRONMENT_VARIABLE};
 const variable = (prefix: string, id: string) => \`\${prefix}_\${id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}\`;
@@ -63,8 +70,11 @@ export default defineConfig({
     const api = apiOf(application.id, env);
     // A test of the screens that prepares its data through the API reads its address here, wherever it runs.
     if (api !== undefined) process.env[variable("OQAS_API_URL", application.id)] = api;
+    const baseURL = process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env);
     return [
-      { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL: process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env) } },
+      { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL } },
+      // The journeys that start in the application: its page is theirs, and each other application they go through has a tab of its own.
+      { name: \`\${application.id}${JOURNEYS_PROJECT_SUFFIX}\`, testDir: join(journeysDir, application.id), use: { baseURL } },
       ...(api === undefined ? [] : [{ name: \`\${application.id}-api\`, testDir: join(testDir, "api"), use: { baseURL: api, extraHTTPHeaders: keyOf(env) } }]),
     ];
   }),

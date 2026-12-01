@@ -1,13 +1,14 @@
 import { applicationClass, PAGES_FOLDER, PAGES_INDEX } from "./application-pages.ts";
 import { posix } from "node:path";
 import { applicationVariable } from "./application-variable.ts";
+import { JOURNEYS_PROJECT_SUFFIX } from "./playwright-config.ts";
 
 /**
  * The fixtures every test of a test repository shares: the `test` and the `expect` its tests import, with
  * each application as a fixture that holds its page objects.
  *
  * @remarks
- * The application of a test is on its `page`; another one has a tab of its own in the same browser context,
+ * The application of a test, or the one a journey starts in, is on its `page`; another one has a tab of its own in the same browser context,
  * so that what is under way on one stays as it is while the test acts on the other. Playwright makes only
  * the fixtures a test asks for. The file is the place where a team adds fixtures of its own.
  *
@@ -32,7 +33,8 @@ export function sharedFixtures(applications: readonly string[], appsFrom = "."):
     "export const test = base.extend<Applications>({",
     ...applications.flatMap((id) => [
       `  ${applicationVariable(id)}: async ({ page, context }, use, testInfo) => {`,
-      `    await use(new ${applicationClass(id)}(testInfo.project.name === ${JSON.stringify(id)} ? page : await context.newPage()));`,
+      `    const own = [${JSON.stringify(id)}, ${JSON.stringify(`${id}${JOURNEYS_PROJECT_SUFFIX}`)}].includes(testInfo.project.name);`,
+      `    await use(new ${applicationClass(id)}(own ? page : await context.newPage()));`,
       "  },",
     ]),
     "});",

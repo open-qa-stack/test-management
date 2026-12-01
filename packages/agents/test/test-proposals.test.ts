@@ -979,3 +979,27 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
     );
   });
 });
+
+describe("the file of the test of a scenario", () => {
+  /** The file each test of a scenario is run from, with the rules given. */
+  const ranFrom = async (level: PlannedScenario["level"], journeysDir?: string) => {
+    const planned = { ...scenario("ledger", []), level };
+    const paths: string[] = [];
+    const runner: TestRunner = { run: async (test) => (paths.push(test.path), failing.run(test)) };
+    const proposals = new TestProposals({ ...rules(runner), ...(journeysDir === undefined ? {} : { journeysDir }) }, new Journal(), { scenarios: [planned] });
+    proposals.begin(BLIND);
+    await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
+    return paths;
+  };
+
+  it("is in the folder of the journeys, under the application it starts in, for a journey across applications", async () => {
+    assert.deepEqual(await ranFrom("cross-application", "journeys"), ["journeys/ledger/ledger/listing/open-ledger.spec.ts"]);
+    assert.deepEqual(await ranFrom("end-to-end", "journeys"), ["journeys/ledger/ledger/listing/open-ledger.spec.ts"]);
+    // Any other test is in the folder of the tests of its application.
+    assert.deepEqual(await ranFrom("functional", "journeys"), ["apps/ledger/tests/ledger/listing/open-ledger.spec.ts"]);
+  });
+
+  it("is with the tests of its application, for a journey, where no project runs the folder of the journeys", async () => {
+    assert.deepEqual(await ranFrom("cross-application"), ["apps/ledger/tests/ledger/listing/open-ledger.spec.ts"]);
+  });
+});

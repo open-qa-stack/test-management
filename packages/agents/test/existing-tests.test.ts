@@ -39,8 +39,10 @@ describe("the tests a repository already has", () => {
       "apps/shop/legacy.test.ts": LONG,
       "apps/shop/pages/home.page.ts": "export class HomePage {}\n",
       "apps/node_modules/kept/out.spec.ts": SEARCH,
+      "journeys/shop/orders/pay/pay.spec.ts": 'test("Pay an order", () => {});\n',
     });
-    const tests = await existingTests(root, "apps");
+    // The journeys across applications come after the tests of the applications.
+    const tests = await existingTests(root, ["apps", "journeys"]);
     assert.deepEqual(
       tests.map(({ content: _content, ...test }) => test),
       [
@@ -51,20 +53,21 @@ describe("the tests a repository already has", () => {
           tags: ["@level-functional", "@domain-customers", "@feature-customer-search", "@app-shop"],
           steps: ["1. Open the customers", "2. Search Veldane"],
         },
+        { path: "journeys/shop/orders/pay/pay.spec.ts", title: "Pay an order", tags: [], steps: [] },
       ],
     );
     // A file without a test is named by its path, and a title this cannot read is given as it is written.
     const odd = repository({ "tests/empty.spec.ts": "// Nothing yet.\n", "tests/odd.spec.ts": 'test("a\\qb", () => {});\n' });
     assert.deepEqual(
-      (await existingTests(odd, "tests")).map((test) => test.title),
+      (await existingTests(odd, ["tests"])).map((test) => test.title),
       ["tests/empty.spec.ts", '"a\\qb"'],
     );
-    assert.deepEqual(await existingTests(root, "missing"), []);
+    assert.deepEqual(await existingTests(root, ["missing"]), []);
   });
 
   it("are listed to the agent that plans, all of them or those a word is about, and read one at a time", async () => {
     const root = repository({ "apps/shop/tests/customers/customer-search/search.spec.ts": SEARCH, "apps/shop/legacy.test.ts": LONG });
-    const [list, read] = existingTestTools(await existingTests(root, "apps"));
+    const [list, read] = existingTestTools(await existingTests(root, ["apps"]));
     const paths = async (args: object) => ((await list!.execute(args)) as { tests: { path: string }[] }).tests.map((test) => test.path);
     assert.deepEqual(await paths({}), ["apps/shop/legacy.test.ts", "apps/shop/tests/customers/customer-search/search.spec.ts"]);
     assert.deepEqual(await paths({ about: "Customer-Search" }), ["apps/shop/tests/customers/customer-search/search.spec.ts"]);

@@ -1,4 +1,5 @@
 import { reportEntries } from "../report/json-report.ts";
+import { reportedPath } from "../report/reported-path.ts";
 import type { ExecutionResult } from "./execution.ts";
 
 /** The screenshot the runner took of a failed test, as it ended: the test named as an execution names it, and the image. */
@@ -19,6 +20,6 @@ export function failureScreenshots(json: string, appsDir: string): FailureScreen
   return (reportEntries(json) ?? []).flatMap(({ file, title, test }) => {
     if (test.status !== "unexpected") return [];
     const image = test.results.at(-1)?.attachments?.findLast((attachment) => attachment.name === "screenshot" && attachment.contentType === "image/png");
-    return image?.path === undefined ? [] : [{ path: `${appsDir}/${file}`, title, project: test.projectName, screenshot: image.path }];
+    return image?.path === undefined ? [] : [{ path: reportedPath(appsDir, file), title, project: test.projectName, screenshot: image.path }];
   });
 }

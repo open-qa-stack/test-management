@@ -82,7 +82,7 @@ describe("criterion 2 — without changes, what the instructions of the writer a
     const reviewer = reviewerCharter(rules, layout);
     assert.ok(reviewer.includes("- Tests of an application: tests/<application id>/tests/<domain>/<functionality>/"));
     assert.ok(reviewer.includes("- Blocks of an application: tests/<application id>/blocks/"));
-    assert.ok(reviewer.includes("- Journeys across applications: journeys/"));
+    assert.ok(reviewer.includes("- Journeys across applications: journeys/<application id>/<domain>/<functionality>/, under the application they start in"));
     const writer = writerCharter(rules, layout);
     assert.ok(writer.endsWith("\n\nTests of an application go in tests/<application id>/tests/<domain>/<functionality>/. The harness names the file."));
     assert.doesNotMatch(writer, /Blocks of an application|Journeys across applications/);

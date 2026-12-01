@@ -233,7 +233,7 @@ The code of each step is that of the calls it cites, as the tool gave it; the st
 
 ## Writing each test
 
-The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path; nothing is written in the blocks nor the journeys folders. A test reuses the blocks the repository has (see [The blocks](#the-blocks)).
+The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/tests/<domain>/<feature>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path. A scenario of the level `cross-application` or `end-to-end` is a journey across applications: its test goes to `<journeysDir>/<application>/<domain>/<feature>/<id>.spec.ts`, under the application it starts in, which the Playwright project `<application>-journeys` runs with the address of that application; where the Playwright configuration is one a team wrote without such a project, it goes with the tests of its application. Nothing is written in the blocks folder. A test reuses the blocks the repository has (see [The blocks](#the-blocks)).
 
 Each scenario is written in a session of its own. Until its session begins, and once the scenario is closed, `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`: `the scenario of this session is closed. Answer with one sentence; call no more tools.`
 

@@ -35,6 +35,7 @@ import {
   modelOrigin,
   type MemoryStorePort,
   blockCatalog,
+  testFolders,
 } from "@open-qa-stack/domain";
 import { blockSources, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
 import { agentMemory } from "../common/agent-memory.ts";
@@ -229,6 +230,8 @@ const ACCEPT_EVERY_PLAN: PlanReview = { review: async () => ({ accepted: true })
 
 /** A project of a Playwright configuration for the tests of an API, such as `ledger-api`, however it is written. */
 const API_PROJECT = /-api\b/;
+/** A project of a Playwright configuration for the journeys that start in an application, such as `shop-journeys`. */
+const JOURNEYS_PROJECT = /-journeys\b/;
 /** The line of the Playwright configuration the harness writes that gives a test of the screens the address of the API of its application. */
 const API_ADDRESS = /process\.env\[variable\("OQAS_API_URL", application\.id\)\] = /;
 /** The Playwright configuration of a test repository, at its root. */
@@ -344,7 +347,12 @@ export class Designer {
       );
     // So is one the harness wrote before it gave the tests of the screens the address of each API, which a test that prepares its data calls.
     // So is one written before the data of each application were reset before each run, by the setup it names.
-    const outdated = marked && (projectless || !API_ADDRESS.test(playwrightConfig!) || !playwrightConfig!.includes(GLOBAL_SETUP_FILE));
+    // So is one written before the journeys across applications had a project for each application they start in.
+    const outdated =
+      marked &&
+      (projectless || !API_ADDRESS.test(playwrightConfig!) || !playwrightConfig!.includes(GLOBAL_SETUP_FILE) || !JOURNEYS_PROJECT.test(playwrightConfig!));
+    // A journey goes to the folder of the journeys where a project runs it; with the tests of its application in a configuration a team wrote without one.
+    const journeysRun = !(playwrightConfig !== undefined && !marked && !JOURNEYS_PROJECT.test(playwrightConfig));
     // Where the APIs have passes of their own, a pass of the screens where none is has nothing to do either.
     const screened = applications.some((application) =>
       application.environments.some((environment) => environment.name === knowledgeBase.environment && environment.uiUrl !== undefined),
@@ -438,7 +446,7 @@ export class Designer {
       await written.write(GLOBAL_SETUP_FILE, GLOBAL_SETUP);
       journal.record(
         "info",
-        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by ${GLOBAL_SETUP_FILE}.`,
+        `The ${PLAYWRIGHT_CONFIG_FILE} of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by ${GLOBAL_SETUP_FILE}; the journeys across applications that start in each application have a project of their own.`,
       );
     }
     // An agent that doubts asks: the person who asked to be questioned first, within the wait, else the arbiter in their place.
@@ -457,7 +465,7 @@ export class Designer {
       const round = this.options.round ?? 1;
       // What the repository already tests: the agent that plans reads it, and a scenario one of these tests covers is set aside.
       // A test of an API and a test of the screens never verify the same thing: a plan reads, and is compared with, the tests of its kind alone.
-      const present = (await existingTests(repositoryRoot, config.repository.appsDir)).filter((test) => isApiTest(test.path, config.repository) === api);
+      const present = (await existingTests(repositoryRoot, testFolders(config.repository))).filter((test) => isApiTest(test.path, config.repository) === api);
       const paths = present.map((test) => test.path);
       const existing = await coveringTests(repositoryRoot, config.repository.stateDir, paths);
       // A brief that asks to fix tests the repository has is a repair, which the agent asks for instead of a plan.
@@ -566,6 +574,7 @@ export class Designer {
           repositoryRoot,
           appsDir: config.repository.appsDir,
           testsDir: config.repository.testsDir,
+          ...(journeysRun ? { journeysDir: config.repository.journeysDir } : {}),
           addresses: declaredAddresses(config),
           variables: runVariables(config),
           keys: firstApiKeys(applications, knowledgeBase.environment),
