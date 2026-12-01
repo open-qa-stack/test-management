@@ -141,6 +141,8 @@ describe("a design of the APIs", () => {
       [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ A test of the screens that prepares.*\n.*\n/, "\n"), true],
       // One written before the setup that resets the data is brought up to date too, with the setup.
       [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ The data of each application whose.*\n.*\n/, "\n"), true],
+      // So is one written before the journeys had a project of their own.
+      [PLAYWRIGHT_CONFIG.replace(/\n *\/\/ The journeys that start in the application.*\n.*\n/, "\n"), true],
       [PLAYWRIGHT_CONFIG, false],
     ] as const) {
       const root = repository();
@@ -168,7 +170,7 @@ describe("a design of the APIs", () => {
     assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
     assert.match(
       messages(outcome),
-      /The playwright\.config\.ts of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by global-setup\.ts\./,
+      /The playwright\.config\.ts of the test repository, which an earlier version of the harness wrote, is brought up to date on the branch of the design: each application that has an API gets a project for its tests, and its tests of the screens the address of that API; the data of each application whose environment gives a command to reset them are reset before each run, by global-setup\.ts; the journeys across applications that start in each application have a project of their own\./,
     );
   });
 });

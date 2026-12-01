@@ -170,7 +170,7 @@ All keys are optional paths.
 | `appsDir` | `apps` | One folder per application, named after its `id`, holding its tests. |
 | `testsDir` | `tests` | Folder, inside each application folder, holding its tests: a folder per domain, then one per functionality, and the tests of its API in `api`. |
 | `blocksDir` | `blocks` | Folder, inside each application folder, holding its reusable blocks. |
-| `journeysDir` | `journeys` | Folder holding multi-application journeys. |
+| `journeysDir` | `journeys` | Folder holding the journeys across applications: the tests of the levels `cross-application` and `end-to-end`, a folder per application they start in. |
 | `stateDir` | `.oqas` | Where the solo mode keeps its state, and where an instance that is given no other database keeps its own, in the file `oqas.db`. |
 | `knowledgeDir` | `.oqas/knowledge` | Where the mapper writes its knowledge base: the cards of the sources and the knowledge base that puts them together by domain. The former key `indexDir` is refused with the rule `retired-key`, and a folder written under `.oqas/index` is not read. |
 

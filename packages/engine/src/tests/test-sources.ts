@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { existingTests, TestRepository, type ExistingTest } from "@open-qa-stack/agents";
 import {
-  DEFAULT_REPOSITORY,
+  testFolders,
   TestChangeRefusedError,
   UnknownTestError,
   type ConfigurationQueries,
@@ -97,7 +97,7 @@ export class TestSources {
     const { repository, configuration } = this.#host;
     if (repository === undefined) throw new NoRepositoryError("No test can be read or changed");
     const revision = await configuration.inForce();
-    const files = revision === undefined ? [] : await existingTests(repository, revision.document.repository?.appsDir ?? DEFAULT_REPOSITORY.appsDir);
+    const files = revision === undefined ? [] : await existingTests(repository, testFolders(revision.document.repository));
     const file = files.find((candidate) => candidate.path === path);
     if (file === undefined) throw new UnknownTestError(path);
     return file;

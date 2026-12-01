@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import {
   DEFAULT_REPOSITORY,
   qaViews,
+  reportedFile,
   reportEntries,
   runFolderDate,
   RUNS_FOLDER,
@@ -160,8 +161,7 @@ export class TestReadings {
     const revision = await this.#configuration.inForce();
     if (this.#repository === undefined || revision === undefined) return undefined;
     const { appsDir, stateDir } = { ...DEFAULT_REPOSITORY, ...revision.document.repository };
-    if (!path.startsWith(`${appsDir}/`)) return undefined;
-    const file = path.slice(appsDir.length + 1);
+    const file = reportedFile(appsDir, path);
     if (kept !== undefined) {
       const report = await readFile(join(this.#repository, kept.report), "utf8").catch(() => "");
       const entry = reportEntries(report)?.find((candidate) => candidate.file === file);

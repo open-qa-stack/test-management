@@ -52,6 +52,7 @@ The automated tests of the applications below, written with [Playwright](https:/
 | Path | What it holds |
 |---|---|
 ${applications.join("\n")}
+| \`${project.journeysDir}/<application id>/\` | The journeys across applications that start in that application: a test that acts on several, a folder per domain, then one per functionality. |
 ${shared}| \`playwright.config.ts\` | One project per application of \`oqas.json\`, the reports and what is kept of a failed test. |
 | \`global-setup.ts\` | What runs before each run of the tests: the command of \`oqas.json\` that resets the data of each application in the environment the tests run against, where one is given. |
 | \`${project.stateDir}/\` | What the runs leave: the report, the results, the traces of the failed tests. |
@@ -70,6 +71,7 @@ OQAS_ENVIRONMENT=<environment> npm test
 |---|---|
 | \`npm test\` | Every test. |
 | \`npm test -- --project=<application id>\` | The tests of one application. |
+| \`npm test -- --project=<application id>-journeys\` | The journeys that start in one application. |
 | \`npm run test:smoke\` | The smoke tests: each application answers. |
 | \`npm run test:functional\` | The functional tests: one behaviour of one screen each. |
 | \`npm run test:business\` | The business tests: a whole journey through several screens. |

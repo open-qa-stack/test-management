@@ -1,6 +1,6 @@
 import { existingTests, type ExistingTest } from "@open-qa-stack/agents";
 import {
-  DEFAULT_REPOSITORY,
+  testFolders,
   testFacets,
   testIdOf,
   type ConfigurationQueries,
@@ -53,7 +53,7 @@ export class RepositoryTests {
   async listed(): Promise<RepositoryTestList> {
     const revision = await this.#configuration.inForce();
     if (this.#repository === undefined || revision === undefined) return { items: [], anomalies: [] };
-    const files = await existingTests(this.#repository, revision.document.repository?.appsDir ?? DEFAULT_REPOSITORY.appsDir);
+    const files = await existingTests(this.#repository, testFolders(revision.document.repository));
     const items: RepositoryTest[] = [];
     const anomalies: RepositoryTestAnomaly[] = [];
     for (const file of files) {

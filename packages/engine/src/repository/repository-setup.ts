@@ -86,6 +86,7 @@ export class RepositorySetup {
       playwrightVersion: this.#version,
       applications: applications.map(({ id, name, type }) => ({ id, name, ui: type !== "api" })),
       appsDir: repository.appsDir,
+      journeysDir: repository.journeysDir,
       stateDir: repository.stateDir,
       // Tests that each stand alone share no fixtures: nothing is written for them.
       ...(design.architecture === "standalone" ? {} : { fixturesFile: design.fixturesFile }),

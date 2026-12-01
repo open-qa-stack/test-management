@@ -33,7 +33,7 @@ export function reviewerCharter(rules: readonly ActiveRule[], repository: Requir
   const layout = [
     `- Tests of an application: ${repository.appsDir}/<application id>/${repository.testsDir}/<domain>/<functionality>/`,
     `- Blocks of an application: ${repository.appsDir}/<application id>/${repository.blocksDir}/`,
-    `- Journeys across applications: ${repository.journeysDir}/`,
+    `- Journeys across applications: ${repository.journeysDir}/<application id>/<domain>/<functionality>/, under the application they start in`,
   ];
   return [`Charter:\n${charter.join("\n")}`, `Repository layout:\n${layout.join("\n")}`].join("\n\n");
 }

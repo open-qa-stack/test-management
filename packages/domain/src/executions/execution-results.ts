@@ -1,5 +1,6 @@
 import { reportEntries, type JsonTest } from "../report/json-report.ts";
 import { attemptFailure } from "../report/qa-view.ts";
+import { reportedPath } from "../report/reported-path.ts";
 import type { ReportedStatus } from "../test/reported-test.ts";
 import type { ExecutionFailure, ExecutionResult, ExecutionVerdict } from "./execution.ts";
 
@@ -19,7 +20,7 @@ export function executionResults(json: string, appsDir: string): Omit<ExecutionR
     const verdict = VERDICTS[test.status];
     const failure = verdict === "failed" ? failureOf(test) : undefined;
     return {
-      path: `${appsDir}/${file}`,
+      path: reportedPath(appsDir, file),
       title,
       project: test.projectName,
       verdict,

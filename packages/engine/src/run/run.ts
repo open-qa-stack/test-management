@@ -28,6 +28,7 @@ import {
   type Step,
   type TestVerdict,
   type TraceLine,
+  testFolders,
 } from "@open-qa-stack/domain";
 import {
   Cartographer,
@@ -481,7 +482,9 @@ export class Run {
   private async earlierTests(repository: ResolvedConfig["repository"], designed: readonly string[]): Promise<string[]> {
     const { repositoryRoot } = this.options;
     const aside = await setAsideTests(repositoryRoot, repository.stateDir);
-    return (await existingTests(repositoryRoot, repository.appsDir)).map(({ path }) => path).filter((path) => !designed.includes(path) && !aside.has(path));
+    return (await existingTests(repositoryRoot, testFolders(repository)))
+      .map(({ path }) => path)
+      .filter((path) => !designed.includes(path) && !aside.has(path));
   }
 
   /** A path of the test repository, relative to it and with forward slashes, as the state keeps it. */

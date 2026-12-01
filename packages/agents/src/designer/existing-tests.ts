@@ -58,12 +58,12 @@ async function testFiles(repositoryRoot: string, folder: string): Promise<string
  * The tests a repository already has, read from their files: whoever wrote them.
  *
  * @param repositoryRoot - Absolute path of the test repository.
- * @param appsDir - Folder of the applications, relative to the root.
- * @returns Each test file, with its title, its tags and the titles of its steps.
+ * @param folders - The folders that hold tests, relative to the root: that of the applications and that of the journeys.
+ * @returns Each test file, with its title, its tags and the titles of its steps, folder by folder.
  */
-export async function existingTests(repositoryRoot: string, appsDir: string): Promise<ExistingTest[]> {
+export async function existingTests(repositoryRoot: string, folders: readonly string[]): Promise<ExistingTest[]> {
   const tests: ExistingTest[] = [];
-  for (const path of await testFiles(repositoryRoot, appsDir)) {
+  for (const path of (await Promise.all(folders.map((folder) => testFiles(repositoryRoot, folder)))).flat()) {
     const content = await readFile(join(repositoryRoot, path), "utf8");
     const title = TITLE.exec(content)?.[1];
     const tags = TAGS.exec(content)?.[1];

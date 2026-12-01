@@ -86,7 +86,7 @@ describe("the fixtures the tests of a repository share", () => {
     assert.match(sharedFixtures(["shop"], "../apps"), /^import \{ Shop \} from "\.\.\/apps\/shop\/pages\/index\.ts";$/m);
   });
 
-  it("give the test and the expect of Playwright, with each application: on the page of its own tests, on a tab of its own in the others", () => {
+  it("give the test and the expect of Playwright, with each application: on the page of its own tests and journeys, on a tab of its own in the others", () => {
     assert.equal(
       sharedFixtures(["shop", "customer-management"]),
       `import { test as base, expect } from "@playwright/test";
@@ -105,10 +105,12 @@ interface Applications {
  */
 export const test = base.extend<Applications>({
   shop: async ({ page, context }, use, testInfo) => {
-    await use(new Shop(testInfo.project.name === "shop" ? page : await context.newPage()));
+    const own = ["shop", "shop-journeys"].includes(testInfo.project.name);
+    await use(new Shop(own ? page : await context.newPage()));
   },
   customerManagement: async ({ page, context }, use, testInfo) => {
-    await use(new CustomerManagement(testInfo.project.name === "customer-management" ? page : await context.newPage()));
+    const own = ["customer-management", "customer-management-journeys"].includes(testInfo.project.name);
+    await use(new CustomerManagement(own ? page : await context.newPage()));
   },
 });
 
