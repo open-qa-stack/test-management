@@ -35,7 +35,7 @@ export function relayTitle({ from, to }: Pick<Relay, "from" | "to">): string {
  * @returns The relay; none for a step on the same application as the one before, or that expects no text to show.
  */
 export function relayAt(scenario: Pick<PlannedScenario, "application" | "steps">, at: number): Relay | undefined {
-  const on = (index: number) => scenario.steps[index]?.application ?? scenario.application;
+  const on = (index: number) => scenario.steps[index]!.application ?? scenario.application;
   const from = at === 0 ? scenario.application : on(at - 1);
   const to = on(at);
   if (from === to) return undefined;

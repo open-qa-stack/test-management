@@ -51,7 +51,7 @@ export function skeleton(
     const doing = step.code.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the browser tools returned.`] : codes[at]!;
     // Arriving on another application, the step first polls until what was done on the one before reached it.
     const relay = relayAt(scenario, at);
-    const relayed = relay === undefined ? [] : relayLines(relay, /\.goto\(/.test(doing.at(-1) ?? "")).map(here);
+    const relayed = relay === undefined ? [] : relayLines(relay, /\.goto\(/.test(doing.at(-1)!)).map(here);
     const expects = step.expects.flatMap((expect, k) => [
       `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
       ...assertionsOf(expect, written).map(here),

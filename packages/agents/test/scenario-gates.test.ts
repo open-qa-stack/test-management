@@ -112,6 +112,23 @@ describe("the gate of a relay", () => {
   });
 });
 
+describe("the gate of a relay back to the application of the test", () => {
+  it("gives the step to hold on its page", async () => {
+    const back: PlannedScenario = {
+      ...SEARCH,
+      level: "cross-application",
+      applications: ["desk"],
+      steps: [{ ...SEARCH.steps[0]!, application: "desk" }, SEARCH.steps[1]!],
+    };
+    const refused = await refusals(spec(FILLED), HELP, back);
+    assert.deepEqual(
+      refused.map((refusal) => refusal.code),
+      ["TEST-RELAY"],
+    );
+    assert.match(refused[0]!.remedy!, /Relay from desk to shop[\s\S]*return page\.getByRole/);
+  });
+});
+
 describe("the gates of a test against its scenario", () => {
   it("accept a test that holds one test, the steps of the plan and each of its texts asserted the right way", async () => {
     assert.deepEqual(await errors(spec(FILLED)), []);

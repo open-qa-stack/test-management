@@ -422,6 +422,11 @@ describe("the skeleton of a test of several applications", () => {
     const quiet = { ...CROSSING.steps[1]!, expects: [{ result: "Nothing left", shows: [], absent: ["Ticket 12"], elements: [] }] };
     assert.doesNotMatch(skeleton({ ...CROSSING, steps: [CROSSING.steps[0]!, quiet] }, false), /Relay|expect\.poll/);
     assert.doesNotMatch(skeleton(SEARCH, false), /Relay|expect\.poll/);
+    const bare = { ...quiet, expects: [{ result: "It shows", shows: ["Open"], absent: [], elements: [] }] };
+    assert.match(
+      skeleton({ ...CROSSING, steps: [CROSSING.steps[0]!, bare] }, false),
+      /return customerDeskPage\.getByText\("Open"\)\.filter\(\{ visible: true \}\)\.count\(\);/,
+    );
   });
 
   it("asks for the application of the test when a line acts on one of its page objects, and for its page only when a line acts on it", () => {
