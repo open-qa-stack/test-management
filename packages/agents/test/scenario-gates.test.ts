@@ -75,6 +75,60 @@ async function errors(text: string): Promise<string[]> {
   return (await refusals(text)).map((refusal) => `${refusal.code}: ${refusal.message}`);
 }
 
+describe("the gate of a relay", () => {
+  /** The search, its second step done on the desk of the customer service. */
+  const CROSSING: PlannedScenario = {
+    ...SEARCH,
+    level: "cross-application",
+    applications: ["desk"],
+    steps: [SEARCH.steps[0]!, { ...SEARCH.steps[1]!, application: "desk" }],
+  };
+  const ON_DESK = FILLED.map((line) => line.replace("page.", "deskPage."));
+  const RELAY = [
+    `    await test.step("Relay from shop to desk", async () => {`,
+    `      await expect.poll(async () => deskPage.getByRole("row", { name: "ORD-1042 Mira Veldane" }).filter({ visible: true }).count()).toBeGreaterThan(0);`,
+    `    });`,
+  ];
+  const crossing = (second: readonly string[]) => spec(second).replace("async ({ page })", "async ({ page, deskPage })");
+
+  it("accepts a step that arrives on another application when it polls, in the step the skeleton names, until the text it expects shows", async () => {
+    assert.deepEqual(await refusals(crossing([ON_DESK[0]!, ...RELAY, ...ON_DESK.slice(1)]), HELP, CROSSING), []);
+  });
+
+  it("refuses one without that step, or whose step does not poll that text, and gives the step to hold", async () => {
+    for (const second of [
+      ON_DESK,
+      [ON_DESK[0]!, ...RELAY.map((line) => line.replace("Relay from shop to desk", "Relay")), ...ON_DESK.slice(1)],
+      [ON_DESK[0]!, RELAY[0]!, "      await deskPage.waitForTimeout(5000);", RELAY[2]!, ...ON_DESK.slice(1)],
+    ]) {
+      const refused = await refusals(crossing(second), HELP, CROSSING);
+      assert.deepEqual(
+        refused.map((refusal) => refusal.code),
+        ["TEST-RELAY"],
+      );
+      assert.match(refused[0]!.message, /^step 2 arrives on desk from shop: before its assertions, it must hold the test.step "Relay from shop to desk"/);
+      assert.match(refused[0]!.remedy!, /return deskPage\.getByRole\("row", \{ name: "ORD-1042 Mira Veldane" \}\)\.filter/);
+    }
+  });
+});
+
+describe("the gate of a relay back to the application of the test", () => {
+  it("gives the step to hold on its page", async () => {
+    const back: PlannedScenario = {
+      ...SEARCH,
+      level: "cross-application",
+      applications: ["desk"],
+      steps: [{ ...SEARCH.steps[0]!, application: "desk" }, SEARCH.steps[1]!],
+    };
+    const refused = await refusals(spec(FILLED), HELP, back);
+    assert.deepEqual(
+      refused.map((refusal) => refusal.code),
+      ["TEST-RELAY"],
+    );
+    assert.match(refused[0]!.remedy!, /Relay from desk to shop[\s\S]*return page\.getByRole/);
+  });
+});
+
 describe("the gates of a test against its scenario", () => {
   it("accept a test that holds one test, the steps of the plan and each of its texts asserted the right way", async () => {
     assert.deepEqual(await errors(spec(FILLED)), []);

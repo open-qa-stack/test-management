@@ -2,6 +2,8 @@ import type { PlannedScenario, PlannedStep } from "@open-qa-stack/domain";
 import type { SpecAssertion, SpecOutline } from "@open-qa-stack/tools";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
 import { checkable, observed } from "./observed.ts";
+import { relayAt, relayLines, relayTitle } from "./relay.ts";
+import { onTab } from "./tab-variable.ts";
 import type { Refusal } from "./refusal.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";
 
@@ -70,6 +72,30 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
           code: "TEST-VISUAL",
           message: `step ${number} must compare the whole screen with its references, its image at the tolerance of the plan and its accessibility tree: await expect(page).toHaveScreenshot({ fullPage: true, …, maxDiffPixelRatio: ${step.screenshot.tolerance} }); then await expect(page.locator("body")).toMatchAriaSnapshot();. A zone that changes is added to mask; the comparison is never held to one element nor to what the window shows, and the tolerance never raised.`,
           remedy: help.skeleton,
+        });
+    }
+    // Arriving on another application, the step polls until what was done on the one before reached it, in a step the report names.
+    const relay = relayAt(scenario, at);
+    if (range !== undefined && relay !== undefined) {
+      const title = relayTitle(relay);
+      const inner = outline.innerSteps.find((candidate) => range.start <= candidate.start && candidate.start < range.end && candidate.title === title);
+      const polled =
+        inner !== undefined &&
+        outline.assertions.some(
+          (assertion) =>
+            inner.start <= assertion.start &&
+            assertion.start < inner.end &&
+            assertion.code.startsWith("await expect.poll(") &&
+            observed(relay.text, assertion.subject),
+        );
+      if (!polled)
+        refusals.push({
+          code: "TEST-RELAY",
+          message: `step ${number} arrives on ${relay.to} from ${relay.from}: before its assertions, it must hold the test.step "${title}", which polls with expect.poll until ${relay.to} shows "${relay.text}". Keep it as the skeleton gives it; a wait or a timeout never takes its place.`,
+          remedy: [
+            `Step ${number} must hold, after its actions:`,
+            ...relayLines(relay, false).map((line) => (step.application === undefined ? line : onTab(line, step.application))),
+          ].join("\n"),
         });
     }
     // The whole step, for a model that would keep only the lines it is given.

@@ -78,7 +78,7 @@ describe("the outline of a test", () => {
     ]);
   });
 
-  it("counts the tests, and reads the steps no other step holds, with their title when it is a string", async () => {
+  it("counts the tests, and reads the steps no other step holds, then those another holds, with their title when it is a string", async () => {
     const text = [
       `test("a", async ({ page }) => {`,
       `  await test.step("1. Open", async () => {`,
@@ -99,6 +99,11 @@ describe("the outline of a test", () => {
       ],
     );
     assert.ok(outline.steps[0]!.end < outline.steps[1]!.start);
+    assert.deepEqual(
+      outline.innerSteps.map((step) => step.title),
+      ["inner"],
+    );
+    assert.ok(outline.steps[0]!.start < outline.innerSteps[0]!.start && outline.innerSteps[0]!.end < outline.steps[0]!.end);
   });
 
   it("reads the values the test types or chooses, when they are written as strings", async () => {

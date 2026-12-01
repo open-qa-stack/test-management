@@ -50,7 +50,7 @@ export interface SpecTyped {
   readonly text: string;
 }
 
-/** A `test.step` of a test that no other step holds. */
+/** A `test.step` of a test. */
 export interface SpecStep {
   /** Its title, when it is a string. */
   readonly title?: string;
@@ -96,6 +96,8 @@ export class SpecOutline {
   public readonly tests: number;
   /** Its steps that no other step holds, in the order of the text. */
   public readonly steps: readonly SpecStep[];
+  /** Its steps that another step holds, such as the one that checks a relay, in the order of the text. */
+  public readonly innerSteps: readonly SpecStep[];
   /** The locators, in the order of the text. */
   public readonly locators: readonly SpecLocator[];
   /** The `expect` statements, in the order of the text. */
@@ -115,12 +117,13 @@ export class SpecOutline {
     const calls = root.descendantsOfType("call_expression").map((call) => call!);
     this.tests = calls.filter((call) => isIdentifier(call.childForFieldName("function")!, "test")).length;
     const steps = calls.filter(isStep);
-    this.steps = steps
-      .filter((step) => !steps.some((other) => other !== step && other.startIndex <= step.startIndex && step.endIndex <= other.endIndex))
-      .map((step) => {
-        const title = stringValue(step.childForFieldName("arguments")!.namedChildren[0]);
-        return { ...(title === undefined ? {} : { title }), start: step.startIndex, end: step.endIndex };
-      });
+    const held = (step: Node) => steps.some((other) => other !== step && other.startIndex <= step.startIndex && step.endIndex <= other.endIndex);
+    const read = (step: Node): SpecStep => {
+      const title = stringValue(step.childForFieldName("arguments")!.namedChildren[0]);
+      return { ...(title === undefined ? {} : { title }), start: step.startIndex, end: step.endIndex };
+    };
+    this.steps = steps.filter((step) => !held(step)).map(read);
+    this.innerSteps = steps.filter(held).map(read);
     this.locators = calls.flatMap((call) => locatorOf(call));
     this.assertions = root.descendantsOfType("expression_statement").flatMap((statement) => assertionOf(statement!));
     this.typed = calls.flatMap((call) => typedBy(call));
