@@ -81,7 +81,7 @@ export async function blockSources(root: string, { appsDir, blocksDir, journeysD
   const applications = (await readdir(join(root, appsDir), { withFileTypes: true }).catch(() => []))
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name)
-    .toSorted();
+    .toSorted((a, b) => a.localeCompare(b));
   const read: { path: string; application: string; imports: string[] | undefined }[] = [];
   for (const application of applications)
     for (const path of await filesUnder(root, posix.join(appsDir, application, blocksDir), (name) => CODE_FILE.test(name) && !TEST_FILE.test(name)))

@@ -145,6 +145,7 @@ describe("the files of the blocks", () => {
 
   it("reads what the tests and the journeys import, a file of tests in a blocks folder not counting as a block", async () => {
     const root = await repository({
+      "apps/bank/README.md": "",
       "apps/shop/README.md": "",
       "apps/shop/blocks/cart.spec.ts": "",
       "apps/shop/tests/node_modules/x.spec.ts": "",
