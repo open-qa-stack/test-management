@@ -161,6 +161,8 @@ describe("the blocks a test creates", () => {
     const refused = await proposals.propose(["desk"], TEST_PATH, test(), [block(tickets())]);
     assert.deepEqual(codes(refused), ["BLOCK-UNUSED"]);
     assert.deepEqual(codes(await proposals.propose(["desk"], TEST_PATH, "import {", [block(tickets())])), ["BLOCK-UNUSED"]);
+    const computed = `const module = "./x.ts";\nawait import(module);\n`;
+    assert.deepEqual(codes(await proposals.propose(["desk"], TEST_PATH, computed, [block(tickets())])), ["BLOCK-UNUSED"]);
     assert.match(refused[0]!.message, /Import it from "\.\.\/\.\.\/\.\.\/\.\.\/apps\/desk\/blocks\/tickets\.ts", or leave it out\.$/);
   });
 
