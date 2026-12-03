@@ -435,6 +435,57 @@ describe("the locators of a test", () => {
   });
 });
 
+describe("the blocks a test creates", () => {
+  const passing: TestRunner = {
+    run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }),
+  };
+  const first = scenario("ledger", []);
+  const second = { ...first, id: "close-ledger" };
+  const ENTRIES = `import { test } from "@playwright/test";
+
+/** Opens the entries of the ledger. */
+export function openEntries(page: { goto(url: string): Promise<void> }): Promise<void> {
+  return test.step("Open the entries", async () => {
+    await page.goto("/ledger");
+  });
+}
+`;
+  const written = `import { openEntries } from "../../../blocks/entries.ts";\n${acted(skeleton(first, false))}`;
+  const entries = { application: "ledger", file: "entries.ts", content: ENTRIES, reason: "No block opens the entries." };
+
+  it("are given with the run of the test, kept with it, and told to the next scenario", async () => {
+    const own = mkdtempSync(join(tmpdir(), "oqas-created-"));
+    const proposals = new TestProposals({ ...rules(passing), repositoryRoot: own }, new Journal(), { scenarios: [first, second] });
+    proposals.begin(BLIND);
+    assert.match(String(await proposals.trialTool().execute({ content: written, blocks: [entries] })), /^Run of the file: passed\./);
+    await proposals.tool().execute({});
+    assert.deepEqual(proposals.accepted[0]!.createdBlocks, [
+      { application: "ledger", name: "openEntries", title: "Open the entries", path: "apps/ledger/blocks/entries.ts", reason: "No block opens the entries." },
+    ]);
+    assert.match(
+      proposals.sheet!,
+      /\n- openEntries\(page: \{ goto\(url: string\): Promise<void>; \}\) => Promise<void>, step "Open the entries", from "\.\.\/\.\.\/\.\.\/blocks\/entries\.ts": Opens the entries of the ledger\.\n/,
+    );
+    await proposals.flushBlocks();
+    assert.deepEqual(
+      proposals.blocks.map((block) => block.name),
+      ["openEntries"],
+    );
+    rmSync(own, { recursive: true, force: true });
+  });
+
+  it("are refused with the test, which does not run", async () => {
+    let ran = false;
+    const proposals = new TestProposals({ ...rules({ run: async (test) => ((ran = true), passing.run(test)) }), repositoryRoot: root }, new Journal(), {
+      scenarios: [first],
+    });
+    proposals.begin(BLIND);
+    const told = (await proposals.trialTool().execute({ content: written, blocks: [{ ...entries, application: "shop" }] })) as { error: string };
+    assert.match(told.error, /^Refused \(BLOCK-PLACE\): the block file entries\.ts is for shop, which the scenario does not act on\./m);
+    assert.equal(ran, false);
+  });
+});
+
 describe("the session of a scenario", () => {
   const passing: TestRunner = {
     run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }),

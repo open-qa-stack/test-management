@@ -6,6 +6,7 @@ import { afterAll, describe, it } from "vitest";
 import type { ExpectedElement, PlannedScenario } from "@open-qa-stack/domain";
 import { CharterCheck, resolveCharter } from "@open-qa-stack/harness";
 import { moduleSyntax } from "@open-qa-stack/tools";
+import { JOURNEY_BLOCKS } from "../src/designer/block-sheet.ts";
 import { DesignCursor } from "../src/designer/design-cursor.ts";
 import { scenarioSheet, skeleton } from "../src/designer/scenario-sheet.ts";
 
@@ -459,6 +460,9 @@ describe("the sheet of a scenario", () => {
     const told = scenarioSheet(crossing, false);
     assert.ok(told.includes("application shop; it also acts on desk, each in a tab of its own, as the skeleton gives them."), told);
     assert.ok(told.includes('"@app-shop","@app-desk"'), told);
+    // A journey across applications is written with blocks, and creates those it lacks; no other scenario is told so.
+    assert.ok(told.includes(`\n${JOURNEY_BLOCKS}\n`), told);
+    assert.ok(!scenarioSheet(cursor, false).includes(JOURNEY_BLOCKS));
     // Its skeleton imports the fixtures the repository shares, from the folder of its file.
     const shared = scenarioSheet(crossing, false, { path: "apps/fixtures.ts", applications: ["desk"] });
     assert.ok(shared.includes('import { expect, test } from "../fixtures.ts";'), shared);

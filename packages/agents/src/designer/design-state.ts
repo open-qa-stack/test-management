@@ -87,6 +87,20 @@ export interface TestReview {
   readonly findings: readonly CoherenceFinding[];
 }
 
+/** A block a design created for a test, as its design state lists it. */
+export interface CreatedBlock {
+  /** The application whose blocks folder holds it. */
+  readonly application: string;
+  /** The name it is exported under. */
+  readonly name: string;
+  /** The title of its step. */
+  readonly title: string;
+  /** The path of its file, relative to the root of the test repository. */
+  readonly path: string;
+  /** Why it was created: what no block of the repository did, in the words of the agent that wrote it. */
+  readonly reason: string;
+}
+
 /** A test the designer wrote, as its design state lists it; its application, its domain and its reason are those of its scenario. */
 export interface DesignedTest {
   /** Path of the file, relative to the root of the test repository, with forward slashes. */
@@ -111,6 +125,8 @@ export interface DesignedTest {
   readonly references?: readonly string[];
   /** The blocks of the repository it reuses, each as `<application>/<name>`: those of the files of blocks it imports. */
   readonly blocks?: readonly string[];
+  /** The blocks its design created for it, written with it in the blocks folder of their application, each with why. */
+  readonly createdBlocks?: readonly CreatedBlock[];
   /** The code of the check the harness closed its scenario on, when it did: the gate that refused it five times, `TEST-STOP` when none of its runs gave a verdict, `SESSION-END` when its session ended first. */
   readonly closedBy?: string;
 }

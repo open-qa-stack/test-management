@@ -233,7 +233,7 @@ The code of each step is that of the calls it cites, as the tool gave it; the st
 
 ## Writing each test
 
-The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/tests/<domain>/<feature>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path. A scenario of the level `cross-application` or `end-to-end` is a journey across applications: its test goes to `<journeysDir>/<application>/<domain>/<feature>/<id>.spec.ts`, under the application it starts in, which the Playwright project `<application>-journeys` runs with the address of that application; where the Playwright configuration is one a team wrote without such a project, it goes with the tests of its application. Nothing is written in the blocks folder. A test reuses the blocks the repository has (see [The blocks](#the-blocks)).
+The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/tests/<domain>/<feature>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path. A scenario of the level `cross-application` or `end-to-end` is a journey across applications: its test goes to `<journeysDir>/<application>/<domain>/<feature>/<id>.spec.ts`, under the application it starts in, which the Playwright project `<application>-journeys` runs with the address of that application; where the Playwright configuration is one a team wrote without such a project, it goes with the tests of its application. A test reuses the blocks the repository has, and may create those it lacks (see [The blocks](#the-blocks)).
 
 Each scenario is written in a session of its own. Until its session begins, and once the scenario is closed, `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`: `the scenario of this session is closed. Answer with one sentence; call no more tools.`
 
@@ -387,7 +387,23 @@ Blocks of these applications: a step that does what one does imports it and call
 - openOrders(page: Page) => Promise<void>, step "Open the orders", from "../../../blocks/orders.ts": Opens the orders.
 ```
 
-The design state gives, in `blocks`, the blocks each test reuses, as `<application>/<name>`: those of the files of blocks it imports, as the catalogue counts them. The journal names them once the tests are written: `Blocks the tests reuse: apps/shop/tests/orders/listing/list-orders.spec.ts (shop/openOrders).` The designer writes no block.
+The design state gives, in `blocks`, the blocks each test reuses, as `<application>/<name>`: those of the files of blocks it imports, as the catalogue counts them. The journal names them once the tests are written: `Blocks the tests reuse: apps/shop/tests/orders/listing/list-orders.spec.ts (shop/openOrders).`
+
+A journey across applications, a scenario of the level `cross-application` or `end-to-end`, is told first on its sheet that it is written with blocks: each step that does a business action of one application calls a block of that application, and one no block does is created. A test creates blocks with `blocks` of `run_test`, given again with each run: for each file, the application whose blocks folder it goes to, its name, its whole text and why it is created, what no block of the sheet does. The files are written at `<appsDir>/<application>/<blocksDir>/<file>` before the test runs, and checked first:
+
+| Code           | Cause                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BLOCK-PLACE`  | The file is for an application the scenario does not act on, its name is not a slug then `.ts`, or it is given twice.                                                                  |
+| `BLOCK-FILE`   | The file is in the repository already: a design never changes a block file it did not create.                                                                                         |
+| `BLOCK-CODE`   | Its text holds what the text of a test may not: a secret, an address of the configuration, a variable no run sets, a file written, an import out of the repository or of another test. |
+| `BLOCK-SYNTAX` | It does not parse.                                                                                                                                                                     |
+| `BLOCK-STEP`   | It exports no function, or a function whose body does not return its step, `test.step`, with a written title.                                                                        |
+| `BLOCK-IMPORT` | It imports a file of tests.                                                                                                                                                            |
+| `BLOCK-NAME`   | One of its blocks has the name of another block of its application; the refusal names that one, to import when it does the same.                                                     |
+| `BLOCK-TITLE`  | One of its blocks has the title of another block of the repository, which reports could not tell apart; the refusal names that one.                                                    |
+| `BLOCK-UNUSED` | The test does not import it; the refusal gives the module to import it from.                                                                                                          |
+
+A file refused is put back as it was, and the test does not run. The files an earlier run of the scenario gave and a later one does not are put back too. Once the scenario is closed, the blocks of the run of the text kept stay, and are told to the next scenarios with those of the repository; the files of the other runs are put back, as are all of them when the scenario keeps no text it ran. The design state gives, in `createdBlocks` of its test, each block it created, with its application, name, title, file and why; the journal names them: `Blocks the tests create: <test> (<application>/<name> in <file>: <reason>).` They are committed with the tests. What a block does on the screens is checked by the run of the test that calls it, not by the gate of the locators.
 
 ### The review of a test for coherence
 

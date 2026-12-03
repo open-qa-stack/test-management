@@ -597,6 +597,8 @@ export class Designer {
           packages,
           ...(fixtures === undefined ? {} : { fixtures }),
           blocks,
+          blocksDir: config.repository.blocksDir,
+          blockFiles: written,
           screenshots: this.options.screenshots ?? false,
           now,
           ...(repaired === undefined ? {} : { repairs: repaired }),
@@ -656,10 +658,13 @@ export class Designer {
         if (last.type === "error" || stoppedBy !== undefined) break;
         if (proposals.writing) proposals.giveUp(SESSION_END);
       }
+      await proposals.flushBlocks();
       const tests = proposals.accepted;
       const kept = await Promise.all(
         tests.map(async ({ content, references, ...test }) => {
-          const reused = await reusedBlocks(test.path, content, blocks);
+          // A block a test created is not one it reuses.
+          const own = new Set((test.createdBlocks ?? []).map((block) => `${block.application}/${block.name}`));
+          const reused = (await reusedBlocks(test.path, content, proposals.blocks)).filter((block) => !own.has(block));
           return {
             ...test,
             ...(references.length === 0 ? {} : { references: references.map((reference) => reference.path) }),
@@ -667,6 +672,12 @@ export class Designer {
           };
         }),
       );
+      const creating = kept.filter((test) => test.createdBlocks !== undefined);
+      if (creating.length > 0)
+        journal.record(
+          "info",
+          `Blocks the tests create: ${creating.map((test) => `${test.path} (${test.createdBlocks!.map((block) => `${block.application}/${block.name} in ${block.path}: ${block.reason}`).join("; ")})`).join("; ")}.`,
+        );
       const reusing = kept.filter((test) => test.blocks !== undefined);
       if (reusing.length > 0)
         journal.record("info", `Blocks the tests reuse: ${reusing.map((test) => `${test.path} (${test.blocks!.join(", ")})`).join("; ")}.`);
