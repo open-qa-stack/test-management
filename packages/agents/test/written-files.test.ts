@@ -22,4 +22,14 @@ describe("the files a design writes beside its tests", () => {
     await written.revert();
     assert.deepEqual([readFileSync(join(root, "changed.ts"), "utf8"), existsSync(join(root, "pages", "new.ts")), written.paths], ["before\n", false, []]);
   });
+
+  it("puts one file back alone, and leaves one it did not write as it is", async () => {
+    writeFileSync(join(root, "own.ts"), "own\n");
+    const written = new WrittenFiles(root);
+    await written.write("one.ts", "one\n");
+    await written.write("two.ts", "two\n");
+    await written.restore("one.ts");
+    await written.restore("own.ts");
+    assert.deepEqual([existsSync(join(root, "one.ts")), readFileSync(join(root, "own.ts"), "utf8"), written.paths], [false, "own\n", ["two.ts"]]);
+  });
 });

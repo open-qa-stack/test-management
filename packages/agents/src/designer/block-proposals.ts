@@ -181,12 +181,13 @@ export class BlockProposals {
   private anomalies(given: ReadonlyMap<string, ProposedBlock>, files: BlockSources["files"], anomalies: readonly BlockAnomaly[]): Refusal[] {
     const refusals: Refusal[] = [];
     for (const path of given.keys()) {
-      const file = files.find((candidate) => candidate.path === path);
-      if (file?.unreadable === true) {
+      // Each file given was written, and is read.
+      const file = files.find((candidate) => candidate.path === path)!;
+      if (file.unreadable === true) {
         refusals.push({ code: "BLOCK-SYNTAX", message: `${path} does not parse as TypeScript: fix its syntax.` });
         continue;
       }
-      if (file === undefined || file.functions.length === 0)
+      if (file.functions.length === 0)
         refusals.push({
           code: "BLOCK-STEP",
           message: `${path} exports no function: a block file exports each block, a function whose body returns its step, await test.step("Title", async () => { … }).`,

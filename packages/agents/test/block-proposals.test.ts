@@ -160,6 +160,7 @@ describe("the blocks a test creates", () => {
   it("refuses a block file the test does not import, and says how to import it", async () => {
     const refused = await proposals.propose(["desk"], TEST_PATH, test(), [block(tickets())]);
     assert.deepEqual(codes(refused), ["BLOCK-UNUSED"]);
+    assert.deepEqual(codes(await proposals.propose(["desk"], TEST_PATH, "import {", [block(tickets())])), ["BLOCK-UNUSED"]);
     assert.match(refused[0]!.message, /Import it from "\.\.\/\.\.\/\.\.\/\.\.\/apps\/desk\/blocks\/tickets\.ts", or leave it out\.$/);
   });
 

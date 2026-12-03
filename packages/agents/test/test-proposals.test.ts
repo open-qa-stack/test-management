@@ -474,6 +474,38 @@ export function openEntries(page: { goto(url: string): Promise<void> }): Promise
     rmSync(own, { recursive: true, force: true });
   });
 
+  it("are held to what a test is held to: a secret, an import, a file written, an address, a variable", async () => {
+    const own = mkdtempSync(join(tmpdir(), "oqas-created-"));
+    const secret = { variable: "LEDGER_TOKEN", value: "s3cr3t-token-value" };
+    const proposals = new TestProposals(
+      { ...rules(passing), repositoryRoot: own, secrets: [secret], addresses: ["https://ledger.example.test"] },
+      new Journal(),
+      { scenarios: [first] },
+    );
+    proposals.begin(BLIND);
+    const told = (await proposals.trialTool().execute({
+      content: written,
+      blocks: [
+        { ...entries, file: "secret.ts", content: `${ENTRIES}// s3cr3t-token-value\n` },
+        {
+          ...entries,
+          file: "other.ts",
+          content: `import "lodash";\n${ENTRIES}const url = "https://ledger.example.test"; await page.pdf({ path: "x" }); process.env.UNKNOWN;\n`,
+        },
+        { ...entries, file: "broken.ts", content: "export function (" },
+      ],
+    })) as { error: string };
+    const codes = [...told.error.matchAll(/^Refused \(([A-Z-]+)\): (apps\/ledger\/blocks\/[a-z]+\.ts)/gm)].map((match) => `${match[1]} ${match[2]}`);
+    assert.deepEqual(codes, [
+      "BLOCK-CODE apps/ledger/blocks/secret.ts",
+      "BLOCK-CODE apps/ledger/blocks/other.ts",
+      "BLOCK-CODE apps/ledger/blocks/other.ts",
+      "BLOCK-CODE apps/ledger/blocks/other.ts",
+      "BLOCK-CODE apps/ledger/blocks/other.ts",
+    ]);
+    rmSync(own, { recursive: true, force: true });
+  });
+
   it("are refused with the test, which does not run", async () => {
     let ran = false;
     const proposals = new TestProposals({ ...rules({ run: async (test) => ((ran = true), passing.run(test)) }), repositoryRoot: root }, new Journal(), {
