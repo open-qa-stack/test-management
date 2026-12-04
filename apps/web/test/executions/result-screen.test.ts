@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { describe, it } from "vitest";
 import type { TestReading } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../../src/api/polled-state.ts";
+import { nameApplications } from "../../src/applications/application-names.ts";
 import { ResultScreen, stepBeside } from "../../src/executions/result-screen.tsx";
 import { linksOf, render, textOf } from "../render.ts";
 import { DETAIL, READING } from "../tests/tests-fixture.ts";
@@ -147,5 +148,51 @@ describe("the screen of what came of a test in an execution", () => {
     assert.match(textOf(asked), /Requête et réponse à l’étape 1 GET \/api\/customers\?q=Ada Statut 200 \{ "items": \[ \{ "name": "Ada" \} \] \}/);
     assert.match(asked, /<pre class="mono test-exchange-body" aria-label="Corps de la réponse">/);
     assert.doesNotMatch(asked, /Écran à l’étape/);
+  });
+
+  it("tells, among the steps a step holds, the block by its title and the relay by its applications, one that failed in the tone of the failure", () => {
+    const view = RAN.view!;
+    const [first, second] = view.steps;
+    const journey: TestReading = {
+      ...RAN,
+      view: {
+        ...view,
+        steps: [
+          {
+            ...first!,
+            steps: [
+              {
+                title: "Open the policy",
+                state: "passed",
+                duration: 9,
+                role: { kind: "block", application: "policy-management", name: "openPolicy" },
+                steps: [],
+              },
+            ],
+          },
+          {
+            ...second!,
+            steps: [
+              {
+                title: "Relay from customer-self-service to policy-management",
+                state: "failed",
+                duration: 5000,
+                role: { kind: "relay", from: "customer-self-service", to: "policy-management" },
+                steps: [],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    // An application the project describes is named; one it does not keeps its identifier.
+    nameApplications([{ id: "customer-self-service", name: "Customer Self-Service" }]);
+    const html = screen({ value: journey });
+    nameApplications([]);
+    assert.match(
+      textOf(html),
+      /Bloc · Open the policy Réussi · 224 ms 2\. Read its amounts Relais de Customer Self-Service vers policy-management · Échoué Échoué · 5,0 s/,
+    );
+    assert.match(html, /<li class="ko">Relais de Customer Self-Service vers policy-management · Échoué<\/li>/);
   });
 });

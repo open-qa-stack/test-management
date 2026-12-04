@@ -30,6 +30,8 @@ The design goes level by level — smoke, functional, business, cross-applicatio
 
 Once the design is over, Playwright runs the whole suite, and each test gets a verdict: passed, or failing because of the application or of the test. The summary tells what was asked, what came of it, what is left and what it cost.
 
+A journey across applications is a test like the others. When one of its applications does not answer before the run, it is not run and is blocked. When it stops answering during the run, the journey is blocked, or indeterminate if it answers again afterwards; it never fails for that. When what was done on one application never shows on the next, the journey fails, and its verdict names that relay. Its result shows each block it called and each relay it checked, with how each ended and how long it took.
+
 What is kept:
 
 - **your test repository**, in git: tests, page objects, fixtures, tags by level and by domain, and the plan;

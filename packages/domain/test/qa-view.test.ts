@@ -23,8 +23,8 @@ function report(result: JsonResult, status = "expected"): string {
 }
 
 /** The one view of a report. */
-function viewOf(json: string): QaView {
-  const read = qaViews(json);
+function viewOf(json: string, blocks: Parameters<typeof qaViews>[1] = []): QaView {
+  const read = qaViews(json, blocks);
   assert.ok("views" in read);
   return read.views[0]!;
 }
@@ -33,6 +33,27 @@ const step = (title: string, extra: object = {}) => ({ title, duration: 10, ...e
 const capture = (name: string) => ({ name, contentType: "image/png", body: "iVBOR" });
 
 describe("a test of a report read in steps", () => {
+  it("tells, at every depth, the step of a block given by its title and the one that checks a relay, and no other", () => {
+    const blocks = [{ application: "shop", name: "askQuote", title: "Ask for a quote" }];
+    const view = viewOf(
+      report({
+        status: "failed",
+        steps: [
+          step("1. Ask for a quote", { steps: [step("Ask for a quote", { steps: [step("Fill the form")] })] }),
+          step("2. Answer the quote", { steps: [step("Relay from shop to desk", { error: { message: "Timeout" } })], error: { message: "Timeout" } }),
+        ],
+      }),
+      blocks,
+    );
+    const [ask, answer] = view.steps;
+    assert.deepEqual(
+      [ask!.role, ask!.steps[0]!.role, ask!.steps[0]!.steps[0]!.role],
+      [undefined, { kind: "block", application: "shop", name: "askQuote" }, undefined],
+    );
+    assert.deepEqual([answer!.steps[0]!.role, answer!.steps[0]!.state], [{ kind: "relay", from: "shop", to: "desk" }, "failed"]);
+    assert.equal(viewOf(report({ status: "passed", steps: [step("Ask for a quote")] })).steps[0]!.role, undefined);
+  });
+
   it("numbers each step the test calls in the order of the report, with its exact title, its state and its duration", () => {
     const titles = Array.from({ length: 7 }, (_, at) => `${at + 1}. Do the step ${at + 1}`);
     const view = viewOf(report({ status: "passed", steps: titles.map((title) => step(title)), attachments: titles.map((_, at) => capture(String(at + 1))) }));

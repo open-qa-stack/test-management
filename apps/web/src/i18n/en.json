@@ -1346,7 +1346,11 @@
       "before": "Previous failure",
       "after": "Next failure"
     },
-    "failedHere": "Failed here"
+    "failedHere": "Failed here",
+    "role": {
+      "block": "Block · {{title}}",
+      "relay": "Relay from {{from}} to {{to}}"
+    }
   },
   "executions": {
     "title": "Executions",

@@ -1,3 +1,4 @@
+import { relayOf, type RelayLink } from "../blocks/relay-title.ts";
 import type { ListedTest, ReportedTest } from "./reported-test.ts";
 import type { Verdict } from "./verdict.ts";
 
@@ -33,7 +34,8 @@ const NETWORK_ERROR = /net::ERR_(?!HTTP_RESPONSE_CODE_FAILURE|ABORTED\b)[A-Z_]+|
  * In doubt, `indeterminate`, never `passed`. A test is `passed` only when the runner expected it to pass, it
  * has an attempt and every attempt passed; `failed` when it did not pass as expected; `blocked` when it
  * failed on a network error towards a declared address that a check after the run found unreachable, and
- * `indeterminate` when that check did not confirm it; `skipped` when skipped for a reason the test gives, and `indeterminate` when it gives none; `indeterminate` when flaky,
+ * `indeterminate` when that check did not confirm it — never `failed` —; a test that failed in the step that checks a relay
+ * names that relay; `skipped` when skipped for a reason the test gives, and `indeterminate` when it gives none; `indeterminate` when flaky,
  * interrupted, marked as expected to fail, or when the JSON could not be read; `not_run` when listed but
  * absent from the JSON. The exit code of the runner plays no part.
  *
@@ -94,7 +96,18 @@ function networkFailureOf(test: ReportedTest, addresses: readonly string[]): str
 
 function firstError(test: ReportedTest): string {
   const error = errorsOf(test)[0];
-  return error === undefined ? "Failed, without an error message." : `Failed: ${error.split("\n")[0]}`;
+  const relay = failedRelayOf(test);
+  const failed = relay === undefined ? "Failed" : `The relay from ${relay.from} to ${relay.to} did not hold`;
+  return error === undefined ? `${failed}, without an error message.` : `${failed}: ${error.split("\n")[0]}`;
+}
+
+/** The relay whose step a test failed in, at its last attempt that failed in a step. */
+function failedRelayOf(test: ReportedTest): RelayLink | undefined {
+  const failedStep = test.attempts.findLast((attempt) => attempt.failedStep !== undefined)?.failedStep;
+  return failedStep
+    ?.split(" › ")
+    .map(relayOf)
+    .find((relay) => relay !== undefined);
 }
 
 /** The messages of the errors of a test, without their colours. */

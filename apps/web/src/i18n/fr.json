@@ -1346,7 +1346,11 @@
       "before": "Échec précédent",
       "after": "Échec suivant"
     },
-    "failedHere": "Échec ici"
+    "failedHere": "Échec ici",
+    "role": {
+      "block": "Bloc · {{title}}",
+      "relay": "Relais de {{from}} vers {{to}}"
+    }
   },
   "executions": {
     "title": "Exécutions",

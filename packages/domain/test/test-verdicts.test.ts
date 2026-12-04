@@ -65,6 +65,33 @@ describe("criterion 5 — each line of the mapping gives its verdict", () => {
     assert.equal(verdictOf(reported("a", "unexpected", [{ status: "timedOut", errors: [] }])).reason, "Failed, without an error message.");
   });
 
+  it("failed: in the step that checks a relay, which the reason names, at the last attempt that failed in a step", () => {
+    const relay = "2. Answer the quote › Relay from customer-self-service to policy-management";
+    const timedOut = "expect.poll: Timeout 5000ms exceeded while waiting on the predicate";
+    const failed = verdictOf(
+      reported("a", "unexpected", [
+        { status: "failed", errors: ["Error: first"], failedStep: "1. Ask for a quote" },
+        { status: "failed", errors: [timedOut], failedStep: relay },
+        { status: "failed", errors: [timedOut] },
+      ]),
+    );
+    assert.deepEqual([failed.verdict, failed.reason], ["failed", "The relay from customer-self-service to policy-management did not hold: Error: first"]);
+    assert.equal(
+      verdictOf(reported("a", "unexpected", [{ status: "timedOut", errors: [], failedStep: "Relay from shop to desk" }])).reason,
+      "The relay from shop to desk did not hold, without an error message.",
+    );
+    assert.equal(
+      verdictOf(reported("a", "unexpected", [{ status: "failed", errors: ["Error: x"], failedStep: "1. Open › Relay from shop" }])).reason,
+      "Failed: Error: x",
+    );
+  });
+
+  it("blocked, never failed: a network error in the step that checks a relay, towards an address the check after the run found unreachable", () => {
+    const test = reported("a", "unexpected", [{ status: "failed", errors: [refused], failedStep: "Relay from shop to desk" }]);
+    assert.equal(verdictOf(test, [APP]).verdict, "blocked");
+    assert.equal(verdictOf(test).verdict, "indeterminate");
+  });
+
   it("skipped: skipped for a reason the test gives, which the verdict repeats", () => {
     const test = { ...reported("a", "skipped", [{ status: "skipped", errors: [] }]), skippedFor: "No data here" };
     assert.deepEqual(verdictOf(test), { id: "a", verdict: "skipped", reason: "Skipped: No data here" });

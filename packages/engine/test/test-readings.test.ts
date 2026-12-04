@@ -105,6 +105,28 @@ describe("a test of the repository read in steps", () => {
     assert.deepEqual([read.run, read.view?.id], ["run-2026-11-19T08-00-00-000Z", "shop › ../journeys/shop/orders/search.spec.ts:3 › Search an order"]);
   });
 
+  it("tells the steps of the blocks of the repository, as they are now, and those that check a relay", async () => {
+    const steps = report("passed", []).replace(
+      '{"title":"1. Open the orders","duration":20}',
+      '{"title":"1. Open the orders","duration":20,"steps":[{"title":"Open the orders","duration":5},{"title":"Relay from desk to shop","duration":9}]}',
+    );
+    const root = repository({ "run-2026-11-19T08-00-00-000Z": steps });
+    mkdirSync(join(root, "apps", "shop", "blocks"), { recursive: true });
+    writeFileSync(
+      join(root, "apps", "shop", "blocks", "orders.ts"),
+      'import { test, type Page } from "@playwright/test";\n\nexport function openOrders(page: Page): Promise<void> {\n  return test.step("Open the orders", async () => {\n    await page.goto("/orders");\n  });\n}\n',
+    );
+    const read = await (await readings(root)).read(SEARCH);
+    assert.deepEqual(
+      read.view?.steps[0]?.steps.map((step) => step.role),
+      [
+        { kind: "block", application: "shop", name: "openOrders" },
+        { kind: "relay", from: "desk", to: "shop" },
+      ],
+    );
+    assert.equal(read.view?.steps[0]?.role, undefined);
+  });
+
   it("has no view for a test no run kept ran, nor for a path outside the folders of the tests, nor without a repository", async () => {
     const root = repository({ "run-2026-11-19T08-00-00-000Z": report("passed", []) });
     assert.deepEqual(await (await readings(root)).read("apps/shop/tests/other.spec.ts"), { path: "apps/shop/tests/other.spec.ts" });
