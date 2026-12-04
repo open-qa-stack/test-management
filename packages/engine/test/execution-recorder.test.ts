@@ -185,7 +185,11 @@ describe("the execution of the tests of a session, as it is kept", () => {
     );
     assert.equal(catalogs.readAt, "2026-11-19T10:00:05.000Z");
     assert.ok(execution !== undefined);
-    const refusing = { current: () => Promise.resolve(undefined), keep: () => Promise.reject(new Error("The database is full.")) };
+    const refusing = {
+      current: () => Promise.resolve(undefined),
+      titles: () => Promise.resolve(new Map()),
+      keep: () => Promise.reject(new Error("The database is full.")),
+    };
     assert.ok(
       (await new ExecutionRecorder({ repository: root, configuration, store, now, catalogs: refusing }).record(REPORT, { origin: "design" })) !== undefined,
     );

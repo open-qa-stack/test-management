@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import type { BlockFile, BlockInput, ExportedFunction, ImportingFile } from "@open-qa-stack/domain";
+import { blockIdOf, type BlockFile, type BlockInput, type ExportedFunction, type ImportingFile } from "@open-qa-stack/domain";
 import type { ConciseBody, Expression, FunctionLikeDeclaration, Node, ParameterDeclaration } from "typescript/unstable/ast";
 import {
   isArrowFunction,
@@ -143,10 +143,12 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
   const output = PROMISE.exec(returned)?.[1] ?? returned;
   const title = stepTitle(declaration.body);
   const description = checker.getDocumentationCommentOfSymbol(symbol);
+  const id = blockIdOf(checker.getJsDocTagsOfSymbol(symbol));
   // What a test writes to call it: each parameter as declared, the page first, with its type as the compiler infers it.
   const written = parameters.map(({ type, declaration: declared }) => `${declared.name.getText()}: ${checker.typeToString(type)}`);
   return {
     name: symbol.name,
+    ...(id === undefined ? {} : { id }),
     ...(title === undefined ? {} : { title }),
     signature: `(${written.join(", ")}) => ${returned}`,
     inputs,

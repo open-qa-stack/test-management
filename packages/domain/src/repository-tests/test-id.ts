@@ -2,7 +2,7 @@
 export const TEST_ID_TAG = "@oqas-id-";
 
 /** A UUID as `crypto.randomUUID` writes it, in lower case. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * The tag that names a test for good: it stays with the test when its title, its steps or its file change, so that

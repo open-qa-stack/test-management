@@ -28,6 +28,8 @@ export function blockAnomalyLine(anomaly: BlockAnomaly): string {
       return `${anomaly.path}: ${anomaly.name} does not return its step, test.step with a written title: it is no block.`;
     case "duplicate_title":
       return `${anomaly.path}: ${anomaly.name} has the title "${anomaly.title}" another block has: results cannot tell them apart.`;
+    case "duplicate_id":
+      return `${anomaly.path}: ${anomaly.name} bears the identifier @oqas-id ${anomaly.id} another block bears: it names neither.`;
     case "imports_test":
       return `${anomaly.path}: imports the file of tests ${anomaly.imported}: a block is composed by tests, never the reverse.`;
     case "unreadable":

@@ -243,6 +243,12 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `anomalies` | `json` | What keeps some functions of the blocks folders apart. |
 | `read_at` | `timestamptz(3)` | When the files were read. |
 
+`block_titles` holds each title the blocks of each identifier were read with, so that the state of a block follows it when the title of its step changes: `BlockCatalogStore` adds the titles of a reading, in the same transaction as the catalogue, and never removes one.
+
+| Column of `block_titles` | Type | Why |
+|---|---|---|
+| `block_id`, `title` | `text`, `text`, primary key | The identifier of a block, the tag `@oqas-id <uuid>` of its documentation comment, and a title it was read with. |
+
 ### The catalogue of the tests
 
 `test_catalog` holds the tests of the test repository as they were last read from their files, in one row, and `test_sources` the text of each file they were read from: `TestCatalogStore` replaces both in one transaction at each reading, and a request reads them there rather than the files.

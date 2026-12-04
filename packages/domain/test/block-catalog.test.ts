@@ -15,6 +15,9 @@ const QUOTE: ExportedFunction = {
   description: "Requests a quote for an insurance.",
 };
 
+const ID = "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40";
+const OTHER = "5d2a9e1f-7c3b-4a8e-b6d0-1f9e2c4a7b35";
+
 /** A file of the blocks folder of `customer-self-service`. */
 function file(name: string, functions: readonly ExportedFunction[], imports: readonly string[] = []): BlockFile {
   return { path: `apps/customer-self-service/blocks/${name}.ts`, application: "customer-self-service", functions, imports };
@@ -56,6 +59,30 @@ describe("the catalogue of the blocks", () => {
     assert.deepEqual(catalog.anomalies, [
       { kind: "duplicate_title", path: "apps/customer-self-service/blocks/quote.ts", name: "requestQuote", title: "Request a quote" },
       { kind: "duplicate_title", path: "apps/customer-self-service/blocks/again.ts", name: "askQuote", title: "Request a quote" },
+    ]);
+  });
+
+  it("gives a block the identifier it bears", () => {
+    const [block] = blockCatalog([file("quote", [{ ...QUOTE, id: ID }])], []).items;
+    assert.equal(block?.id, ID);
+  });
+
+  it("names both blocks of one identifier as anomalies and keeps them without it, a third one keeping its own", () => {
+    const catalog = blockCatalog(
+      [
+        file("quote", [{ ...QUOTE, id: ID }]),
+        file("again", [{ ...QUOTE, name: "askQuote", title: "Ask a quote", id: ID }]),
+        file("policy", [{ name: "openPolicy", title: "Open a policy", signature: "(page: Page) => Promise<void>", inputs: [], id: OTHER }]),
+      ],
+      [],
+    );
+    assert.deepEqual(
+      catalog.items.map((block) => ("id" in block ? block.id : undefined)),
+      [undefined, undefined, OTHER],
+    );
+    assert.deepEqual(catalog.anomalies, [
+      { kind: "duplicate_id", path: "apps/customer-self-service/blocks/quote.ts", name: "requestQuote", id: ID },
+      { kind: "duplicate_id", path: "apps/customer-self-service/blocks/again.ts", name: "askQuote", id: ID },
     ]);
   });
 

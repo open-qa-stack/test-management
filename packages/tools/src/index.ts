@@ -22,6 +22,7 @@ export { sourceReach, type ReachWarning, type SourceReach } from "./source-reach
 export { MAX_SCANNED_FILES } from "./source-code/code-folder.ts";
 export { moduleSyntax, type ModuleImport, type ModuleSyntax } from "./source-code/module-syntax.ts";
 export { blockSources, type BlockLayout, type BlockSources } from "./source-code/block-files.ts";
+export { withBlockIds } from "./source-code/block-ids.ts";
 export { declaredTests, testDigests, type DeclaredTest, type TestDeclarations } from "./source-code/test-digests.ts";
 export { changedTest, type ChangedTestFile } from "./source-code/test-change.ts";
 export type { SpecAssertion, SpecLocator, SpecOutline, SpecTyped } from "./source-code/spec-outline.ts";

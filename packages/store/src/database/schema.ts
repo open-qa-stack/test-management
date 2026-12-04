@@ -209,6 +209,12 @@ export interface BlockCatalogTable {
   read_at: StoredInstant;
 }
 
+/** A title an identifier of a block was read with. */
+export interface BlockTitlesTable {
+  block_id: string;
+  title: string;
+}
+
 /** The tests of the test repository as they were last read from its files, in its one row, `1`. */
 export interface TestCatalogTable {
   id: number;
@@ -369,6 +375,7 @@ export interface StoreSchema {
   execution_results: ExecutionResultsTable;
   execution_steps: ExecutionStepsTable;
   block_catalog: BlockCatalogTable;
+  block_titles: BlockTitlesTable;
   execution_views: ExecutionViewsTable;
   test_catalog: TestCatalogTable;
   test_sources: TestSourcesTable;

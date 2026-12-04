@@ -126,6 +126,36 @@ describe("the files of the blocks", () => {
     ]);
   });
 
+  it("reads the identifier a block bears as the tag @oqas-id of its documentation comment, a UUID", async () => {
+    const root = await repository({
+      "fixtures.ts": PLAYWRIGHT,
+      "apps/customer-self-service/blocks/ids.ts": `import { test, type Page } from "../../../fixtures.ts";
+
+/**
+ * Requests a quote.
+ *
+ * @oqas-id 0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40
+ */
+export const requestQuote = (page: Page) => test.step("Request a quote", async () => {});
+
+/** @oqas-id not-a-uuid */
+export const signIn = (page: Page) => test.step("Sign in", async () => {});
+
+/** @oqas-id */
+export const signOut = (page: Page) => test.step("Sign out", async () => {});
+`,
+    });
+    const { files } = await blockSources(root, LAYOUT);
+    assert.deepEqual(
+      files[0]!.functions.map(({ name, id, description }) => ({ name, id, description })),
+      [
+        { name: "requestQuote", id: "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40", description: "Requests a quote." },
+        { name: "signIn", id: undefined, description: undefined },
+        { name: "signOut", id: undefined, description: undefined },
+      ],
+    );
+  });
+
   it("finds no step in a body that does not return one, and reads what a block file imports", async () => {
     const root = await repository({ "fixtures.ts": PLAYWRIGHT, "apps/shop/blocks/corners.ts": CORNERS, "apps/shop/blocks/script.ts": "const x = 1;" });
     const [file, script] = (await blockSources(root, LAYOUT)).files;

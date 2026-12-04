@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import { blockCatalog, importedBlocks, type Block, type BlockAnomaly } from "@open-qa-stack/domain";
-import { blockSources, moduleSyntax, type BlockLayout, type BlockSources } from "@open-qa-stack/tools";
+import { blockSources, moduleSyntax, withBlockIds, type BlockLayout, type BlockSources } from "@open-qa-stack/tools";
 import type { CreatedBlock } from "./design-state.ts";
 import type { Refusal } from "./refusal.ts";
 import { relativeModule } from "./test-fixtures.ts";
@@ -46,7 +47,8 @@ interface ProposedRun {
  * own, each function it exports a block — its body returns its step, `test.step`, with a written title —, none of the name of
  * a block of its application nor of the title of a block of the repository, and imported by the test. The blocks of a
  * scenario closed with a test are those of the run of the text kept; the others are put back as they were. Those kept join
- * the catalogue the next scenarios are told of.
+ * the catalogue the next scenarios are told of. Each block created is given its identifier, the tag `@oqas-id <uuid>` of
+ * its documentation comment, before its file is written.
  */
 export class BlockProposals {
   readonly #root: string;
@@ -54,6 +56,7 @@ export class BlockProposals {
   readonly #files: BlockFiles;
   readonly #check: BlockTextCheck;
   readonly #base: readonly Block[];
+  readonly #newId: () => string;
   /** The blocks the scenarios closed kept, with why each was created. */
   readonly #kept: (Block & { readonly reason: string })[] = [];
   /** The files the scenario open has written, by their paths. */
@@ -69,13 +72,15 @@ export class BlockProposals {
    * @param files - Where the files are written.
    * @param check - What the gates check in the text of each file.
    * @param base - The blocks of the repository at the start of the design.
+   * @param newId - Gives the identifier of each block created; a random UUID by default.
    */
-  public constructor(root: string, layout: BlockLayout, files: BlockFiles, check: BlockTextCheck, base: readonly Block[]) {
+  public constructor(root: string, layout: BlockLayout, files: BlockFiles, check: BlockTextCheck, base: readonly Block[], newId: () => string = randomUUID) {
     this.#root = root;
     this.#layout = layout;
     this.#files = files;
     this.#check = check;
     this.#base = base;
+    this.#newId = newId;
   }
 
   /** The blocks a test may import: those of the repository, then those the scenarios closed created. */
@@ -98,7 +103,10 @@ export class BlockProposals {
     const pathOf = ({ application, file }: ProposedBlock) => posix.join(this.#layout.appsDir, application, this.#layout.blocksDir, file);
     const placed = await this.placed(applications, proposed, pathOf);
     if (placed.length > 0) return placed;
-    const given = new Map(proposed.map((block) => [pathOf(block), block]));
+    // Each block created bears its identifier, which keeps its state when its title, its name or its file change.
+    const given = new Map(
+      await Promise.all(proposed.map(async (block) => [pathOf(block), { ...block, content: await withBlockIds(block.content, this.#newId) }] as const)),
+    );
     for (const path of this.#open) if (!given.has(path)) await this.#files.restore(path);
     this.#open.clear();
     if (proposed.length === 0) return [];
@@ -197,6 +205,11 @@ export class BlockProposals {
           refusals.push({
             code: "BLOCK-STEP",
             message: `${anomaly.name} of ${path} does not return its step: a block's body returns await test.step("<what it does>", async () => { … }), with a written title, which the report names.`,
+          });
+        else if (anomaly.kind === "duplicate_id")
+          refusals.push({
+            code: "BLOCK-ID",
+            message: `${anomaly.name} of ${path} bears the identifier @oqas-id ${anomaly.id} of another block: leave the tag @oqas-id out of a block created, which is given its own.`,
           });
         else if (anomaly.kind === "imports_test")
           refusals.push({ code: "BLOCK-IMPORT", message: `${path} imports ${anomaly.imported}, a file of tests: a block imports no test.` });

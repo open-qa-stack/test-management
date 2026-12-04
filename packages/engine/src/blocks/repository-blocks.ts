@@ -32,7 +32,8 @@ export interface RepositoryBlocksOptions {
  * The catalogue is read from the files once, then kept in the database of the instance: a request reads it there.
  * It is read again when the files may have changed — when the instance starts, when an execution is kept, and when a
  * person asks for the test repository to be read again. The compiler of TypeScript reads the blocks; the rules of the
- * catalogue are those of the domain. The state of a block is that of its step in the latest execution kept.
+ * catalogue are those of the domain. The state of a block is that of its step in the latest execution kept; a block that
+ * bears an identifier keeps it under a new title, through the titles it was kept with before.
  */
 export class RepositoryBlocks {
   readonly #options: RepositoryBlocksOptions;
@@ -44,8 +45,10 @@ export class RepositoryBlocks {
 
   /** @returns The blocks kept, in the order of their files, each with its state, with what keeps some apart; read from the files when none is kept yet. */
   async catalog(): Promise<BlockCatalog> {
-    const catalog = (await this.#options.catalogs.current()) ?? (await this.refresh());
-    return { ...catalog, items: blockStates(catalog, await this.#options.executions.latestSteps(stateTitles(catalog))) };
+    const { catalogs, executions } = this.#options;
+    const catalog = (await catalogs.current()) ?? (await this.refresh());
+    const titles = await catalogs.titles();
+    return { ...catalog, items: blockStates(catalog, await executions.latestSteps(stateTitles(catalog, titles)), titles) };
   }
 
   /**
