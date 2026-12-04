@@ -23,6 +23,6 @@ import { ExecutionsLifecycle } from "./executions-lifecycle.ts";
     },
     ExecutionsLifecycle,
   ],
-  exports: [Executions],
+  exports: [Executions, PastRuns],
 })
 export class ExecutionsModule {}

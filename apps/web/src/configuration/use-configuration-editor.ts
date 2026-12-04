@@ -67,6 +67,7 @@ export function useConfigurationEditor(): ConfigurationEditor {
     discard: () => dispatch({ type: "discard" }),
     takeFile: () => sync.takeFile(),
     writeFile: () => sync.writeFile(),
+    syncRepository: () => sync.syncRepository(),
     testModel: () => sync.testModel(draft!.model, typedKey(draft!.model, values)),
     checkSource: ({ currentTarget }) => {
       const rank = Number(currentTarget.dataset["rank"]);

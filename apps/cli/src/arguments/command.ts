@@ -71,7 +71,7 @@ export type Command =
   /** Remove a document from a source of the instance. */
   | { readonly name: "knowledge"; readonly action: "remove"; readonly source: string; readonly document: string }
   /** Tell where the test repository stands: its folder, whether it is a git repository, and a Playwright project. */
-  | { readonly name: "repository" }
+  | { readonly name: "repository"; readonly action?: "sync" }
   /** Name the project of the instance, and its applications. */
   | { readonly name: "project" }
   /** Map the knowledge again, one source or every source, and follow the session that maps it. */

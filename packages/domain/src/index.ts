@@ -349,6 +349,8 @@ export type { MemoryStorePort } from "./memory/memory-store-port.ts";
 export type { RepositoryPreparation, RepositoryState } from "./test-repository/repository-setup-state.ts";
 export type { Block, BlockAnomaly, BlockCatalog, BlockFile, BlockInput, BlockState, BlockUse, ExportedFunction, ImportingFile } from "./blocks/block.ts";
 export { blockStates, stateTitles } from "./blocks/block-states.ts";
+export type { BlockCatalogStorePort } from "./blocks/block-catalog-store-port.ts";
 export { executionSteps, type ExecutionStep } from "./executions/execution-steps.ts";
+export type { RepositorySyncReport } from "./repository/repository-sync-report.ts";
 export { blockCatalog, importedBlocks, importedModule } from "./blocks/block-catalog.ts";
 export { relayOf, relayTitle, type RelayLink } from "./blocks/relay-title.ts";

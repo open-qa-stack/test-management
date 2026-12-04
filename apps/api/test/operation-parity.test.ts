@@ -50,6 +50,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "KnowledgeMapping.state": "GET /knowledge/mapping",
   "RepositoryTests.listed": "GET /tests",
   "RepositoryBlocks.catalog": "GET /blocks",
+  "RepositorySync.sync": "POST /repository/sync",
   "TestReviews.queue": "GET /reviews",
   "TestReviews.proposal": "GET /reviews/r",
   "TestReviews.decide": "PUT /reviews/r/decision",

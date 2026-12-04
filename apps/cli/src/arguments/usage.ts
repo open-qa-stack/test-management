@@ -9,7 +9,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] agents [instruct <agent> <text>|clear <agent>|prompt <agent>|default <agent>|replace <agent> <file>|reset <agent>] [--output text|json]
        oqas [--repository <folder>] config show|import|export|history|check [--output text|json]
        oqas [--repository <folder>] project [--output text|json]
-       oqas [--repository <folder>] repository [--output text|json]
+       oqas [--repository <folder>] repository [sync] [--output text|json]
        oqas [--repository <folder>] model
        oqas [--repository <folder>] model status [--output text|json]
        oqas [--repository <folder>] model set --github --model <id> [--output text|json]
@@ -82,6 +82,9 @@ Commands:
   project                Name the project of the instance, and its applications.
   repository             Tell where the test repository stands: its folder, whether it is a git repository with a
                          commit, and whether it is a Playwright project.
+  repository sync        Read the test repository again into the database of the instance, when they drifted apart:
+                         the past runs it did not keep, the steps of the executions kept without them, and the
+                         catalogue of the blocks.
   model                  In a terminal, set the connection to the model step by step: how to reach it, the
                          variable of its key and the key itself when it holds none, a test, then the model among
                          those it offers.

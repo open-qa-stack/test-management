@@ -1,4 +1,4 @@
-import { ExitCode, type ExitCodeValue, type RepositoryState } from "@open-qa-stack/domain";
+import { ExitCode, type ExitCodeValue, type RepositoryState, type RepositorySyncReport } from "@open-qa-stack/domain";
 import type { Project } from "@open-qa-stack/domain/sessions";
 import type { Asked } from "./asked.ts";
 import { print } from "./print.ts";
@@ -20,5 +20,16 @@ const GIT_STATES: Readonly<Record<RepositoryState["git"], string>> = {
 export function stood(state: RepositoryState, printing: Pick<Asked<"repository">, "options" | "io">): ExitCodeValue {
   const playwright = state.playwright ? "a Playwright project" : "no Playwright project yet: oqas --init prepares it";
   print(printing, `The test repository is ${state.folder}: ${GIT_STATES[state.git]}, and ${playwright}.`, state);
+  return ExitCode.passed;
+}
+
+/** `oqas repository sync`: reads the test repository again into the database of the instance, and tells what it brought. */
+export function synced(report: RepositorySyncReport, printing: Pick<Asked<"repository">, "options" | "io">): ExitCodeValue {
+  const { runs, executions, blocks } = report;
+  print(
+    printing,
+    `The test repository is read again: ${runs} past runs kept as executions, ${executions} executions given their steps, ${blocks} blocks in the catalogue.`,
+    report,
+  );
   return ExitCode.passed;
 }

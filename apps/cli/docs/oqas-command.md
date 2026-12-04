@@ -128,7 +128,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/schedules …` | Runs [`oqas schedules`](#schedules) with the same words. |
 | `/executions …` | Runs [`oqas executions`](#the-tests-and-their-executions) with the same words. |
 | `/secrets` | Runs [`oqas secrets`](#the-values-of-the-variables): the variables the configuration names, and where the value of each comes from. `/secrets set <variable>` opens a field over the input, where the value is typed unseen, then saved as `oqas secrets set` saves it; Esc leaves, and nothing is saved. |
-| `/repository` | Runs [`oqas repository`](#the-configuration). |
+| `/repository …` | Runs [`oqas repository`](#the-configuration) with the same words. |
 | `/init` | Runs [`oqas --init`](#initialising-a-test-repository). |
 | `/help` | Lists the commands and the keys. |
 | `/quit` | Leaves the conversation. |
@@ -292,7 +292,7 @@ oqas.json differs from it: oqas config export writes the revision in force over 
 
 `oqas config show` writes nothing: when the file differs from the revision in force, it says so, with the two commands that settle it. `import` and `export` print the revision in force once they are done; each does nothing when the file holds it. With `--output json`, each prints the configuration as `GET /api/configuration` gives it: the revision in force, and how the file stands to it. They exit with `0`, or with `3` when the file to take is not valid, or when there is neither a revision nor a file.
 
-`oqas config history` lists the revisions, the latest first, each with its date and where it was made. `oqas config check` checks `oqas.json` without taking it, each error where it is, and exits with `0` when it is valid, with `3` otherwise — and when the file is missing or is no JSON. `oqas project` names the project, as a host on the test repository names it, and its applications; `oqas repository` tells where the test repository stands: whether it is a git repository with a commit, and a Playwright project.
+`oqas config history` lists the revisions, the latest first, each with its date and where it was made. `oqas config check` checks `oqas.json` without taking it, each error where it is, and exits with `0` when it is valid, with `3` otherwise — and when the file is missing or is no JSON. `oqas project` names the project, as a host on the test repository names it, and its applications; `oqas repository` tells where the test repository stands: whether it is a git repository with a commit, and a Playwright project. `oqas repository sync` reads the test repository again into the database of the instance, when they drifted apart: it keeps the past runs the instance did not keep, gives the executions kept without their steps those their report tells, reads the catalogue of the blocks again, and says how many of each.
 
 ## The model
 
@@ -398,7 +398,7 @@ It exits with `0` when each answers, with `4` when one does not, and with `3` wh
 
 ## Blocks
 
-`oqas blocks` lists the blocks of the test repository: the exported functions of the blocks folder of each application, `apps/<application>/blocks/` by default, whose body returns its step, `test.step`, with a written title. A line gives the application, the signature of the block — its inputs and what it gives back, as the compiler of TypeScript types them, the page and its context left out —, the title of its step and its file; then its documentation comment, the tests and journeys that import it, and how it last ended — `last passed` or `last failed`, with the execution and its date — or `never run` for a block no execution kept ran. The functions kept apart follow, each with why: one that does not return its step, two blocks of one title, which results could not tell apart, a block file that imports a file of tests, or one a syntax error keeps from being read. The configuration in force is brought in step with `oqas.json` first, which says where the applications, their blocks and the journeys are. With `--output json`, it prints what `GET /api/blocks` answers; see [the blocks](../../api/docs/blocks.md).
+`oqas blocks` lists the blocks of the test repository: the exported functions of the blocks folder of each application, `apps/<application>/blocks/` by default, whose body returns its step, `test.step`, with a written title. A line gives the application, the signature of the block — its inputs and what it gives back, as the compiler of TypeScript types them, the page and its context left out —, the title of its step and its file; then its documentation comment, the tests and journeys that import it, and how it last ended — `last passed` or `last failed`, with the execution and its date — or `never run` for a block no execution kept ran. The functions kept apart follow, each with why: one that does not return its step, two blocks of one title, which results could not tell apart, a block file that imports a file of tests, or one a syntax error keeps from being read. The configuration in force is brought in step with `oqas.json` first, which says where the applications, their blocks and the journeys are, and the catalogue the instance keeps is read again from the files, as a host does when it starts. With `--output json`, it prints what `GET /api/blocks` answers; see [the blocks](../../api/docs/blocks.md).
 
 ## Launching tests
 

@@ -87,10 +87,21 @@ describe("oqas project and oqas repository", () => {
     });
     writeFileSync(join(root, "playwright.config.ts"), "export default {};\n");
     assert.match((await oqas("repository")).out, /: it is no git repository, and a Playwright project\.\n$/);
+    assert.deepEqual(await oqas("repository", "sync"), {
+      code: 0,
+      out: "The test repository is read again: 0 past runs kept as executions, 0 executions given their steps, 0 blocks in the catalogue.\n",
+      err: "",
+    });
     assert.deepEqual(await oqas("repository", "now"), {
       code: 3,
       out: "",
-      err: "oqas repository takes nothing after it, and no --brief, --environment nor --follow.\n",
+      err: "oqas repository takes sync or nothing after it, and no --brief, --environment nor --follow.\n",
+    });
+    assert.equal((await oqas("repository", "sync", "--follow")).code, 3);
+    assert.deepEqual(await oqas("project", "now"), {
+      code: 3,
+      out: "",
+      err: "oqas project takes nothing after it, and no --brief, --environment nor --follow.\n",
     });
   });
 });

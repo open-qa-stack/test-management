@@ -21,6 +21,17 @@ export interface ExecutionStorePort {
    */
   latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>>;
 
+  /** @returns Each execution it keeps no step of, by its identifier, with its report relative to the test repository. */
+  stepless(): Promise<Pick<Execution, "id" | "report">[]>;
+
+  /**
+   * Keeps how the steps of an execution ended, for one kept without them; an execution it does not keep is passed over.
+   *
+   * @param id - The identifier of the execution.
+   * @param steps - How each step of its report ended, one per title.
+   */
+  keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void>;
+
   /**
    * @param query - Which executions, and how many.
    * @returns A page of the executions, the latest first, each with its results.

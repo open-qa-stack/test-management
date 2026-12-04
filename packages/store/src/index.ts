@@ -3,6 +3,7 @@ export { ScheduleStore } from "./schedules/schedule-store.ts";
 export { ConfigurationStore } from "./configuration/configuration-store.ts";
 export { Database } from "./database/database.ts";
 export { DocumentStore } from "./documents/document-store.ts";
+export { BlockCatalogStore } from "./blocks/block-catalog-store.ts";
 export { ExecutionStore } from "./executions/execution-store.ts";
 export type { DatabaseState } from "./database/database-state.ts";
 export { DatabaseStatus } from "./database/database-status.ts";

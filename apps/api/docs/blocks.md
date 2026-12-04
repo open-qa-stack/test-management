@@ -1,12 +1,13 @@
 # Blocks
 
-A block is a business action of a test repository, such as requesting a quote: an exported function of the blocks folder of an application (`<repository.appsDir>/<application>/<repository.blocksDir>/`, `apps/<application>/blocks/` by default) whose body returns its step, `test.step`, with a written title. A test composes blocks and assertions; a change of a screen is then corrected in one block, and every test that uses it follows. The API gives the catalogue of the blocks as their files are now, read at each call: nothing is kept. The route is the operation of the engine that reads them, said in HTTP.
+A block is a business action of a test repository, such as requesting a quote: an exported function of the blocks folder of an application (`<repository.appsDir>/<application>/<repository.blocksDir>/`, `apps/<application>/blocks/` by default) whose body returns its step, `test.step`, with a written title. A test composes blocks and assertions; a change of a screen is then corrected in one block, and every test that uses it follows. The API gives the catalogue of the blocks the instance keeps in its database: it is read from the files when the API starts, each time an execution is kept — the run may have written blocks — and when the test repository is [read again](#reading-the-test-repository-again); a request reads the database alone. The routes are the operations of the engine, said in HTTP.
 
 The shape of the body is the type `BlockCatalog` of `@open-qa-stack/domain/sessions`. A client ignores a field it does not know.
 
 | Route | Answer |
 |---|---|
 | `GET /api/blocks` | The blocks of the test repository, in the order of their files, with what keeps some apart. |
+| `POST /api/repository/sync` | Reads the test repository again into the database of the instance, and tells what it brought. |
 
 The answer is given with `cache-control: no-store`; an answer that is not a success is a [problem](sessions.md#problems).
 
@@ -67,3 +68,15 @@ The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the rep
 | `duplicate_title` | Each of two blocks of one title: the reports give the step of either under the same title, which no result can tell apart. Both stay in `items`. |
 | `imports_test` | A block file that imports a file of tests: a block is composed by tests, never the reverse. |
 | `unreadable` | A block file a syntax error keeps from being read. |
+
+## Reading the test repository again
+
+```http
+POST /api/repository/sync
+```
+
+```json
+{ "runs": 0, "executions": 12, "blocks": 9 }
+```
+
+When the database no longer tells what the files of the test repository hold — files changed while the instance was stopped, executions kept before their steps were — a person asks for the repository to be read again; the console offers it on the card of the test repository of the configuration. It keeps the runs the instance did not keep yet (`runs`), gives the executions kept without their steps those their report tells (`executions`), then reads the catalogue of the blocks again (`blocks`, how many it holds). The shape of the body is the type `RepositorySyncReport` of `@open-qa-stack/domain/sessions`.

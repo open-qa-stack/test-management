@@ -266,6 +266,33 @@ describe("the executions of tests the store keeps", () => {
     assert.deepEqual([...(await store.latestSteps([]))], []);
   });
 
+  it("tell the executions kept without a step, the earliest first, and give them their steps once", async () => {
+    await store.add(execution("e2", 20));
+    await store.add(execution("e1", 10));
+    await store.add(execution("e3", 30), [{ title: "Open the orders", result: "passed" }]);
+    assert.deepEqual(await store.stepless(), [
+      { id: "e1", report: ".oqas/runs/run-e1/report.json" },
+      { id: "e2", report: ".oqas/runs/run-e2/report.json" },
+    ]);
+    await store.keepSteps("e1", [{ title: "Open the orders", result: "failed" }]);
+    // A step kept already stays as it was; an execution not kept and no step change nothing.
+    await store.keepSteps("e1", [
+      { title: "Open the orders", result: "passed" },
+      { title: "Close", result: "passed" },
+    ]);
+    await store.keepSteps("gone", [{ title: "Open the orders", result: "passed" }]);
+    await store.keepSteps("e2", []);
+    assert.deepEqual(await store.stepless(), [{ id: "e2", report: ".oqas/runs/run-e2/report.json" }]);
+    assert.deepEqual(
+      [...(await store.latestSteps(["Open the orders", "Close"]))],
+      [
+        ["Open the orders", { result: "passed", execution: "e3", ranAt: at(30) }],
+        ["Close", { result: "passed", execution: "e1", ranAt: at(10) }],
+      ],
+    );
+    assert.deepEqual((await store.latestSteps(["Open the orders"])).size, 1);
+  });
+
   it("keep an execution whole or not at all: one under an identifier already kept adds nothing", async () => {
     await store.add(execution("e1", 10, { results: [result("Search an order")] }));
     await assert.rejects(store.add(execution("e1", 20, { results: [result("Another")] })));

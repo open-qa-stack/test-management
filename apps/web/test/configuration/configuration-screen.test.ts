@@ -172,6 +172,17 @@ describe("the screen of the configuration", () => {
     assert.match(screen(stale), /<p class="config-note ko" role="alert">La configuration a changé\.<\/p>/);
   });
 
+  it("hands the card of the test repository the latest reading of it, under way, done or failed", () => {
+    const card = (actions: readonly ConfigurationAction[]) => textOf(screen(actions.reduce(configurationAfter, stateAfter([]))));
+    assert.doesNotMatch(card([]), /Relecture du dépôt|Dépôt de tests relu/);
+    assert.match(card([{ type: "syncing" }]), /Relecture du dépôt de tests…/);
+    assert.match(
+      card([{ type: "syncing" }, { type: "synced", run: { report: { runs: 1, executions: 2, blocks: 3 } } }]),
+      /Dépôt de tests relu : 1 exécutions passées reprises, 2 exécutions complétées de leurs étapes, 3 blocs au catalogue\./,
+    );
+    assert.match(card([{ type: "synced", run: { failure: "Down." } }]), /Le dépôt de tests n’a pas pu être relu : Down\./);
+  });
+
   it("hands the card of the model the latest test of its connection", () => {
     const state = configurationAfter(stateAfter([]), { type: "tested", model: DOCUMENT.model });
     const testing = configurationAfter(stateAfter([]), { type: "testing", model: DOCUMENT.model });

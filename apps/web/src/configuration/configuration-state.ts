@@ -8,6 +8,7 @@ import type {
   ProblemCode,
   RepositoryPreparation,
   RepositoryState,
+  RepositorySyncReport,
   RevisionSummary,
   SecretState,
   Knowledge,
@@ -47,6 +48,8 @@ export interface ConfigurationState {
   readonly repository?: RepositoryState;
   /** What setting the test repository up did, once the first configuration is saved; `undefined` before. */
   readonly preparation?: RepositoryPreparation;
+  /** The latest reading of the test repository into the instance, under way or done; `undefined` before the person asked for one. */
+  readonly repositorySync?: RepositorySyncRun;
   /** The latest test of the connection to the model; `undefined` before the person asked for one, and once they chose another connection. */
   readonly connection?: ConnectionTest;
   /** The variables the configuration in force names, and where the value of each comes from; `undefined` before the instance told them. */
@@ -81,6 +84,14 @@ export interface SourceTest {
   readonly failure?: string;
 }
 
+/** A reading of the test repository into the instance, under way or done. */
+export interface RepositorySyncRun {
+  /** What it brought; `undefined` while it runs, and when it could not be made. */
+  readonly report?: RepositorySyncReport;
+  /** Why it could not be made, in the words of the instance. */
+  readonly failure?: string;
+}
+
 /** A test of the connection to the model, under way or done. */
 export interface ConnectionTest {
   /** The section `model` of the draft when the test was asked for. */
@@ -101,6 +112,10 @@ export type ConfigurationAction =
   | { readonly type: "prepared"; readonly preparation: RepositoryPreparation }
   /** The person chose how to reach the model: the GitHub account of the machine, a provider of the list, or another server. */
   | { readonly type: "connection"; readonly choice: string }
+  /** The person asked for the test repository to be read again into the instance. */
+  | { readonly type: "syncing" }
+  /** The instance read the test repository again, or could not. */
+  | { readonly type: "synced"; readonly run: RepositorySyncRun }
   /** The person asked for a test of the connection to the model. */
   | { readonly type: "testing"; readonly model: Model }
   /** The instance answered a test of the connection to the model, or could not make it. */
@@ -249,6 +264,10 @@ export function configurationAfter(state: ConfigurationState, action: Configurat
       const { connection: _, ...rest } = state;
       return edited(rest, (draft) => changedAt(draft, "/model", modelFor(action.choice, draft.model)), "/model");
     }
+    case "syncing":
+      return { ...state, repositorySync: {} };
+    case "synced":
+      return { ...state, repositorySync: action.run };
     case "testing":
       return { ...state, connection: { model: action.model } };
     case "tested":

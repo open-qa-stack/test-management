@@ -7,7 +7,7 @@ import { Logger } from "@nestjs/common";
 import { SessionDatabase, type DatabaseEngine } from "@open-qa-stack/store/testing";
 import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
 import { sessionsApi, type TestApi } from "../support/sessions-api.ts";
-import type { BlockCatalog } from "@open-qa-stack/domain/sessions";
+import type { BlockCatalog, RepositorySyncReport } from "@open-qa-stack/domain/sessions";
 
 /** A block of the shop: a function of its blocks folder that returns its step. */
 const CART = [
@@ -66,6 +66,17 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
         ],
         anomalies: [{ kind: "not_a_step", path: "apps/shop/blocks/cart.ts", name: "total" }],
       });
+    });
+
+    it("keeps the catalogue it read, and reads the files again when the test repository is synchronised", async () => {
+      writeFileSync(join(repository, "apps", "shop", "blocks", "cart.ts"), CART.replace("export const total = () => 3;\n", ""));
+      const names = async () => ((await (await fetch(`${api.url}/blocks`)).json()) as BlockCatalog).items.map(({ name }) => name);
+      assert.deepEqual(((await (await fetch(`${api.url}/blocks`)).json()) as BlockCatalog).anomalies.length, 1);
+      const response = await fetch(`${api.url}/repository/sync`, { method: "POST" });
+      assert.equal(response.status, 200);
+      assert.deepEqual((await response.json()) as RepositorySyncReport, { runs: 0, executions: 0, blocks: 1 });
+      assert.deepEqual(((await (await fetch(`${api.url}/blocks`)).json()) as BlockCatalog).anomalies, []);
+      assert.deepEqual(await names(), ["addToCart"]);
     });
   });
 }

@@ -32,6 +32,7 @@ import type {
   Problem,
   Project,
   RepositoryPreparation,
+  RepositorySyncReport,
   RepositoryState,
   RepositoryTest,
   RepositoryTestList,
@@ -214,6 +215,15 @@ export class ApiClient {
    */
   public async prepareRepository(): Promise<RepositoryPreparation> {
     return this.#ask<RepositoryPreparation>("/repository/preparation", { method: "POST" });
+  }
+
+  /**
+   * Reads the test repository again into the database of the instance, for when they drifted apart.
+   *
+   * @returns How many past runs were taken, how many executions gained their steps, and how many blocks the catalogue holds.
+   */
+  public async syncRepository(): Promise<RepositorySyncReport> {
+    return this.#ask<RepositorySyncReport>("/repository/sync", { method: "POST" });
   }
 
   /**

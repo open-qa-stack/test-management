@@ -99,6 +99,18 @@ describe("what keeps the screen of the configuration in step with its instance",
     assert.ok("failure" in api.told.at(-1)!);
   });
 
+  it("reads the test repository again, and tells what it brought, or why it could not", async () => {
+    const report = { runs: 1, executions: 2, blocks: 3 };
+    api.answers.set("POST /api/repository/sync", json(report));
+    api.sync.syncRepository();
+    await settled();
+    assert.deepEqual(api.told, [{ type: "syncing" }, { type: "synced", run: { report } }]);
+    api.answers.set("POST /api/repository/sync", json({ code: "unavailable", detail: "Down." }, 503));
+    api.sync.syncRepository();
+    await settled();
+    assert.deepEqual(api.told.at(-1), { type: "synced", run: { failure: "Aucune source de sessions n’est configurée sur cette instance." } });
+  });
+
   it("saves a change made from a revision, says it saved, and lists the revisions again, or lets that list go when it fails", async () => {
     api.answers.set("POST /api/configuration/revisions", json(VIEW, 201));
     api.answers.set("GET /api/configuration/revisions", json({ items: REVISIONS }));

@@ -45,6 +45,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Sessions.remap": { client: "remap" },
   "KnowledgeMapping.state": { client: "mapping" },
   "RepositoryTests.listed": { client: "tests" },
+  "RepositorySync.sync": { client: "syncRepository" },
   "RepositoryBlocks.catalog": { none: "The redesign of the console draws no screen of the blocks yet: oqas blocks and GET /api/blocks give them." },
   "TestReviews.queue": { client: "reviews" },
   "TestReviews.proposal": { client: "proposal" },

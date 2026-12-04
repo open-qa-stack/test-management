@@ -522,7 +522,12 @@
         "blocksDir": "Dossier des blocs",
         "journeysDir": "Dossier des parcours",
         "stateDir": "Dossier d’état",
-        "knowledgeDir": "Dossier de la base de connaissance"
+        "knowledgeDir": "Dossier de la base de connaissance",
+        "sync": "Relire le dépôt de tests",
+        "syncHint": "Si la console ne reflète plus ce que contient le dépôt de tests, relisez-le : les exécutions passées, leurs étapes et le catalogue des blocs sont repris.",
+        "syncing": "Relecture du dépôt de tests…",
+        "synced": "Dépôt de tests relu : {{runs}} exécutions passées reprises, {{executions}} exécutions complétées de leurs étapes, {{blocks}} blocs au catalogue.",
+        "syncFailed": "Le dépôt de tests n’a pas pu être relu : {{reason}}"
       },
       "boundedHint": "Dix minutes par tâche, deux heures au plus par session",
       "autonomousHint": "Aucune limite par tâche, deux heures au plus par session"

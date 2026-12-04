@@ -11,7 +11,7 @@ export class BlocksController {
     this.#blocks = blocks;
   }
 
-  /** @returns The blocks of the repository as their files are now, with what keeps some apart, which no cache may keep. */
+  /** @returns The blocks of the catalogue kept, each with how it last ended, with what keeps some apart, which no cache may keep. */
   @Get()
   @Header("Cache-Control", "no-store")
   catalog(): Promise<BlockCatalog> {

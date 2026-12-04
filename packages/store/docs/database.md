@@ -222,6 +222,19 @@ Where a test failed is read from the last attempt of the report; the five column
 | `execution_id`, `title` | `text`, primary key | The execution, and the title of a step of it, as the test or the block wrote it; indexed by title. |
 | `result` | `text` | `failed` when the step failed in one of the tests of the execution, `passed` otherwise. |
 
+The executions kept before `0026_execution_steps` have no step: `ExecutionStore` lists them, and keeps the steps their report tells when the test repository is read again.
+
+### The catalogue of the blocks
+
+`block_catalog` holds the catalogue of the blocks of the test repository as it was last read from its files, in one row: `BlockCatalogStore` replaces it at each reading, and a request reads it there rather than the files.
+
+| Column of `block_catalog` | Type | Why |
+|---|---|---|
+| `id` | `integer`, primary key | `1`: the one row. |
+| `items` | `json` | The blocks, as the domain reads them, without their states, which the steps of the executions tell. |
+| `anomalies` | `json` | What keeps some functions of the blocks folders apart. |
+| `read_at` | `timestamptz(3)` | When the files were read. |
+
 ### The versions of the tests
 
 `test_versions` holds one row each version of a test. In the transaction that keeps an execution, each result with a digest of its test is compared with the latest version of the test: the same digest keeps it, which takes the commit of the execution when the test was the same in it and the version had none; another digest makes a new version, numbered after it. `ExecutionStore` reads the versions of the tests of one file, the latest first, then by their titles, each with how many executions ran it.

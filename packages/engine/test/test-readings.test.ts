@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "vitest";
 import { UnknownCaptureError, UnknownExecutionError, UnknownTraceError, type OqasConfig } from "@open-qa-stack/domain";
-import { TestReadings } from "../src/index.ts";
+import { RepositoryBlocks, TestReadings } from "../src/index.ts";
+import { MemoryBlockCatalogStore } from "./support/memory-block-catalog-store.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
 
@@ -66,7 +67,12 @@ function repository(runs: Readonly<Record<string, string>>): string {
 async function readings(root: string | undefined, executions = new MemoryExecutionStore()): Promise<TestReadings> {
   const configuration = new MemoryConfigurationStore();
   await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-  return new TestReadings(root, configuration, executions);
+  return new TestReadings(root, configuration, executions, blocksOf(root, configuration, executions));
+}
+
+/** The catalogue of the blocks of a repository, read from its files at the first request. */
+function blocksOf(root: string | undefined, configuration: MemoryConfigurationStore, executions: MemoryExecutionStore): RepositoryBlocks {
+  return new RepositoryBlocks({ repository: root, configuration, executions, catalogs: new MemoryBlockCatalogStore() });
 }
 
 /** The store of the executions, keeping one of the run of a folder, at a date that is not that of its folder. */
@@ -105,7 +111,7 @@ describe("a test of the repository read in steps", () => {
     assert.deepEqual([read.run, read.view?.id], ["run-2026-11-19T08-00-00-000Z", "shop › ../journeys/shop/orders/search.spec.ts:3 › Search an order"]);
   });
 
-  it("tells the steps of the blocks of the repository, as they are now, and those that check a relay", async () => {
+  it("tells the steps of the blocks of the catalogue kept, and those that check a relay", async () => {
     const steps = report("passed", []).replace(
       '{"title":"1. Open the orders","duration":20}',
       '{"title":"1. Open the orders","duration":20,"steps":[{"title":"Open the orders","duration":5},{"title":"Relay from desk to shop","duration":9}]}',
@@ -133,7 +139,9 @@ describe("a test of the repository read in steps", () => {
     assert.deepEqual(await (await readings(root)).read("shop/tests/orders/search.spec.ts"), { path: "shop/tests/orders/search.spec.ts" });
     assert.deepEqual(await (await readings(mkdtempSync(join(tmpdir(), "oqas-no-runs-")))).read(SEARCH), { path: SEARCH });
     assert.deepEqual(await (await readings(undefined)).read(SEARCH), { path: SEARCH });
-    assert.deepEqual(await new TestReadings(root, new MemoryConfigurationStore(), new MemoryExecutionStore()).read(SEARCH), { path: SEARCH });
+    const configuration = new MemoryConfigurationStore();
+    const executions = new MemoryExecutionStore();
+    assert.deepEqual(await new TestReadings(root, configuration, executions, blocksOf(root, configuration, executions)).read(SEARCH), { path: SEARCH });
   });
 
   it("is read from the run of an execution the instance keeps, at the date of the execution, even when a later run ran it", async () => {

@@ -10,6 +10,7 @@ import { configText } from "@open-qa-stack/testing/test-repository";
 import { testDigests } from "@open-qa-stack/tools";
 import { Configuration } from "../src/index.ts";
 import { ExecutionRecorder } from "../src/sessions/execution-recorder.ts";
+import { MemoryBlockCatalogStore } from "./support/memory-block-catalog-store.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
 
@@ -160,5 +161,34 @@ describe("the execution of the tests of a session, as it is kept", () => {
     const { recorder: kept, store } = recorder(root);
     assert.equal(await kept.record(".oqas/runs/none/report.json", { origin: "design", sessionId: "s1" }), undefined);
     assert.deepEqual(store.all(), []);
+  });
+
+  it("reads the catalogue of the blocks again once the execution is kept, and keeps the execution when the catalogue cannot be", async () => {
+    const root = repository("apps", false);
+    write(
+      root,
+      "apps/shop/blocks/search.ts",
+      'declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };\nexport const search = () => test.step("Search the orders", async () => 1);\n',
+    );
+    write(root, CONFIG_FILE_NAME, configText("http://127.0.0.1:9/v1"));
+    const configuration = new Configuration(new MemoryConfigurationStore(), root);
+    const store = new MemoryExecutionStore();
+    const now = () => new Date("2026-11-19T10:00:05.000Z");
+    const catalogs = new MemoryBlockCatalogStore();
+    const execution = await new ExecutionRecorder({ repository: root, configuration, store, now, catalogs }).record(REPORT, {
+      origin: "design",
+      sessionId: "s1",
+    });
+    assert.deepEqual(
+      (await catalogs.current())?.items.map(({ name }) => name),
+      ["search"],
+    );
+    assert.equal(catalogs.readAt, "2026-11-19T10:00:05.000Z");
+    assert.ok(execution !== undefined);
+    const refusing = { current: () => Promise.resolve(undefined), keep: () => Promise.reject(new Error("The database is full.")) };
+    assert.ok(
+      (await new ExecutionRecorder({ repository: root, configuration, store, now, catalogs: refusing }).record(REPORT, { origin: "design" })) !== undefined,
+    );
+    assert.equal(store.all().length, 2);
   });
 });

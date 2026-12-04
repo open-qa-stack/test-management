@@ -401,6 +401,29 @@ export class ExecutionStore implements ExecutionStorePort {
     return latest;
   }
 
+  /** @returns Each execution it keeps no step of, the earliest first, by its identifier, with its report. */
+  async stepless(): Promise<Pick<Execution, "id" | "report">[]> {
+    return this.#database
+      .selectFrom("executions")
+      .select(["id", "report"])
+      .where((builder) =>
+        builder.not(builder.exists(builder.selectFrom("execution_steps").select("title").whereRef("execution_steps.execution_id", "=", "executions.id"))),
+      )
+      .orderBy("ran_at")
+      .orderBy("id")
+      .execute();
+  }
+
+  /** Keeps how the steps of an execution ended; an execution it does not keep is passed over, as is a step it keeps already. */
+  async keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void> {
+    if (steps.length === 0 || (await this.#database.selectFrom("executions").select("id").where("id", "=", id).executeTakeFirst()) === undefined) return;
+    await this.#database
+      .insertInto("execution_steps")
+      .values(steps.map(({ title, result }) => ({ execution_id: id, title, result })))
+      .onConflict((conflict) => conflict.columns(["execution_id", "title"]).doNothing())
+      .execute();
+  }
+
   /** @returns The report of each execution it keeps. */
   async reports(): Promise<string[]> {
     return (await this.#database.selectFrom("executions").select("report").execute()).map(({ report }) => report);

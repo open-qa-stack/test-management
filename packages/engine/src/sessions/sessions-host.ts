@@ -1,4 +1,5 @@
 import type {
+  BlockCatalogStorePort,
   CommandRunner,
   DocumentStorePort,
   DomainSettingStorePort,
@@ -31,6 +32,8 @@ export interface SessionsHost {
   readonly lessons: Pick<LessonStorePort, "list">;
   /** The store of the executions of tests, which keeps the execution of the tests each session ran. */
   readonly executions: ExecutionStorePort;
+  /** The store of the catalogue of the blocks, read again each time an execution is kept; none for a host that keeps none. */
+  readonly blockCatalog?: BlockCatalogStorePort;
   /**
    * Absolute path of the test repository the sessions run in, a folder that holds `oqas.json`; `undefined` for
    * a host that has none, which serves what the store keeps and opens no session.

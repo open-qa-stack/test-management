@@ -17,7 +17,7 @@ import {
   type QaView,
   type TestReading,
 } from "@open-qa-stack/domain";
-import { RepositoryBlocks } from "../blocks/repository-blocks.ts";
+import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 
 /** The name of the report a run writes in its folder, the JSON of the Playwright reporter. */
 const REPORT_FILE = "report.json";
@@ -74,25 +74,26 @@ function viewOf(found: RunTest, blocks: readonly QaBlock[] = []): QaView {
  * @remarks
  * The runs are the folders `<stateDir>/runs/run-<date>/` of the test repository, each with the report the runner
  * wrote; the latest one whose report holds the test counts, unless an execution is named, whose report counts. The
- * steps of the blocks of the repository, as they are now, and those that check a relay are told among the steps.
+ * steps of the blocks of the catalogue kept, and those that check a relay, are told among the steps.
  * Nothing is kept: the reports are read at each call.
  */
 export class TestReadings {
   readonly #repository: string | undefined;
   readonly #configuration: ConfigurationQueries;
   readonly #executions: ExecutionStorePort;
-  readonly #blocks: RepositoryBlocks;
+  readonly #blocks: Pick<RepositoryBlocks, "catalog">;
 
   /**
    * @param repository - Absolute path of the test repository; `undefined` for a host that has none, which reads none.
    * @param configuration - What tells the revision in force of the configuration, which names its folders.
    * @param executions - Where the executions are kept, whose reports name their runs.
+   * @param blocks - The catalogue of the blocks kept, whose steps are told among those of a test.
    */
-  constructor(repository: string | undefined, configuration: ConfigurationQueries, executions: ExecutionStorePort) {
+  constructor(repository: string | undefined, configuration: ConfigurationQueries, executions: ExecutionStorePort, blocks: Pick<RepositoryBlocks, "catalog">) {
     this.#repository = repository;
     this.#configuration = configuration;
     this.#executions = executions;
-    this.#blocks = new RepositoryBlocks(repository, configuration);
+    this.#blocks = blocks;
   }
 
   /**

@@ -391,17 +391,21 @@ const tests = await new RepositoryTests(repositoryRoot, instance.configuration).
 
 [The API](../../../apps/api/docs/tests.md) says it in HTTP.
 
-`RepositoryBlocks` gives the catalogue of the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — read from their files at each call: nothing is kept. The compiler of TypeScript reads the blocks, for their inputs, what they give back and their documentation comment; the files of tests and of journeys are read for what they import. The rules of the catalogue are `blockCatalog` of `@open-qa-stack/domain`.
+`RepositoryBlocks` gives the catalogue of the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — as the database of the instance keeps it, each block with how it last ended. The catalogue is read from the files once, then kept: it is read again when the host starts, when `ExecutionRecorder` keeps an execution — the run may have written blocks — and by `RepositorySync`. The compiler of TypeScript reads the blocks, for their inputs, what they give back and their documentation comment; the files of tests and of journeys are read for what they import. The rules of the catalogue are `blockCatalog` of `@open-qa-stack/domain`.
 
 ```ts
 import { RepositoryBlocks } from "@open-qa-stack/engine";
 
-const { items, anomalies } = await new RepositoryBlocks(repositoryRoot, instance.configuration, instance.executions).catalog();
+const blocks = new RepositoryBlocks({ repository: repositoryRoot, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
+const { items, anomalies } = await blocks.catalog();
 ```
 
 | Operation | What it does |
 | --- | --- |
-| `catalog()` | The blocks of the repository, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description and the tests and journeys that import it; then what keeps some apart. None for a host without a repository, or before a revision is in force. |
+| `catalog()` | The blocks kept, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description, the tests and journeys that import it and its state; then what keeps some apart. Read from the files when none is kept yet. None for a host without a repository, or before a revision is in force. |
+| `refresh()` | Reads the blocks from the files as they are now, and keeps them in place of the catalogue before. A host calls it, not a person. |
+
+`RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` keeps the runs `PastRuns` finds, gives the executions kept without their steps those their report tells, and reads the catalogue of the blocks again; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
 
 [The API](../../../apps/api/docs/blocks.md) says it in HTTP.
 

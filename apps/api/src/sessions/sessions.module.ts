@@ -1,6 +1,6 @@
 import { Logger, Module } from "@nestjs/common";
 import { Configuration, Secrets, Sessions } from "@open-qa-stack/engine";
-import { DocumentStore, DomainSettingStore, ExecutionStore, LessonStore, MemoryStore, SessionStore } from "@open-qa-stack/store";
+import { BlockCatalogStore, DocumentStore, DomainSettingStore, ExecutionStore, LessonStore, MemoryStore, SessionStore } from "@open-qa-stack/store";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
@@ -37,6 +37,7 @@ import { StreamPace } from "./stream-pace.ts";
         LessonStore,
         DomainSettingStore,
         ExecutionStore,
+        BlockCatalogStore,
         ApiConfiguration,
         RunEnvironment,
         Secrets,
@@ -49,6 +50,7 @@ import { StreamPace } from "./stream-pace.ts";
         lessons: LessonStore,
         domainSettings: DomainSettingStore,
         executions: ExecutionStore,
+        blockCatalog: BlockCatalogStore,
         { repository }: ApiConfiguration,
         { runs }: RunEnvironment,
         secrets: Secrets,
@@ -65,6 +67,7 @@ import { StreamPace } from "./stream-pace.ts";
           lessons,
           domainSettings,
           executions,
+          blockCatalog,
           repository,
           takesOver: true,
           logger: new Logger("Sessions"),
