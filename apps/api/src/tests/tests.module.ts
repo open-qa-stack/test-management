@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
-import { RepositoryBlocks, RepositoryTests, TestReadings, TestSources } from "@open-qa-stack/engine";
+import { RepositoryTests, TestReadings, TestSources } from "@open-qa-stack/engine";
 import { ConfigurationStore, ExecutionStore, TestStore } from "@open-qa-stack/store";
-import { BlocksModule } from "../blocks/blocks.module.ts";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { ExecutionsModule } from "../executions/executions.module.ts";
@@ -14,7 +13,7 @@ import { TestsController } from "./tests.controller.ts";
  * rule of their own.
  */
 @Module({
-  imports: [DatabaseModule, ExecutionsModule, BlocksModule],
+  imports: [DatabaseModule, ExecutionsModule],
   controllers: [TestsController],
   providers: [
     {
@@ -31,9 +30,9 @@ import { TestsController } from "./tests.controller.ts";
     },
     {
       provide: TestReadings,
-      inject: [ApiConfiguration, ConfigurationStore, ExecutionStore, RepositoryBlocks],
-      useFactory: ({ repository }: ApiConfiguration, configuration: ConfigurationStore, executions: ExecutionStore, blocks: RepositoryBlocks) =>
-        new TestReadings(repository, configuration, executions, blocks),
+      inject: [ApiConfiguration, ConfigurationStore, ExecutionStore],
+      useFactory: ({ repository }: ApiConfiguration, configuration: ConfigurationStore, executions: ExecutionStore) =>
+        new TestReadings(repository, configuration, executions),
     },
   ],
 })

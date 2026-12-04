@@ -54,6 +54,8 @@ export interface Operations {
   readonly blocks: RepositoryBlocks;
   /** The resynchronisation of the test repository into the database of the instance. */
   readonly sync: RepositorySync;
+  /** The runs of the test repository the instance did not keep yet. */
+  readonly pastRuns: PastRuns;
   /** The tests of the test repository. */
   readonly tests: RepositoryTests;
   /** The tests of the test repository read in steps, from the runs that ran them. */
@@ -149,6 +151,7 @@ export async function openOperations(
   const tests = new RepositoryTests(repository, instance.configuration, instance.tests);
   const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
   const blocks = new RepositoryBlocks({ repository, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
+  const pastRuns = new PastRuns(repository, instance.configuration, instance.executions, blocks);
   return {
     sessions,
     configuration,
@@ -170,14 +173,10 @@ export async function openOperations(
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
     blocks,
-    sync: new RepositorySync({
-      repository,
-      executions: instance.executions,
-      pastRuns: new PastRuns(repository, instance.configuration, instance.executions),
-      blocks,
-    }),
+    sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks }),
+    pastRuns,
     tests,
-    readings: new TestReadings(repository, instance.configuration, instance.executions, blocks),
+    readings: new TestReadings(repository, instance.configuration, instance.executions),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
     reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons),

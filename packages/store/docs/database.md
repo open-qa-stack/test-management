@@ -222,7 +222,15 @@ Where a test failed is read from the last attempt of the report; the five column
 | `execution_id`, `title` | `text`, primary key | The execution, and the title of a step of it, as the test or the block wrote it; indexed by title. |
 | `result` | `text` | `failed` when the step failed in one of the tests of the execution, `passed` otherwise. |
 
-The executions kept before `0026_execution_steps` have no step: `ExecutionStore` lists them, and keeps the steps their report tells when the test repository is read again.
+The executions kept before `0026_execution_steps` have no step, and those kept before `0028_execution_views` no test in steps: `ExecutionStore` lists them, and keeps what their report tells when the test repository is read again.
+
+`execution_views` holds each test of an execution in steps, as its report told it when the execution was kept: a reading of a test reads it there rather than the report. `ExecutionStore` keeps them with the execution, in the same transaction, gives the first test of a file as the latest execution that ran it kept it, and lists the executions kept without any, which the reading of the test repository again fills.
+
+| Column of `execution_views` | Type | Why |
+|---|---|---|
+| `execution_id`, `position` | `text`, `integer`, primary key | The execution, and the rank of the test in its report, from 0. |
+| `file` | `text` | The file of the test, relative to the folder of the applications, as the report names it; indexed. |
+| `view` | `json` | The test in steps, as the domain reads it (`QaView`), each capture with the file it is in. |
 
 ### The catalogue of the blocks
 

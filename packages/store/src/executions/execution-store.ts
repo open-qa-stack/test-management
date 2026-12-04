@@ -1,7 +1,8 @@
 import {
   UnknownExecutionError,
   type BlockState,
-  type ExecutionStep,
+  type KeptView,
+  type ReportReading,
   versionStep,
   type Execution,
   type ExecutionFailure,
@@ -16,7 +17,7 @@ import {
   type ExecutionReading,
   type TestVersion,
 } from "@open-qa-stack/domain";
-import { instant } from "../database/stored-values.ts";
+import { instant, jsonOf, storedJson } from "../database/stored-values.ts";
 import type { ExpressionBuilder, Kysely, Selectable, SelectQueryBuilder, Transaction } from "kysely";
 import type { Database } from "../database/database.ts";
 import type { ExecutionResultsTable, ExecutionsTable, StoreSchema, TestVersionsTable } from "../database/schema.ts";
@@ -121,8 +122,8 @@ export class ExecutionStore implements ExecutionStorePort {
     this.#database = database.kysely;
   }
 
-  /** Keeps an execution with all of its results, the versions of their tests and how its steps ended, or nothing of it. */
-  async add(execution: Execution, steps: readonly ExecutionStep[] = []): Promise<void> {
+  /** Keeps an execution with all of its results, the versions of their tests and what its report tells, or nothing of it. */
+  async add(execution: Execution, reading: ReportReading = { steps: [], views: [] }): Promise<void> {
     const { id, origin, sessionId, campaignId, scheduleId, ranAt, commit, environment, report, results } = execution;
     await this.#database.transaction().execute(async (transaction) => {
       await transaction
@@ -139,11 +140,7 @@ export class ExecutionStore implements ExecutionStorePort {
           report,
         })
         .execute();
-      if (steps.length > 0)
-        await transaction
-          .insertInto("execution_steps")
-          .values(steps.map(({ title, result }) => ({ execution_id: id, title, result })))
-          .execute();
+      await keepReading(transaction, id, reading);
       if (results.length === 0) return;
       const rows = [];
       // One result after the other: a test the execution ran in several projects is versioned once.
@@ -401,27 +398,35 @@ export class ExecutionStore implements ExecutionStorePort {
     return latest;
   }
 
-  /** @returns Each execution it keeps no step of, the earliest first, by its identifier, with its report. */
-  async stepless(): Promise<Pick<Execution, "id" | "report">[]> {
+  /** @returns The first test of a file in steps, as the execution named or the latest that ran it kept it; none when none did. */
+  async view(file: string, execution?: string): Promise<KeptView | undefined> {
+    let query = this.#database
+      .selectFrom("execution_views")
+      .innerJoin("executions", "executions.id", "execution_views.execution_id")
+      .select(["executions.id", "executions.ran_at", "executions.report", "execution_views.view"])
+      .where("execution_views.file", "=", file);
+    if (execution !== undefined) query = query.where("executions.id", "=", execution);
+    const row = await query.orderBy("executions.ran_at", "desc").orderBy("executions.id", "desc").orderBy("execution_views.position").executeTakeFirst();
+    return row === undefined ? undefined : { execution: { id: row.id, ranAt: instant(row.ran_at), report: row.report }, view: jsonOf(row.view) };
+  }
+
+  /** @returns Each execution it keeps no test in steps of, the earliest first, by its identifier, with its report. */
+  async unread(): Promise<Pick<Execution, "id" | "report">[]> {
     return this.#database
       .selectFrom("executions")
       .select(["id", "report"])
       .where((builder) =>
-        builder.not(builder.exists(builder.selectFrom("execution_steps").select("title").whereRef("execution_steps.execution_id", "=", "executions.id"))),
+        builder.not(builder.exists(builder.selectFrom("execution_views").select("position").whereRef("execution_views.execution_id", "=", "executions.id"))),
       )
       .orderBy("ran_at")
       .orderBy("id")
       .execute();
   }
 
-  /** Keeps how the steps of an execution ended; an execution it does not keep is passed over, as is a step it keeps already. */
-  async keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void> {
-    if (steps.length === 0 || (await this.#database.selectFrom("executions").select("id").where("id", "=", id).executeTakeFirst()) === undefined) return;
-    await this.#database
-      .insertInto("execution_steps")
-      .values(steps.map(({ title, result }) => ({ execution_id: id, title, result })))
-      .onConflict((conflict) => conflict.columns(["execution_id", "title"]).doNothing())
-      .execute();
+  /** Keeps what the report of an execution tells; an execution it does not keep is passed over, and what it keeps already stays. */
+  async keepReading(id: string, reading: ReportReading): Promise<void> {
+    if ((await this.#database.selectFrom("executions").select("id").where("id", "=", id).executeTakeFirst()) === undefined) return;
+    await this.#database.transaction().execute((transaction) => keepReading(transaction, id, reading));
   }
 
   /** @returns The report of each execution it keeps. */
@@ -516,4 +521,20 @@ export class ExecutionStore implements ExecutionStorePort {
     if (ids.length === 0) return Promise.resolve([]);
     return this.#database.selectFrom("execution_results").selectAll().where("execution_id", "in", ids).orderBy("execution_id").orderBy("position").execute();
   }
+}
+
+/** Keeps what the report of an execution tells, passing over a step or a test kept already. */
+async function keepReading(database: Kysely<StoreSchema>, id: string, { steps, views }: ReportReading): Promise<void> {
+  if (steps.length > 0)
+    await database
+      .insertInto("execution_steps")
+      .values(steps.map(({ title, result }) => ({ execution_id: id, title, result })))
+      .onConflict((conflict) => conflict.columns(["execution_id", "title"]).doNothing())
+      .execute();
+  if (views.length > 0)
+    await database
+      .insertInto("execution_views")
+      .values(views.map(({ file, view }, position) => ({ execution_id: id, position, file, view: storedJson(view) })))
+      .onConflict((conflict) => conflict.columns(["execution_id", "position"]).doNothing())
+      .execute();
 }

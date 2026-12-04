@@ -2,7 +2,8 @@ import {
   UnknownExecutionError,
   versionStep,
   type BlockState,
-  type ExecutionStep,
+  type KeptView,
+  type ReportReading,
   type Execution,
   type ExecutionList,
   type ExecutionQuery,
@@ -19,13 +20,13 @@ import {
 export class MemoryExecutionStore implements ExecutionStorePort {
   readonly #executions: Execution[] = [];
   readonly #versions: TestVersion[] = [];
-  /** How the steps of each execution ended, by its identifier. */
-  readonly #steps = new Map<string, readonly ExecutionStep[]>();
+  /** What the report of each execution told, by its identifier. */
+  readonly #readings = new Map<string, ReportReading>();
   /** Why the store refuses what it is given, when a test makes it refuse. */
   refusal: unknown;
 
-  add(execution: Execution, steps: readonly ExecutionStep[] = []): Promise<void> {
-    this.#steps.set(execution.id, steps);
+  add(execution: Execution, reading: ReportReading = { steps: [], views: [] }): Promise<void> {
+    this.#readings.set(execution.id, reading);
     // oxlint-disable-next-line prefer-promise-reject-errors -- a test makes the store refuse with what is no error too.
     if (this.refusal !== undefined) return Promise.reject(this.refusal);
     const { commit, ranAt } = execution;
@@ -54,20 +55,28 @@ export class MemoryExecutionStore implements ExecutionStorePort {
   latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>> {
     const latest = new Map<string, BlockState>();
     for (const { id, ranAt } of this.#latest())
-      for (const { title, result } of this.#steps.get(id) ?? [])
+      for (const { title, result } of this.#readings.get(id)?.steps ?? [])
         if (titles.includes(title) && !latest.has(title)) latest.set(title, { result, execution: id, ranAt });
     return Promise.resolve(latest);
   }
 
-  stepless(): Promise<Pick<Execution, "id" | "report">[]> {
-    const stepless = this.#executions.filter(({ id }) => (this.#steps.get(id) ?? []).length === 0);
+  view(file: string, execution?: string): Promise<KeptView | undefined> {
+    for (const { id, ranAt, report } of this.#latest()) {
+      const found = this.#readings.get(id)?.views.find((view) => view.file === file);
+      if ((execution === undefined || execution === id) && found !== undefined) return Promise.resolve({ execution: { id, ranAt, report }, view: found.view });
+    }
+    return Promise.resolve(undefined);
+  }
+
+  unread(): Promise<Pick<Execution, "id" | "report">[]> {
+    const unread = this.#executions.filter(({ id }) => (this.#readings.get(id)?.views ?? []).length === 0);
     return Promise.resolve(
-      stepless.toSorted((left, right) => left.ranAt.localeCompare(right.ranAt) || left.id.localeCompare(right.id)).map(({ id, report }) => ({ id, report })),
+      unread.toSorted((left, right) => left.ranAt.localeCompare(right.ranAt) || left.id.localeCompare(right.id)).map(({ id, report }) => ({ id, report })),
     );
   }
 
-  keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void> {
-    if (this.#executions.some((execution) => execution.id === id) && (this.#steps.get(id) ?? []).length === 0) this.#steps.set(id, steps);
+  keepReading(id: string, reading: ReportReading): Promise<void> {
+    if (this.#executions.some((execution) => execution.id === id) && (this.#readings.get(id)?.views ?? []).length === 0) this.#readings.set(id, reading);
     return Promise.resolve();
   }
 
