@@ -23,6 +23,7 @@ import { interactiveSessions } from "./0022-interactive-sessions.ts";
 import { failureReadings } from "./0023-failure-readings.ts";
 import { failureQualifications } from "./0024-failure-qualifications.ts";
 import { schedules } from "./0025-schedules.ts";
+import { executionSteps } from "./0026-execution-steps.ts";
 import type { Migration } from "kysely/migration";
 
 /**
@@ -55,4 +56,5 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   "0023_failure_readings": failureReadings,
   "0024_failure_qualifications": failureQualifications,
   "0025_schedules": schedules,
+  "0026_execution_steps": executionSteps,
 };

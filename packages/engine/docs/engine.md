@@ -377,7 +377,7 @@ Their rules:
 
 ## The operations on the tests of the repository
 
-`RepositoryTests` lists the Playwright tests of the test repository, whoever wrote them, read from their files at each call: nothing is kept. It takes the root of the repository and what tells the revision in force of the configuration, which names the folder of the applications (`repository.appsDir`, `apps` by default).
+`RepositoryTests` lists the Playwright tests of the test repository, whoever wrote them, read from their files at each call, each with how it last ended, `state`: that of its step in the latest execution the store keeps one of. The steps of an execution are kept with it when the recorder or the runs of the repository keep it, from its report read once (`executionSteps`); the store answers the latest result of each title (`latestSteps`), and no report is read again. It takes the root of the repository and what tells the revision in force of the configuration, which names the folder of the applications (`repository.appsDir`, `apps` by default).
 
 ```ts
 import { RepositoryTests } from "@open-qa-stack/engine";
@@ -396,7 +396,7 @@ const tests = await new RepositoryTests(repositoryRoot, instance.configuration).
 ```ts
 import { RepositoryBlocks } from "@open-qa-stack/engine";
 
-const { items, anomalies } = await new RepositoryBlocks(repositoryRoot, instance.configuration).catalog();
+const { items, anomalies } = await new RepositoryBlocks(repositoryRoot, instance.configuration, instance.executions).catalog();
 ```
 
 | Operation | What it does |

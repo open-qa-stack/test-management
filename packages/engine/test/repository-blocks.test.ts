@@ -6,6 +6,7 @@ import { describe, it } from "vitest";
 import type { OqasConfig } from "@open-qa-stack/domain";
 import { RepositoryBlocks } from "../src/index.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
+import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
 
 /** A configuration whose applications are in the folder `suites`, their blocks in `actions`. */
 const DOCUMENT = {
@@ -58,5 +59,19 @@ describe("the catalogue of the blocks of the test repository", () => {
     assert.deepEqual(await new RepositoryBlocks(repository(), configuration).catalog(), { items: [], anomalies: [] });
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
     assert.deepEqual(await new RepositoryBlocks(undefined, configuration).catalog(), { items: [], anomalies: [] });
+  });
+
+  it("gives each block how its step ended in the latest execution kept that ran it, without reading a report", async () => {
+    const configuration = new MemoryConfigurationStore();
+    await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+    const executions = new MemoryExecutionStore();
+    const kept = (id: string, ranAt: string, result: "passed" | "failed") =>
+      executions.add({ id, origin: "design", ranAt, report: `.oqas/runs/${id}/report.json`, results: [] }, [{ title: "Add to the cart", result }]);
+    const blocks = new RepositoryBlocks(repository(), configuration, executions);
+    assert.equal((await blocks.catalog()).items[0]?.state, undefined);
+    await kept("e1", "2026-12-03T10:00:00.000Z", "failed");
+    await kept("e2", "2026-12-04T10:00:00.000Z", "passed");
+    await executions.add({ id: "e3", origin: "design", ranAt: "2026-12-05T10:00:00.000Z", report: "r.json", results: [] });
+    assert.deepEqual((await blocks.catalog()).items[0]?.state, { result: "passed", execution: "e2", ranAt: "2026-12-04T10:00:00.000Z" });
   });
 });

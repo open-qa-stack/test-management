@@ -15,11 +15,19 @@ const BLOCK: Block = {
 
 describe("the lines of a block", () => {
   it("count the tests and the journeys that use it in the plural", () => {
-    assert.equal(blockLines(BLOCK).at(-1), "  used by 2 tests and 2 journeys");
+    assert.equal(blockLines(BLOCK).at(-2), "  used by 2 tests and 2 journeys");
   });
 
   it("name only the journeys of a block no test uses", () => {
-    assert.equal(blockLines({ ...BLOCK, usedBy: { tests: [], journeys: ["c.spec.ts"] } }).at(-1), "  used by 1 journey");
+    assert.equal(blockLines({ ...BLOCK, usedBy: { tests: [], journeys: ["c.spec.ts"] } }).at(-2), "  used by 1 journey");
+  });
+
+  it("say how it last ended, and that it never ran without a state", () => {
+    assert.equal(blockLines(BLOCK).at(-1), "  never run");
+    assert.equal(
+      blockLines({ ...BLOCK, state: { result: "failed", execution: "e7", ranAt: "2026-12-04T10:00:00.000Z" } }).at(-1),
+      "  last failed in execution e7 at 2026-12-04T10:00:00.000Z",
+    );
   });
 });
 

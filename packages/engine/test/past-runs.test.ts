@@ -27,7 +27,20 @@ const report = (status: string) =>
             title: "Search an order",
             file: "shop/search.spec.ts",
             line: 3,
-            tests: [{ projectName: "shop", status, expectedStatus: "passed", results: [{ status: "passed", duration: 80 }] }],
+            tests: [
+              {
+                projectName: "shop",
+                status,
+                expectedStatus: "passed",
+                results: [
+                  {
+                    status: "passed",
+                    duration: 80,
+                    steps: [{ title: "Search the orders", ...(status === "unexpected" ? { error: { message: "Error" } } : {}) }],
+                  },
+                ],
+              },
+            ],
           },
         ],
       },
@@ -73,7 +86,7 @@ describe("the runs of the test repository before the instance kept its execution
         origin: "design",
         ranAt: "2026-11-19T08:00:00.000Z",
         report: ".oqas/runs/run-2026-11-19T08-00-00-000Z/report.json",
-        results: [result("failed")],
+        results: [{ ...result("failed"), failure: { step: { number: 1, title: "Search the orders" } } }],
       },
       {
         id: "run-2026-11-18T22-15-30-250Z",
@@ -83,6 +96,8 @@ describe("the runs of the test repository before the instance kept its execution
         results: [result("passed")],
       },
     ]);
+    // The steps of each report are kept with its execution: the latest ran the search, and failed in it.
+    assert.deepEqual((await store.latestSteps(["Search the orders"])).get("Search the orders")?.result, "failed");
     assert.equal(await past.take(), 0);
     assert.equal(store.all().length, 2);
   });

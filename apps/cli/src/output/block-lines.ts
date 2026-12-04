@@ -2,9 +2,9 @@ import type { Block, BlockAnomaly } from "@open-qa-stack/domain";
 
 /**
  * @param block - A block of the catalogue.
- * @returns The line that names it, with its signature and its title, then its description and what uses it.
+ * @returns The line that names it, with its signature and its title, then its description, what uses it and how it last ended.
  */
-export function blockLines({ application, name, title, inputs, output, description, path, usedBy }: Block): string[] {
+export function blockLines({ application, name, title, inputs, output, description, path, usedBy, state }: Block): string[] {
   const signature = `${name}(${inputs.map((input) => `${input.name}: ${input.type}`).join(", ")})${output === undefined ? "" : `: ${output}`}`;
   const used = [
     ...(usedBy.tests.length === 0 ? [] : [`${usedBy.tests.length} ${usedBy.tests.length === 1 ? "test" : "tests"}`]),
@@ -14,6 +14,7 @@ export function blockLines({ application, name, title, inputs, output, descripti
     `${application}  ${signature}  "${title}"  ${path}`,
     ...(description === undefined ? [] : [`  ${description}`]),
     `  used by ${used.length === 0 ? "nothing" : used.join(" and ")}`,
+    `  ${state === undefined ? "never run" : `last ${state.result} in execution ${state.execution} at ${state.ranAt}`}`,
   ];
 }
 

@@ -1,6 +1,8 @@
 import {
   UnknownExecutionError,
   versionStep,
+  type BlockState,
+  type ExecutionStep,
   type Execution,
   type ExecutionList,
   type ExecutionQuery,
@@ -17,10 +19,13 @@ import {
 export class MemoryExecutionStore implements ExecutionStorePort {
   readonly #executions: Execution[] = [];
   readonly #versions: TestVersion[] = [];
+  /** How the steps of each execution ended, by its identifier. */
+  readonly #steps = new Map<string, readonly ExecutionStep[]>();
   /** Why the store refuses what it is given, when a test makes it refuse. */
   refusal: unknown;
 
-  add(execution: Execution): Promise<void> {
+  add(execution: Execution, steps: readonly ExecutionStep[] = []): Promise<void> {
+    this.#steps.set(execution.id, steps);
     // oxlint-disable-next-line prefer-promise-reject-errors -- a test makes the store refuse with what is no error too.
     if (this.refusal !== undefined) return Promise.reject(this.refusal);
     const { commit, ranAt } = execution;
@@ -44,6 +49,14 @@ export class MemoryExecutionStore implements ExecutionStorePort {
     });
     this.#executions.push({ ...execution, results });
     return Promise.resolve();
+  }
+
+  latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>> {
+    const latest = new Map<string, BlockState>();
+    for (const { id, ranAt } of this.#latest())
+      for (const { title, result } of this.#steps.get(id) ?? [])
+        if (titles.includes(title) && !latest.has(title)) latest.set(title, { result, execution: id, ranAt });
+    return Promise.resolve(latest);
   }
 
   page({ limit, before, outcome, origin, campaign, schedule, since }: ExecutionQuery): Promise<ExecutionList> {
