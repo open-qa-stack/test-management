@@ -28,6 +28,8 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] tests trace <test> <file>
        oqas [--repository <folder>] tests capture <test> <step> <file>
        oqas [--repository <folder>] blocks [--output text|json]
+       oqas [--repository <folder>] recordings [show <id>] [--output text|json]
+       oqas [--repository <folder>] recordings trace <id> <file>
        oqas [--repository <folder>] reviews [show <id>|validate <id>|restore <id>|correct <id> <what to change>] [--output text|json]
        oqas [--repository <folder>] defects [report <test> <title of the test> <severity> <title> [<description>]|fix|close|open <id>] [--output text|json]
        oqas [--repository <folder>] memory [add design|discovery|all project|<application> <instruction>|on <id>|off <id>|reword <id> <text>] [--output text|json]
@@ -132,6 +134,11 @@ Commands:
   blocks                 List the blocks of the test repository, the exported functions of the blocks folder of each
                          application that return their step: each with its signature, its title, its description
                          and the tests and journeys that import it; then the functions kept apart, and why.
+  recordings             List the navigations recorded on a browser of the instance, from the screen of the console,
+                         the latest first.
+  recordings show <id>   Tell one of them with its steps, each with the Playwright code a test writes for it.
+  recordings trace <id> <file>
+                         Write the Playwright trace of the recording to the file, which npx playwright show-trace opens.
   reviews                List the tests the agents wrote for you to review, and those you set aside, the oldest
                          design first.
   reviews show <id>      Tell what you read to decide of one of them: why it was written, its steps, the remarks

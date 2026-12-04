@@ -41,3 +41,5 @@ export type { SessionsHost } from "./sessions/sessions-host.ts";
 export { DEFAULT_PACE, type SessionsPace } from "./sessions/sessions-pace.ts";
 export type { SessionsLogger } from "./sessions/sessions-logger.ts";
 export type { WriterPace } from "./sessions/session-writer.ts";
+export { GESTURE_TIMEOUT_MS, SharedBrowsers, type SharedBrowsersOptions } from "./browsing/shared-browsers.ts";
+export type { BrowsingListener } from "./browsing/browsing-session.ts";

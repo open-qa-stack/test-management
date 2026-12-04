@@ -1,0 +1,291 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  BrowsingRefusedError,
+  DEFAULT_REPOSITORY,
+  UnknownBrowserError,
+  UnknownRecordingError,
+  type ConfigurationQueries,
+  type Gesture,
+  type Recording,
+  type RecordingStorePort,
+  type RecordingSummary,
+  type SharedBrowser,
+  type StepAction,
+} from "@open-qa-stack/domain";
+import { SharedPages, type ActedOn } from "@open-qa-stack/tools";
+import type { EnvironmentSource } from "../ports/environment-source.ts";
+import { BrowsingSession, type BrowsingListener } from "./browsing-session.ts";
+
+/** How long a gesture and a navigation wait, in milliseconds. */
+export const GESTURE_TIMEOUT_MS = 10_000;
+
+/** What the shared browsers work with. */
+export interface SharedBrowsersOptions {
+  /** Absolute path of the test repository, under whose folder of state the traces of the recordings are written; `undefined` for a host that has none. */
+  readonly repository: string | undefined;
+  /** What tells the revision in force of the configuration, which declares the applications. */
+  readonly configuration: ConfigurationQueries;
+  /** Where the recordings are kept. */
+  readonly recordings: RecordingStorePort;
+  /** The environment that holds the credentials of the test accounts, read as each is typed: that of the process, completed with the values saved in the settings. */
+  readonly env: EnvironmentSource;
+  /** The browser that holds the pages; Chromium, started with the first page, by default. */
+  readonly pages?: SharedPages;
+  /** How long a gesture waits, in milliseconds. */
+  readonly timeoutMs?: number;
+  readonly newId?: () => string;
+  readonly now?: () => Date;
+}
+
+/**
+ * The operations on the browsers of the instance a person drives from the console: open one on an application, follow
+ * what it shows, act on it, record a navigation, and read the recordings kept. Whatever shows them — a REST API, a
+ * terminal — calls them and holds no rule of its own.
+ *
+ * @remarks
+ * One browser of the instance holds every page, each in a context of its own; it starts with the first page. What a page
+ * shows is told as rrweb records it, and a new follower is told the page whole again. The browsers open are held in
+ * the memory of the process, which closes them when it stops. A recording keeps its steps in the database, once it
+ * stops, and the Playwright trace of the page while it ran in `<stateDir>/recordings/<id>.zip` of the test repository.
+ */
+export class SharedBrowsers {
+  readonly #options: Required<Omit<SharedBrowsersOptions, "repository">> & Pick<SharedBrowsersOptions, "repository">;
+  readonly #open = new Map<string, BrowsingSession>();
+
+  /** @param options - The configuration, the store of the recordings, the credentials and the browser. */
+  constructor(options: SharedBrowsersOptions) {
+    this.#options = { pages: new SharedPages(), timeoutMs: GESTURE_TIMEOUT_MS, newId: randomUUID, now: () => new Date(), ...options };
+  }
+
+  /**
+   * Opens a browser on the user interface of an application in one of its environments.
+   *
+   * @returns The browser, its page loaded.
+   * @throws {@link BrowsingRefusedError} when the configuration in force declares no such application or environment,
+   * the environment has no user interface, or it does not load.
+   */
+  async open(application: string, environment: string): Promise<SharedBrowser> {
+    const uiUrl = await this.#uiUrl(application, environment);
+    const session = new BrowsingSession({ id: this.#options.newId(), application, environment, openedAt: this.#at() }, uiUrl);
+    const page = await this.#options.pages.open(uiUrl, (event, generation) => session.tell({ kind: "page", generation, event }), this.#options.timeoutMs);
+    session.opened(page, await page.where());
+    this.#open.set(session.view().id, session);
+    return session.view();
+  }
+
+  /** @returns The browsers open, the first opened first. */
+  list(): SharedBrowser[] {
+    return [...this.#open.values()].map((session) => session.view());
+  }
+
+  /**
+   * Follows what a browser shows: its page is recorded whole again, so that the follower can show it from now on.
+   *
+   * @param listener - Told each event, in order, until the browser closes or the follower leaves.
+   * @returns What stops following.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier.
+   */
+  async follow(id: string, listener: BrowsingListener): Promise<() => void> {
+    const session = this.#session(id);
+    const leave = session.follow(listener);
+    await session.page.resync();
+    return leave;
+  }
+
+  /**
+   * Does what a person did on a browser, and adds its step to the recording that runs.
+   *
+   * @returns The browser, where its page is now.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when
+   * the gesture cannot be done: a node of a page that changed since, an account the application does not declare, a
+   * credential not set, an address that is none, or an element that does not take it.
+   */
+  async act(id: string, gesture: Gesture): Promise<SharedBrowser> {
+    const session = this.#session(id);
+    const { page } = session;
+    let done: ActedOn;
+    let action: StepAction | undefined;
+    switch (gesture.kind) {
+      case "click":
+        done = await page.click(gesture.generation, gesture.node);
+        action = { kind: "click", ...done };
+        break;
+      case "select":
+        done = await page.select(gesture.generation, gesture.node, gesture.value);
+        action = { kind: "select", ...done, value: gesture.value };
+        break;
+      case "credential": {
+        const { variable, value } = await this.#credential(session.view().application, gesture.account, gesture.field);
+        done = await page.fill(gesture.generation, gesture.node, value);
+        action = { kind: "credential", ...done, variable };
+        break;
+      }
+      case "type": {
+        const typed = await page.type(gesture.text);
+        done = typed;
+        action =
+          typed.locator === undefined
+            ? { kind: "type", text: gesture.text }
+            : { kind: "fill", locator: typed.locator, ...(typed.value === undefined ? {} : { value: typed.value }) };
+        break;
+      }
+      case "press":
+        done = await page.press(gesture.key);
+        action = { kind: "press", key: gesture.key };
+        break;
+      case "scroll":
+        await page.scroll(gesture.x, gesture.y);
+        done = { page: await page.where() };
+        break;
+      case "goto":
+        done = await page.goto(gesture.url);
+        action = { kind: "goto", url: done.page.url };
+        break;
+      default:
+        done = await page.history(gesture.kind);
+        action = { kind: gesture.kind };
+    }
+    session.moved(done.page, this.#at(), action);
+    return session.view();
+  }
+
+  /**
+   * Starts to record what a person does on a browser: its first step opens the page where it is.
+   *
+   * @returns The browser, with its recording.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when it records already.
+   */
+  async startRecording(id: string): Promise<SharedBrowser> {
+    const session = this.#session(id);
+    if (session.recording !== undefined) throw new BrowsingRefusedError("This browser records already: stop its recording before starting another.");
+    if (this.#options.repository === undefined)
+      throw new BrowsingRefusedError(
+        "The instance was started without a test repository, which keeps the traces of the recordings: start it with one to record.",
+      );
+    await session.page.startTrace();
+    session.startRecording(this.#options.newId(), this.#at());
+    return session.view();
+  }
+
+  /**
+   * Stops the recording of a browser, and keeps it with its trace.
+   *
+   * @returns The recording kept.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when it records nothing.
+   */
+  async stopRecording(id: string): Promise<Recording> {
+    const session = this.#session(id);
+    const running = session.recording;
+    if (running === undefined) throw new BrowsingRefusedError("This browser records nothing: start a recording first.");
+    const { application, environment } = session.view();
+    const recording: Recording = { id: running.id, application, environment, startedAt: running.startedAt, stoppedAt: this.#at(), steps: running.steps };
+    session.stopRecording();
+    await session.page.stopTrace(await this.#tracePath(running.id, true));
+    await this.#options.recordings.add(recording);
+    return recording;
+  }
+
+  /**
+   * Closes a browser, and keeps the recording it was keeping.
+   *
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier.
+   */
+  async close(id: string): Promise<void> {
+    const session = this.#session(id);
+    if (session.recording !== undefined) await this.stopRecording(id);
+    this.#open.delete(id);
+    session.tell({ kind: "closed" });
+    await session.page.close();
+  }
+
+  /** Closes every browser and the browser of the instance, as the process stops: the recordings that run are kept. */
+  async closeAll(): Promise<void> {
+    // A browser closed leaves the map as it is read, which a map allows.
+    for (const id of this.#open.keys()) await this.close(id);
+    await this.#options.pages.close();
+  }
+
+  /** @returns The recordings kept, the latest started first, without their steps. */
+  recordings(): Promise<RecordingSummary[]> {
+    return this.#options.recordings.list();
+  }
+
+  /**
+   * @returns The recording kept under the identifier, with its steps.
+   * @throws {@link UnknownRecordingError} when none is kept under it.
+   */
+  async recording(id: string): Promise<Recording> {
+    const recording = await this.#options.recordings.get(id);
+    if (recording === undefined) throw new UnknownRecordingError(id);
+    return recording;
+  }
+
+  /**
+   * @returns The Playwright trace of a recording, as a zip the trace viewer opens.
+   * @throws {@link UnknownRecordingError} when no recording is kept under the identifier, or its trace cannot be read.
+   */
+  async trace(id: string): Promise<Uint8Array> {
+    await this.recording(id);
+    try {
+      return await readFile(await this.#tracePath(id, false));
+    } catch {
+      throw new UnknownRecordingError(id);
+    }
+  }
+
+  /** The browser open under an identifier. */
+  #session(id: string): BrowsingSession {
+    const session = this.#open.get(id);
+    if (session === undefined) throw new UnknownBrowserError(id);
+    return session;
+  }
+
+  /** The address of the user interface of an application in an environment, as the configuration in force declares it. */
+  async #uiUrl(applicationId: string, environmentName: string): Promise<string> {
+    const revision = await this.#options.configuration.inForce();
+    const application = revision?.document.applications.find((candidate) => candidate.id === applicationId);
+    if (application === undefined)
+      throw new BrowsingRefusedError(`The configuration in force declares no application ${applicationId}: choose one it declares.`);
+    const environment = application.environments.find((candidate) => candidate.name === environmentName);
+    if (environment === undefined)
+      throw new BrowsingRefusedError(
+        `${applicationId} has no environment ${environmentName}: choose one of ${application.environments.map((candidate) => candidate.name).join(", ")}.`,
+      );
+    if (environment.uiUrl === undefined)
+      throw new BrowsingRefusedError(
+        `${applicationId} has no user interface in ${environmentName}: give the environment the address of its user interface first.`,
+      );
+    return environment.uiUrl;
+  }
+
+  /** The variable that holds a credential of a test account of an application, and its value, which must be set. */
+  async #credential(applicationId: string, accountName: string, field: "username" | "password"): Promise<{ variable: string; value: string }> {
+    const revision = await this.#options.configuration.inForce();
+    const accounts = revision?.document.applications.find((candidate) => candidate.id === applicationId)?.authentication.accounts ?? [];
+    const account = accounts.find((candidate) => candidate.name === accountName);
+    if (account === undefined)
+      throw new BrowsingRefusedError(
+        `${applicationId} has no test account ${accountName}: choose one of ${accounts.map((candidate) => candidate.name).join(", ") || "its accounts, once the configuration declares some"}.`,
+      );
+    const variable = field === "username" ? account.usernameEnv : account.passwordEnv;
+    const value = (await this.#options.env.current())[variable] ?? "";
+    if (value === "") throw new BrowsingRefusedError(`The variable ${variable} is not set: give it its value in the settings, then try again.`);
+    return { variable, value };
+  }
+
+  /** Where the trace of a recording is written, its folder made first when asked. */
+  async #tracePath(id: string, make: boolean): Promise<string> {
+    const { repository, configuration } = this.#options;
+    const stateDir = (await configuration.inForce())?.document.repository?.stateDir ?? DEFAULT_REPOSITORY.stateDir;
+    // A recording starts only with a test repository, and a trace is read only of one kept.
+    const folder = join(repository!, stateDir, "recordings");
+    if (make) await mkdir(folder, { recursive: true });
+    return join(folder, `${id}.zip`);
+  }
+
+  #at(): string {
+    return this.#options.now().toISOString();
+  }
+}

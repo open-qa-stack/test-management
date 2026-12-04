@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockAnomaly,
+  RecordedStep,
   DesignedProposal,
   QaView,
   RepositoryTest,
@@ -209,6 +210,17 @@ export interface BlockCatalogTable {
   read_at: StoredInstant;
 }
 
+/** A recording of a navigation a person made from the console. */
+export interface RecordingsTable {
+  id: string;
+  application: string;
+  environment: string;
+  started_at: StoredInstant;
+  stopped_at: StoredInstant;
+  steps: StoredJson<readonly RecordedStep[]>;
+  step_count: number;
+}
+
 /** A title an identifier of a block was read with. */
 export interface BlockTitlesTable {
   block_id: string;
@@ -376,6 +388,7 @@ export interface StoreSchema {
   execution_steps: ExecutionStepsTable;
   block_catalog: BlockCatalogTable;
   block_titles: BlockTitlesTable;
+  recordings: RecordingsTable;
   execution_views: ExecutionViewsTable;
   test_catalog: TestCatalogTable;
   test_sources: TestSourcesTable;

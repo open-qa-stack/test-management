@@ -229,7 +229,7 @@ export { nextOccurrence, schedulePlan } from "./schedules/schedule-rules.ts";
 export { ScheduleRefusedError } from "./schedules/schedule-refused-error.ts";
 export { UnknownScheduleError } from "./schedules/unknown-schedule-error.ts";
 export type { ScheduleStorePort } from "./schedules/schedule-store-port.ts";
-export { OPERATIONS, operationIds, type OperationId } from "./operations/operations.ts";
+export { OPERATIONS, SCREEN_OPERATIONS, operationIds, type OperationId } from "./operations/operations.ts";
 export { declaredSecrets } from "./secrets/declared-secrets.ts";
 export type { SourceCheck } from "./knowledge-check/source-check.ts";
 export type { CartographyState, MappedSource, MappingState } from "./knowledge-check/knowledge-mapping.ts";
@@ -358,3 +358,20 @@ export { capturedIn, executionViews, type ExecutionView, type ExecutionViews, ty
 export type { RepositorySyncReport } from "./repository/repository-sync-report.ts";
 export { blockCatalog, importedBlocks, importedModule } from "./blocks/block-catalog.ts";
 export { relayOf, relayTitle, type RelayLink } from "./blocks/relay-title.ts";
+export {
+  PRESSED_KEYS,
+  type BrowsedPage,
+  type BrowsingEvent,
+  type Gesture,
+  type PressedKey,
+  type RecordedStep,
+  type Recording,
+  type RecordingSummary,
+  type SharedBrowser,
+  type StepKind,
+} from "./browsing/shared-browser.ts";
+export type { RecordingStorePort } from "./browsing/recording-store-port.ts";
+export { BrowsingRefusedError, UnknownBrowserError, UnknownRecordingError } from "./browsing/browsing-errors.ts";
+export { gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "./browsing/gesture.ts";
+export { withStep } from "./browsing/recorded-steps.ts";
+export { stepOf, type StepAction } from "./browsing/step-code.ts";

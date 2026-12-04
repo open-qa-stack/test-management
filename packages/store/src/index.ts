@@ -14,6 +14,7 @@ export { ReviewCatalogStore } from "./reviews/review-catalog-store.ts";
 export { TestDecisionStore } from "./reviews/test-decision-store.ts";
 export { LessonStore } from "./lessons/lesson-store.ts";
 export { DefectStore } from "./defects/defect-store.ts";
+export { RecordingStore } from "./browsing/recording-store.ts";
 export { MemoryStore } from "./memory/memory-store.ts";
 export { InstanceDatabase } from "./instance/instance-database.ts";
 export { DATABASE_URL_VARIABLE, instanceDatabaseUrl } from "./instance/instance-database-url.ts";

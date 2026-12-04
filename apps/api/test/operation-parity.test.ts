@@ -87,6 +87,16 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Schedules.remove": "DELETE /schedules/s",
   "AgentPrompts.list": "GET /configuration/agents",
   "CharterRules.list": "GET /configuration/charter",
+  "SharedBrowsers.open": "POST /browsers",
+  "SharedBrowsers.list": "GET /browsers",
+  "SharedBrowsers.follow": "GET /browsers/b/events",
+  "SharedBrowsers.act": "POST /browsers/b/gestures",
+  "SharedBrowsers.startRecording": "POST /browsers/b/recording",
+  "SharedBrowsers.stopRecording": "DELETE /browsers/b/recording",
+  "SharedBrowsers.close": "DELETE /browsers/b",
+  "SharedBrowsers.recordings": "GET /recordings",
+  "SharedBrowsers.recording": "GET /recordings/r",
+  "SharedBrowsers.trace": "GET /recordings/r/trace",
 };
 
 describe("the operations of the engine, as the API offers them", () => {

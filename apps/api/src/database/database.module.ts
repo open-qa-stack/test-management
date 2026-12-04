@@ -15,6 +15,7 @@ import {
   SchemaMigrations,
   SessionStore,
   DefectStore,
+  RecordingStore,
   ReviewCatalogStore,
   TestCatalogStore,
   TestDecisionStore,
@@ -53,6 +54,7 @@ import { SchemaCheck } from "./schema-check.ts";
     { provide: TestDecisionStore, useFactory: (instance: InstanceDatabase) => instance.testDecisions, inject: [InstanceDatabase] },
     { provide: ReviewCatalogStore, useFactory: (instance: InstanceDatabase) => instance.reviewCatalog, inject: [InstanceDatabase] },
     { provide: DefectStore, useFactory: (instance: InstanceDatabase) => instance.defects, inject: [InstanceDatabase] },
+    { provide: RecordingStore, useFactory: (instance: InstanceDatabase) => instance.recordings, inject: [InstanceDatabase] },
     SchemaCheck,
   ],
   exports: [
@@ -75,6 +77,7 @@ import { SchemaCheck } from "./schema-check.ts";
     TestDecisionStore,
     ReviewCatalogStore,
     DefectStore,
+    RecordingStore,
   ],
 })
 export class DatabaseModule implements OnApplicationShutdown {

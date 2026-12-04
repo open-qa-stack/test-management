@@ -1,7 +1,8 @@
 import type { ElementHandle, Locator, Page } from "playwright-core";
 import { readFacts, sameElement, type ElementFacts } from "./element-facts.ts";
+import { readRole } from "./element-role.ts";
 import { readScope } from "./element-scope.ts";
-import { locate, type Target } from "./target.ts";
+import { locate, targetCode, type Target } from "./target.ts";
 
 /** The locator recommended for an element, or why there is none. */
 export type Recommendation =
@@ -59,6 +60,20 @@ export async function distinguishable(page: Page, target: Target, found: Locator
     await element.dispose();
   }
   return told;
+}
+
+/**
+ * The locator a test writes for an element a person designated, by the order of `recommendTarget`: by the role and the
+ * name its markup gives it first.
+ *
+ * @param page - The page that holds it.
+ * @param element - The element.
+ * @returns The code of the locator that finds it alone; `undefined` when none does, or the element left the page.
+ */
+export async function elementLocator(page: Page, element: ElementHandle): Promise<string | undefined> {
+  const own = await element.evaluate(readRole).catch(() => null);
+  const recommendation = await recommendElement(page, element, own === null ? [] : [own.name === "" ? { role: own.role } : own]);
+  return recommendation.kind === "unique" ? targetCode(recommendation.target) : undefined;
 }
 
 /** The locator recommended for an element: its own candidates, then those of its facts, alone then inside its part. */

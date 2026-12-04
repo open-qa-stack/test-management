@@ -116,6 +116,7 @@
     "applications": "check: test that each address of the environments answers, as oqas applications does",
     "tests": "read, executions, versions, trace or capture: the tests of the test repository, as oqas tests does",
     "blocks": "The blocks of the test repository, with what uses them, as oqas blocks does",
+    "recordings": "The navigations recorded from the screen of the console, or show or trace one, as oqas recordings does",
     "reviews": "The tests the agents wrote for you to review, or show one, as oqas reviews does",
     "defects": "The defects reported from tests that failed, or report, fix, close or open one, as oqas defects does",
     "memory": "The memory of the agents, or add an instruction, or on, off or reword a line, as oqas memory does",

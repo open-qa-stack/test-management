@@ -24,6 +24,7 @@ import type { RepositorySync } from "../repository/repository-sync.ts";
 import type { RepositoryTests } from "../tests/repository-tests.ts";
 import type { TestReadings } from "../tests/test-readings.ts";
 import type { TestSources } from "../tests/test-sources.ts";
+import type { SharedBrowsers } from "../browsing/shared-browsers.ts";
 
 /** The classes of the engine whose methods a client or a host calls, by name. */
 export interface EngineClasses {
@@ -52,6 +53,7 @@ export interface EngineClasses {
   readonly Schedules: Schedules;
   readonly AgentPrompts: AgentPrompts;
   readonly CharterRules: CharterRules;
+  readonly SharedBrowsers: SharedBrowsers;
 }
 
 /** The methods of each class of the engine, by the name of the class. */
@@ -87,4 +89,5 @@ export const HOST_METHODS = {
   RepositoryTests: ["list", "refresh", "source"],
   DesignedTests: ["list", "refresh"],
   Schedules: ["start", "stop"],
+  SharedBrowsers: ["closeAll"],
 } as const satisfies MethodsOf;

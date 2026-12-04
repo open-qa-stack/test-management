@@ -1,0 +1,65 @@
+# Browsers
+
+A person drives a browser of the instance from the console: the browser runs on the instance, Playwright drives it, and the console shows its page live. The page is not filmed: rrweb records its document and each change of it, which the console rebuilds in a frame of its own, sandboxed, where no script of the page runs. A gesture of the person — a click, a choice in a list, a text typed, a key, a scroll, an address — is sent to the instance, which does it on the real page with Playwright. The routes are the operations of the engine on the browsers, `SharedBrowsers`, said in HTTP.
+
+A browser opens on the user interface of an application in one of its environments, as the configuration in force declares it (`uiUrl`), in a window of 1280 by 800 pixels. Each browser has a context of its own, so that two browsers share no cookie. The browsers are held in the memory of the process, which closes them when it stops: a browser is not found again once the API started again.
+
+| Route | Answer |
+|---|---|
+| `GET /api/browsers` | The browsers open, the first opened first: each `{ id, application, environment, page: { url, title }, openedAt, recording? }`, the type `SharedBrowser`. |
+| `POST /api/browsers` | Opens a browser — `{ application, environment }` — on the user interface of the application in the environment, and answers it with `201`, its page loaded. |
+| `GET /api/browsers/<id>/events` | What the browser shows, as [server-sent events](#what-a-browser-shows). |
+| `POST /api/browsers/<id>/gestures` | Does a [gesture](#gestures) on the page, and answers the browser, where its page is now. |
+| `POST /api/browsers/<id>/recording` | Starts to [record](#recordings) what the person does, and answers the browser with its `recording`. |
+| `DELETE /api/browsers/<id>/recording` | Stops the recording and keeps it, and answers it, the type `Recording`. |
+| `DELETE /api/browsers/<id>` | Closes the browser, keeping the recording that runs, and answers `204`. |
+| `GET /api/recordings` | The recordings kept, the latest started first, each without its steps but with how many: the type `RecordingSummary`. |
+| `GET /api/recordings/<id>` | One recording, with its steps. |
+| `GET /api/recordings/<id>/trace` | The Playwright trace of the recording, `application/zip`, which the trace viewer the console serves opens. |
+
+The shapes of the bodies are the types of `@open-qa-stack/domain/sessions`. Every answer is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
+
+## What a browser shows
+
+The stream opens on the page whole: the browser records its document again for each follower, so that one who comes late sees it too. Each message has as `data` an event, of a `kind`:
+
+| `kind` | What it tells |
+|---|---|
+| `page` | An event rrweb recorded of the page, `event`, and the `generation` of the document it belongs to, from 1. A document whole — an event of type 4, which tells its address, then one of type 2 — starts a generation, which numbers the nodes of the document anew. |
+| `moved` | Where the page is after a gesture: `page: { url, title }`. |
+| `step` | A step a recording kept: `step`, as in a [recording](#recordings). |
+| `closed` | The browser closed: the stream ends. |
+
+A comment is sent at each heartbeat, which keeps the proxies on the way from cutting a stream that has nothing to say. A password typed is masked in what rrweb records: the console never shows one.
+
+## Gestures
+
+A gesture is an object of a `kind`. One on an element names it by the `generation` of the document the person saw and the `node` rrweb gave the element in it: a node of a generation past is refused, as the page changed since.
+
+| `kind` | Its fields | What it does |
+|---|---|---|
+| `click` | `generation`, `node` | Clicks the element. |
+| `select` | `generation`, `node`, `value` | Chooses the option of the value in a list. |
+| `credential` | `generation`, `node`, `account`, `field` | Fills the element with the user name, `field: "username"`, or the password, `"password"`, of a test account the configuration declares for the application, read from its variable — the environment of the API, completed with the values saved in the settings. The value never travels: the person names the account. |
+| `type` | `text`, up to 2,000 characters | Types the text where the page has its focus. |
+| `press` | `key` | Presses a key where the page has its focus: one of `Enter`, `Tab`, `Escape`, `Backspace`, `Delete`, the arrows, `Home`, `End`, `PageUp`, `PageDown` and `Space`. |
+| `scroll` | `x`, `y`, each up to 10,000 pixels either way | Scrolls the page from its middle. |
+| `goto` | `url` | Opens an address, absolute or a path of the application. The person goes where they want: no address is refused but one that is not of a page. |
+| `back`, `forward`, `reload` | — | Goes back, forward, or loads the page again. |
+
+Gestures run one after the other, in the order they came.
+
+## Recordings
+
+A recording keeps what the person does on a browser as steps, each with the Playwright code a test writes for it: its `number`, from 1, its `kind`, when it was done, the page it was done on, the locator of its element when one tells it apart from the others — by its role and name, its label, its test identifier, its text — and the `code`. Its first step opens the page where the browser is. Texts typed one after the other into one field make one step, which fills it. A step on a password fills it from a variable, so that a recording keeps no password; one typed by hand leaves a comment saying so. An element no locator tells apart leaves a comment that says how to make it one.
+
+The steps are kept in the database of the instance once the recording stops, under its identifier. The Playwright trace of the page while it recorded — its actions, its documents and its screens — is kept beside the test repository, in `<stateDir>/recordings/<id>.zip`: a recording starts only on an instance started with a test repository.
+
+## Problems
+
+| `code` | Status | When |
+|---|---|---|
+| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures. |
+| `unknown_browser` | `404` | No browser is open under the identifier: it was closed, or the instance started again. The detail says to list them with `GET /browsers`. |
+| `unknown_recording` | `404` | The instance keeps no recording under the identifier, or no trace of it. The detail says to list them with `GET /recordings`. |
+| `browsing_refused` | `422` | What was asked cannot be done, and the detail says what to do instead: an application, an environment or a user interface the configuration does not declare; a user interface that does not load; a node of a page that changed since, or no longer on it; a gesture the element does not take; an account the application does not declare, or a variable not set; an address that is not of a page, or that does not load; a recording started twice, or stopped when none runs; a recording on an instance with no test repository. |

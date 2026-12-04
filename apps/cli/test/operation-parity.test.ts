@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { operationIds, type OperationId } from "@open-qa-stack/domain";
+import { operationIds, SCREEN_OPERATIONS, type OperationId } from "@open-qa-stack/domain";
 import { parseArguments } from "../src/arguments/parse-arguments.ts";
 import { initialState } from "../src/conversation/state/conversation-state.ts";
 import { requestOf } from "../src/conversation/state/request.ts";
@@ -11,11 +11,19 @@ interface Missing {
   readonly missing: string;
 }
 
+/** What only a client with a screen offers — a page shown live and acted on —, and why a terminal does not. */
+interface OnScreen {
+  readonly screen: string;
+}
+
+/** Why a terminal does not offer the operations on a browser of the instance. */
+const ON_SCREEN: OnScreen = { screen: "a page is shown live and acted on in the screen of the console, which a terminal has not" };
+
 /**
  * How the command offers each operation of the engine: the arguments that ask for it, or why it does not yet. Typed on
  * the operations, it does not compile while an operation of the engine is not said here.
  */
-const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing>> = {
+const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScreen>> = {
   "Sessions.project": ["project"],
   "Sessions.sessions": ["sessions"],
   "Sessions.session": ["show", "s"],
@@ -87,13 +95,23 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing>> = {
   "Schedules.remove": ["schedules", "remove", "s"],
   "AgentPrompts.list": ["agents", "default", "writer"],
   "CharterRules.list": ["charter"],
+  "SharedBrowsers.open": ON_SCREEN,
+  "SharedBrowsers.list": ON_SCREEN,
+  "SharedBrowsers.follow": ON_SCREEN,
+  "SharedBrowsers.act": ON_SCREEN,
+  "SharedBrowsers.startRecording": ON_SCREEN,
+  "SharedBrowsers.stopRecording": ON_SCREEN,
+  "SharedBrowsers.close": ON_SCREEN,
+  "SharedBrowsers.recordings": ["recordings"],
+  "SharedBrowsers.recording": ["recordings", "show", "r"],
+  "SharedBrowsers.trace": ["recordings", "trace", "r", "trace.zip"],
 };
 
 /**
  * How the conversation offers an operation: a command of its own typed after a slash, what is typed to run what `oqas`
  * runs, what the conversation does on its own, or nothing yet.
  */
-type InConversation = { readonly slash: SlashCommand["name"] } | { readonly typed: string } | { readonly itself: string } | Missing;
+type InConversation = { readonly slash: SlashCommand["name"] } | { readonly typed: string } | { readonly itself: string } | Missing | OnScreen;
 
 /**
  * How the conversation offers each operation of the engine. Typed on the operations, it does not compile while an
@@ -171,7 +189,24 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "Schedules.remove": { typed: "/schedules remove s" },
   "AgentPrompts.list": { typed: "/agents default writer" },
   "CharterRules.list": { typed: "/charter" },
+  "SharedBrowsers.open": ON_SCREEN,
+  "SharedBrowsers.list": ON_SCREEN,
+  "SharedBrowsers.follow": ON_SCREEN,
+  "SharedBrowsers.act": ON_SCREEN,
+  "SharedBrowsers.startRecording": ON_SCREEN,
+  "SharedBrowsers.stopRecording": ON_SCREEN,
+  "SharedBrowsers.close": ON_SCREEN,
+  "SharedBrowsers.recordings": { typed: "/recordings" },
+  "SharedBrowsers.recording": { typed: "/recordings show r" },
+  "SharedBrowsers.trace": { typed: "/recordings trace r trace.zip" },
 };
+
+/** Whether an offer says a screen is needed, which only the operations on a browser of the instance may say. */
+function onScreen<Offer extends object>(id: OperationId, offer: Offer | OnScreen): offer is OnScreen {
+  const screen = "screen" in offer;
+  assert.equal(screen, SCREEN_OPERATIONS.includes(id), `${id}: only an operation on a browser of the instance is offered on a screen alone`);
+  return screen;
+}
 
 /** The operations a client does not offer yet. */
 const missingIn = (offers: Readonly<Record<OperationId, unknown>>): OperationId[] =>
@@ -181,6 +216,7 @@ describe("the operations of the engine, as the command offers them", () => {
   it("each are asked for by arguments the command takes, or said missing with why", () => {
     for (const id of operationIds()) {
       const offer = COMMANDS[id];
+      if (onScreen(id, offer)) continue;
       if ("missing" in offer) assert.ok(offer.missing.length > 0, id);
       else assert.ok(parseArguments(offer).ok, `${id}: oqas ${offer.join(" ")} is refused`);
     }
@@ -197,6 +233,7 @@ describe("the operations of the engine, as the conversation offers them", () => 
     const names = new Set(SLASH_COMMANDS.map(({ name }) => name));
     for (const id of operationIds()) {
       const offer = CONVERSATION[id];
+      if (onScreen(id, offer)) continue;
       if ("slash" in offer) assert.ok(names.has(offer.slash), `${id}: /${offer.slash} is no command of the conversation`);
       else if ("typed" in offer)
         assert.ok(

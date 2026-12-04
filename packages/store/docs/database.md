@@ -84,6 +84,7 @@ The migrations so far:
 | `0020_lessons` | The table of the lessons the people of the project give the agents — what they must keep in mind, the application it is kept to or none for the whole project, the work it is for (design, discovery or all), whether it applies, when it was written, and for one born of a correction the test it was asked of — and, on the memories of the agents, whether a person set one aside, which the agents then recall no more. |
 | `0021_decision_versions` | The version of each decision of a test to review and of each defect, 1 for those kept before, one more at each transition: a decision made from a version another replaced since is refused. |
 | `0022_interactive_sessions` | Whether the person of a session asked to be questioned by its agents, `1`, or not, nothing: the sessions kept before were not. |
+| `0032_recordings` | The table of [the navigations recorded](#the-recordings) on a browser of the instance. |
 
 ## The database of an instance, assembled
 
@@ -303,6 +304,18 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | Column of `campaign_tests` | Type | Why |
 |---|---|---|
 | `campaign_id`, `path`, `title` | `text`, primary key | The campaign, which its tests go with, and a test chosen for it, named as in `execution_results`. |
+
+### The recordings
+
+`recordings` holds one row each navigation a person recorded on a browser of the instance, kept once the recording stops. Its Playwright trace stays a file beside the test repository, as [the browsers](../../../apps/api/docs/browsers.md#recordings) tell.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the recording, a UUID, which names its trace too. |
+| `application`, `environment` | `text` | The application and the environment of the browser it was recorded on. |
+| `started_at`, `stopped_at` | date | When it started and when it stopped: the list sorts on the first. |
+| `steps` | JSON | Its steps, each with the code a test writes for it: served whole, never filtered on. |
+| `step_count` | `integer` | How many steps it kept, which the list tells without reading the steps. |
 
 ### The memories of the agents
 

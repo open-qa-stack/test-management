@@ -49,6 +49,9 @@ export type ProblemCode =
   | "domain_refused"
   | "unknown_secret"
   | "secret_refused"
+  | "unknown_browser"
+  | "unknown_recording"
+  | "browsing_refused"
   | "error";
 
 /**

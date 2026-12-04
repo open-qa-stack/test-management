@@ -13,6 +13,7 @@ export type PrintingCommand =
           | "agents"
           | "charter"
           | "blocks"
+          | "recordings"
           | "config"
           | "knowledge"
           | "applications"
@@ -40,6 +41,7 @@ const PRINTING: Readonly<Record<PrintingCommand["name"], true>> = {
   agents: true,
   charter: true,
   blocks: true,
+  recordings: true,
   config: true,
   knowledge: true,
   applications: true,
