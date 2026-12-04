@@ -66,6 +66,7 @@ describe("the source of the tests of the repository", () => {
     writeFileSync(join(root, "notes.spec.ts"), FILE);
     for (const path of ["notes.spec.ts", "apps/shop/missing.spec.ts", "../outside.spec.ts"]) await assert.rejects(read.read(path), UnknownTestError, path);
     await assert.rejects((await sources(false)).sources.read(PATH), UnknownTestError);
+    await assert.rejects((await sources(false)).sources.change({ path: PATH, title: "Search an order", change: { title: "Find an order" } }), UnknownTestError);
     const configuration = new MemoryConfigurationStore();
     const none = new TestSources({
       repository: undefined,
@@ -74,6 +75,7 @@ describe("the source of the tests of the repository", () => {
       identities: new MemoryTestStore(),
     });
     await assert.rejects(none.read(PATH), NoRepositoryError);
+    await assert.rejects(none.change({ path: PATH, title: "Search an order", change: { title: "Find an order" } }), NoRepositoryError);
   });
 
   it("changes a test in its file, gives it its identifier the first time, and keeps it where it was before", async () => {
