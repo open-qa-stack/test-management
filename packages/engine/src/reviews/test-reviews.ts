@@ -83,11 +83,11 @@ export interface TestReviewsOptions {
  * is in correction while the session that corrects it goes on, and to review again once it ended, with what was asked.
  */
 export class TestReviews {
-  readonly #options: TestReviewsOptions;
+  readonly #options: TestReviewsOptions & Required<Pick<TestReviewsOptions, "now" | "newId">>;
 
   /** @param options - The test repository, its configuration, what a person decided, the sessions and the tests the designs wrote. */
   constructor(options: TestReviewsOptions) {
-    this.#options = options;
+    this.#options = { now: () => new Date(), newId: randomUUID, ...options };
   }
 
   /** @returns The tests to review and those set aside, the oldest design first, and how many of each. */
@@ -149,7 +149,7 @@ export class TestReviews {
     const version = this.#versionFrom(designed, current, status, read);
     if (reviewStatusAfter(decision.status === "validated" ? "validate" : "set_aside", status) === undefined)
       throw new ReviewRefusedError(reviewRefusalOf(designed.path, status));
-    const at = (this.#options.now ?? (() => new Date()))().toISOString();
+    const at = this.#options.now().toISOString();
     if (decision.status === "set_aside") {
       const { remember, ...aside } = decision;
       const kept = { id, at, version: version + 1, ...aside };
@@ -157,7 +157,7 @@ export class TestReviews {
       // Kept as a lesson, the refusal is given to the agents that design the tests of the application from then on.
       if (remember === true)
         await this.#options.lessons?.add({
-          id: (this.#options.newId ?? randomUUID)(),
+          id: this.#options.newId(),
           kind: "refusal",
           text: refusalLesson(designed.title, aside),
           application: designed.application,
@@ -235,13 +235,13 @@ export class TestReviews {
       `What the person asks:\n${correction.instruction}`,
     ].join(" ");
     const session = await this.#options.sessions.resume!(writer.id, { text });
-    const at = (this.#options.now ?? (() => new Date()))().toISOString();
+    const at = this.#options.now().toISOString();
     const decision = { id, status: "in_correction" as const, at, instruction: correction.instruction, session: writer.id, version: version + 1 };
     await this.#keep(designed, decision);
     // Kept as a lesson, the instruction is given to the agents that design the tests of the application from then on.
     if (correction.remember === true)
       await this.#options.lessons?.add({
-        id: (this.#options.newId ?? randomUUID)(),
+        id: this.#options.newId(),
         kind: "correction",
         text: correction.instruction,
         application,
