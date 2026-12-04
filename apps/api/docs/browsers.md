@@ -42,7 +42,7 @@ A gesture is an object of a `kind`. One on an element names it by the `generatio
 | `select` | `generation`, `node`, `value` | Chooses the option of the value in a list. |
 | `credential` | `generation`, `node`, `account`, `field` | Fills the element with the user name, `field: "username"`, or the password, `"password"`, of a test account the configuration declares for the application, read from its variable — the environment of the API, completed with the values saved in the settings. The value never travels: the person names the account. |
 | `type` | `text`, up to 2,000 characters | Types the text where the page has its focus. |
-| `press` | `key` | Presses a key where the page has its focus: one of `Enter`, `Tab`, `Escape`, `Backspace`, `Delete`, the arrows, `Home`, `End`, `PageUp`, `PageDown` and `Space`. |
+| `press` | `key` | Presses a key where the page has its focus: one of `Enter`, `Tab`, `Escape`, `Backspace`, `Delete`, the arrows, `Home`, `End`, `PageUp` and `PageDown`; a space is typed. |
 | `scroll` | `x`, `y`, each up to 10,000 pixels either way | Scrolls the page from its middle. |
 | `goto` | `url` | Opens an address, absolute or a path of the application. The person goes where they want: no address is refused but one that is not of a page. |
 | `back`, `forward`, `reload` | — | Goes back, forward, or loads the page again. |
