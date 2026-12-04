@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { QaStep, QaView } from "@open-qa-stack/domain/sessions";
+import { applicationName } from "../applications/application-names.ts";
 import { elapsedText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { statusName } from "../i18n/vocabulary.ts";
@@ -65,11 +66,13 @@ export function Comparison({ expected, received }: { readonly expected: string |
   );
 }
 
-/** The title of a step a step holds, as a person reads it: the relay it checks, or the block it is, by its title. */
+/** The title of a step a step holds, as a person reads it: the relay it checks, between the names of its applications, or the block it is, by its title. */
 export function innerTitle(step: QaStep): string {
   const { role } = step;
   if (role === undefined) return step.title;
-  return role.kind === "relay" ? t("test.role.relay", { from: role.from, to: role.to }) : t("test.role.block", { title: step.title });
+  return role.kind === "relay"
+    ? t("test.role.relay", { from: applicationName(role.from), to: applicationName(role.to) })
+    : t("test.role.block", { title: step.title });
 }
 
 /** How a step ended, in a few words: failed or passed, how long it took, and for the one that failed what it expected and received. */

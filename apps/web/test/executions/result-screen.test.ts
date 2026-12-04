@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { describe, it } from "vitest";
 import type { TestReading } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../../src/api/polled-state.ts";
+import { nameApplications } from "../../src/applications/application-names.ts";
 import { ResultScreen, stepBeside } from "../../src/executions/result-screen.tsx";
 import { linksOf, render, textOf } from "../render.ts";
 import { DETAIL, READING } from "../tests/tests-fixture.ts";
@@ -184,11 +185,14 @@ describe("the screen of what came of a test in an execution", () => {
         ],
       },
     };
+    // An application the project describes is named; one it does not keeps its identifier.
+    nameApplications([{ id: "customer-self-service", name: "Customer Self-Service" }]);
     const html = screen({ value: journey });
+    nameApplications([]);
     assert.match(
       textOf(html),
-      /Bloc · Open the policy Réussi · 224 ms 2\. Read its amounts Relais de customer-self-service vers policy-management · Échoué Échoué · 5,0 s/,
+      /Bloc · Open the policy Réussi · 224 ms 2\. Read its amounts Relais de Customer Self-Service vers policy-management · Échoué Échoué · 5,0 s/,
     );
-    assert.match(html, /<li class="ko">Relais de customer-self-service vers policy-management · Échoué<\/li>/);
+    assert.match(html, /<li class="ko">Relais de Customer Self-Service vers policy-management · Échoué<\/li>/);
   });
 });
