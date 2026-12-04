@@ -101,7 +101,7 @@ export class ConfiguredInstance {
     const { path, method, body } = request;
     // A test repository that is no git repository yet, which the setting up makes one.
     if (path === "/api/repository") return json({ folder: "/work/shop-tests", git: "none", playwright: false });
-    if (path === "/api/repository/sync") return json({ runs: 0, executions: 2, blocks: 5 });
+    if (path === "/api/repository/sync") return json({ runs: 0, executions: 2, blocks: 5, tests: 1 });
     if (path === "/api/repository/preparation") return json({ created: ["playwright.config.ts"], kept: [], committed: true });
     // Every address answers 200, but one that names a refused port.
     if (path === "/api/configuration/address-check") {

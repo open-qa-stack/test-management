@@ -526,7 +526,7 @@
         "sync": "Read the test repository again",
         "syncHint": "When the console no longer tells what the test repository holds, read it again: the past runs, their steps and the catalogue of the blocks are taken again.",
         "syncing": "Reading the test repository again…",
-        "synced": "Test repository read again: {{runs}} past runs taken, {{executions}} executions given what their report tells, {{blocks}} blocks in the catalogue.",
+        "synced": "Test repository read again: {{runs}} past runs taken, {{executions}} executions given what their report tells, {{blocks}} blocks in the catalogue, {{tests}} tests listed.",
         "syncFailed": "The test repository could not be read again: {{reason}}"
       },
       "boundedHint": "Ten minutes per task, two hours at most per session",

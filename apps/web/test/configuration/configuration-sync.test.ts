@@ -100,7 +100,7 @@ describe("what keeps the screen of the configuration in step with its instance",
   });
 
   it("reads the test repository again, and tells what it brought, or why it could not", async () => {
-    const report = { runs: 1, executions: 2, blocks: 3 };
+    const report = { runs: 1, executions: 2, blocks: 3, tests: 4 };
     api.answers.set("POST /api/repository/sync", json(report));
     api.sync.syncRepository();
     await settled();

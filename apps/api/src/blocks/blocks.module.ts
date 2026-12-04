@@ -1,8 +1,9 @@
 import { Module } from "@nestjs/common";
-import { RepositoryBlocks } from "@open-qa-stack/engine";
-import { BlockCatalogStore, ConfigurationStore, ExecutionStore } from "@open-qa-stack/store";
+import { Configuration, RepositoryBlocks } from "@open-qa-stack/engine";
+import { BlockCatalogStore, ExecutionStore } from "@open-qa-stack/store";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
+import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
 import { BlocksController } from "./blocks.controller.ts";
 import { BlocksLifecycle } from "./blocks-lifecycle.ts";
 
@@ -12,13 +13,14 @@ import { BlocksLifecycle } from "./blocks-lifecycle.ts";
  * from the files when the API starts. The route holds no rule of its own.
  */
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, RepositoryConfigurationModule],
   controllers: [BlocksController],
   providers: [
     {
       provide: RepositoryBlocks,
-      inject: [ApiConfiguration, ConfigurationStore, ExecutionStore, BlockCatalogStore],
-      useFactory: ({ repository }: ApiConfiguration, configuration: ConfigurationStore, executions: ExecutionStore, catalogs: BlockCatalogStore) =>
+      // The configuration in force is taken from its file when the database keeps none yet, as the API starts.
+      inject: [ApiConfiguration, Configuration, ExecutionStore, BlockCatalogStore],
+      useFactory: ({ repository }: ApiConfiguration, configuration: Configuration, executions: ExecutionStore, catalogs: BlockCatalogStore) =>
         new RepositoryBlocks({ repository, configuration, executions, catalogs }),
     },
     BlocksLifecycle,

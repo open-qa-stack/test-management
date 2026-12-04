@@ -9,6 +9,7 @@ import { TestDecisionStore } from "../reviews/test-decision-store.ts";
 import { LessonStore } from "../lessons/lesson-store.ts";
 import { DefectStore } from "../defects/defect-store.ts";
 import { BlockCatalogStore } from "../blocks/block-catalog-store.ts";
+import { TestCatalogStore } from "../tests/test-catalog-store.ts";
 import { ExecutionStore } from "../executions/execution-store.ts";
 import { MemoryStore } from "../memory/memory-store.ts";
 import { SchemaMigrations } from "../database/schema-migrations.ts";
@@ -46,6 +47,8 @@ export class InstanceDatabase {
   readonly executions: ExecutionStore;
   /** The store of the catalogue of the blocks of the test repository, as it was last read from its files. */
   readonly blockCatalog: BlockCatalogStore;
+  /** The store of the catalogue of the tests of the test repository, with the text of their files, as last read from them. */
+  readonly testCatalog: TestCatalogStore;
   /** The store of the campaigns, which the operations on campaigns are given. */
   readonly campaigns: CampaignStore;
   /** The store of the schedules, which the operations on schedules are given. */
@@ -77,6 +80,7 @@ export class InstanceDatabase {
     this.documents = new DocumentStore(this.database);
     this.executions = new ExecutionStore(this.database);
     this.blockCatalog = new BlockCatalogStore(this.database);
+    this.testCatalog = new TestCatalogStore(this.database);
     this.campaigns = new CampaignStore(this.database);
     this.schedules = new ScheduleStore(this.database);
     this.domainSettings = new DomainSettingStore(this.database);

@@ -6,6 +6,7 @@ import { describe, it } from "vitest";
 import type { OqasConfig } from "@open-qa-stack/domain";
 import { RepositoryTests } from "../src/index.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
+import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
 import { MemoryTestStore } from "./support/memory-test-store.ts";
 
 /** A configuration whose applications are in the folder `suites`. */
@@ -24,11 +25,16 @@ function repository(): string {
   return root;
 }
 
+/** The tests of a repository, kept in a catalogue in memory. */
+function testsOf(repository: string | undefined, configuration: MemoryConfigurationStore, identities = new MemoryTestStore()): RepositoryTests {
+  return new RepositoryTests({ repository, configuration, identities, catalogs: new MemoryTestCatalogStore() });
+}
+
 describe("the tests of the test repository", () => {
   it("are read under the folder of the applications of the configuration in force, with what their tags say of them", async () => {
     const configuration = new MemoryConfigurationStore();
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await new RepositoryTests(repository(), configuration, new MemoryTestStore()).list(), [
+    assert.deepEqual(await testsOf(repository(), configuration, new MemoryTestStore()).list(), [
       { path: "suites/shop/home.spec.ts", title: "The home page answers", steps: [], tags: ["@app-shop", "@slow"], applications: ["shop"] },
     ]);
   });
@@ -42,7 +48,7 @@ describe("the tests of the test repository", () => {
       join(root, "suites", "shop", "tests", "api", "list.spec.ts"),
       'test("List the customers", async ({ request }) => {\n  await test.step("1. List", async () => {\n    await request.get("customers");\n  });\n  await test.step("2. Wait", async () => {});\n});\n',
     );
-    const listed = await new RepositoryTests(root, configuration, new MemoryTestStore()).list();
+    const listed = await testsOf(root, configuration, new MemoryTestStore()).list();
     assert.deepEqual(
       listed.map((test) => [test.path, test.requests]),
       [
@@ -50,6 +56,34 @@ describe("the tests of the test repository", () => {
         ["suites/shop/tests/api/list.spec.ts", [["GET customers"], []]],
       ],
     );
+  });
+
+  it("are kept once read, and read from the files again when asked, the source of each file with them", async () => {
+    const configuration = new MemoryConfigurationStore();
+    await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+    const root = repository();
+    const catalogs = new MemoryTestCatalogStore();
+    const tests = new RepositoryTests({
+      repository: root,
+      configuration,
+      identities: new MemoryTestStore(),
+      catalogs,
+      now: () => new Date("2026-12-04T10:00:00.000Z"),
+    });
+    assert.equal(await tests.source("suites/shop/home.spec.ts").then((source) => source?.path), "suites/shop/home.spec.ts");
+    assert.equal(catalogs.readAt, "2026-12-04T10:00:00.000Z");
+    writeFileSync(join(root, "suites", "shop", "cart.spec.ts"), 'test("The cart", async () => {});\n');
+    assert.deepEqual(
+      (await tests.list()).map(({ title }) => title),
+      ["The home page answers"],
+    );
+    assert.equal(await tests.source("suites/shop/cart.spec.ts"), undefined);
+    await tests.refresh();
+    assert.deepEqual(
+      (await tests.list()).map(({ title }) => title),
+      ["The cart", "The home page answers"],
+    );
+    assert.deepEqual(await tests.source("suites/shop/cart.spec.ts"), { path: "suites/shop/cart.spec.ts", content: 'test("The cart", async () => {});\n' });
   });
 
   it("are read under apps when the configuration names no folder of the applications", async () => {
@@ -60,16 +94,16 @@ describe("the tests of the test repository", () => {
     mkdirSync(join(root, "apps", "shop"), { recursive: true });
     writeFileSync(join(root, "apps", "shop", "orders.spec.ts"), 'test("Orders", async () => {});\n');
     assert.deepEqual(
-      (await new RepositoryTests(root, configuration, new MemoryTestStore()).list()).map((test) => test.path),
+      (await testsOf(root, configuration, new MemoryTestStore()).list()).map((test) => test.path),
       ["apps/shop/orders.spec.ts"],
     );
   });
 
   it("are none without a test repository, or before a revision of the configuration is in force", async () => {
     const configuration = new MemoryConfigurationStore();
-    assert.deepEqual(await new RepositoryTests(repository(), configuration, new MemoryTestStore()).list(), []);
+    assert.deepEqual(await testsOf(repository(), configuration, new MemoryTestStore()).list(), []);
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await new RepositoryTests(undefined, configuration, new MemoryTestStore()).list(), []);
+    assert.deepEqual(await testsOf(undefined, configuration, new MemoryTestStore()).list(), []);
   });
 
   it("are listed one per test, by its titles as the runner reports them, with what keeps a file from being listed as it is", async () => {
@@ -91,7 +125,7 @@ describe("the tests of the test repository", () => {
     );
     writeFileSync(join(shop, "broken.spec.ts"), 'test("Broken", async () => {\n');
     writeFileSync(join(shop, "looped.spec.ts"), 'for (const name of ["a", "b"]) test(`Open ${name}`, async () => {});\n');
-    const listed = await new RepositoryTests(root, configuration, new MemoryTestStore()).listed();
+    const listed = await testsOf(root, configuration, new MemoryTestStore()).listed();
     assert.deepEqual(
       listed.items.map(({ path, title, steps, tags }) => [path.replace("suites/shop/", ""), title, steps, tags]),
       [
@@ -123,7 +157,7 @@ describe("the tests of the test repository", () => {
       ].join("\n"),
     );
     const identities = new MemoryTestStore();
-    const listed = await new RepositoryTests(root, configuration, identities).list();
+    const listed = await testsOf(root, configuration, identities).list();
     assert.deepEqual(
       listed.map(({ title, id }) => [title, id]),
       [

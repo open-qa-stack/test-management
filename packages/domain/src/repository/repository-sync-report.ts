@@ -6,4 +6,6 @@ export interface RepositorySyncReport {
   readonly executions: number;
   /** How many blocks the catalogue read again holds. */
   readonly blocks: number;
+  /** How many tests the repository lists, read again. */
+  readonly tests: number;
 }

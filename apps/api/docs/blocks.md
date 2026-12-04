@@ -76,7 +76,7 @@ POST /api/repository/sync
 ```
 
 ```json
-{ "runs": 0, "executions": 12, "blocks": 9 }
+{ "runs": 0, "executions": 12, "blocks": 9, "tests": 48 }
 ```
 
-When the database no longer tells what the files of the test repository hold — files changed while the instance was stopped, executions kept before their tests in steps were — a person asks for the repository to be read again; the console offers it on the card of the test repository of the configuration. It reads the catalogue of the blocks again (`blocks`, how many it holds), keeps the runs the instance did not keep yet (`runs`), and gives the executions kept without their tests in steps what their report tells (`executions`): how their steps ended, and their tests in steps. The shape of the body is the type `RepositorySyncReport` of `@open-qa-stack/domain/sessions`.
+When the database no longer tells what the files of the test repository hold — files changed while the instance was stopped, executions kept before their tests in steps were — a person asks for the repository to be read again; the console offers it on the card of the test repository of the configuration. It reads the tests again (`tests`, how many the repository lists) and the catalogue of the blocks (`blocks`, how many it holds), keeps the runs the instance did not keep yet (`runs`), and gives the executions kept without their tests in steps what their report tells (`executions`): how their steps ended, and their tests in steps. The shape of the body is the type `RepositorySyncReport` of `@open-qa-stack/domain/sessions`.

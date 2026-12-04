@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
 import type { OqasConfig } from "@open-qa-stack/domain";
-import { PastRuns, RepositoryBlocks, RepositorySync } from "../src/index.ts";
+import { PastRuns, RepositoryBlocks, RepositorySync, RepositoryTests } from "../src/index.ts";
 import { MemoryBlockCatalogStore } from "./support/memory-block-catalog-store.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
+import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
+import { MemoryTestStore } from "./support/memory-test-store.ts";
 
 /** A configuration whose applications are in `apps`, and whose state is in `.oqas`. */
 const DOCUMENT = {
@@ -53,36 +55,38 @@ async function syncOf(root: string | undefined, executions = new MemoryExecution
   await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
   const catalogs = new MemoryBlockCatalogStore();
   const blocks = new RepositoryBlocks({ repository: root, configuration, executions, catalogs });
-  const sync = new RepositorySync({ repository: root, executions, pastRuns: new PastRuns(root, configuration, executions), blocks });
-  return { sync, executions, catalogs, blocks };
+  const tests = new RepositoryTests({ repository: root, configuration, identities: new MemoryTestStore(), catalogs: new MemoryTestCatalogStore() });
+  const sync = new RepositorySync({ repository: root, executions, pastRuns: new PastRuns(root, configuration, executions), blocks, tests });
+  return { sync, executions, catalogs, blocks, tests };
 }
 
 describe("the resynchronisation of the test repository", () => {
-  it("takes the past runs, gives the executions kept without steps those of their report, and reads the catalogue again", async () => {
+  it("takes the past runs, gives the executions kept without steps those of their report, and reads the catalogue and the tests again", async () => {
     const root = repository({
       ".oqas/runs/run-2026-12-01T10-00-00-000Z/report.json": report("Search the orders"),
       ".oqas/old/report.json": report("Search the orders"),
       "apps/shop/blocks/search.ts":
         'declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };\nexport const search = () => test.step("Search the orders", async () => 1);\n',
+      "apps/shop/orders.spec.ts": 'test("The orders", async () => {});\n',
     });
     const executions = new MemoryExecutionStore();
     // Kept before the steps were: one whose report holds steps, one whose report is gone.
     await executions.add({ id: "old", origin: "design", ranAt: "2026-11-30T10:00:00.000Z", report: ".oqas/old/report.json", results: [] });
     await executions.add({ id: "gone", origin: "design", ranAt: "2026-11-30T11:00:00.000Z", report: ".oqas/gone/report.json", results: [] });
     const { sync, blocks } = await syncOf(root, executions);
-    assert.deepEqual(await sync.sync(), { runs: 1, executions: 1, blocks: 1 });
+    assert.deepEqual(await sync.sync(), { runs: 1, executions: 1, blocks: 1, tests: 1 });
     assert.deepEqual(
       (await blocks.catalog()).items.map(({ name, state }) => [name, state?.execution]),
       [["search", "run-2026-12-01T10-00-00-000Z"]],
     );
-    // Once in step, it brings nothing more but the catalogue.
-    assert.deepEqual(await sync.sync(), { runs: 0, executions: 0, blocks: 1 });
+    // Once in step, it brings nothing more but the catalogue and the tests.
+    assert.deepEqual(await sync.sync(), { runs: 0, executions: 0, blocks: 1, tests: 1 });
   });
 
   it("reads no report for a host without a test repository", async () => {
     const executions = new MemoryExecutionStore();
     await executions.add({ id: "old", origin: "design", ranAt: "2026-11-30T10:00:00.000Z", report: ".oqas/old/report.json", results: [] });
     const { sync } = await syncOf(undefined, executions);
-    assert.deepEqual(await sync.sync(), { runs: 0, executions: 0, blocks: 0 });
+    assert.deepEqual(await sync.sync(), { runs: 0, executions: 0, blocks: 0, tests: 0 });
   });
 });

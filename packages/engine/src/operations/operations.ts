@@ -70,6 +70,8 @@ export const ENGINE_OPERATIONS: MethodsOf = OPERATIONS;
  * - `PastRuns.take`: a host keeps the runs of the repository as executions as it starts.
  * - `RepositoryBlocks.refresh`: a host reads the catalogue of the blocks again as it starts, and the keeping of an execution does after the run.
  * - `RepositoryTests.list`: the campaigns check the tests they choose against it.
+ * - `RepositoryTests.refresh`: a host reads the tests again as it starts, as do the end of a session, a test changed or validated, and the resynchronisation.
+ * - `RepositoryTests.source`: the source of a test is read from it.
  * - `Schedules.start` and `Schedules.stop`: the host that launches the tests of the schedules starts and stops them as it starts and stops.
  */
 export const HOST_METHODS = {
@@ -79,6 +81,6 @@ export const HOST_METHODS = {
   KnowledgeDomains: ["forget"],
   PastRuns: ["take"],
   RepositoryBlocks: ["refresh"],
-  RepositoryTests: ["list"],
+  RepositoryTests: ["list", "refresh", "source"],
   Schedules: ["start", "stop"],
 } as const satisfies MethodsOf;

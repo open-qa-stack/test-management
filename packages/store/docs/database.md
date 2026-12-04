@@ -243,6 +243,22 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `anomalies` | `json` | What keeps some functions of the blocks folders apart. |
 | `read_at` | `timestamptz(3)` | When the files were read. |
 
+### The catalogue of the tests
+
+`test_catalog` holds the tests of the test repository as they were last read from their files, in one row, and `test_sources` the text of each file they were read from: `TestCatalogStore` replaces both in one transaction at each reading, and a request reads them there rather than the files.
+
+| Column of `test_catalog` | Type | Why |
+|---|---|---|
+| `id` | `integer`, primary key | `1`: the one row. |
+| `items` | `json` | The tests, as the console lists them (`RepositoryTest`). |
+| `anomalies` | `json` | What keeps some files from being listed as they are. |
+| `read_at` | `timestamptz(3)` | When the files were read. |
+
+| Column of `test_sources` | Type | Why |
+|---|---|---|
+| `path` | `text`, primary key | The path of the file, relative to the root of the test repository. |
+| `content` | `text` | Its text, as it was read. |
+
 ### The versions of the tests
 
 `test_versions` holds one row each version of a test. In the transaction that keeps an execution, each result with a digest of its test is compared with the latest version of the test: the same digest keeps it, which takes the commit of the execution when the test was the same in it and the version had none; another digest makes a new version, numbered after it. `ExecutionStore` reads the versions of the tests of one file, the latest first, then by their titles, each with how many executions ran it.

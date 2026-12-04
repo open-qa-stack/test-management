@@ -25,10 +25,10 @@ export function stood(state: RepositoryState, printing: Pick<Asked<"repository">
 
 /** `oqas repository sync`: reads the test repository again into the database of the instance, and tells what it brought. */
 export function synced(report: RepositorySyncReport, printing: Pick<Asked<"repository">, "options" | "io">): ExitCodeValue {
-  const { runs, executions, blocks } = report;
+  const { runs, executions, blocks, tests } = report;
   print(
     printing,
-    `The test repository is read again: ${runs} past runs kept as executions, ${executions} executions given what their report tells, ${blocks} blocks in the catalogue.`,
+    `The test repository is read again: ${runs} past runs kept as executions, ${executions} executions given what their report tells, ${blocks} blocks in the catalogue, ${tests} tests listed.`,
     report,
   );
   return ExitCode.passed;

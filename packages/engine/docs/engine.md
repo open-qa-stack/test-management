@@ -377,17 +377,21 @@ Their rules:
 
 ## The operations on the tests of the repository
 
-`RepositoryTests` lists the Playwright tests of the test repository, whoever wrote them, read from their files at each call, each with how it last ended, `state`: that of its step in the latest execution the store keeps one of. The steps of an execution are kept with it when the recorder or the runs of the repository keep it, from its report read once (`executionSteps`); the store answers the latest result of each title (`latestSteps`), and no report is read again. It takes the root of the repository and what tells the revision in force of the configuration, which names the folder of the applications (`repository.appsDir`, `apps` by default).
+`RepositoryTests` lists the Playwright tests of the test repository, whoever wrote them, as the database of the instance keeps them. They are read from their files once, under the folder of the applications the revision in force names (`repository.appsDir`, `apps` by default), then kept with the text of each file (`TestCatalogStorePort`): they are read again when the host starts, when a session ends — it may have written tests, or left its branch checked out —, when `TestSources` changes a test, when `TestReviews` validates one, and by `RepositorySync`. Each reading keeps each test that bears an identifier under it.
 
 ```ts
 import { RepositoryTests } from "@open-qa-stack/engine";
 
-const tests = await new RepositoryTests(repositoryRoot, instance.configuration).list();
+const tests = new RepositoryTests({ repository: repositoryRoot, configuration, identities: instance.tests, catalogs: instance.testCatalog });
+const listed = await tests.list();
 ```
 
 | Operation | What it does |
 | --- | --- |
 | `list()` | The tests of the repository, in the order of their paths, each with its title, its steps, its tags and what they say of it — its applications, level, domain, functionality, kind, case and data, by `testFacets` of `@open-qa-stack/domain`. None for a host without a repository, or before a revision is in force. |
+| `listed()` | The same, with what keeps some files from being listed as they are. |
+| `source(path)` | The text of a file of tests, as the tests were last read with it. |
+| `refresh()` | Reads the tests from their files again, and keeps them in place of those before. |
 
 [The API](../../../apps/api/docs/tests.md) says it in HTTP.
 
@@ -405,7 +409,7 @@ const { items, anomalies } = await blocks.catalog();
 | `catalog()` | The blocks kept, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description, the tests and journeys that import it and its state; then what keeps some apart. Read from the files when none is kept yet. None for a host without a repository, or before a revision is in force. |
 | `refresh()` | Reads the blocks from the files as they are now, and keeps them in place of the catalogue before. A host calls it, not a person. |
 
-`RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
+`RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the tests and the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
 
 [The API](../../../apps/api/docs/blocks.md) says it in HTTP.
 

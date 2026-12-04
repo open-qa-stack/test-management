@@ -131,13 +131,20 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       });
     });
 
-    it("are listed one per test of a file, and tell a title two tests of a file share", async () => {
+    it("are listed one per test of a file, and tell a title two tests of a file share, once the test repository is read again", async () => {
       const folder = join(repository, "apps", "shop", "tests", "orders", "detail");
       mkdirSync(folder, { recursive: true });
       writeFileSync(
         join(folder, "detail.spec.ts"),
         'test("Open an order", async () => {});\ntest("Close an order", async () => {});\ntest("Close an order", async () => {});\n',
       );
+      // The tests are kept as the API read them when it started: a file written since is listed once they are read again.
+      const kept = (await (await fetch(`${api.url}/tests`)).json()) as RepositoryTestList;
+      assert.deepEqual(
+        kept.items.map(({ path }) => path),
+        ["apps/shop/tests/orders/search/search-orders.spec.ts"],
+      );
+      await fetch(`${api.url}/repository/sync`, { method: "POST" });
       const listed = (await (await fetch(`${api.url}/tests`)).json()) as RepositoryTestList;
       assert.deepEqual(
         listed.items.map(({ path, title }) => `${path.replace("apps/shop/tests/orders/", "")} ${title}`),
@@ -179,7 +186,7 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       );
       // A run written beside the instance, not by it, is read once the test repository is read again.
       assert.deepEqual(await reading(`path=${encodeURIComponent(path)}`), { status: 200, cache: "no-store", body: { path } });
-      assert.deepEqual(await (await fetch(`${api.url}/repository/sync`, { method: "POST" })).json(), { runs: 1, executions: 0, blocks: 0 });
+      assert.deepEqual(await (await fetch(`${api.url}/repository/sync`, { method: "POST" })).json(), { runs: 1, executions: 0, blocks: 0, tests: 1 });
       const read = await reading(`path=${encodeURIComponent(path)}`);
       assert.deepEqual(
         [read.body.run, read.body.view?.steps.map((step) => [step.number, step.title, step.capture?.name])],

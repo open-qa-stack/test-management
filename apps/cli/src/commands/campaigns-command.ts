@@ -30,8 +30,9 @@ export async function campaigned(
     case "plan":
       return told(await campaigns.plan({ name: command.campaign, environment: command.environment, ...command.details }));
     case "choose": {
-      // A file named stands for every test it holds.
+      // A file named stands for every test it holds, as the files tell them now: the command reads them again first.
       const named = new Set(command.paths);
+      await operations.tests.refresh();
       const tests = (await operations.tests.list()).filter(({ path }) => named.has(path)).map(({ path, title }) => ({ path, title }));
       const missing = command.paths.filter((path) => !tests.some((test) => test.path === path));
       if (missing.length > 0) throw new UsageError(`The test repository holds no test in ${missing.join(", ")}; oqas tests lists them.`);

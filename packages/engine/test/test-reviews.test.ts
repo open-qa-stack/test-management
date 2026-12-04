@@ -419,14 +419,22 @@ describe("the decisions of the review", () => {
     await assert.rejects(reviews.restore("44444444-4444-4444-8444-444444444444"), UnknownProposalError);
   });
 
-  it("validates a test: its file and those its design wrote enter the working branch, committed there, nothing pushed", async () => {
+  it("validates a test: its file and those its design wrote enter the working branch, committed there, nothing pushed, and the tests are read again", async () => {
     const root = repository();
     const decisions = new MemoryTestDecisionStore();
-    const reviews = new TestReviews(root, await configured(), decisions, IDLE, () => AT);
+    let readings = 0;
+    const tests = {
+      refresh: () => {
+        readings += 1;
+        return Promise.resolve({ items: [], anomalies: [], sources: [] });
+      },
+    };
+    const reviews = new TestReviews(root, await configured(), decisions, IDLE, () => AT, undefined, undefined, tests);
     assert.deepEqual(await reviews.decide(OPEN, { status: "validated" }), {
       decision: { id: OPEN, status: "validated", at: AT.toISOString(), version: 1 },
       entered: { branch: "main", committed: true },
     });
+    assert.equal(readings, 1);
     assert.equal(git(root, "branch", "--show-current").trim(), "main");
     assert.equal(git(root, "log", "-1", "--format=%s").trim(), "test: keep An order opens");
     assert.deepEqual(git(root, "show", "--name-only", "--format=", "HEAD").trim().split("\n").toSorted(), [
