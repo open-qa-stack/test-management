@@ -442,6 +442,10 @@ describe("the blocks of the test repository", () => {
       messages(outcome),
       /Blocks the tests create: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts \(shop\/openOrders in apps\/shop\/blocks\/orders\.ts: No block opens the orders\.\)\./,
     );
-    assert.equal(git(root, "show", `${outcome.branch}:apps/shop/blocks/orders.ts`), ORDERS_BLOCK.trimEnd());
+    // The block created is committed with its identifier.
+    const [before, after] = ORDERS_BLOCK.trimEnd().split("/** Opens the orders. */");
+    const committed = git(root, "show", `${outcome.branch}:apps/shop/blocks/orders.ts`);
+    assert.match(committed, /\/\*\*\n \* Opens the orders\.\n \*\n \* @oqas-id [0-9a-f-]{36}\n \*\//);
+    assert.equal(committed.replace(/\/\*\*[\s\S]*?\*\//, ""), `${before}${after}`);
   });
 });
