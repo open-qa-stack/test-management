@@ -12,10 +12,12 @@ import { linesOr, print } from "./print.ts";
  * process that hosts sessions runs: a conversation, or this command, which follows it then.
  */
 export async function reviewed(
-  { reviews }: Pick<Operations, "reviews">,
+  { reviews, designs }: Pick<Operations, "reviews" | "designs">,
   command: Extract<Command, { name: "reviews" }>,
   printing: Pick<Asked<"reviews">, "options" | "io">,
 ): Promise<ExitCodeValue> {
+  // The tests the designs wrote are kept by the instance: the command reads them again first, as a host does when it starts.
+  await designs.refresh();
   if (command.action === "list") {
     const queue = await reviews.queue();
     print(printing, linesOr(queue.tests.map(reviewLine), "No test the agents wrote waits for a review."), queue);

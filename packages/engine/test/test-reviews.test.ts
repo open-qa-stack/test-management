@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
@@ -13,12 +13,14 @@ import {
   UnknownProposalError,
   type OqasConfig,
   type PlannedScenario,
+  type TestDecisionStorePort,
 } from "@open-qa-stack/domain";
-import { TestReviews, type ReviewSessions } from "../src/index.ts";
+import { DesignedTests, TestReviews, type RepositoryTests, type ReviewSessions } from "../src/index.ts";
 import type { Session } from "@open-qa-stack/domain/sessions";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryTestDecisionStore } from "./support/memory-test-decision-store.ts";
 import { MemoryLessonStore } from "./support/memory-lesson-store.ts";
+import { MemoryReviewCatalogStore } from "./support/memory-review-catalog-store.ts";
 
 /** The sessions of an instance where none runs. */
 const IDLE = { sessions: () => Promise.resolve([]) };
@@ -139,9 +141,55 @@ async function configured(): Promise<MemoryConfigurationStore> {
   return configuration;
 }
 
+/**
+ * The review of the tests the designs of a repository wrote, which reads them from the repository at each call: what the
+ * designs are kept as is what `DesignedTests` is tested for.
+ */
+function reviewsOf(
+  repository: string | undefined,
+  configuration: MemoryConfigurationStore,
+  decisions: TestDecisionStorePort,
+  sessions: ReviewSessions,
+  now?: () => Date,
+  lessons?: MemoryLessonStore,
+  newId?: () => string,
+  tests?: Pick<RepositoryTests, "refresh">,
+): TestReviews {
+  const designs = new DesignedTests({ repository, configuration, catalogs: new MemoryReviewCatalogStore() });
+  return new TestReviews({
+    repository,
+    configuration,
+    decisions,
+    sessions,
+    designs: { list: () => designs.refresh() },
+    ...(now === undefined ? {} : { now }),
+    ...(lessons === undefined ? {} : { lessons }),
+    ...(newId === undefined ? {} : { newId }),
+    ...(tests === undefined ? {} : { tests }),
+  });
+}
+
 describe("the review of the tests the agents wrote", () => {
+  it("keep the tests the designs wrote once read, and read the repository again when asked", async () => {
+    const root = repository();
+    const catalogs = new MemoryReviewCatalogStore();
+    const designs = new DesignedTests({ repository: root, configuration: await configured(), catalogs, now: () => new Date("2026-12-04T10:00:00.000Z") });
+    assert.deepEqual(
+      (await designs.list()).map(({ id }) => id),
+      [LIST, OPEN],
+    );
+    assert.equal(catalogs.readAt, "2026-12-04T10:00:00.000Z");
+    rmSync(join(root, ".oqas", "designs"), { recursive: true });
+    assert.deepEqual(
+      (await designs.list()).map(({ id }) => id),
+      [LIST, OPEN],
+    );
+    assert.deepEqual(await designs.refresh(), []);
+    assert.deepEqual(await new DesignedTests({ repository: undefined, configuration: await configured(), catalogs }).refresh(), []);
+  });
+
   it("tells an update apart: a test the repository had when its design started, with its text then, counted apart among those to review", async () => {
-    const reviews = new TestReviews(repository(true), await configured(), new MemoryTestDecisionStore(), IDLE);
+    const reviews = reviewsOf(repository(true), await configured(), new MemoryTestDecisionStore(), IDLE);
     const queue = await reviews.queue();
     assert.deepEqual(queue.counts, { inReview: 2, setAside: 0, updates: 1 });
     assert.deepEqual(
@@ -157,7 +205,7 @@ describe("the review of the tests the agents wrote", () => {
 
   it("lists the tests a design kept as passing or failing because of the application, whose file its branch has, with what was decided of each", async () => {
     const decisions = new MemoryTestDecisionStore();
-    const reviews = new TestReviews(repository(), await configured(), decisions, IDLE);
+    const reviews = reviewsOf(repository(), await configured(), decisions, IDLE);
     const queue = await reviews.queue();
     assert.deepEqual(queue.counts, { inReview: 2, setAside: 0, updates: 0 });
     assert.deepEqual(
@@ -179,7 +227,7 @@ describe("the review of the tests the agents wrote", () => {
   });
 
   it("tells what a person reads to decide of a test: its brief, its intent, its steps, the remarks of its reviewers and the files its design wrote", async () => {
-    const reviews = new TestReviews(repository(), await configured(), new MemoryTestDecisionStore(), IDLE);
+    const reviews = reviewsOf(repository(), await configured(), new MemoryTestDecisionStore(), IDLE);
     const proposal = (await reviews.proposal(OPEN))!;
     assert.deepEqual(
       [proposal.brief, proposal.intent, proposal.sources, proposal.steps, proposal.reason, proposal.decision],
@@ -212,16 +260,16 @@ describe("the review of the tests the agents wrote", () => {
   it("gives the decision made of a test, and lists none without a repository, a configuration in force or a design", async () => {
     const decisions = new MemoryTestDecisionStore();
     const root = repository();
-    const reviews = new TestReviews(root, await configured(), decisions, IDLE);
+    const reviews = reviewsOf(root, await configured(), decisions, IDLE);
     await decisions.set({ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope", version: 1 });
     const proposal = await reviews.proposal(LIST);
     assert.deepEqual(
       [proposal.decision, proposal.version],
       [{ id: LIST, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "out_of_scope", version: 1 }, 1],
     );
-    assert.deepEqual((await new TestReviews(undefined, await configured(), decisions, IDLE).queue()).tests, []);
-    assert.deepEqual((await new TestReviews(root, new MemoryConfigurationStore(), decisions, IDLE).queue()).tests, []);
-    assert.deepEqual((await new TestReviews(mkdtempSync(join(tmpdir(), "oqas-reviews-")), await configured(), decisions, IDLE).queue()).tests, []);
+    assert.deepEqual((await reviewsOf(undefined, await configured(), decisions, IDLE).queue()).tests, []);
+    assert.deepEqual((await reviewsOf(root, new MemoryConfigurationStore(), decisions, IDLE).queue()).tests, []);
+    assert.deepEqual((await reviewsOf(mkdtempSync(join(tmpdir(), "oqas-reviews-")), await configured(), decisions, IDLE).queue()).tests, []);
   });
 
   it("keeps the latest design of a test, leaves out what cannot be read, and follows the folders the configuration names", async () => {
@@ -300,7 +348,7 @@ describe("the review of the tests the agents wrote", () => {
       { origin: "file", fileDigest: "a1", document: { ...DOCUMENT, repository: { stateDir: "state/", knowledgeDir: "kb" } } as OqasConfig },
       0,
     );
-    const reviews = new TestReviews(root, configuration, new MemoryTestDecisionStore(), IDLE);
+    const reviews = reviewsOf(root, configuration, new MemoryTestDecisionStore(), IDLE);
     const queue = await reviews.queue();
     assert.deepEqual(
       queue.tests.map(({ id, branch, designedAt }) => [id, branch, designedAt]),
@@ -332,7 +380,7 @@ describe("the decisions of the review", () => {
 
   it("set a test aside with why, keep it listed, and refuse to decide of it again or of a test no design gave", async () => {
     const decisions = new MemoryTestDecisionStore();
-    const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
+    const reviews = reviewsOf(repository(), await configured(), decisions, IDLE, () => AT);
     const decided = await reviews.decide(LIST, { status: "set_aside", reason: "covered", coveredBy: `${FOLDER}/other.spec.ts`, note: "Same steps." });
     const kept = {
       id: LIST,
@@ -351,7 +399,7 @@ describe("the decisions of the review", () => {
 
   it("keep a test set aside as a lesson of refusal when asked, for the design of the tests of its application, and none otherwise", async () => {
     const lessons = new MemoryLessonStore();
-    const reviews = new TestReviews(
+    const reviews = reviewsOf(
       repository(),
       await configured(),
       new MemoryTestDecisionStore(),
@@ -386,7 +434,7 @@ describe("the decisions of the review", () => {
 
   it("keep a lesson of refusal within the longest a lesson may be, for a long note", async () => {
     const lessons = new MemoryLessonStore();
-    const reviews = new TestReviews(
+    const reviews = reviewsOf(
       repository(),
       await configured(),
       new MemoryTestDecisionStore(),
@@ -405,7 +453,7 @@ describe("the decisions of the review", () => {
 
   it("put a test set aside back in review as it was, and refuse to for a test in review, validated, or no design gave", async () => {
     const decisions = new MemoryTestDecisionStore();
-    const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
+    const reviews = reviewsOf(repository(), await configured(), decisions, IDLE, () => AT);
     await reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" });
     await decisions.set({ id: OPEN, status: "validated", at: AT.toISOString(), version: 1 });
     await reviews.restore(LIST);
@@ -429,7 +477,7 @@ describe("the decisions of the review", () => {
         return Promise.resolve({ items: [], anomalies: [], sources: [] });
       },
     };
-    const reviews = new TestReviews(root, await configured(), decisions, IDLE, () => AT, undefined, undefined, tests);
+    const reviews = reviewsOf(root, await configured(), decisions, IDLE, () => AT, undefined, undefined, tests);
     assert.deepEqual(await reviews.decide(OPEN, { status: "validated" }), {
       decision: { id: OPEN, status: "validated", at: AT.toISOString(), version: 1 },
       entered: { branch: "main", committed: true },
@@ -457,7 +505,7 @@ describe("the decisions of the review", () => {
     const root = repository();
     git(root, "branch", "feature");
     git(root, "switch", "-q", "oqas/design-20261127T090000Z");
-    const reviews = new TestReviews(root, await configured(), new MemoryTestDecisionStore(), IDLE, () => AT);
+    const reviews = reviewsOf(root, await configured(), new MemoryTestDecisionStore(), IDLE, () => AT);
     // Of several branches that hold where the design started, main is the one.
     assert.deepEqual((await reviews.decide(LIST, { status: "validated" })).entered, { branch: "main", committed: true });
     assert.equal(git(root, "branch", "--show-current").trim(), "main");
@@ -467,10 +515,10 @@ describe("the decisions of the review", () => {
     const root = repository();
     const busy = { sessions: () => Promise.resolve([{ state: "queued" }] as never) };
     await assert.rejects(
-      new TestReviews(root, await configured(), new MemoryTestDecisionStore(), busy).decide(LIST, { status: "validated" }),
+      reviewsOf(root, await configured(), new MemoryTestDecisionStore(), busy).decide(LIST, { status: "validated" }),
       new ReviewRefusedError("A session runs or waits in the test repository: validate the test once it ended."),
     );
-    const reviews = new TestReviews(root, await configured(), new MemoryTestDecisionStore(), IDLE);
+    const reviews = reviewsOf(root, await configured(), new MemoryTestDecisionStore(), IDLE);
     // What the harness writes itself does not stop it; a file of the person does.
     written(root, "oqas.json", "{}\n");
     written(root, "package.json", '{ "changed": true }\n');
@@ -495,7 +543,7 @@ describe("the decisions of the review", () => {
     const root = repository();
     git(root, "branch", "-m", "main", "trunk");
     git(root, "switch", "-q", "oqas/design-20261127T090000Z");
-    const reviews = new TestReviews(root, await configured(), new MemoryTestDecisionStore(), IDLE, () => AT);
+    const reviews = reviewsOf(root, await configured(), new MemoryTestDecisionStore(), IDLE, () => AT);
     assert.deepEqual((await reviews.decide(LIST, { status: "validated" })).entered, { branch: "trunk", committed: true });
     git(root, "switch", "-q", "--detach", "HEAD");
     // git commits with the hooks of the repository: one that refuses the commit refuses the validation, with what git said.
@@ -511,7 +559,7 @@ describe("a decision made from a version another decision replaced", () => {
 
   it("is refused, with where the test stands and its version, and nothing is applied: the first of two decisions from one version is kept", async () => {
     const decisions = new MemoryTestDecisionStore();
-    const reviews = new TestReviews(repository(), await configured(), decisions, IDLE, () => AT);
+    const reviews = reviewsOf(repository(), await configured(), decisions, IDLE, () => AT);
     assert.equal((await reviews.queue()).tests.find(({ id }) => id === LIST)!.version, 0);
     await reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" }, 0);
     const stale = new StaleVersionError(`The test ${PATH} is set aside`, 0, 1);
@@ -527,7 +575,7 @@ describe("a decision made from a version another decision replaced", () => {
   it("is refused too when another decision was kept between the read and the write", async () => {
     const decisions = new MemoryTestDecisionStore();
     const racing = { list: () => decisions.list(), set: () => Promise.resolve(false), drop: () => Promise.resolve(false) };
-    const reviews = new TestReviews(repository(), await configured(), racing, IDLE, () => AT);
+    const reviews = reviewsOf(repository(), await configured(), racing, IDLE, () => AT);
     await assert.rejects(reviews.decide(LIST, { status: "set_aside", reason: "wrong_level" }), new StaleVersionError(`The test ${PATH} is in review`, 0, 0));
     await decisions.set({ id: LIST, status: "set_aside", at: AT.toISOString(), reason: "wrong_level", version: 1 });
     await assert.rejects(reviews.restore(LIST), new StaleVersionError(`The test ${PATH} is set aside`, 1, 1));
@@ -561,7 +609,7 @@ describe("the correction of a test to review", () => {
   it("resumes the session that wrote the test with what the person asks, and keeps it in correction while that session goes on", async () => {
     const decisions = new MemoryTestDecisionStore();
     const sessions = writers();
-    const reviews = new TestReviews(repository(), await configured(), decisions, sessions, () => AT);
+    const reviews = reviewsOf(repository(), await configured(), decisions, sessions, () => AT);
     const corrected = await reviews.correct(LIST, { instruction: "Use the order of Max." });
     const decision = { id: LIST, status: "in_correction", at: AT.toISOString(), instruction: "Use the order of Max.", session: "s1", version: 1 };
     assert.deepEqual([corrected.decision, corrected.session.state], [decision, "running"]);
@@ -583,7 +631,7 @@ describe("the correction of a test to review", () => {
     assert.deepEqual([proposal.status, proposal.decision], ["in_review", decision]);
     // Kept as a lesson when asked, the instruction is given to the agents that design the tests of the application.
     const lessons = new MemoryLessonStore();
-    const remembering = new TestReviews(
+    const remembering = reviewsOf(
       repository(),
       await configured(),
       decisions,
@@ -601,8 +649,7 @@ describe("the correction of a test to review", () => {
 
   it("is refused for a test not in review, one no session of the instance wrote, one whose session goes on, or one no design gave, and resumes the session that ran when the design was produced", async () => {
     const decisions = new MemoryTestDecisionStore();
-    const reviews = (sessions: ReviewSessions) =>
-      configured().then((configuration) => new TestReviews(repository(), configuration, decisions, sessions, () => AT));
+    const reviews = (sessions: ReviewSessions) => configured().then((configuration) => reviewsOf(repository(), configuration, decisions, sessions, () => AT));
     await decisions.set({ id: LIST, status: "set_aside", at: AT.toISOString(), reason: "wrong_level", version: 1 });
     await assert.rejects(
       (await reviews(writers())).correct(LIST, { instruction: "x" }),

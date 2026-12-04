@@ -15,6 +15,7 @@ import {
   SchemaMigrations,
   SessionStore,
   DefectStore,
+  ReviewCatalogStore,
   TestCatalogStore,
   TestDecisionStore,
   TestStore,
@@ -50,6 +51,7 @@ import { SchemaCheck } from "./schema-check.ts";
     { provide: LessonStore, useFactory: (instance: InstanceDatabase) => instance.lessons, inject: [InstanceDatabase] },
     { provide: TestStore, useFactory: (instance: InstanceDatabase) => instance.tests, inject: [InstanceDatabase] },
     { provide: TestDecisionStore, useFactory: (instance: InstanceDatabase) => instance.testDecisions, inject: [InstanceDatabase] },
+    { provide: ReviewCatalogStore, useFactory: (instance: InstanceDatabase) => instance.reviewCatalog, inject: [InstanceDatabase] },
     { provide: DefectStore, useFactory: (instance: InstanceDatabase) => instance.defects, inject: [InstanceDatabase] },
     SchemaCheck,
   ],
@@ -71,6 +73,7 @@ import { SchemaCheck } from "./schema-check.ts";
     TestStore,
     TestCatalogStore,
     TestDecisionStore,
+    ReviewCatalogStore,
     DefectStore,
   ],
 })

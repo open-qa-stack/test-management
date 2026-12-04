@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ExecutionStorePort, RepositorySyncReport } from "@open-qa-stack/domain";
 import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 import type { PastRuns } from "../executions/past-runs.ts";
+import type { DesignedTests } from "../reviews/designed-tests.ts";
 import type { RepositoryTests } from "../tests/repository-tests.ts";
 import { readReport } from "../executions/report-reading.ts";
 
@@ -18,6 +19,8 @@ export interface RepositorySyncOptions {
   readonly blocks: Pick<RepositoryBlocks, "refresh">;
   /** The tests of the repository, read again from their files. */
   readonly tests: Pick<RepositoryTests, "refresh">;
+  /** The tests the designs wrote, read again from the test repository for the review. */
+  readonly designs: Pick<DesignedTests, "refresh">;
 }
 
 /**
@@ -26,14 +29,14 @@ export interface RepositorySyncOptions {
  * and holds no rule of its own.
  *
  * @remarks
- * It reads the tests and the catalogue of the blocks again, keeps the runs the instance did not keep yet, and gives the executions
+ * It reads the tests, those the designs wrote and the catalogue of the blocks again, keeps the runs the instance did not keep yet, and gives the executions
  * kept without their tests in steps what their report tells: how their steps ended, and their tests in steps, the
  * captures their report holds written to files. Each request otherwise reads the database alone.
  */
 export class RepositorySync {
   readonly #options: RepositorySyncOptions;
 
-  /** @param options - The test repository, where its executions are kept, its past runs, its tests and its catalogue of blocks. */
+  /** @param options - The test repository, where its executions are kept, its past runs, its tests, those its designs wrote and its catalogue of blocks. */
   constructor(options: RepositorySyncOptions) {
     this.#options = options;
   }
@@ -45,8 +48,9 @@ export class RepositorySync {
    * @throws When the database cannot be read, or refuses what it is given.
    */
   async sync(): Promise<RepositorySyncReport> {
-    const { repository, executions, pastRuns, blocks, tests } = this.#options;
+    const { repository, executions, pastRuns, blocks, tests, designs } = this.#options;
     const listed = (await tests.refresh()).items.length;
+    await designs.refresh();
     // The catalogue comes first: the tests in steps tell the steps of its blocks.
     const { items } = await blocks.refresh();
     const runs = await pastRuns.take();

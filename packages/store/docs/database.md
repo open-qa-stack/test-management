@@ -259,6 +259,16 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `path` | `text`, primary key | The path of the file, relative to the root of the test repository. |
 | `content` | `text` | Its text, as it was read. |
 
+### The tests the designs wrote
+
+`review_catalog` holds the tests the designs wrote for a person to review, as they were last read from the test repository, in one row: `ReviewCatalogStore` replaces it at each reading, and the queue of the review reads it there rather than the designs and their branches.
+
+| Column of `review_catalog` | Type | Why |
+|---|---|---|
+| `id` | `integer`, primary key | `1`: the one row. |
+| `items` | `json` | The tests, each with what the review shows of it and its files (`DesignedProposal`), the latest design of each identifier, in the order of the designs. |
+| `read_at` | `timestamptz(3)` | When the repository was read. |
+
 ### The versions of the tests
 
 `test_versions` holds one row each version of a test. In the transaction that keeps an execution, each result with a digest of its test is compared with the latest version of the test: the same digest keeps it, which takes the commit of the execution when the test was the same in it and the version had none; another digest makes a new version, numbered after it. `ExecutionStore` reads the versions of the tests of one file, the latest first, then by their titles, each with how many executions ran it.

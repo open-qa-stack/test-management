@@ -19,6 +19,7 @@ import {
   RepositoryBlocks,
   RepositorySetup,
   RepositorySync,
+  DesignedTests,
   RepositoryTests,
   Schedules,
   Secrets,
@@ -64,6 +65,8 @@ export interface Operations {
   readonly code: TestSources;
   /** The executions of tests the instance keeps. */
   readonly executions: Executions;
+  /** The tests the designs wrote, as the instance keeps them for the review. */
+  readonly designs: DesignedTests;
   /** The tests the agents wrote, for a person to review. */
   readonly reviews: TestReviews;
   /** The defects reported from tests that failed. */
@@ -134,6 +137,7 @@ export async function openOperations(
     executions: instance.executions,
     blockCatalog: instance.blockCatalog,
     testCatalog: { catalogs: instance.testCatalog, identities: instance.tests },
+    reviewCatalog: instance.reviewCatalog,
     repository: hosts ? repository : undefined,
     takesOver: false,
     mapsKnowledge: stays,
@@ -153,6 +157,7 @@ export async function openOperations(
   const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
   const blocks = new RepositoryBlocks({ repository, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
   const pastRuns = new PastRuns(repository, instance.configuration, instance.executions, blocks);
+  const designs = new DesignedTests({ repository, configuration: instance.configuration, catalogs: instance.reviewCatalog });
   return {
     sessions,
     configuration,
@@ -174,13 +179,22 @@ export async function openOperations(
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
     blocks,
-    sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests }),
+    sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests, designs }),
     pastRuns,
     tests,
     readings: new TestReadings(repository, instance.configuration, instance.executions),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
-    reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons, undefined, tests),
+    designs,
+    reviews: new TestReviews({
+      repository,
+      configuration: instance.configuration,
+      decisions: instance.testDecisions,
+      sessions,
+      designs,
+      lessons: instance.lessons,
+      tests,
+    }),
     defects: new Defects(instance.defects, instance.executions, instance.campaigns),
     memory: new AgentMemory(instance.lessons, instance.memory),
     close,

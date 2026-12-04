@@ -10,6 +10,7 @@ export { DatabaseStatus } from "./database/database-status.ts";
 export { DatabaseUnavailableError } from "./database/database-unavailable-error.ts";
 export { DatabaseUrl } from "./database/database-url.ts";
 export { DomainSettingStore } from "./domains/domain-setting-store.ts";
+export { ReviewCatalogStore } from "./reviews/review-catalog-store.ts";
 export { TestDecisionStore } from "./reviews/test-decision-store.ts";
 export { LessonStore } from "./lessons/lesson-store.ts";
 export { DefectStore } from "./defects/defect-store.ts";

@@ -409,7 +409,9 @@ const { items, anomalies } = await blocks.catalog();
 | `catalog()` | The blocks kept, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description, the tests and journeys that import it and its state; then what keeps some apart. Read from the files when none is kept yet. None for a host without a repository, or before a revision is in force. |
 | `refresh()` | Reads the blocks from the files as they are now, and keeps them in place of the catalogue before. A host calls it, not a person. |
 
-`RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the tests and the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
+`RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the tests, those the designs wrote and the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
+
+`DesignedTests` gives the tests the designs wrote for a person to review, as the database of the instance keeps them (`ReviewCatalogStorePort`): each with its scenario, its runs, the remarks of the agents that reviewed it, and the files its design wrote for it. They are read from the state of the designs, their plans and their branches once, then kept: they are read again when the host starts, when a session ends, and by `RepositorySync`. `TestReviews` lists them with what a person decided of each, and takes a test validated into the working branch: no request reads the test repository, and only a decision writes in it.
 
 [The API](../../../apps/api/docs/blocks.md) says it in HTTP.
 

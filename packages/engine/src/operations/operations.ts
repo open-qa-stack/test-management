@@ -15,6 +15,7 @@ import type { KnowledgeSources } from "../knowledge/knowledge-sources.ts";
 import type { RepositorySetup } from "../repository/repository-setup.ts";
 import type { Secrets } from "../secrets/secrets.ts";
 import type { Sessions } from "../sessions/sessions.ts";
+import type { DesignedTests } from "../reviews/designed-tests.ts";
 import type { TestReviews } from "../reviews/test-reviews.ts";
 import type { Defects } from "../defects/defects.ts";
 import type { AgentMemory } from "../memory/agent-memory.ts";
@@ -40,6 +41,7 @@ export interface EngineClasses {
   readonly RepositoryBlocks: RepositoryBlocks;
   readonly RepositorySync: RepositorySync;
   readonly TestReviews: TestReviews;
+  readonly DesignedTests: DesignedTests;
   readonly Defects: Defects;
   readonly AgentMemory: AgentMemory;
   readonly TestReadings: TestReadings;
@@ -72,6 +74,7 @@ export const ENGINE_OPERATIONS: MethodsOf = OPERATIONS;
  * - `RepositoryTests.list`: the campaigns check the tests they choose against it.
  * - `RepositoryTests.refresh`: a host reads the tests again as it starts, as do the end of a session, a test changed or validated, and the resynchronisation.
  * - `RepositoryTests.source`: the source of a test is read from it.
+ * - `DesignedTests.list` and `DesignedTests.refresh`: the review reads the tests the designs wrote from it; a host reads them again as it starts, as do the end of a session and the resynchronisation.
  * - `Schedules.start` and `Schedules.stop`: the host that launches the tests of the schedules starts and stops them as it starts and stops.
  */
 export const HOST_METHODS = {
@@ -82,5 +85,6 @@ export const HOST_METHODS = {
   PastRuns: ["take"],
   RepositoryBlocks: ["refresh"],
   RepositoryTests: ["list", "refresh", "source"],
+  DesignedTests: ["list", "refresh"],
   Schedules: ["start", "stop"],
 } as const satisfies MethodsOf;

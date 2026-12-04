@@ -27,6 +27,7 @@ import { executionSteps } from "./0026-execution-steps.ts";
 import { blockCatalog } from "./0027-block-catalog.ts";
 import { executionViews } from "./0028-execution-views.ts";
 import { testCatalog } from "./0029-test-catalog.ts";
+import { reviewCatalog } from "./0030-review-catalog.ts";
 import type { Migration } from "kysely/migration";
 
 /**
@@ -63,4 +64,5 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   "0027_block_catalog": blockCatalog,
   "0028_execution_views": executionViews,
   "0029_test_catalog": testCatalog,
+  "0030_review_catalog": reviewCatalog,
 };
