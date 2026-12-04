@@ -88,6 +88,11 @@
   padding-left: var(--space-4);
 }
 
+/* A block or a relay the step holds that failed, in the tone of the failure. */
+.test-substeps .ko {
+  color: var(--ko);
+}
+
 .test-compare {
   display: grid;
   grid-template-columns: max-content 1fr;

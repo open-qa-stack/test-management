@@ -1,8 +1,8 @@
-import type { PlannedScenario, PlannedStep } from "@open-qa-stack/domain";
+import { relayTitle, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
 import type { SpecAssertion, SpecOutline } from "@open-qa-stack/tools";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
 import { checkable, observed } from "./observed.ts";
-import { relayAt, relayLines, relayTitle } from "./relay.ts";
+import { relayAt, relayLines } from "./relay.ts";
 import { onTab } from "./tab-variable.ts";
 import type { Refusal } from "./refusal.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";

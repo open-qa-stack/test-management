@@ -36,7 +36,7 @@ export {
   type ReportEntry,
 } from "./report/json-report.ts";
 export { reportedFile, reportedPath } from "./report/reported-path.ts";
-export { qaViews, type QaCapture, type QaDetails, type QaStep, type QaView, type QaViews } from "./report/qa-view.ts";
+export { qaViews, type QaBlock, type QaCapture, type QaDetails, type QaStep, type QaStepRole, type QaView, type QaViews } from "./report/qa-view.ts";
 export { networkFailureAddresses, testVerdicts, type RunFacts, type TestVerdict } from "./test/test-verdicts.ts";
 export type { TestReference, TestRunner, TestTrial, TriedTest } from "./test/test-runner.ts";
 export type {
@@ -349,3 +349,4 @@ export type { MemoryStorePort } from "./memory/memory-store-port.ts";
 export type { RepositoryPreparation, RepositoryState } from "./test-repository/repository-setup-state.ts";
 export type { Block, BlockAnomaly, BlockCatalog, BlockFile, BlockInput, BlockUse, ExportedFunction, ImportingFile } from "./blocks/block.ts";
 export { blockCatalog, importedBlocks, importedModule } from "./blocks/block-catalog.ts";
+export { relayOf, relayTitle, type RelayLink } from "./blocks/relay-title.ts";

@@ -13,9 +13,11 @@ import {
   type ConfigurationQueries,
   type ExecutionStorePort,
   type JsonTest,
+  type QaBlock,
   type QaView,
   type TestReading,
 } from "@open-qa-stack/domain";
+import { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 
 /** The name of the report a run writes in its folder, the JSON of the Playwright reporter. */
 const REPORT_FILE = "report.json";
@@ -58,9 +60,9 @@ function traceOf(found: RunTest): string | undefined {
   return undefined;
 }
 
-/** The test of a run in steps, as the reader of its report gives it, under the same identifier. */
-function viewOf(found: RunTest): QaView {
-  const read = qaViews(found.report) as { readonly views: readonly QaView[] };
+/** The test of a run in steps, as the reader of its report gives it, under the same identifier, with the steps of the blocks given told. */
+function viewOf(found: RunTest, blocks: readonly QaBlock[] = []): QaView {
+  const read = qaViews(found.report, blocks) as { readonly views: readonly QaView[] };
   return read.views.find((candidate) => candidate.id === found.id)!;
 }
 
@@ -71,13 +73,15 @@ function viewOf(found: RunTest): QaView {
  *
  * @remarks
  * The runs are the folders `<stateDir>/runs/run-<date>/` of the test repository, each with the report the runner
- * wrote; the latest one whose report holds the test counts, unless an execution is named, whose report counts.
+ * wrote; the latest one whose report holds the test counts, unless an execution is named, whose report counts. The
+ * steps of the blocks of the repository, as they are now, and those that check a relay are told among the steps.
  * Nothing is kept: the reports are read at each call.
  */
 export class TestReadings {
   readonly #repository: string | undefined;
   readonly #configuration: ConfigurationQueries;
   readonly #executions: ExecutionStorePort;
+  readonly #blocks: RepositoryBlocks;
 
   /**
    * @param repository - Absolute path of the test repository; `undefined` for a host that has none, which reads none.
@@ -88,6 +92,7 @@ export class TestReadings {
     this.#repository = repository;
     this.#configuration = configuration;
     this.#executions = executions;
+    this.#blocks = new RepositoryBlocks(repository, configuration);
   }
 
   /**
@@ -105,7 +110,7 @@ export class TestReadings {
       path,
       run: found.run,
       ...(found.ranAt === undefined ? {} : { ranAt: found.ranAt }),
-      view: viewOf(found),
+      view: viewOf(found, (await this.#blocks.catalog()).items),
       traced: trace !== undefined && this.#within(trace),
     };
   }

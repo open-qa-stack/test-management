@@ -148,4 +148,47 @@ describe("the screen of what came of a test in an execution", () => {
     assert.match(asked, /<pre class="mono test-exchange-body" aria-label="Corps de la réponse">/);
     assert.doesNotMatch(asked, /Écran à l’étape/);
   });
+
+  it("tells, among the steps a step holds, the block by its title and the relay by its applications, one that failed in the tone of the failure", () => {
+    const view = RAN.view!;
+    const [first, second] = view.steps;
+    const journey: TestReading = {
+      ...RAN,
+      view: {
+        ...view,
+        steps: [
+          {
+            ...first!,
+            steps: [
+              {
+                title: "Open the policy",
+                state: "passed",
+                duration: 9,
+                role: { kind: "block", application: "policy-management", name: "openPolicy" },
+                steps: [],
+              },
+            ],
+          },
+          {
+            ...second!,
+            steps: [
+              {
+                title: "Relay from customer-self-service to policy-management",
+                state: "failed",
+                duration: 5000,
+                role: { kind: "relay", from: "customer-self-service", to: "policy-management" },
+                steps: [],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const html = screen({ value: journey });
+    assert.match(
+      textOf(html),
+      /Bloc · Open the policy Réussi · 224 ms 2\. Read its amounts Relais de customer-self-service vers policy-management · Échoué Échoué · 5,0 s/,
+    );
+    assert.match(html, /<li class="ko">Relais de customer-self-service vers policy-management · Échoué<\/li>/);
+  });
 });

@@ -279,6 +279,8 @@ await test.step("Relay from shop to customer-desk", async () => {
 });
 ```
 
+When the run comes, a test that failed in that step is `failed`, and its verdict names the relay: `The relay from shop to customer-desk did not hold: …`. A network error towards an application that a check after the run finds unreachable is `blocked`, and `indeterminate` when it answers again: a relay never fails for an application that does not answer. Read in steps, the test tells the relay it checks and each block it calls, with its state and its duration.
+
 `run_test` takes the whole text of the file, checks it, then runs it against the application. The checks come in tiers; the first tier that refuses gives all its reasons, and a text refused is not run:
 
 | Tier | Code              | Cause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

@@ -1,4 +1,5 @@
 import type { ExpectedElement, PlannedScenario } from "@open-qa-stack/domain";
+import { relayTitle } from "@open-qa-stack/domain";
 import { checkable } from "./observed.ts";
 
 /**
@@ -14,16 +15,6 @@ export interface Relay {
   readonly text: string;
   /** The element the plan gives for that text, if it gives one. */
   readonly element?: ExpectedElement;
-}
-
-/**
- * The title of the `test.step` that checks a relay, which the report then names.
- *
- * @param relay - The relay.
- * @returns The title.
- */
-export function relayTitle({ from, to }: Pick<Relay, "from" | "to">): string {
-  return `Relay from ${from} to ${to}`;
 }
 
 /**

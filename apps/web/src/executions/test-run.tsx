@@ -65,6 +65,13 @@ export function Comparison({ expected, received }: { readonly expected: string |
   );
 }
 
+/** The title of a step a step holds, as a person reads it: the relay it checks, or the block it is, by its title. */
+export function innerTitle(step: QaStep): string {
+  const { role } = step;
+  if (role === undefined) return step.title;
+  return role.kind === "relay" ? t("test.role.relay", { from: role.from, to: role.to }) : t("test.role.block", { title: step.title });
+}
+
 /** How a step ended, in a few words: failed or passed, how long it took, and for the one that failed what it expected and received. */
 function stepFacts(step: NumberedStep, view: QaView): string {
   const failed = step.state === "failed";
@@ -102,7 +109,10 @@ export function StepRows({ view, place, shown }: { readonly view: QaView; readon
           {step.steps.length > 0 && (
             <ul className="small muted test-substeps">
               {step.steps.map((inner, index) => (
-                <li key={index}>{inner.title}</li>
+                <li key={index} className={inner.state === "failed" ? "ko" : undefined}>
+                  {innerTitle(inner)}
+                  {inner.state === "failed" && ` · ${statusName(inner.state)}`}
+                </li>
               ))}
             </ul>
           )}

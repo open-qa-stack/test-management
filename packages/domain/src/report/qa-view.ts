@@ -1,3 +1,5 @@
+import type { Block } from "../blocks/block.ts";
+import { relayOf } from "../blocks/relay-title.ts";
 import type { ReportedStatus } from "../test/reported-test.ts";
 import { attemptErrors, reportEntries, type JsonAttachment, type JsonResult, type JsonStep } from "./json-report.ts";
 
@@ -22,6 +24,16 @@ export interface QaExchange {
   readonly body?: unknown;
 }
 
+/**
+ * What a step is in a test made of blocks: the step of a block the test calls, or the one that checks a relay from
+ * one application to another.
+ */
+export type QaStepRole =
+  { readonly kind: "block"; readonly application: string; readonly name: string } | { readonly kind: "relay"; readonly from: string; readonly to: string };
+
+/** The blocks a report is read with: the title of the step each one opens names it. */
+export type QaBlock = Pick<Block, "application" | "name" | "title">;
+
 /** A step of a test, as a person reads it: a `test.step` the test calls, with those it holds. */
 export interface QaStep {
   /** Its number, from 1, in the order of the report; none for a step another holds. */
@@ -35,6 +47,8 @@ export interface QaStep {
   readonly capture?: QaCapture;
   /** What it exchanged with an API, for a step of a test of an API; it then has no capture. */
   readonly exchange?: QaExchange;
+  /** What it is in a test made of blocks, a block or a relay; none for another step. */
+  readonly role?: QaStepRole;
   /** The steps it holds, in their order. */
   readonly steps: readonly QaStep[];
 }
@@ -87,15 +101,18 @@ const COLOURS = /\u001b\[[0-9;]*m/g;
  * capture the runner took at the failure, its `screenshot`; a step with none is told among `uncaptured`. The
  * expected and the received values come from the message of the error when it gives both, as `Expected: …` and
  * `Received: …` lines; otherwise neither is given, and the whole message stays in the details. Steps the test did not
- * reach are not in the report, and are not made up.
+ * reach are not in the report, and are not made up. A step is told as a block when its title is that of a block
+ * given, and as a relay when its title is that of the step that checks one.
  *
  * @param json - The text of the report.
+ * @param blocks - The blocks of the repository, whose steps are told; none by default.
  * @returns Each test of the report, in its order; or why the report cannot be read, empty or of another form.
  */
-export function qaViews(json: string): QaViews {
+export function qaViews(json: string, blocks: readonly QaBlock[] = []): QaViews {
   const entries = reportEntries(json);
   if (entries === undefined) return { unavailable: json.trim() === "" ? "The report is empty." : "The report is no JSON of the Playwright reporter." };
-  return { views: entries.map(({ id, test }) => viewOf(id, test.status, test.results.at(-1))) };
+  const roleOf = roles(blocks);
+  return { views: entries.map(({ id, test }) => viewOf(id, test.status, test.results.at(-1), roleOf)) };
 }
 
 /** Where an attempt of a test failed and why, as its report says it. */
@@ -129,12 +146,12 @@ export function attemptFailure(result: JsonResult | undefined): AttemptFailure {
 }
 
 /** A test in steps, from its last attempt; none of its steps when it made no attempt. */
-function viewOf(id: string, status: ReportedStatus, result: JsonResult | undefined): QaView {
+function viewOf(id: string, status: ReportedStatus, result: JsonResult | undefined, roleOf: RoleOf): QaView {
   const attachments = result?.attachments ?? [];
   const { failedStep: failed, message, expected, received } = attemptFailure(result);
   // The step that failed, with no capture of its own, shows the page the runner captured at the failure.
   const atFailure = attachments.find((attachment) => attachment.name === "screenshot" && attachment.contentType?.startsWith("image/") === true);
-  const steps = (result?.steps ?? []).map((step, at) => stepOf(step, attachments, at + 1, at + 1 === failed ? atFailure : undefined));
+  const steps = (result?.steps ?? []).map((step, at) => stepOf(step, attachments, roleOf, at + 1, at + 1 === failed ? atFailure : undefined));
   const [error] = result === undefined ? [] : attemptErrors(result);
   const kept = (name: string) => attachments.find((attachment) => attachment.name === name)?.path;
   const trace = kept("trace");
@@ -162,16 +179,18 @@ function viewOf(id: string, status: ReportedStatus, result: JsonResult | undefin
  * A step, numbered when it is one the test calls, with what it exchanged with an API or the capture attached under its
  * number — or, for want of either, the capture given — and the steps it holds.
  */
-function stepOf(step: JsonStep, attachments: readonly JsonAttachment[], number?: number, otherwise?: JsonAttachment): QaStep {
+function stepOf(step: JsonStep, attachments: readonly JsonAttachment[], roleOf: RoleOf, number?: number, otherwise?: JsonAttachment): QaStep {
   const own = number === undefined ? undefined : attachments.find((attachment) => attachment.name === String(number));
   const exchange = own === undefined ? undefined : exchangeOf(own);
   const attached = exchange === undefined ? (own ?? otherwise) : undefined;
+  const role = roleOf(step.title);
   return {
     ...(number === undefined ? {} : { number }),
     title: step.title,
     state: step.error === undefined ? "passed" : "failed",
     duration: step.duration ?? 0,
     ...(exchange === undefined ? {} : { exchange }),
+    ...(role === undefined ? {} : { role }),
     ...(attached === undefined
       ? {}
       : {
@@ -181,7 +200,19 @@ function stepOf(step: JsonStep, attachments: readonly JsonAttachment[], number?:
             ...(attached.path === undefined ? {} : { path: attached.path }),
           },
         }),
-    steps: (step.steps ?? []).map((inner) => stepOf(inner, attachments)),
+    steps: (step.steps ?? []).map((inner) => stepOf(inner, attachments, roleOf)),
+  };
+}
+
+/** What tells the role of a step from its title. */
+type RoleOf = (title: string) => QaStepRole | undefined;
+
+/** The role of a step by its title: a relay by the title of the step that checks one, a block by the title of its step. */
+function roles(blocks: readonly QaBlock[]): RoleOf {
+  const byTitle = new Map(blocks.map(({ application, name, title }) => [title, { kind: "block" as const, application, name }]));
+  return (title) => {
+    const relay = relayOf(title);
+    return relay === undefined ? byTitle.get(title) : { kind: "relay", ...relay };
   };
 }
 
