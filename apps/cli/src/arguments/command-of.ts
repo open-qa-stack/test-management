@@ -61,8 +61,11 @@ export function commandOf(
   if (name === "executions") return executionsOf(rest, opens || follow);
   if (name === "campaigns") return campaignsOf(rest, { environment, brief, follow });
   if (name === "schedules") return schedulesOf(rest, { environment, campaign, brief, follow });
+  if (name === "repository" && !opens && !follow && rest.length === 1 && rest[0] === "sync") return { name, action: "sync" };
   if (name === "repository" || name === "project")
-    return opens || follow || rest.length > 0 ? `oqas ${name} takes nothing after it, and no --brief, --environment nor --follow.` : { name };
+    return opens || follow || rest.length > 0
+      ? `oqas ${name} takes ${name === "repository" ? "sync or nothing" : "nothing"} after it, and no --brief, --environment nor --follow.`
+      : { name };
   if (name === "launch") {
     if (brief !== undefined || follow) return "oqas launch runs tests as they are: it takes --environment, and no --brief nor --follow.";
     return { name: "launch", paths: rest, ...(environment === undefined ? {} : { environment }) };

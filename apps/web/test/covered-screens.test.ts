@@ -1017,6 +1017,9 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("link", { name: "Dépôt de tests" }).click();
         await page.waitForURL(/#\/configuration\?part=repository$/);
         await page.waitForFunction(() => document.getElementById("config-repository")!.getBoundingClientRect().top < window.innerHeight / 2);
+        // The test repository is read again into the instance, which tells what it brought.
+        await page.getByRole("button", { name: "Relire le dépôt de tests" }).click();
+        await page.getByRole("status").filter({ hasText: "Dépôt de tests relu" }).waitFor();
         // The settings of an expert are folded: those of the model, then those of the autonomy.
         await page
           .locator("details", { has: page.getByLabel("Attente d’une réponse, en secondes") })

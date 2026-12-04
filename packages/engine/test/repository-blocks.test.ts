@@ -6,6 +6,7 @@ import { describe, it } from "vitest";
 import type { OqasConfig } from "@open-qa-stack/domain";
 import { RepositoryBlocks } from "../src/index.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
+import { MemoryBlockCatalogStore } from "./support/memory-block-catalog-store.ts";
 import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
 
 /** A configuration whose applications are in the folder `suites`, their blocks in `actions`. */
@@ -32,11 +33,21 @@ function repository(): string {
   return root;
 }
 
+/** The catalogue of the blocks of a repository, kept in memory, with the executions given, read at the date given. */
+function blocksOf(
+  root: string | undefined,
+  configuration: MemoryConfigurationStore,
+  executions = new MemoryExecutionStore(),
+  catalogs = new MemoryBlockCatalogStore(),
+) {
+  return new RepositoryBlocks({ repository: root, configuration, executions, catalogs, now: () => new Date("2026-12-04T10:00:00.000Z") });
+}
+
 describe("the catalogue of the blocks of the test repository", () => {
   it("is read under the folders of the configuration in force", async () => {
     const configuration = new MemoryConfigurationStore();
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await new RepositoryBlocks(repository(), configuration).catalog(), {
+    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), {
       items: [
         {
           application: "shop",
@@ -56,9 +67,9 @@ describe("the catalogue of the blocks of the test repository", () => {
 
   it("is empty without a repository or without a revision in force", async () => {
     const configuration = new MemoryConfigurationStore();
-    assert.deepEqual(await new RepositoryBlocks(repository(), configuration).catalog(), { items: [], anomalies: [] });
+    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), { items: [], anomalies: [] });
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await new RepositoryBlocks(undefined, configuration).catalog(), { items: [], anomalies: [] });
+    assert.deepEqual(await blocksOf(undefined, configuration).catalog(), { items: [], anomalies: [] });
   });
 
   it("gives each block how its step ended in the latest execution kept that ran it, without reading a report", async () => {
@@ -67,11 +78,35 @@ describe("the catalogue of the blocks of the test repository", () => {
     const executions = new MemoryExecutionStore();
     const kept = (id: string, ranAt: string, result: "passed" | "failed") =>
       executions.add({ id, origin: "design", ranAt, report: `.oqas/runs/${id}/report.json`, results: [] }, [{ title: "Add to the cart", result }]);
-    const blocks = new RepositoryBlocks(repository(), configuration, executions);
+    const blocks = blocksOf(repository(), configuration, executions);
     assert.equal((await blocks.catalog()).items[0]?.state, undefined);
     await kept("e1", "2026-12-03T10:00:00.000Z", "failed");
     await kept("e2", "2026-12-04T10:00:00.000Z", "passed");
     await executions.add({ id: "e3", origin: "design", ranAt: "2026-12-05T10:00:00.000Z", report: "r.json", results: [] });
     assert.deepEqual((await blocks.catalog()).items[0]?.state, { result: "passed", execution: "e2", ranAt: "2026-12-04T10:00:00.000Z" });
+  });
+
+  it("is kept once read, and read again from the files only when it is refreshed", async () => {
+    const configuration = new MemoryConfigurationStore();
+    await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+    const root = repository();
+    const catalogs = new MemoryBlockCatalogStore();
+    const blocks = blocksOf(root, configuration, new MemoryExecutionStore(), catalogs);
+    assert.equal((await blocks.catalog()).items.length, 1);
+    assert.equal(catalogs.readAt, "2026-12-04T10:00:00.000Z");
+    // A block written since is not read while the catalogue is not refreshed.
+    writeFileSync(
+      join(root, "suites/shop/actions/search.ts"),
+      'declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };\nexport const search = () => test.step("Search", async () => 1);\n',
+    );
+    assert.equal((await blocks.catalog()).items.length, 1);
+    assert.deepEqual(
+      (await blocks.refresh()).items.map(({ name, state }) => [name, state]),
+      [
+        ["addToCart", undefined],
+        ["search", undefined],
+      ],
+    );
+    assert.equal((await blocks.catalog()).items.length, 2);
   });
 });

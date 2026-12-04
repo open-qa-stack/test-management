@@ -49,6 +49,8 @@ export interface ConfigurationControls extends Omit<ConfigurationEdit, "errors" 
   /** Writes the revision in force to the configuration file. */
   readonly writeFile: MouseEventHandler<HTMLButtonElement>;
   readonly testModel: MouseEventHandler<HTMLButtonElement>;
+  /** Reads the test repository again into the instance. */
+  readonly syncRepository: MouseEventHandler<HTMLButtonElement>;
   /** Tests the knowledge source of the draft its button names by its rank. */
   readonly checkSource: MouseEventHandler<HTMLButtonElement>;
   /** Tests the address of an environment the button names by the pointer of its field. */
@@ -197,7 +199,11 @@ export function ConfigurationScreen({ project, state, controls, route, prompts, 
               route={route}
               footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
             />
-            <RepositoryCard {...(draft.repository === undefined ? {} : { repository: draft.repository })} />
+            <RepositoryCard
+              {...(draft.repository === undefined ? {} : { repository: draft.repository })}
+              {...(state.repositorySync === undefined ? {} : { sync: state.repositorySync })}
+              onSync={controls.syncRepository}
+            />
           </div>
           <div className="card config-foot">
             <SaveBar

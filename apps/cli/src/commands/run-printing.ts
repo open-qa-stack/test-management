@@ -19,7 +19,7 @@ import { scheduled } from "./schedules-command.ts";
 import { modelled } from "./model-command.ts";
 import type { Operations } from "./operations.ts";
 import type { PrintingCommand } from "./printing-command.ts";
-import { projected, stood } from "./project-commands.ts";
+import { projected, stood, synced } from "./project-commands.ts";
 import { valued } from "./secrets-command.ts";
 import { listed, shown, stopped } from "./session-commands.ts";
 import { tested } from "./tests-command.ts";
@@ -61,12 +61,15 @@ export async function runPrinting(
     case "charter":
       return await chartered({ configuration, options, io });
     case "blocks":
-      // The blocks are read with the configuration of oqas.json, which says where the applications are.
+      // The blocks are read with the configuration of oqas.json, which says where the applications are; the command
+      // starts as a host does, and reads the catalogue again from the files.
       await configuration.inForce();
+      await operations.blocks.refresh();
       return blocked(await operations.blocks.catalog(), { options, io });
     case "project":
       return projected(await sessions.project(), { options, io });
     case "repository":
+      if (command.action === "sync") return synced(await operations.sync.sync(), { options, io });
       return stood(await operations.setup.state(), { options, io });
     case "applications":
       return await addressesChecked({ configuration, addresses, command, options, io });

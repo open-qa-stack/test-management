@@ -1,4 +1,14 @@
-import type { CampaignStatus, ExecutionOrigin, ScheduleDay, ExecutionVerdict, MemoryKind, OqasConfig, RevisionOrigin } from "@open-qa-stack/domain";
+import type {
+  Block,
+  BlockAnomaly,
+  CampaignStatus,
+  ExecutionOrigin,
+  ScheduleDay,
+  ExecutionVerdict,
+  MemoryKind,
+  OqasConfig,
+  RevisionOrigin,
+} from "@open-qa-stack/domain";
 import type { AgentRole, Application, SessionEvent, SessionResult, SessionScope, SessionState } from "@open-qa-stack/domain/sessions";
 import type { StoredBoolean, StoredInstant, StoredJson } from "./stored-values.ts";
 
@@ -179,6 +189,14 @@ export interface ExecutionResultsTable {
   qualifications: string | null;
 }
 
+/** The catalogue of the blocks of the test repository as it was last read from its files, in its one row, `1`. */
+export interface BlockCatalogTable {
+  id: number;
+  items: StoredJson<readonly Block[]>;
+  anomalies: StoredJson<readonly BlockAnomaly[]>;
+  read_at: StoredInstant;
+}
+
 /** How each step of an execution ended, one row per title of a step, `passed` or `failed`. */
 export interface ExecutionStepsTable {
   execution_id: string;
@@ -317,6 +335,7 @@ export interface StoreSchema {
   executions: ExecutionsTable;
   execution_results: ExecutionResultsTable;
   execution_steps: ExecutionStepsTable;
+  block_catalog: BlockCatalogTable;
   test_versions: TestVersionsTable;
   tests: TestsTable;
   domain_settings: DomainSettingsTable;

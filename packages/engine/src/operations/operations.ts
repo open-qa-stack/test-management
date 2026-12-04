@@ -19,6 +19,7 @@ import type { TestReviews } from "../reviews/test-reviews.ts";
 import type { Defects } from "../defects/defects.ts";
 import type { AgentMemory } from "../memory/agent-memory.ts";
 import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
+import type { RepositorySync } from "../repository/repository-sync.ts";
 import type { RepositoryTests } from "../tests/repository-tests.ts";
 import type { TestReadings } from "../tests/test-readings.ts";
 import type { TestSources } from "../tests/test-sources.ts";
@@ -37,6 +38,7 @@ export interface EngineClasses {
   readonly KnowledgeMapping: KnowledgeMapping;
   readonly RepositoryTests: RepositoryTests;
   readonly RepositoryBlocks: RepositoryBlocks;
+  readonly RepositorySync: RepositorySync;
   readonly TestReviews: TestReviews;
   readonly Defects: Defects;
   readonly AgentMemory: AgentMemory;
@@ -66,6 +68,7 @@ export const ENGINE_OPERATIONS: MethodsOf = OPERATIONS;
  * - `Secrets.current`: the operations on sessions read the environment of the runs through it.
  * - `KnowledgeDomains.forget`: the execution of a session forgets what was set of the domains its cartography no longer found.
  * - `PastRuns.take`: a host keeps the runs of the repository as executions as it starts.
+ * - `RepositoryBlocks.refresh`: a host reads the catalogue of the blocks again as it starts, and the keeping of an execution does after the run.
  * - `RepositoryTests.list`: the campaigns check the tests they choose against it.
  * - `Schedules.start` and `Schedules.stop`: the host that launches the tests of the schedules starts and stops them as it starts and stops.
  */
@@ -75,6 +78,7 @@ export const HOST_METHODS = {
   Secrets: ["current"],
   KnowledgeDomains: ["forget"],
   PastRuns: ["take"],
+  RepositoryBlocks: ["refresh"],
   RepositoryTests: ["list"],
   Schedules: ["start", "stop"],
 } as const satisfies MethodsOf;

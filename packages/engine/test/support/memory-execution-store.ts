@@ -59,6 +59,18 @@ export class MemoryExecutionStore implements ExecutionStorePort {
     return Promise.resolve(latest);
   }
 
+  stepless(): Promise<Pick<Execution, "id" | "report">[]> {
+    const stepless = this.#executions.filter(({ id }) => (this.#steps.get(id) ?? []).length === 0);
+    return Promise.resolve(
+      stepless.toSorted((left, right) => left.ranAt.localeCompare(right.ranAt) || left.id.localeCompare(right.id)).map(({ id, report }) => ({ id, report })),
+    );
+  }
+
+  keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void> {
+    if (this.#executions.some((execution) => execution.id === id) && (this.#steps.get(id) ?? []).length === 0) this.#steps.set(id, steps);
+    return Promise.resolve();
+  }
+
   page({ limit, before, outcome, origin, campaign, schedule, since }: ExecutionQuery): Promise<ExecutionList> {
     const latest = this.#latest().filter(
       ({ results, ranAt, origin: from, campaignId, scheduleId }) =>

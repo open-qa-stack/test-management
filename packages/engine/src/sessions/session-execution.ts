@@ -141,9 +141,9 @@ export class SessionExecution {
 
   /** Keeps the execution of the tests the session ran; @returns why it could not be kept, `undefined` once it is. */
   async #record(id: string, repository: string, report: NonNullable<SessionRunStore["report"]>, now: () => Date): Promise<string | undefined> {
-    const { configuration, executions: store } = this.#host;
+    const { configuration, executions: store, blockCatalog: catalogs } = this.#host;
     try {
-      await new ExecutionRecorder({ repository, configuration, store, now }).record(report.path, {
+      await new ExecutionRecorder({ repository, configuration, store, now, ...(catalogs === undefined ? {} : { catalogs }) }).record(report.path, {
         origin: "design",
         environment: report.environment,
         sessionId: id,

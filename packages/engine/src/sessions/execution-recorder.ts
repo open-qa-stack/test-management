@@ -2,8 +2,16 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DEFAULT_REPOSITORY, executionResults, executionSteps, type Execution, type ExecutionStorePort } from "@open-qa-stack/domain";
+import {
+  DEFAULT_REPOSITORY,
+  executionResults,
+  executionSteps,
+  type BlockCatalogStorePort,
+  type Execution,
+  type ExecutionStorePort,
+} from "@open-qa-stack/domain";
 import { testDigests } from "@open-qa-stack/tools";
+import { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 import type { Configuration } from "../configuration/configuration.ts";
 
 /** Most bytes git may write out for one file of tests. */
@@ -28,6 +36,8 @@ export interface RecorderOptions {
   readonly store: ExecutionStorePort;
   /** The clock that dates the execution. */
   readonly now: () => Date;
+  /** Where the catalogue of the blocks is kept, read again once the execution is: the run may have written blocks. None for a host that keeps none. */
+  readonly catalogs?: BlockCatalogStorePort;
 }
 
 /**
@@ -79,6 +89,9 @@ export class ExecutionRecorder {
       }),
     };
     await store.add(execution, executionSteps(json));
+    // A catalogue that cannot be read again stays as it was, and the execution is kept all the same: a resynchronisation reads it again.
+    if (this.#options.catalogs !== undefined)
+      await new RepositoryBlocks({ repository, configuration, executions: store, catalogs: this.#options.catalogs, now }).refresh().catch(() => undefined);
     return execution;
   }
 

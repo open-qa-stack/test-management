@@ -185,7 +185,16 @@ export class Sessions {
     const env = await environmentOf(this.#host.env);
     const openRuntime = (config: ResolvedConfig) => (this.#host.openRuntime ?? liveRuntime)(config, env);
     const ready = await LaunchRun.ready(
-      { repository, configuration, store: executions, env, now, openRuntime, ...(runner === undefined ? {} : { runner }) },
+      {
+        repository,
+        configuration,
+        store: executions,
+        env,
+        now,
+        openRuntime,
+        ...(runner === undefined ? {} : { runner }),
+        ...(this.#host.blockCatalog === undefined ? {} : { catalogs: this.#host.blockCatalog }),
+      },
       request,
     );
     // Something may have started while the configuration was read.

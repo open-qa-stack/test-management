@@ -10,6 +10,7 @@ export const UNCALLED_CONTROLS: ConfigurationControls = {
   takeFile: () => assert.fail("no file is taken"),
   writeFile: () => assert.fail("no file is written"),
   testModel: () => assert.fail("no connection is tested"),
+  syncRepository: () => assert.fail("no repository is read again"),
   checkSource: () => assert.fail("no source is tested"),
   checkAddress: () => assert.fail("no address is tested"),
   setUp: () => assert.fail("nothing is set up"),

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import {
   DEFAULT_BATCH_TESTS,
   DEFAULT_GUARDRAIL_MINUTES,
@@ -13,6 +13,17 @@ import { LANGUAGE_NAMES, t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
 import { AdvancedFields, CheckField, ChoiceField, InputField, PlaceErrors, RadioField } from "./configuration-fields.tsx";
 import { LEVELS, levelHint, levelName } from "../i18n/vocabulary.ts";
+import type { RepositorySyncRun } from "./configuration-state.ts";
+
+/** What the card of the test repository is given. */
+interface RepositoryCardProps {
+  /** The layout of the draft. */
+  readonly repository?: OqasConfig["repository"];
+  /** The latest reading of the test repository into the instance, when the person asked for one. */
+  readonly sync?: RepositorySyncRun;
+  /** Asks for the test repository to be read again. */
+  readonly onSync: MouseEventHandler<HTMLButtonElement>;
+}
 
 /** The levels a plan is asked for when the configuration names none. */
 const DEFAULT_LEVELS: readonly TestLevel[] = ["smoke", "functional", "business"];
@@ -162,12 +173,13 @@ export function LanguageCard({ config }: { readonly config: OqasConfig }): React
 }
 
 /**
- * Where the tests and the state go in the test repository, each folder relative to its root.
+ * Where the tests and the state go in the test repository, each folder relative to its root, and how to read it again
+ * into the instance when the console no longer tells what its files hold.
  *
- * @param props - The layout of the draft; the defaults stand in the fields it leaves out.
+ * @param props - The layout of the draft, the defaults standing in the fields it leaves out; the latest reading, and how to ask for one.
  * @returns Its card.
  */
-export function RepositoryCard({ repository = {} }: { readonly repository?: OqasConfig["repository"] }): ReactNode {
+export function RepositoryCard({ repository = {}, sync, onSync }: RepositoryCardProps): ReactNode {
   return (
     <Card id="config-repository" title={t("configuration.settings.repository.title")} hint={t("configuration.settings.repository.hint")}>
       <div className="config-body">
@@ -215,7 +227,36 @@ export function RepositoryCard({ repository = {} }: { readonly repository?: Oqas
           />
         </AdvancedFields>
         <p className="config-secrets">{t("configuration.screen.secrets")}</p>
+        <p className="small muted">{t("configuration.settings.repository.syncHint")}</p>
+        <div className="config-actions">
+          <button type="button" className="btn" onClick={onSync} disabled={sync !== undefined && sync.report === undefined && sync.failure === undefined}>
+            {t("configuration.settings.repository.sync")}
+          </button>
+        </div>
+        <SyncResult sync={sync} />
       </div>
     </Card>
+  );
+}
+
+/** What the latest reading of the test repository brought, in plain words, or why it could not be made. */
+function SyncResult({ sync }: { readonly sync: RepositorySyncRun | undefined }): ReactNode {
+  if (sync === undefined) return null;
+  if (sync.failure !== undefined)
+    return (
+      <p className="config-note ko" role="status">
+        {t("configuration.settings.repository.syncFailed", { reason: sync.failure })}
+      </p>
+    );
+  if (sync.report === undefined)
+    return (
+      <p className="small muted" role="status">
+        {t("configuration.settings.repository.syncing")}
+      </p>
+    );
+  return (
+    <p className="config-note ok" role="status">
+      {t("configuration.settings.repository.synced", { ...sync.report })}
+    </p>
   );
 }

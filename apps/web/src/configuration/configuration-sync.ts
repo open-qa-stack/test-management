@@ -56,6 +56,15 @@ export class ConfigurationSync {
     );
   }
 
+  /** Has the instance read the test repository again, and tells what it brought, or why it could not. */
+  public syncRepository(): void {
+    this.#dispatch({ type: "syncing" });
+    this.#api.syncRepository().then(
+      (report) => this.#dispatch({ type: "synced", run: { report } }),
+      (error: ApiError) => this.#dispatch({ type: "synced", run: { failure: error.message } }),
+    );
+  }
+
   /**
    * Tests the connection to the model the draft names, and tells what the instance found.
    *

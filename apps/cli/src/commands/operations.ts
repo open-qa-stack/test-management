@@ -15,8 +15,10 @@ import {
   KnowledgeSources,
   liveRuntime,
   ModelConnection,
-  RepositorySetup,
+  PastRuns,
   RepositoryBlocks,
+  RepositorySetup,
+  RepositorySync,
   RepositoryTests,
   Schedules,
   Secrets,
@@ -50,6 +52,8 @@ export interface Operations {
   readonly mapping: KnowledgeMapping;
   /** The catalogue of the blocks of the test repository. */
   readonly blocks: RepositoryBlocks;
+  /** The resynchronisation of the test repository into the database of the instance. */
+  readonly sync: RepositorySync;
   /** The tests of the test repository. */
   readonly tests: RepositoryTests;
   /** The tests of the test repository read in steps, from the runs that ran them. */
@@ -126,6 +130,7 @@ export async function openOperations(
     lessons: instance.lessons,
     domainSettings: instance.domainSettings,
     executions: instance.executions,
+    blockCatalog: instance.blockCatalog,
     repository: hosts ? repository : undefined,
     takesOver: false,
     mapsKnowledge: stays,
@@ -143,6 +148,7 @@ export async function openOperations(
   }
   const tests = new RepositoryTests(repository, instance.configuration, instance.tests);
   const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
+  const blocks = new RepositoryBlocks({ repository, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
   return {
     sessions,
     configuration,
@@ -163,9 +169,15 @@ export async function openOperations(
     sources: new KnowledgeSources(repository, secrets, instance.documents),
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
-    blocks: new RepositoryBlocks(repository, instance.configuration, instance.executions),
+    blocks,
+    sync: new RepositorySync({
+      repository,
+      executions: instance.executions,
+      pastRuns: new PastRuns(repository, instance.configuration, instance.executions),
+      blocks,
+    }),
     tests,
-    readings: new TestReadings(repository, instance.configuration, instance.executions),
+    readings: new TestReadings(repository, instance.configuration, instance.executions, blocks),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
     reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons),

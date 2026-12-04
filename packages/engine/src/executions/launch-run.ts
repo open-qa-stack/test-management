@@ -7,6 +7,7 @@ import {
   LaunchRefusedError,
   launchProgress,
   validateConfig,
+  type BlockCatalogStorePort,
   type CommandRunner,
   type EndedLaunch,
   type ExecutionOrigin,
@@ -43,6 +44,8 @@ export interface LaunchHost {
   /** Opens the runtime of the agents, for the analyst that reads the tests that failed. */
   readonly openRuntime: (config: ResolvedConfig) => Promise<OpenRuntime>;
   readonly now: () => Date;
+  /** Where the catalogue of the blocks is kept, read again once the execution is; none for a host that keeps none. */
+  readonly catalogs?: BlockCatalogStorePort;
 }
 
 /** Where the execution of a launch comes from: the schedule that launched it, else the campaign it is for, else a person. */
@@ -122,7 +125,7 @@ export class LaunchRun {
    * @returns How the launch ended: the execution it kept, or why it kept none. It never rejects.
    */
   async run(): Promise<EndedLaunch> {
-    const { repository, configuration, store, env, runner, now } = this.#host;
+    const { repository, configuration, store, env, runner, now, catalogs } = this.#host;
     const { environment, paths, campaign, schedule } = this.launch;
     const ended = (end: Pick<EndedLaunch, "execution" | "failure">): EndedLaunch => ({ ...this.launch, endedAt: now().toISOString(), ...end });
     try {
@@ -142,12 +145,15 @@ export class LaunchRun {
       if (!prepared.ok) return ended({ failure: prepared.reason });
       const { result } = await pinned.run();
       if (result.report === undefined) return ended({ failure: result.tests[0]?.reason ?? "The runner wrote no report." });
-      const execution = await new ExecutionRecorder({ repository, configuration, store, now }).record(result.report, {
-        origin: originOf(this.launch),
-        environment,
-        ...(campaign === undefined ? {} : { campaignId: campaign }),
-        ...(schedule === undefined ? {} : { scheduleId: schedule }),
-      });
+      const execution = await new ExecutionRecorder({ repository, configuration, store, now, ...(catalogs === undefined ? {} : { catalogs }) }).record(
+        result.report,
+        {
+          origin: originOf(this.launch),
+          environment,
+          ...(campaign === undefined ? {} : { campaignId: campaign }),
+          ...(schedule === undefined ? {} : { scheduleId: schedule }),
+        },
+      );
       // The run read the report it wrote: the recorder reads it as well.
       const kept = (await store.get(execution!.id))!;
       // The execution is kept: an analysis that fails leaves its tests without a reading, and the launch as it ended.

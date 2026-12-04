@@ -12,6 +12,7 @@ import { DefectsModule } from "./defects/defects.module.ts";
 import { MemoryModule } from "./memory/memory.module.ts";
 import { TestsModule } from "./tests/tests.module.ts";
 import { BlocksModule } from "./blocks/blocks.module.ts";
+import { RepositorySyncModule } from "./repository-sync/repository-sync.module.ts";
 import { ProblemFilter } from "./problems/problem.filter.ts";
 import { SchedulesModule } from "./schedules/schedules.module.ts";
 import { RepositoryConfigurationModule } from "./repository-configuration/repository-configuration.module.ts";
@@ -33,6 +34,7 @@ export class AppModule {
         SessionsModule,
         TestsModule,
         BlocksModule,
+        RepositorySyncModule,
         ReviewsModule,
         DefectsModule,
         MemoryModule,
