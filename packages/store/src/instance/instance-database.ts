@@ -5,6 +5,7 @@ import { DocumentStore } from "../documents/document-store.ts";
 import { CampaignStore } from "../campaigns/campaign-store.ts";
 import { ScheduleStore } from "../schedules/schedule-store.ts";
 import { DomainSettingStore } from "../domains/domain-setting-store.ts";
+import { ReviewCatalogStore } from "../reviews/review-catalog-store.ts";
 import { TestDecisionStore } from "../reviews/test-decision-store.ts";
 import { LessonStore } from "../lessons/lesson-store.ts";
 import { DefectStore } from "../defects/defect-store.ts";
@@ -57,6 +58,8 @@ export class InstanceDatabase {
   readonly domainSettings: DomainSettingStore;
   /** The store of what a person decided of the tests the agents wrote, which the operations on the review are given. */
   readonly testDecisions: TestDecisionStore;
+  /** The store of the tests the designs wrote, as the review last read them from the test repository. */
+  readonly reviewCatalog: ReviewCatalogStore;
   /** The store of the defects a person reported, which the operations on defects are given. */
   readonly defects: DefectStore;
   /** The store of the memories of the agents, which the runs are given. */
@@ -85,6 +88,7 @@ export class InstanceDatabase {
     this.schedules = new ScheduleStore(this.database);
     this.domainSettings = new DomainSettingStore(this.database);
     this.testDecisions = new TestDecisionStore(this.database);
+    this.reviewCatalog = new ReviewCatalogStore(this.database);
     this.defects = new DefectStore(this.database);
     this.memory = new MemoryStore(this.database);
     this.lessons = new LessonStore(this.database);

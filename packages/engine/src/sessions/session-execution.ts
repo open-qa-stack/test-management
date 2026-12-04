@@ -2,6 +2,7 @@ import { journalLine, RunThread, traceLine, type RunLine } from "@open-qa-stack/
 import type { Session, SessionResult } from "@open-qa-stack/domain/sessions";
 import { KnowledgeDomains } from "../knowledge/knowledge-domains.ts";
 import { Run } from "../run/run.ts";
+import { DesignedTests } from "../reviews/designed-tests.ts";
 import { RepositoryTests } from "../tests/repository-tests.ts";
 import { liveRuntime } from "../runtime/live-runtime.ts";
 import { environmentOf } from "../secrets/environment-of.ts";
@@ -141,13 +142,21 @@ export class SessionExecution {
     await domains.forget().catch((error: unknown) => logger.warn(`The settings of the domains that are gone could not be forgotten: ${String(error)}`));
   }
 
-  /** Reads the tests again, which the session may have written, or changed by the branch it left checked out: what fails is logged, and changes nothing of the session. */
+  /**
+   * Reads the tests again, which the session may have written, or changed by the branch it left checked out, and those
+   * its designs wrote for the review: what fails is logged, and changes nothing of the session.
+   */
   async #readTests(): Promise<void> {
-    const { configuration, testCatalog, logger } = this.#host;
-    if (testCatalog === undefined) return;
-    await new RepositoryTests({ repository: this.#options.repository, configuration, ...testCatalog })
-      .refresh()
-      .catch((error: unknown) => logger.warn(`The tests could not be read again: ${String(error)}`));
+    const { configuration, testCatalog, reviewCatalog, logger } = this.#host;
+    const { repository } = this.#options;
+    if (testCatalog !== undefined)
+      await new RepositoryTests({ repository, configuration, ...testCatalog })
+        .refresh()
+        .catch((error: unknown) => logger.warn(`The tests could not be read again: ${String(error)}`));
+    if (reviewCatalog !== undefined)
+      await new DesignedTests({ repository, configuration, catalogs: reviewCatalog })
+        .refresh()
+        .catch((error: unknown) => logger.warn(`The tests the designs wrote could not be read again: ${String(error)}`));
   }
 
   /** Keeps the execution of the tests the session ran; @returns why it could not be kept, `undefined` once it is. */

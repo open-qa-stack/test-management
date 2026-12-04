@@ -280,6 +280,7 @@ export type {
   TestProposal,
 } from "./test-review/test-review.ts";
 export type { TestDecisionStorePort } from "./test-review/test-decision-store-port.ts";
+export type { DesignedProposal, ReviewCatalogStorePort } from "./test-review/review-catalog-store-port.ts";
 export { UnknownProposalError } from "./test-review/unknown-proposal-error.ts";
 export {
   DEFECT_SEVERITIES,

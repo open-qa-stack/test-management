@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
 import type { OqasConfig } from "@open-qa-stack/domain";
-import { PastRuns, RepositoryBlocks, RepositorySync, RepositoryTests } from "../src/index.ts";
+import { DesignedTests, PastRuns, RepositoryBlocks, RepositorySync, RepositoryTests } from "../src/index.ts";
 import { MemoryBlockCatalogStore } from "./support/memory-block-catalog-store.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryExecutionStore } from "./support/memory-execution-store.ts";
+import { MemoryReviewCatalogStore } from "./support/memory-review-catalog-store.ts";
 import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
 import { MemoryTestStore } from "./support/memory-test-store.ts";
 
@@ -56,7 +57,8 @@ async function syncOf(root: string | undefined, executions = new MemoryExecution
   const catalogs = new MemoryBlockCatalogStore();
   const blocks = new RepositoryBlocks({ repository: root, configuration, executions, catalogs });
   const tests = new RepositoryTests({ repository: root, configuration, identities: new MemoryTestStore(), catalogs: new MemoryTestCatalogStore() });
-  const sync = new RepositorySync({ repository: root, executions, pastRuns: new PastRuns(root, configuration, executions), blocks, tests });
+  const designs = new DesignedTests({ repository: root, configuration, catalogs: new MemoryReviewCatalogStore() });
+  const sync = new RepositorySync({ repository: root, executions, pastRuns: new PastRuns(root, configuration, executions), blocks, tests, designs });
   return { sync, executions, catalogs, blocks, tests };
 }
 

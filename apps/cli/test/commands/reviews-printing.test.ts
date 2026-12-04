@@ -14,12 +14,13 @@ describe("oqas reviews correct, as a conversation runs it", () => {
   it("asks the correction on the operations it holds, whose host runs the session, and says which session corrects the test", async () => {
     const asked: unknown[] = [];
     const reviews = { correct: (id: string, correction: unknown) => (asked.push([id, correction]), Promise.resolve(CORRECTED)) };
+    const designs = { refresh: () => Promise.resolve([]) };
     const written: string[] = [];
     const io = { stdout: { write: (text: string) => written.push(text) } };
     const printing = (output: "text" | "json") => ({ options: { output }, io }) as unknown as Pick<Asked<"reviews">, "options" | "io">;
     const command = { name: "reviews", action: "correct", id: "t1", correction: { instruction: "Use Max." } } as const;
-    assert.equal(await reviewed({ reviews } as unknown as Pick<Operations, "reviews">, command, printing("text")), 0);
-    await reviewed({ reviews } as unknown as Pick<Operations, "reviews">, command, printing("json"));
+    assert.equal(await reviewed({ reviews, designs } as unknown as Pick<Operations, "reviews" | "designs">, command, printing("text")), 0);
+    await reviewed({ reviews, designs } as unknown as Pick<Operations, "reviews" | "designs">, command, printing("json"));
     assert.deepEqual(asked, [
       ["t1", { instruction: "Use Max." }],
       ["t1", { instruction: "Use Max." }],

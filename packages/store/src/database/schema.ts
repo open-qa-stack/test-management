@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockAnomaly,
+  DesignedProposal,
   QaView,
   RepositoryTest,
   RepositoryTestAnomaly,
@@ -222,6 +223,13 @@ export interface TestSourcesTable {
   content: string;
 }
 
+/** The tests the designs wrote, as the review last read them from the test repository, in its one row, `1`. */
+export interface ReviewCatalogTable {
+  id: number;
+  items: StoredJson<readonly DesignedProposal[]>;
+  read_at: StoredInstant;
+}
+
 /** How each step of an execution ended, one row per title of a step, `passed` or `failed`. */
 export interface ExecutionStepsTable {
   execution_id: string;
@@ -364,6 +372,7 @@ export interface StoreSchema {
   execution_views: ExecutionViewsTable;
   test_catalog: TestCatalogTable;
   test_sources: TestSourcesTable;
+  review_catalog: ReviewCatalogTable;
   test_versions: TestVersionsTable;
   tests: TestsTable;
   domain_settings: DomainSettingsTable;

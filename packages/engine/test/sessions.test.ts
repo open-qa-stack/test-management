@@ -18,6 +18,7 @@ import { MemorySessionStore } from "./support/memory-session-store.ts";
 import { RecordingLogger } from "./support/recording-logger.ts";
 import { comparable, toldByTheEngine } from "./support/told-by-the-engine.ts";
 import { MemoryLessonStore } from "./support/memory-lesson-store.ts";
+import { MemoryReviewCatalogStore } from "./support/memory-review-catalog-store.ts";
 import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
 import { MemoryTestStore } from "./support/memory-test-store.ts";
 
@@ -190,19 +191,24 @@ describe("a session that is opened", () => {
     );
   });
 
-  it("reads the tests again once it ended, and tells in the log when they could not be, which changes nothing of the session", async () => {
+  it("reads the tests and those its designs wrote again once it ended, and tells in the log when they could not be, which changes nothing of the session", async () => {
     const catalogs = new MemoryTestCatalogStore();
-    hosted = await Hosted.create([], { host: { testCatalog: { catalogs, identities: new MemoryTestStore() } } });
+    const reviewCatalog = new MemoryReviewCatalogStore();
+    hosted = await Hosted.create([], { host: { testCatalog: { catalogs, identities: new MemoryTestStore() }, reviewCatalog } });
     const read = await hosted.sessions.open({ request: REQUEST, environment: "nowhere" });
     assert.equal((await hosted.ended(read.id)).state, "interrupted");
     assert.notEqual(catalogs.readAt, undefined);
+    assert.notEqual(reviewCatalog.readAt, undefined);
     await hosted.close();
     const refusing = new MemoryTestCatalogStore();
     refusing.keep = () => Promise.reject(new Error("Down."));
-    hosted = await Hosted.create([], { host: { testCatalog: { catalogs: refusing, identities: new MemoryTestStore() } } });
+    const refusingReviews = new MemoryReviewCatalogStore();
+    refusingReviews.keep = () => Promise.reject(new Error("Down."));
+    hosted = await Hosted.create([], { host: { testCatalog: { catalogs: refusing, identities: new MemoryTestStore() }, reviewCatalog: refusingReviews } });
     const unread = await hosted.sessions.open({ request: REQUEST, environment: "nowhere" });
     assert.equal((await hosted.ended(unread.id)).state, "interrupted");
     assert.ok(hosted.logger.lines.includes("warn The tests could not be read again: Error: Down."), hosted.logger.lines.join("\n"));
+    assert.ok(hosted.logger.lines.includes("warn The tests the designs wrote could not be read again: Error: Down."), hosted.logger.lines.join("\n"));
   });
 
   it("gives the domains of its scope to the design, which designs nothing for a domain the knowledge does not have", async () => {
