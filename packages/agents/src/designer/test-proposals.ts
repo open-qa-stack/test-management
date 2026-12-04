@@ -10,7 +10,6 @@ import {
   type ApiKey,
   type Block,
   type PlannedScenario,
-  type ScenarioLevel,
   type TestCheck,
   type TestFinding,
   type TestPlan,
@@ -27,10 +26,13 @@ import { DesignCursor, MAX_FAILED_RUNS, type ScenarioRun } from "./design-cursor
 import { assertionAt, failurePageText, misplacedAtFailure, shownAtFailure } from "./failure-page.ts";
 import { errorClass, failureHint } from "./run-failure.ts";
 import { testBody } from "./test-body.ts";
-import type { DesignedRun, DesignedTest, FailureCause, Quarantine, QualityReview, TestClassing, TestReview } from "./design-state.ts";
+import type { CreatedBlock, DesignedRun, DesignedTest, FailureCause, Quarantine, QualityReview, TestClassing, TestReview } from "./design-state.ts";
 import { journalRefusals, maskedRefusals, refusalText, repeatedText, type Refusal } from "./refusal.ts";
 import { GUIDED_REFUSALS, MAX_REFUSALS, RefusalStreak } from "./refusal-streak.ts";
 import { apiTestErrors } from "./api-test-gates.ts";
+import { JOURNEY_LEVELS } from "./journey-levels.ts";
+import { BlockProposals, type BlockFiles, type ProposedBlock } from "./block-proposals.ts";
+import { WrittenFiles } from "./written-files.ts";
 import { scenarioErrors } from "./scenario-gates.ts";
 import { scenarioSheet, skeleton } from "./scenario-sheet.ts";
 import { snapshotLines, type ScreenWatch } from "./screen-watch.ts";
@@ -50,8 +52,6 @@ export const TEST_DUPLICATE = "TEST-DUPLICATE";
 export const TEST_COHERENCE = "TEST-COHERENCE";
 /** The code of the warning that tells an agent what the reviewer of its code found in its test. */
 export const TEST_QUALITY = "TEST-QUALITY";
-/** The levels whose tests are journeys across applications. */
-const JOURNEY_LEVELS: ReadonlySet<ScenarioLevel> = new Set(["cross-application", "end-to-end"]);
 /** How what the agent is told of a scenario that is closed ends: its session is over. */
 const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** Longest error told to the agent for a test that did not pass. */
@@ -101,6 +101,10 @@ export interface ProposalRules {
   readonly fixtures?: FixturesFile;
   /** The blocks of the test repository, which the sheet of a scenario tells of those of its applications; none by default. */
   readonly blocks?: readonly Block[];
+  /** Folder of the blocks, inside the folder of each application; `blocks` by default. */
+  readonly blocksDir?: string;
+  /** Where the files of the blocks a test creates are written; files of their own by default, which nothing commits. */
+  readonly blockFiles?: BlockFiles;
   /** Whether each step of a test ends with a screenshot attached to the report, as the charter may ask. */
   readonly screenshots: boolean;
   /** The clock of the dates a test is classed at. */
@@ -203,6 +207,8 @@ export class TestProposals {
   private readonly qualities = new Map<string, QualityReview>();
   /** The scenario the agent was asked to confirm it gives up. */
   private abandoning: string | undefined;
+  /** The blocks the tests create. */
+  private readonly created: BlockProposals;
 
   /**
    * @param rules - What the tests are checked against.
@@ -218,6 +224,25 @@ export class TestProposals {
       (scenario) => this.place(scenario),
       (scenario) => this.rules.repairs?.has(scenario.id) === true,
     );
+    const { repositoryRoot: root, appsDir } = rules;
+    const layout = { appsDir, blocksDir: rules.blocksDir ?? "blocks", journeysDir: rules.journeysDir ?? "journeys" };
+    this.created = new BlockProposals(
+      root,
+      layout,
+      rules.blockFiles ?? new WrittenFiles(root),
+      (path, content) => this.blockTextErrors(path, content),
+      rules.blocks ?? [],
+    );
+  }
+
+  /** The blocks a test may import: those of the repository, then those the tests kept so far created. */
+  public get blocks(): Block[] {
+    return this.created.catalog;
+  }
+
+  /** Writes the blocks the tests kept created, and puts back the files of those they did not keep. */
+  public async flushBlocks(): Promise<void> {
+    await this.created.flush();
   }
 
   /**
@@ -237,7 +262,7 @@ export class TestProposals {
   public get sheet(): string | undefined {
     return this.cursor.scenario === undefined
       ? undefined
-      : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys, this.rules.blocks);
+      : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys, this.created.catalog);
   }
 
   /**
@@ -307,11 +332,32 @@ export class TestProposals {
       description: `Checks the test of the open scenario against the plan, then runs it against the application with the real runner. Give the whole file: one test, one test.step per step of the plan, as in the skeleton. Returns the verdict, the error, the step that failed and what to look at. After a failed run you may fix a locator or a wait; the expected texts of the plan stay. A scenario has ${MAX_FAILED_RUNS} failed runs at most.`,
       parameters: {
         type: "object",
-        properties: { content: { type: "string", minLength: 1, description: "The whole text of the file, in TypeScript." } },
+        properties: {
+          content: { type: "string", minLength: 1, description: "The whole text of the file, in TypeScript." },
+          blocks: {
+            type: "array",
+            description:
+              'The block files the test creates, given again with each run: for a business action of an application the scenario acts on that no block of the sheet does. Each exported function is a block whose body returns its step, await test.step("<what it does>", async () => { … }), of a name and a title no other block has; the test imports it.',
+            items: {
+              type: "object",
+              properties: {
+                application: { type: "string", minLength: 1, description: "The application whose blocks folder the file goes to." },
+                file: { type: "string", minLength: 1, description: "The name of the file, such as quote.ts." },
+                content: { type: "string", minLength: 1, description: "The whole text of the file, in TypeScript." },
+                reason: { type: "string", minLength: 1, description: "What no block of the sheet does, which this file does." },
+              },
+              required: ["application", "file", "content", "reason"],
+              additionalProperties: false,
+            },
+          },
+        },
         required: ["content"],
         additionalProperties: false,
       },
-      execute: async (args) => this.serial(() => this.tryTest((args as { content: string }).content)),
+      execute: async (args) => {
+        const { content, blocks } = args as { content: string; blocks?: ProposedBlock[] };
+        return this.serial(() => this.tryTest(content, blocks ?? []));
+      },
     };
   }
 
@@ -402,7 +448,7 @@ export class TestProposals {
   }
 
   /** Checks the test of the scenario open, runs it, and tells the agent what the run gave. */
-  private async tryTest(submitted: string): Promise<string | { error: string }> {
+  private async tryTest(submitted: string, blocks: readonly ProposedBlock[]): Promise<string | { error: string }> {
     const open = this.open();
     if ("error" in open) return open;
     const { cursor, scenario, path } = open;
@@ -416,6 +462,8 @@ export class TestProposals {
     if (repair.length > 0) return this.refuse(what, repair);
     const refusals = await this.checked(scenario, path, content);
     if (refusals.length > 0) return this.refuse(what, refusals);
+    const created = await this.created.propose([scenario.application, ...(scenario.applications ?? [])], path, content, blocks);
+    if (created.length > 0) return this.refuse(what, created);
     const looks = this.looks(scenarioScope(scenario));
     const proposed = { path, content, ...(repaired === undefined ? {} : { replaces: true as const }) };
     const first = await this.rules.runner.run(proposed);
@@ -772,6 +820,7 @@ export class TestProposals {
       ...(closedBy === undefined ? {} : { closedBy }),
       ...(duplicates === undefined ? {} : { duplicates }),
       ...reviews,
+      ...this.createdBy(run.content),
       content: run.content,
       references: this.references.get(run.content)!,
     });
@@ -816,9 +865,26 @@ export class TestProposals {
       classes: [{ at: this.rules.now().toISOString(), ...classing }],
       runs: runsOf(open.cursor),
       closedBy,
+      ...this.createdBy(this.rules.repairs?.has(open.scenario.id) === true ? undefined : content),
       content,
       references: this.references.get(content) ?? [],
     });
+  }
+
+  /** The blocks the text kept of a scenario created, which are kept with it; the others its runs gave are put back. */
+  private createdBy(content: string | undefined): { createdBlocks?: readonly CreatedBlock[] } {
+    const created = this.created.settle(content);
+    return created.length === 0 ? {} : { createdBlocks: created };
+  }
+
+  /** What the gates refuse in the text of a block file, as in that of a test: a secret, an address, a variable, a file written, an import. */
+  private async blockTextErrors(path: string, content: string): Promise<string[]> {
+    const { repositoryRoot, addresses, variables, secrets, packages } = this.rules;
+    const held = secretValueErrors(content, secrets);
+    if (held.length > 0) return held;
+    const syntax = await moduleSyntax(content);
+    const imports = syntax.ok ? importErrors(syntax.imports, join(repositoryRoot, path), repositoryRoot, packages) : [];
+    return [...imports, ...fileErrors(content), ...addressErrors(content, addresses), ...variableErrors(content, variables)];
   }
 
   /** Closes the scenario open, whose session is over, and tells the agent so. */

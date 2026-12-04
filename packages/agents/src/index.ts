@@ -15,6 +15,7 @@ export { BRANCH_PREFIX, countedTests, Designer, type DesignerOptions, type Desig
 export {
   DESIGNS_FOLDER,
   type DesignedRun,
+  type CreatedBlock,
   type DesignedTest,
   type DesignState,
   type FailureCause,

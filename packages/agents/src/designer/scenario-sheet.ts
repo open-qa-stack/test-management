@@ -4,6 +4,7 @@ import { apiContextLine, apiContextVariable, onApiContext } from "./api-context.
 import { apiSkeleton, laterBodies } from "./api-skeleton.ts";
 import { assertionsOf, writtenValues } from "./assertion-line.ts";
 import { blockSheet } from "./block-sheet.ts";
+import { JOURNEY_LEVELS } from "./journey-levels.ts";
 import type { DesignCursor } from "./design-cursor.ts";
 import { oneLine } from "./one-line.ts";
 import { relayAt, relayLines } from "./relay.ts";
@@ -185,7 +186,7 @@ export function scenarioSheet(
     `Data: ${data}.`,
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
-    ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks),
+    ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks, JOURNEY_LEVELS.has(scenario.level)),
     ...(cursor.repairing ? [] : ["", skeleton(scenario, screenshots, fixturesFor(cursor.path!, fixtures), keys)]),
     cursor.next(),
   ].join("\n");

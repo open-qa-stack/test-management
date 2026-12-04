@@ -35,12 +35,21 @@ export class WrittenFiles {
     await writeFile(target, content);
   }
 
+  /**
+   * Puts one file written back as it was, and no longer counts it written; a file it did not write is left as it is.
+   *
+   * @param path - Its path, relative to the root of the repository.
+   */
+  public async restore(path: string): Promise<void> {
+    if (!this.#before.has(path)) return;
+    const held = this.#before.get(path);
+    if (held === undefined) await rm(join(this.#root, path), { force: true });
+    else await writeFile(join(this.#root, path), held);
+    this.#before.delete(path);
+  }
+
   /** Puts each file written back as it was: its text before, or nothing for a file that was not there. */
   public async revert(): Promise<void> {
-    for (const [path, held] of this.#before) {
-      if (held === undefined) await rm(join(this.#root, path), { force: true });
-      else await writeFile(join(this.#root, path), held);
-    }
-    this.#before.clear();
+    for (const path of this.#before.keys()) await this.restore(path);
   }
 }

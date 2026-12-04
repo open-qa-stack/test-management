@@ -20,6 +20,7 @@ import {
   KEPT,
   run,
   DONE,
+  close,
   write,
   valid,
   replies,
@@ -410,5 +411,37 @@ describe("the blocks of the test repository", () => {
       [["shop/openOrders"], undefined, undefined],
     );
     assert.match(messages(outcome), /Blocks the tests reuse: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts \(shop\/openOrders\)\./);
+  });
+
+  it("created by a test are committed with it, with why, then told to the next scenarios, whose tests reuse them", async () => {
+    const root = repository();
+    const creating = spec("list-orders").replace("\n\n", '\nimport { openOrders } from "../../../blocks/orders.ts";\n\n');
+    const reusing = spec("place-order").replace("\n\n", '\nimport { openOrders } from "../../../blocks/orders.ts";\n\n');
+    const created = { application: "shop", file: "orders.ts", content: ORDERS_BLOCK, reason: "No block opens the orders." };
+    const { outcome, server } = await design(
+      replies([
+        [{ id: "r-list", name: "run_test", arguments: { content: creating, blocks: [created] } }],
+        [close("c-list")],
+        DONE,
+        ...write("place-order", reusing),
+        ...write("follow-order"),
+      ]),
+      { root },
+    );
+    assert.equal(outcome.ok, true, messages(outcome));
+    assert.ok(asked(server, 2).includes('step "Open the orders", from "../../../blocks/orders.ts": Opens the orders.'), asked(server, 2));
+    assert.deepEqual(
+      stateOf(outcome).tests.map((test) => [test.createdBlocks?.map((block) => `${block.path} ${block.name}: ${block.reason}`), test.blocks]),
+      [
+        [["apps/shop/blocks/orders.ts openOrders: No block opens the orders."], undefined],
+        [undefined, ["shop/openOrders"]],
+        [undefined, undefined],
+      ],
+    );
+    assert.match(
+      messages(outcome),
+      /Blocks the tests create: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts \(shop\/openOrders in apps\/shop\/blocks\/orders\.ts: No block opens the orders\.\)\./,
+    );
+    assert.equal(git(root, "show", `${outcome.branch}:apps/shop/blocks/orders.ts`), ORDERS_BLOCK.trimEnd());
   });
 });
