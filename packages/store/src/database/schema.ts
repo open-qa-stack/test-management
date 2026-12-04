@@ -179,6 +179,13 @@ export interface ExecutionResultsTable {
   qualifications: string | null;
 }
 
+/** How each step of an execution ended, one row per title of a step, `passed` or `failed`. */
+export interface ExecutionStepsTable {
+  execution_id: string;
+  title: string;
+  result: "passed" | "failed";
+}
+
 /**
  * The versions of the tests, each under the path of its file, its titles and its number from 1. The commit is empty
  * for a version never run committed.
@@ -309,6 +316,7 @@ export interface StoreSchema {
   campaign_tests: CampaignTestsTable;
   executions: ExecutionsTable;
   execution_results: ExecutionResultsTable;
+  execution_steps: ExecutionStepsTable;
   test_versions: TestVersionsTable;
   tests: TestsTable;
   domain_settings: DomainSettingsTable;

@@ -1,6 +1,14 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { DEFAULT_REPOSITORY, executionResults, runFolderDate, RUNS_FOLDER, type ConfigurationQueries, type ExecutionStorePort } from "@open-qa-stack/domain";
+import {
+  DEFAULT_REPOSITORY,
+  executionResults,
+  executionSteps,
+  runFolderDate,
+  RUNS_FOLDER,
+  type ConfigurationQueries,
+  type ExecutionStorePort,
+} from "@open-qa-stack/domain";
 
 /** The name of the report a run writes in its folder, the JSON of the Playwright reporter. */
 const REPORT_FILE = "report.json";
@@ -49,9 +57,10 @@ export class PastRuns {
       const ranAt = runFolderDate(name);
       const report = posix.join(stateDir, RUNS_FOLDER, name, REPORT_FILE);
       if (ranAt === undefined || kept.has(report)) continue;
-      const results = executionResults(await readFile(join(this.#repository, report), "utf8").catch(() => ""), appsDir);
+      const json = await readFile(join(this.#repository, report), "utf8").catch(() => "");
+      const results = executionResults(json, appsDir);
       if (results === undefined) continue;
-      await this.#store.add({ id: name, origin: "design", ranAt, report, results });
+      await this.#store.add({ id: name, origin: "design", ranAt, report, results }, executionSteps(json));
       taken += 1;
     }
     return taken;

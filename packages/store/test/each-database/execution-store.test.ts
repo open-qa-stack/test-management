@@ -248,6 +248,24 @@ describe("the executions of tests the store keeps", () => {
     ]);
   });
 
+  it("tell how a step of each title ended in the latest execution kept that ran it, dates tied by identifier", async () => {
+    await store.add(execution("e1", 10), [
+      { title: "Open the orders", result: "failed" },
+      { title: "Read an order", result: "passed" },
+    ]);
+    await store.add(execution("e3", 20), [{ title: "Open the orders", result: "passed" }]);
+    await store.add(execution("e2", 20), [{ title: "Open the orders", result: "failed" }]);
+    await store.add(execution("e4", 30));
+    assert.deepEqual(
+      [...(await store.latestSteps(["Open the orders", "Read an order", "Close"]))],
+      [
+        ["Open the orders", { result: "passed", execution: "e3", ranAt: at(20) }],
+        ["Read an order", { result: "passed", execution: "e1", ranAt: at(10) }],
+      ],
+    );
+    assert.deepEqual([...(await store.latestSteps([]))], []);
+  });
+
   it("keep an execution whole or not at all: one under an identifier already kept adds nothing", async () => {
     await store.add(execution("e1", 10, { results: [result("Search an order")] }));
     await assert.rejects(store.add(execution("e1", 20, { results: [result("Another")] })));

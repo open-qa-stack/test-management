@@ -24,7 +24,14 @@ const spec = (title: string, file: string) => ({
   title,
   file,
   line: 3,
-  tests: [{ projectName: "shop", status: "expected", expectedStatus: "passed", results: [{ status: "passed", duration: 50 }] }],
+  tests: [
+    {
+      projectName: "shop",
+      status: "expected",
+      expectedStatus: "passed",
+      results: [{ status: "passed", duration: 50, steps: [{ title: "Search the orders" }] }],
+    },
+  ],
 });
 
 /** A report of two tests of the search, whose file is there, and one of the payments, whose file is gone. */
@@ -101,6 +108,11 @@ describe("the execution of the tests of a session, as it is kept", () => {
     assert.deepEqual(
       store.all().map(({ results }) => results.map(({ version }) => version)),
       [[1, undefined, undefined]],
+    );
+    // The steps of its report are kept with it.
+    assert.deepEqual(
+      [...(await store.latestSteps(["Search the orders"]))],
+      [["Search the orders", { result: "passed", execution: execution.id, ranAt: execution.ranAt }]],
     );
   });
 

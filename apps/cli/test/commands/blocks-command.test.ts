@@ -27,7 +27,7 @@ describe("oqas blocks", () => {
     written(terminal.root, { "apps/shop/blocks/cart.ts": "export function (" });
     assert.equal((await terminal.oqas(["blocks"])).out, "Kept apart:\n  apps/shop/blocks/cart.ts: a syntax error keeps it from being read.\n");
     written(terminal.root, { "apps/shop/blocks/cart.ts": `${STEP}export const search = () => test.step("Search", async () => {});\n` });
-    assert.equal((await terminal.oqas(["blocks"])).out, 'shop  search()  "Search"  apps/shop/blocks/cart.ts\n  used by nothing\n');
+    assert.equal((await terminal.oqas(["blocks"])).out, 'shop  search()  "Search"  apps/shop/blocks/cart.ts\n  used by nothing\n  never run\n');
   });
 
   it("lists each block with its signature, its title, its description and what uses it, then what is kept apart, as lines or as JSON", async () => {
@@ -46,8 +46,10 @@ describe("oqas blocks", () => {
         'shop  addToCart(item: string, count: number): number  "Add to the cart"  apps/shop/blocks/cart.ts',
         "  Adds an item to the cart.",
         "  used by 1 test and 1 journey",
+        "  never run",
         'shop  search()  "Search"  apps/shop/blocks/search.ts',
         "  used by nothing",
+        "  never run",
         "Kept apart:",
         "  apps/shop/blocks/cart.ts: total does not return its step, test.step with a written title: it is no block.",
         "",

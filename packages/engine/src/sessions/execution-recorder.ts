@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DEFAULT_REPOSITORY, executionResults, type Execution, type ExecutionStorePort } from "@open-qa-stack/domain";
+import { DEFAULT_REPOSITORY, executionResults, executionSteps, type Execution, type ExecutionStorePort } from "@open-qa-stack/domain";
 import { testDigests } from "@open-qa-stack/tools";
 import type { Configuration } from "../configuration/configuration.ts";
 
@@ -78,7 +78,7 @@ export class ExecutionRecorder {
         };
       }),
     };
-    await store.add(execution);
+    await store.add(execution, executionSteps(json));
     return execution;
   }
 

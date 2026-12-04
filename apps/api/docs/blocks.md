@@ -31,7 +31,8 @@ GET /api/blocks
       "output": "string",
       "description": "Requests a quote for an insurance.",
       "path": "apps/customer-self-service/blocks/quote.ts",
-      "usedBy": { "tests": ["apps/customer-self-service/tests/quotes/car.spec.ts"], "journeys": ["journeys/claim.spec.ts"] }
+      "usedBy": { "tests": ["apps/customer-self-service/tests/quotes/car.spec.ts"], "journeys": ["journeys/claim.spec.ts"] },
+      "state": { "result": "passed", "execution": "0135e6ed-c915-4346-88fb-9f25e6602534", "ranAt": "2026-12-04T10:00:00.000Z" }
     }
   ],
   "anomalies": [{ "kind": "not_a_step", "path": "apps/customer-self-service/blocks/quote.ts", "name": "formatAmount" }]
@@ -55,6 +56,7 @@ The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the rep
 - `inputs` are the parameters of the block, but the page, its context, the browser, the client of an API and the information on the test it acts with (`Page`, `BrowserContext`, `Browser`, `APIRequestContext`, `TestInfo`). A parameter the block destructures gives one input per property.
 - `output` is the type of what the block gives back once its step is over, its promise unwrapped; a block that gives nothing back has none.
 - `description` is the documentation comment of the function; a block without one has none.
+- `state` is how the block last ended: `result` is `failed` when its step failed in a test of the latest execution the instance keeps that ran it, `passed` otherwise, with that `execution` and when it ran, `ranAt`. A block no execution kept ran has none, and so has each of two blocks of one title. The steps of an execution are kept with it when it is kept, from its report read once: no report is read to answer. The executions kept before the instance kept their steps tell nothing.
 - `usedBy` lists the files of tests (`*.spec.ts`, `*.test.ts`) of the folder of the applications, then those of the folder of the journeys (`repository.journeysDir`, `journeys` by default), that import the file of the block: a file that imports it without calling it is listed.
 
 ## Anomalies

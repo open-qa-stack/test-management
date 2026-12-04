@@ -14,6 +14,16 @@ export interface BlockUse {
   readonly journeys: readonly string[];
 }
 
+/** How a block last ended: that of its step in the latest execution that ran it. */
+export interface BlockState {
+  /** `failed` when its step failed in a test of that execution, `passed` otherwise. */
+  readonly result: "passed" | "failed";
+  /** The identifier of that execution. */
+  readonly execution: string;
+  /** When it ran, as an ISO 8601 date. */
+  readonly ranAt: string;
+}
+
 /**
  * A block of the test repository: a business action a test composes with others, written as an exported function of
  * the blocks folder of an application whose body returns its step, `test.step`.
@@ -37,6 +47,8 @@ export interface Block {
   readonly path: string;
   /** The tests and the journeys that import it. */
   readonly usedBy: BlockUse;
+  /** How it last ended; none for a block no execution kept ran, or whose title another block bears. */
+  readonly state?: BlockState;
 }
 
 /**

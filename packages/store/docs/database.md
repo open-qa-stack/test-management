@@ -215,6 +215,13 @@ The primary key of a message is its session and its number. A number is given on
 
 Where a test failed is read from the last attempt of the report; the five columns are empty for a test that did not fail, whose report says nothing of it, or kept before `0006_execution_failures`. The last three are empty for a test without a digest — its file could not be read, or does not write its titles as plain texts — or kept before `0007_test_versions`.
 
+`execution_steps` holds how each step of an execution ended, one row a title of a step: `ExecutionStore` keeps them with the execution, in the same transaction, and answers for titles the latest result of each, by the date of the execution then its identifier. It tells the state of a block without reading a report again.
+
+| Column of `execution_steps` | Type | Why |
+|---|---|---|
+| `execution_id`, `title` | `text`, primary key | The execution, and the title of a step of it, as the test or the block wrote it; indexed by title. |
+| `result` | `text` | `failed` when the step failed in one of the tests of the execution, `passed` otherwise. |
+
 ### The versions of the tests
 
 `test_versions` holds one row each version of a test. In the transaction that keeps an execution, each result with a digest of its test is compared with the latest version of the test: the same digest keeps it, which takes the commit of the execution when the test was the same in it and the version had none; another digest makes a new version, numbered after it. `ExecutionStore` reads the versions of the tests of one file, the latest first, then by their titles, each with how many executions ran it.

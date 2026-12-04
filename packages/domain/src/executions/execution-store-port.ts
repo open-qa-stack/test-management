@@ -1,5 +1,7 @@
 import type { Execution, ExecutionList, ExecutionQuery, ExecutionResult, TestExecution, LastVerdict } from "./execution.ts";
 import type { ExecutionReading, HumanQualification } from "./failure-reading.ts";
+import type { BlockState } from "../blocks/block.ts";
+import type { ExecutionStep } from "./execution-steps.ts";
 import type { TestVersion } from "./test-version.ts";
 
 /** The port of the store of the executions of tests: what the operations on executions ask of what keeps them, whatever keeps them. */
@@ -9,8 +11,15 @@ export interface ExecutionStorePort {
    * test is kept under the version of the test it ran at, by the rule of `versionStep`, whatever version it gives.
    *
    * @param execution - The execution, under an identifier no other one has.
+   * @param steps - How each step of its report ended, one per title; none by default.
    */
-  add(execution: Execution): Promise<void>;
+  add(execution: Execution, steps?: readonly ExecutionStep[]): Promise<void>;
+
+  /**
+   * @param titles - Titles of steps.
+   * @returns For each title an execution kept a step of, how that step ended in the latest such execution, with it.
+   */
+  latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>>;
 
   /**
    * @param query - Which executions, and how many.

@@ -1,5 +1,7 @@
 import {
   UnknownExecutionError,
+  type BlockState,
+  type ExecutionStep,
   versionStep,
   type Execution,
   type ExecutionFailure,
@@ -119,8 +121,8 @@ export class ExecutionStore implements ExecutionStorePort {
     this.#database = database.kysely;
   }
 
-  /** Keeps an execution with all of its results and the versions of their tests, or nothing of it. */
-  async add(execution: Execution): Promise<void> {
+  /** Keeps an execution with all of its results, the versions of their tests and how its steps ended, or nothing of it. */
+  async add(execution: Execution, steps: readonly ExecutionStep[] = []): Promise<void> {
     const { id, origin, sessionId, campaignId, scheduleId, ranAt, commit, environment, report, results } = execution;
     await this.#database.transaction().execute(async (transaction) => {
       await transaction
@@ -137,6 +139,11 @@ export class ExecutionStore implements ExecutionStorePort {
           report,
         })
         .execute();
+      if (steps.length > 0)
+        await transaction
+          .insertInto("execution_steps")
+          .values(steps.map(({ title, result }) => ({ execution_id: id, title, result })))
+          .execute();
       if (results.length === 0) return;
       const rows = [];
       // One result after the other: a test the execution ran in several projects is versioned once.
@@ -372,6 +379,26 @@ export class ExecutionStore implements ExecutionStorePort {
         .where("project", "=", project)
         .execute();
     });
+  }
+
+  /**
+   * @param titles - Titles of steps.
+   * @returns For each title an execution kept a step of, how that step ended in the latest such execution, with it.
+   */
+  async latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>> {
+    if (titles.length === 0) return new Map();
+    const rows = await this.#database
+      .selectFrom("execution_steps")
+      .innerJoin("executions", "executions.id", "execution_steps.execution_id")
+      .select(["execution_steps.title", "execution_steps.result", "executions.id", "executions.ran_at"])
+      .where("execution_steps.title", "in", [...titles])
+      .orderBy("executions.ran_at", "desc")
+      .orderBy("executions.id", "desc")
+      .execute();
+    const latest = new Map<string, BlockState>();
+    // The latest execution of each title comes first.
+    for (const { title, result, id, ran_at } of rows) if (!latest.has(title)) latest.set(title, { result, execution: id, ranAt: instant(ran_at) });
+    return latest;
   }
 
   /** @returns The report of each execution it keeps. */

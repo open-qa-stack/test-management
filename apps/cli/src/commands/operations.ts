@@ -163,7 +163,7 @@ export async function openOperations(
     sources: new KnowledgeSources(repository, secrets, instance.documents),
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
-    blocks: new RepositoryBlocks(repository, instance.configuration),
+    blocks: new RepositoryBlocks(repository, instance.configuration, instance.executions),
     tests,
     readings: new TestReadings(repository, instance.configuration, instance.executions),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
