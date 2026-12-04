@@ -1,14 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import {
-  DEFAULT_REPOSITORY,
-  executionResults,
-  executionSteps,
-  runFolderDate,
-  RUNS_FOLDER,
-  type ConfigurationQueries,
-  type ExecutionStorePort,
-} from "@open-qa-stack/domain";
+import { DEFAULT_REPOSITORY, executionResults, runFolderDate, RUNS_FOLDER, type ConfigurationQueries, type ExecutionStorePort } from "@open-qa-stack/domain";
+import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
+import { readReport } from "./report-reading.ts";
 
 /** The name of the report a run writes in its folder, the JSON of the Playwright reporter. */
 const REPORT_FILE = "report.json";
@@ -25,16 +19,19 @@ export class PastRuns {
   readonly #repository: string | undefined;
   readonly #configuration: ConfigurationQueries;
   readonly #store: ExecutionStorePort;
+  readonly #blocks: Pick<RepositoryBlocks, "catalog"> | undefined;
 
   /**
    * @param repository - Absolute path of the test repository; `undefined` for a host that has none, which takes none.
    * @param configuration - What tells the revision in force of the configuration, which names its folders.
    * @param store - Where the executions are kept.
+   * @param blocks - The catalogue of the blocks, whose steps the tests in steps tell; none for tests whose blocks are not told.
    */
-  constructor(repository: string | undefined, configuration: ConfigurationQueries, store: ExecutionStorePort) {
+  constructor(repository: string | undefined, configuration: ConfigurationQueries, store: ExecutionStorePort, blocks?: Pick<RepositoryBlocks, "catalog">) {
     this.#repository = repository;
     this.#configuration = configuration;
     this.#store = store;
+    this.#blocks = blocks;
   }
 
   /**
@@ -60,7 +57,8 @@ export class PastRuns {
       const json = await readFile(join(this.#repository, report), "utf8").catch(() => "");
       const results = executionResults(json, appsDir);
       if (results === undefined) continue;
-      await this.#store.add({ id: name, origin: "design", ranAt, report, results }, executionSteps(json));
+      const blocks = this.#blocks === undefined ? [] : (await this.#blocks.catalog()).items;
+      await this.#store.add({ id: name, origin: "design", ranAt, report, results }, await readReport({ repository: this.#repository, report, json, blocks }));
       taken += 1;
     }
     return taken;

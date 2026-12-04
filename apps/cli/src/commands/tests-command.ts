@@ -12,11 +12,13 @@ import { linesOr, print } from "./print.ts";
  * the latest executions or the versions of its tests, or writes its trace or the capture of one of its steps to a file.
  */
 export async function tested(
-  { tests, readings, executions, code }: Pick<Operations, "tests" | "readings" | "executions" | "code">,
+  { tests, readings, executions, code, pastRuns }: Pick<Operations, "tests" | "readings" | "executions" | "code" | "pastRuns">,
   command: Extract<Command, { name: "tests" }>,
   printing: Pick<Asked<"tests">, "options" | "io">,
 ): Promise<ExitCodeValue> {
   const { io } = printing;
+  // A test is read in steps from the executions kept: the command starts as a host does, and keeps the runs it did not keep yet.
+  if (command.action === "read" || command.action === "trace" || command.action === "capture") await pastRuns.take();
   switch (command.action) {
     case "list": {
       const listed = await tests.listed();

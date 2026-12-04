@@ -9,9 +9,9 @@ The shape of the body is the type `RepositoryTestList` of `@open-qa-stack/domain
 | `GET /api/tests` | The tests of the test repository, in the order of their paths. |
 | `PATCH /api/tests` | Changes the title of a test, or the text of one of its steps, in its file. |
 | `GET /api/tests/source?path=<path>` | The code of the file of a test, as it is now. |
-| `GET /api/tests/reading?path=<path>[&execution=<id>]` | A test in steps, from the latest run that ran it, or from the execution named. |
-| `GET /api/tests/capture?path=<path>&step=<number>[&execution=<id>]` | The capture that run attached for a step. |
-| `GET /api/tests/trace?path=<path>[&execution=<id>]` | The trace that run kept of the test. |
+| `GET /api/tests/reading?path=<path>[&execution=<id>]` | A test in steps, from the latest execution that ran it, or from the execution named. |
+| `GET /api/tests/capture?path=<path>&step=<number>[&execution=<id>]` | The capture that execution kept of a step. |
+| `GET /api/tests/trace?path=<path>[&execution=<id>]` | The trace that execution kept of the test. |
 | `GET /api/tests/executions?path=<path>` | What came of the tests of the file in its latest executions, the latest first. |
 | `GET /api/tests/verdicts` | What came of each test the last time an execution ran it and did not skip it, whatever the environment: `{ "items": [{ "path", "title", "verdict" }] }`. |
 | `GET /api/tests/versions?path=<path>` | The versions of the tests of the file, the latest first. |
@@ -141,9 +141,9 @@ GET /api/tests/reading?path=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy
 }
 ```
 
-The runs are the folders `<stateDir>/runs/run-<date>/` of the test repository, each with the report the runner wrote, `report.json`; the latest one whose report holds the test counts. `view` is that test read in steps by `qaViews` of `@open-qa-stack/domain`, which tells its rules: the `test.step` it calls, numbered, their states and durations, the capture of each step — the one the test attached under the number of the step, or, at the step that failed with none of its own, the page the runner captured at the failure —, the first step that failed, what the failed assertion `expected` and `received` when its message says both, and the details. `ranAt` is the date that run started, read from the name of its folder. `traced` says whether that run kept a trace of the test in the test repository, which [its trace](#the-trace-of-a-test) serves. A test no run kept ran has neither `run`, `ranAt`, `view` nor `traced`.
+The tests in steps are those the database of the instance keeps with each [execution](executions.md), read once from its report when the execution was kept — when a session or a launch ran tests, when the instance took the past runs of the test repository as it started, or when the repository was [read again](blocks.md#reading-the-test-repository-again): no report is read to answer. The latest execution that ran the test counts. `view` is that test read in steps by `qaViews` of `@open-qa-stack/domain`, which tells its rules: the `test.step` it calls, numbered, their states and durations, the capture of each step — the one the test attached under the number of the step, or, at the step that failed with none of its own, the page the runner captured at the failure —, the first step that failed, what the failed assertion `expected` and `received` when its message says both, and the details. The steps of a block and the step that checks a relay are told as the catalogue of the blocks stood when the execution was kept. `run` is the folder of the report of the execution, `ranAt` the date of the execution. `traced` says whether that execution kept a trace of the test in the test repository, which [its trace](#the-trace-of-a-test) serves. A test no execution kept ran has neither `run`, `ranAt`, `view` nor `traced`.
 
-With `execution`, the test is read from the run of that [execution](executions.md) instead, whatever ran later: `run` is the folder of its report, `ranAt` the date of the execution. An execution whose report is gone, or did not hold the test, gives none of them; one the instance does not keep is refused. `status` is the one the reporter gives; the verdict of the harness, told by the session that ran the test, is never changed by it.
+With `execution`, the test is read from that execution instead, whatever ran later. An execution kept without its tests in steps — kept before the instance kept them, until the repository is read again — or that did not run the test gives none of them; one the instance does not keep is refused. `status` is the one the reporter gives; the verdict of the harness, told by the session that ran the test, is never changed by it.
 
 ## The capture of a step
 
@@ -151,7 +151,7 @@ With `execution`, the test is read from the run of that [execution](executions.m
 GET /api/tests/capture?path=…&step=1
 ```
 
-The answer is the capture itself, of the media type the run attached it with, such as `image/png`. A capture the report holds is served from it; one the runner wrote to a file is served from that file, only when it is in the test repository.
+The answer is the capture itself, of the media type the run attached it with, such as `image/png`. It is served from its file, only when that file is in the test repository: one the runner wrote to a file stays there, and one the report held itself is written once, when the execution is kept, beside the report in `captures/<rank of the test in the report>/<number of the step>`, so that the database keeps where it is, never its bytes.
 
 ## The trace of a test
 

@@ -2,16 +2,10 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  DEFAULT_REPOSITORY,
-  executionResults,
-  executionSteps,
-  type BlockCatalogStorePort,
-  type Execution,
-  type ExecutionStorePort,
-} from "@open-qa-stack/domain";
+import { DEFAULT_REPOSITORY, executionResults, type BlockCatalogStorePort, type Execution, type ExecutionStorePort, type QaBlock } from "@open-qa-stack/domain";
 import { testDigests } from "@open-qa-stack/tools";
 import { RepositoryBlocks } from "../blocks/repository-blocks.ts";
+import { readReport } from "../executions/report-reading.ts";
 import type { Configuration } from "../configuration/configuration.ts";
 
 /** Most bytes git may write out for one file of tests. */
@@ -88,11 +82,19 @@ export class ExecutionRecorder {
         };
       }),
     };
-    await store.add(execution, executionSteps(json));
-    // A catalogue that cannot be read again stays as it was, and the execution is kept all the same: a resynchronisation reads it again.
-    if (this.#options.catalogs !== undefined)
-      await new RepositoryBlocks({ repository, configuration, executions: store, catalogs: this.#options.catalogs, now }).refresh().catch(() => undefined);
+    await store.add(execution, await readReport({ repository, report, json, blocks: await this.#blocks() }));
     return execution;
+  }
+
+  /**
+   * The blocks of the repository, read again from the files the run may have written to: a catalogue that cannot be
+   * read again stays as it was, and the execution is kept all the same; a resynchronisation reads it again.
+   */
+  async #blocks(): Promise<readonly QaBlock[]> {
+    const { repository, configuration, store, now, catalogs } = this.#options;
+    if (catalogs === undefined) return [];
+    const blocks = new RepositoryBlocks({ repository, configuration, executions: store, catalogs, now });
+    return (await blocks.refresh().catch(async () => (await catalogs.current()) ?? { items: [] })).items;
   }
 
   /** A file of tests of the test repository as it is, and its tests as they are in the commit. */

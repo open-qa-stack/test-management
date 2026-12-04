@@ -83,8 +83,8 @@ Commands:
   repository             Tell where the test repository stands: its folder, whether it is a git repository with a
                          commit, and whether it is a Playwright project.
   repository sync        Read the test repository again into the database of the instance, when they drifted apart:
-                         the past runs it did not keep, the steps of the executions kept without them, and the
-                         catalogue of the blocks.
+                         the catalogue of the blocks, the past runs it did not keep, and what the reports tell of
+                         the executions kept without it.
   model                  In a terminal, set the connection to the model step by step: how to reach it, the
                          variable of its key and the key itself when it holds none, a test, then the model among
                          those it offers.

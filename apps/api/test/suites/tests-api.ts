@@ -146,7 +146,7 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       assert.deepEqual(listed.anomalies, [{ kind: "duplicate", path: "apps/shop/tests/orders/detail/detail.spec.ts", title: "Close an order" }]);
     });
 
-    it("are read in steps from the latest run that ran them, each step with its capture, and say why a capture or a query is refused", async () => {
+    it("are read in steps from the latest execution that ran them, each step with its capture, and say why a capture or a query is refused", async () => {
       const path = "apps/shop/tests/orders/search/search-orders.spec.ts";
       const reading = async (query: string) => {
         const response = await fetch(`${api.url}/tests/reading?${query}`);
@@ -177,6 +177,9 @@ export function testsApiSuite(engine: DatabaseEngine): void {
           ],
         }),
       );
+      // A run written beside the instance, not by it, is read once the test repository is read again.
+      assert.deepEqual(await reading(`path=${encodeURIComponent(path)}`), { status: 200, cache: "no-store", body: { path } });
+      assert.deepEqual(await (await fetch(`${api.url}/repository/sync`, { method: "POST" })).json(), { runs: 1, executions: 0, blocks: 0 });
       const read = await reading(`path=${encodeURIComponent(path)}`);
       assert.deepEqual(
         [read.body.run, read.body.view?.steps.map((step) => [step.number, step.title, step.capture?.name])],
@@ -210,15 +213,14 @@ export function testsApiSuite(engine: DatabaseEngine): void {
         const answer = await fetch(`${api.url}/tests/${query.includes("step") ? "capture" : "reading"}?${query}`);
         assert.deepEqual([query, answer.status, ((await answer.json()) as Problem).code], [query, 400, "invalid_request"]);
       }
-      // A reading and a capture come from the run of an execution the query names, and none from one the instance does not keep.
+      // A reading and a capture come from an execution the query names, and none from one the instance does not keep.
       const results = [{ path, title: spec.title, project: "shop", verdict: "passed", durationMs: 20 }] as const;
-      await new ExecutionStore(database.database).add({
-        id: "e1",
-        origin: "design",
-        ranAt: "2026-11-19T08:00:01.000Z",
-        report: ".oqas/runs/run-2026-11-19T08-00-00-000Z/report.json",
-        results,
-      });
+      const store = new ExecutionStore(database.database);
+      const { view } = (await store.view(spec.file, "run-2026-11-19T08-00-00-000Z"))!;
+      await store.add(
+        { id: "e1", origin: "design", ranAt: "2026-11-19T08:00:01.000Z", report: ".oqas/runs/run-2026-11-19T08-00-00-000Z/report.json", results },
+        { steps: [], views: [{ file: spec.file, view }] },
+      );
       const inExecution = await reading(`path=${encodeURIComponent(path)}&execution=e1`);
       assert.deepEqual([inExecution.body.run, inExecution.body.ranAt], ["run-2026-11-19T08-00-00-000Z", "2026-11-19T08:00:01.000Z"]);
       const kept = await fetch(`${api.url}/tests/capture?path=${encodeURIComponent(path)}&step=1&execution=e1`);
@@ -231,7 +233,16 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       const executions = await fetch(`${api.url}/tests/executions?path=${encodeURIComponent(path)}`);
       assert.deepEqual(
         [executions.status, executions.headers.get("cache-control"), (await executions.json()) as TestExecutionList],
-        [200, "no-store", { items: [{ id: "e1", origin: "design", ranAt: "2026-11-19T08:00:01.000Z", result: results[0] }] }],
+        [
+          200,
+          "no-store",
+          {
+            items: [
+              { id: "e1", origin: "design", ranAt: "2026-11-19T08:00:01.000Z", result: results[0] },
+              { id: "run-2026-11-19T08-00-00-000Z", origin: "design", ranAt: "2026-11-19T08:00:00.000Z", result: { ...results[0], durationMs: 0 } },
+            ],
+          },
+        ],
       );
       // What came of each test the last time it ran is told, a test skipped aside.
       const verdicts = await fetch(`${api.url}/tests/verdicts`);

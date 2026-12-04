@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockAnomaly,
+  QaView,
   CampaignStatus,
   ExecutionOrigin,
   ScheduleDay,
@@ -189,6 +190,14 @@ export interface ExecutionResultsTable {
   qualifications: string | null;
 }
 
+/** Each test of an execution in steps, as its report told it, by its rank in the report. */
+export interface ExecutionViewsTable {
+  execution_id: string;
+  position: number;
+  file: string;
+  view: StoredJson<QaView>;
+}
+
 /** The catalogue of the blocks of the test repository as it was last read from its files, in its one row, `1`. */
 export interface BlockCatalogTable {
   id: number;
@@ -336,6 +345,7 @@ export interface StoreSchema {
   execution_results: ExecutionResultsTable;
   execution_steps: ExecutionStepsTable;
   block_catalog: BlockCatalogTable;
+  execution_views: ExecutionViewsTable;
   test_versions: TestVersionsTable;
   tests: TestsTable;
   domain_settings: DomainSettingsTable;

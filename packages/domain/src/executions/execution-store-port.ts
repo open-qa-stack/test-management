@@ -2,7 +2,24 @@ import type { Execution, ExecutionList, ExecutionQuery, ExecutionResult, TestExe
 import type { ExecutionReading, HumanQualification } from "./failure-reading.ts";
 import type { BlockState } from "../blocks/block.ts";
 import type { ExecutionStep } from "./execution-steps.ts";
+import type { ExecutionView } from "./execution-views.ts";
+import type { QaView } from "../report/qa-view.ts";
 import type { TestVersion } from "./test-version.ts";
+
+/** What the report of an execution tells, read once when the execution is kept: how its steps ended, and its tests in steps. */
+export interface ReportReading {
+  /** How each step ended, one per title. */
+  readonly steps: readonly ExecutionStep[];
+  /** Each test in steps, in the order of the report, its captures in files. */
+  readonly views: readonly ExecutionView[];
+}
+
+/** A test in steps as an execution kept it. */
+export interface KeptView {
+  /** The execution, by its identifier, when it ran, and its report relative to the test repository. */
+  readonly execution: Pick<Execution, "id" | "ranAt" | "report">;
+  readonly view: QaView;
+}
 
 /** The port of the store of the executions of tests: what the operations on executions ask of what keeps them, whatever keeps them. */
 export interface ExecutionStorePort {
@@ -11,9 +28,9 @@ export interface ExecutionStorePort {
    * test is kept under the version of the test it ran at, by the rule of `versionStep`, whatever version it gives.
    *
    * @param execution - The execution, under an identifier no other one has.
-   * @param steps - How each step of its report ended, one per title; none by default.
+   * @param reading - What its report tells: how each step ended, and its tests in steps; none by default.
    */
-  add(execution: Execution, steps?: readonly ExecutionStep[]): Promise<void>;
+  add(execution: Execution, reading?: ReportReading): Promise<void>;
 
   /**
    * @param titles - Titles of steps.
@@ -21,16 +38,24 @@ export interface ExecutionStorePort {
    */
   latestSteps(titles: readonly string[]): Promise<ReadonlyMap<string, BlockState>>;
 
-  /** @returns Each execution it keeps no step of, by its identifier, with its report relative to the test repository. */
-  stepless(): Promise<Pick<Execution, "id" | "report">[]>;
+  /**
+   * @param file - The file of a test, relative to the folder of the applications, as the reports name it.
+   * @param execution - The identifier of an execution to read the test from; the latest that ran it when left out.
+   * @returns The first test of the file, in steps, as that execution kept it; none when it kept no such test.
+   */
+  view(file: string, execution?: string): Promise<KeptView | undefined>;
+
+  /** @returns Each execution it keeps no test in steps of, the earliest first, by its identifier, with its report relative to the test repository. */
+  unread(): Promise<Pick<Execution, "id" | "report">[]>;
 
   /**
-   * Keeps how the steps of an execution ended, for one kept without them; an execution it does not keep is passed over.
+   * Keeps what the report of an execution tells, for one kept without it: what it keeps already stays as it is, and an
+   * execution it does not keep is passed over.
    *
    * @param id - The identifier of the execution.
-   * @param steps - How each step of its report ended, one per title.
+   * @param reading - How each step of its report ended, and its tests in steps.
    */
-  keepSteps(id: string, steps: readonly ExecutionStep[]): Promise<void>;
+  keepReading(id: string, reading: ReportReading): Promise<void>;
 
   /**
    * @param query - Which executions, and how many.

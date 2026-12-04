@@ -52,6 +52,7 @@ export class SessionDatabase {
     await this.database.kysely.deleteFrom("schedules").execute();
     await this.database.kysely.deleteFrom("execution_results").execute();
     await this.database.kysely.deleteFrom("execution_steps").execute();
+    await this.database.kysely.deleteFrom("execution_views").execute();
     await this.database.kysely.deleteFrom("test_versions").execute();
     await this.database.kysely.deleteFrom("tests").execute();
     await this.database.kysely.deleteFrom("executions").execute();

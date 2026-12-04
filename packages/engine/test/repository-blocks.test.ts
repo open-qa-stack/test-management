@@ -77,7 +77,10 @@ describe("the catalogue of the blocks of the test repository", () => {
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
     const executions = new MemoryExecutionStore();
     const kept = (id: string, ranAt: string, result: "passed" | "failed") =>
-      executions.add({ id, origin: "design", ranAt, report: `.oqas/runs/${id}/report.json`, results: [] }, [{ title: "Add to the cart", result }]);
+      executions.add(
+        { id, origin: "design", ranAt, report: `.oqas/runs/${id}/report.json`, results: [] },
+        { steps: [{ title: "Add to the cart", result }], views: [] },
+      );
     const blocks = blocksOf(repository(), configuration, executions);
     assert.equal((await blocks.catalog()).items[0]?.state, undefined);
     await kept("e1", "2026-12-03T10:00:00.000Z", "failed");

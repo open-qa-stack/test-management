@@ -28,7 +28,7 @@ export function synced(report: RepositorySyncReport, printing: Pick<Asked<"repos
   const { runs, executions, blocks } = report;
   print(
     printing,
-    `The test repository is read again: ${runs} past runs kept as executions, ${executions} executions given their steps, ${blocks} blocks in the catalogue.`,
+    `The test repository is read again: ${runs} past runs kept as executions, ${executions} executions given what their report tells, ${blocks} blocks in the catalogue.`,
     report,
   );
   return ExitCode.passed;

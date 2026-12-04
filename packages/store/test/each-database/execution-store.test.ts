@@ -4,7 +4,7 @@ import { ExecutionStore } from "../../src/executions/execution-store.ts";
 import { at } from "../support/at.ts";
 import { engineUnderTest } from "../support/database-engine.ts";
 import { SessionDatabase } from "../support/session-database.ts";
-import { UnknownExecutionError, type Execution, type ExecutionResult } from "@open-qa-stack/domain";
+import { UnknownExecutionError, type Execution, type ExecutionResult, type KeptView, type ReportReading } from "@open-qa-stack/domain";
 
 const engine = engineUnderTest();
 
@@ -28,6 +28,15 @@ const result = (title: string, extra: Partial<ExecutionResult> = {}): ExecutionR
 });
 
 /** An execution of a session of design, kept at a number of seconds after the start of the tests. */
+/** What a report told of how its steps ended, and of no test in steps. */
+const stepped = (steps: ReportReading["steps"]): ReportReading => ({ steps, views: [] });
+
+/** A test of a file in steps, under the identifier given, that passed without a step. */
+const viewed = (file: string, id: string): ReportReading["views"][number] => ({
+  file,
+  view: { id, status: "expected", steps: [], uncaptured: [], details: { stdout: [], stderr: [], screenshots: [] } },
+});
+
 const execution = (id: string, seconds: number, extra: Partial<Execution> = {}): Execution => ({
   id,
   origin: "design",
@@ -249,12 +258,15 @@ describe("the executions of tests the store keeps", () => {
   });
 
   it("tell how a step of each title ended in the latest execution kept that ran it, dates tied by identifier", async () => {
-    await store.add(execution("e1", 10), [
-      { title: "Open the orders", result: "failed" },
-      { title: "Read an order", result: "passed" },
-    ]);
-    await store.add(execution("e3", 20), [{ title: "Open the orders", result: "passed" }]);
-    await store.add(execution("e2", 20), [{ title: "Open the orders", result: "failed" }]);
+    await store.add(
+      execution("e1", 10),
+      stepped([
+        { title: "Open the orders", result: "failed" },
+        { title: "Read an order", result: "passed" },
+      ]),
+    );
+    await store.add(execution("e3", 20), stepped([{ title: "Open the orders", result: "passed" }]));
+    await store.add(execution("e2", 20), stepped([{ title: "Open the orders", result: "failed" }]));
     await store.add(execution("e4", 30));
     assert.deepEqual(
       [...(await store.latestSteps(["Open the orders", "Read an order", "Close"]))],
@@ -266,31 +278,41 @@ describe("the executions of tests the store keeps", () => {
     assert.deepEqual([...(await store.latestSteps([]))], []);
   });
 
-  it("tell the executions kept without a step, the earliest first, and give them their steps once", async () => {
+  it("give the first test of a file in steps, as the execution named or the latest that ran it kept it", async () => {
+    await store.add(execution("e1", 10), { steps: [], views: [viewed("shop/search.spec.ts", "first"), viewed("shop/search.spec.ts", "second")] });
+    await store.add(execution("e2", 20), { steps: [], views: [viewed("shop/search.spec.ts", "later")] });
+    await store.add(execution("e3", 30), { steps: [], views: [viewed("shop/pay.spec.ts", "pay")] });
+    const named = (kept: KeptView | undefined) => kept && [kept.execution, kept.view.id];
+    assert.deepEqual(named(await store.view("shop/search.spec.ts")), [{ id: "e2", ranAt: at(20), report: ".oqas/runs/run-e2/report.json" }, "later"]);
+    assert.deepEqual(named(await store.view("shop/search.spec.ts", "e1")), [{ id: "e1", ranAt: at(10), report: ".oqas/runs/run-e1/report.json" }, "first"]);
+    assert.equal(await store.view("shop/search.spec.ts", "e3"), undefined);
+    assert.equal(await store.view("shop/gone.spec.ts"), undefined);
+  });
+
+  it("tell the executions kept without a test in steps, the earliest first, and give them what their report tells once", async () => {
     await store.add(execution("e2", 20));
-    await store.add(execution("e1", 10));
-    await store.add(execution("e3", 30), [{ title: "Open the orders", result: "passed" }]);
-    assert.deepEqual(await store.stepless(), [
+    await store.add(execution("e1", 10), stepped([{ title: "Open the orders", result: "failed" }]));
+    await store.add(execution("e3", 30), { steps: [], views: [viewed("shop/search.spec.ts", "kept")] });
+    assert.deepEqual(await store.unread(), [
       { id: "e1", report: ".oqas/runs/run-e1/report.json" },
       { id: "e2", report: ".oqas/runs/run-e2/report.json" },
     ]);
-    await store.keepSteps("e1", [{ title: "Open the orders", result: "failed" }]);
-    // A step kept already stays as it was; an execution not kept and no step change nothing.
-    await store.keepSteps("e1", [
-      { title: "Open the orders", result: "passed" },
-      { title: "Close", result: "passed" },
-    ]);
-    await store.keepSteps("gone", [{ title: "Open the orders", result: "passed" }]);
-    await store.keepSteps("e2", []);
-    assert.deepEqual(await store.stepless(), [{ id: "e2", report: ".oqas/runs/run-e2/report.json" }]);
-    assert.deepEqual(
-      [...(await store.latestSteps(["Open the orders", "Close"]))],
-      [
-        ["Open the orders", { result: "passed", execution: "e3", ranAt: at(30) }],
-        ["Close", { result: "passed", execution: "e1", ranAt: at(10) }],
+    // A step kept already stays as it was; an execution not kept, and a reading of nothing, change nothing.
+    await store.keepReading("e1", {
+      steps: [
+        { title: "Open the orders", result: "passed" },
+        { title: "Close", result: "passed" },
       ],
-    );
-    assert.deepEqual((await store.latestSteps(["Open the orders"])).size, 1);
+      views: [viewed("shop/search.spec.ts", "read again")],
+    });
+    await store.keepReading("e1", { steps: [], views: [viewed("shop/search.spec.ts", "twice")] });
+    await store.keepReading("gone", { steps: [{ title: "Open the orders", result: "passed" }], views: [viewed("shop/search.spec.ts", "gone")] });
+    await store.keepReading("e2", { steps: [], views: [] });
+    assert.deepEqual(await store.unread(), [{ id: "e2", report: ".oqas/runs/run-e2/report.json" }]);
+    assert.equal((await store.view("shop/search.spec.ts", "e1"))?.view.id, "read again");
+    const latest = await store.latestSteps(["Open the orders", "Close"]);
+    assert.deepEqual(latest.get("Open the orders"), { result: "failed", execution: "e1", ranAt: at(10) });
+    assert.deepEqual(latest.get("Close"), { result: "passed", execution: "e1", ranAt: at(10) });
   });
 
   it("keep an execution whole or not at all: one under an identifier already kept adds nothing", async () => {
