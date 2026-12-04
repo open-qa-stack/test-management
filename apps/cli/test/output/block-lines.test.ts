@@ -36,11 +36,13 @@ describe("the line of what the catalogue keeps apart", () => {
     assert.deepEqual(
       [
         blockAnomalyLine({ kind: "duplicate_title", path: "a.ts", name: "a", title: "Search" }),
+        blockAnomalyLine({ kind: "duplicate_id", path: "a.ts", name: "a", id: "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40" }),
         blockAnomalyLine({ kind: "imports_test", path: "a.ts", imported: "../t.spec.ts" }),
         blockAnomalyLine({ kind: "unreadable", path: "a.ts" }),
       ],
       [
         'a.ts: a has the title "Search" another block has: results cannot tell them apart.',
+        "a.ts: a bears the identifier @oqas-id 0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40 another block bears: it names neither.",
         "a.ts: imports the file of tests ../t.spec.ts: a block is composed by tests, never the reverse.",
         "a.ts: a syntax error keeps it from being read.",
       ],

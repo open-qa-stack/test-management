@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "vitest";
@@ -111,5 +111,29 @@ describe("the catalogue of the blocks of the test repository", () => {
       ],
     );
     assert.equal((await blocks.catalog()).items.length, 2);
+  });
+
+  it("keeps the state of a block of an identifier whose title, name and file change", async () => {
+    const configuration = new MemoryConfigurationStore();
+    await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+    const root = repository();
+    const step = (name: string, title: string) =>
+      `declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };\n/** @oqas-id 0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40 */\nexport const ${name} = () => test.step("${title}", async () => 1);\n`;
+    writeFileSync(join(root, "suites/shop/actions/cart.ts"), step("addToCart", "Add to the cart"));
+    const executions = new MemoryExecutionStore();
+    await executions.add(
+      { id: "e1", origin: "design", ranAt: "2026-12-03T10:00:00.000Z", report: "r.json", results: [] },
+      { steps: [{ title: "Add to the cart", result: "failed" }], views: [] },
+    );
+    const blocks = blocksOf(root, configuration, executions);
+    await blocks.refresh();
+    rmSync(join(root, "suites/shop/actions/cart.ts"));
+    writeFileSync(join(root, "suites/shop/actions/basket.ts"), step("putInBasket", "Put in the basket"));
+    await blocks.refresh();
+    const [block] = (await blocks.catalog()).items;
+    assert.deepEqual(
+      [block?.id, block?.name, block?.path, block?.state?.execution],
+      ["0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40", "putInBasket", "suites/shop/actions/basket.ts", "e1"],
+    );
   });
 });

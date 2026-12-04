@@ -44,6 +44,11 @@ export function ${name}(page: Page): Promise<void> {
   });
 }
 `;
+/** The identifier the n-th block created is given. */
+const idOf = (n: number) => `0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a${String(40 + n)}`;
+/** A block file of the desk as it is written, its block given the n-th identifier. */
+const written = (content: string, n = 0) =>
+  content.replace("/** Opens the ticket of an order. */", `/**\n * Opens the ticket of an order.\n *\n * @oqas-id ${idOf(n)}\n */`);
 const block = (content: string, file = "tickets.ts", application = "desk"): ProposedBlock => ({
   application,
   file,
@@ -59,6 +64,7 @@ let root: string;
 let files: WrittenFiles;
 let proposals: BlockProposals;
 let checked: string[];
+let given: number;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "block-proposals-"));
@@ -71,6 +77,7 @@ beforeEach(async () => {
   }
   files = new WrittenFiles(root);
   checked = [];
+  given = 0;
   proposals = new BlockProposals(
     root,
     LAYOUT,
@@ -80,6 +87,7 @@ beforeEach(async () => {
       return content.includes("SECRET") ? ["The proposal holds the value of TOKEN; read it with process.env.TOKEN instead."] : [];
     },
     [OPEN_ORDERS],
+    () => idOf(given++),
   );
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
@@ -91,7 +99,7 @@ describe("the blocks a test creates", () => {
   it("writes a block file the test imports, keeps it with the text kept, with why, and tells it to the next scenarios", async () => {
     assert.deepEqual(await proposals.propose(["shop", "desk"], TEST_PATH, IMPORTING, [block(tickets())]), []);
     assert.deepEqual(checked, [TICKETS_PATH]);
-    assert.equal(held(TICKETS_PATH), tickets());
+    assert.equal(held(TICKETS_PATH), written(tickets()));
     assert.deepEqual(proposals.settle(IMPORTING), [
       {
         application: "desk",
@@ -102,12 +110,12 @@ describe("the blocks a test creates", () => {
       },
     ]);
     await proposals.flush();
-    assert.equal(held(TICKETS_PATH), tickets());
+    assert.equal(held(TICKETS_PATH), written(tickets()));
     assert.deepEqual(
-      proposals.catalog.map((known) => [known.name, known.signature, known.description]),
+      proposals.catalog.map((known) => [known.name, known.id, known.description]),
       [
-        ["openOrders", "(page: Page) => Promise<void>", undefined],
-        ["openTicket", "(page: Page) => Promise<void>", "Opens the ticket of an order."],
+        ["openOrders", undefined, undefined],
+        ["openTicket", idOf(0), "Opens the ticket of an order."],
       ],
     );
     assert.deepEqual(files.paths, [TICKETS_PATH]);
@@ -176,9 +184,9 @@ describe("the blocks a test creates", () => {
       ["Open the ticket of an order"],
     );
     await proposals.flush();
-    assert.equal(held(TICKETS_PATH), tickets());
+    assert.equal(held(TICKETS_PATH), written(tickets()));
     assert.deepEqual(await proposals.propose(["desk"], TEST_PATH, test(), []), []);
-    assert.equal(held(TICKETS_PATH), tickets());
+    assert.equal(held(TICKETS_PATH), written(tickets()));
   });
 
   it("puts back every file of a scenario closed without a text it ran, or by a run that gave none", async () => {
@@ -191,5 +199,21 @@ describe("the blocks a test creates", () => {
     assert.equal(held(TICKETS_PATH), undefined);
     assert.deepEqual(proposals.settle(test()), []);
     assert.deepEqual(files.paths, []);
+  });
+
+  it("refuses a block that bears the identifier of another block, and keeps the one a block created bears", async () => {
+    await writeFile(join(root, "apps/shop/blocks/orders.ts"), ORDERS.replace("/** Opens the orders. */", `/** @oqas-id ${idOf(9)} */`));
+    const copied = await proposals.propose(["desk"], TEST_PATH, IMPORTING, [
+      block(tickets().replace("/** Opens the ticket of an order. */", `/** @oqas-id ${idOf(9)} */`)),
+    ]);
+    assert.deepEqual(codes(copied), ["BLOCK-ID"]);
+    assert.equal(
+      copied[0]!.message,
+      `openTicket of ${TICKETS_PATH} bears the identifier @oqas-id ${idOf(9)} of another block: leave the tag @oqas-id out of a block created, which is given its own.`,
+    );
+    assert.equal(held(TICKETS_PATH), undefined);
+    const own = tickets().replace("/** Opens the ticket of an order. */", `/** @oqas-id ${idOf(5)} */`);
+    assert.deepEqual(await proposals.propose(["desk"], TEST_PATH, IMPORTING, [block(own)]), []);
+    assert.equal(held(TICKETS_PATH), own);
   });
 });

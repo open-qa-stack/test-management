@@ -41,4 +41,14 @@ describe("the catalogue of the blocks the store keeps", () => {
     const rows = await database.database.kysely.selectFrom("block_catalog").select("id").execute();
     assert.equal(rows.length, 1);
   });
+
+  it("keeps each title the blocks of each identifier were kept with, once, and none for a block without one", async () => {
+    assert.deepEqual(await store.titles(), new Map());
+    const [cart] = CATALOG.items;
+    const id = "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40";
+    await store.keep({ items: [{ ...cart!, id }], anomalies: [] }, "2026-12-04T10:00:00.000Z");
+    await store.keep({ items: [{ ...cart!, id, title: "Put in the cart" }, cart!], anomalies: [] }, "2026-12-04T11:00:00.000Z");
+    await store.keep({ items: [{ ...cart!, id, title: "Put in the cart" }], anomalies: [] }, "2026-12-04T12:00:00.000Z");
+    assert.deepEqual(await store.titles(), new Map([[id, ["Add to the cart", "Put in the cart"]]]));
+  });
 });

@@ -29,6 +29,11 @@ export interface BlockState {
  * the blocks folder of an application whose body returns its step, `test.step`.
  */
 export interface Block {
+  /**
+   * Its identifier, the UUID of the tag `@oqas-id <uuid>` of its documentation comment, which stays with it when its
+   * name, its title or its file change; none for a block never given one, or whose identifier another block bears.
+   */
+  readonly id?: string;
   /** The application whose folder holds it. */
   readonly application: string;
   /** The name it is exported under, such as `requestQuote`. */
@@ -53,12 +58,13 @@ export interface Block {
 
 /**
  * What the catalogue keeps apart from the blocks: a function of a blocks folder that does not return its step, two
- * blocks of one title, which results could not tell apart, a block file that imports a file of tests, or one that
- * cannot be read.
+ * blocks of one title, which results could not tell apart, two blocks of one identifier, such as a block copied whole, a
+ * block file that imports a file of tests, or one that cannot be read.
  */
 export type BlockAnomaly =
   | { readonly kind: "not_a_step"; readonly path: string; readonly name: string }
   | { readonly kind: "duplicate_title"; readonly path: string; readonly name: string; readonly title: string }
+  | { readonly kind: "duplicate_id"; readonly path: string; readonly name: string; readonly id: string }
   | { readonly kind: "imports_test"; readonly path: string; readonly imported: string }
   | { readonly kind: "unreadable"; readonly path: string };
 
@@ -71,6 +77,8 @@ export interface BlockCatalog {
 /** A function a file of a blocks folder exports, as the compiler reads it. */
 export interface ExportedFunction {
   readonly name: string;
+  /** The UUID of the tag `@oqas-id <uuid>` of its documentation comment; none without one. */
+  readonly id?: string;
   /** The title of the step its body returns; none when its body returns no `test.step` with a written title. */
   readonly title?: string;
   /** Every parameter with its type, then what it gives back, such as `(page: Page, id: number) => Promise<string>`. */

@@ -21,6 +21,7 @@ GET /api/blocks
 {
   "items": [
     {
+      "id": "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40",
       "application": "customer-self-service",
       "name": "requestQuote",
       "title": "Request a quote",
@@ -43,7 +44,11 @@ GET /api/blocks
 For the block written so:
 
 ```ts
-/** Requests a quote for an insurance. */
+/**
+ * Requests a quote for an insurance.
+ *
+ * @oqas-id 0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40
+ */
 export function requestQuote(page: Page, { type, deductible }: { type: "car" | "home"; deductible: number }): Promise<string> {
   return test.step("Request a quote", async () => {
     // …
@@ -53,11 +58,12 @@ export function requestQuote(page: Page, { type, deductible }: { type: "car" | "
 
 The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the repository when it has one: the types are those it gives, whether or not the code writes them.
 
+- `id` names the block for good: the UUID of the tag `@oqas-id <uuid>` of its documentation comment, which the code bears as a test bears its tag `@oqas-id-<uuid>`. It stays with the block when its name, the title of its step or its file change. A design writes it in each block it creates; a block written by hand bears one when a person writes the tag. A block without one has none, and so has each of two blocks of one identifier, such as a block copied whole.
 - `signature` is how a test calls the block: every parameter as the function declares it, the page among them, with its type, then what it gives back.
 - `inputs` are the parameters of the block, but the page, its context, the browser, the client of an API and the information on the test it acts with (`Page`, `BrowserContext`, `Browser`, `APIRequestContext`, `TestInfo`). A parameter the block destructures gives one input per property.
 - `output` is the type of what the block gives back once its step is over, its promise unwrapped; a block that gives nothing back has none.
 - `description` is the documentation comment of the function; a block without one has none.
-- `state` is how the block last ended: `result` is `failed` when its step failed in a test of the latest execution the instance keeps that ran it, `passed` otherwise, with that `execution` and when it ran, `ranAt`. A block no execution kept ran has none, and so has each of two blocks of one title. The steps of an execution are kept with it when it is kept, from its report read once: no report is read to answer. The executions kept before the instance kept their steps tell nothing.
+- `state` is how the block last ended: `result` is `failed` when its step failed in a test of the latest execution the instance keeps that ran it, `passed` otherwise, with that `execution` and when it ran, `ranAt`. A block no execution kept ran has none, and so has each of two blocks of one title. A block of an identifier keeps its state when the title of its step changes: the instance keeps each title it read for the identifier, and the latest result under any of them tells, but for a former title another block bears now or another identifier was read with too. The steps of an execution are kept with it when it is kept, from its report read once: no report is read to answer. The executions kept before the instance kept their steps tell nothing.
 - `usedBy` lists the files of tests (`*.spec.ts`, `*.test.ts`) of the folder of the applications, then those of the folder of the journeys (`repository.journeysDir`, `journeys` by default), that import the file of the block: a file that imports it without calling it is listed.
 
 ## Anomalies
@@ -66,6 +72,7 @@ The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the rep
 |---|---|
 | `not_a_step` | An exported function of a blocks folder whose body does not return `test.step` with a written title, in its last statement. It is no block. |
 | `duplicate_title` | Each of two blocks of one title: the reports give the step of either under the same title, which no result can tell apart. Both stay in `items`. |
+| `duplicate_id` | Each of two blocks of one identifier, such as a block copied whole with its comment: the identifier names neither. Both stay in `items`, without `id`. |
 | `imports_test` | A block file that imports a file of tests: a block is composed by tests, never the reverse. |
 | `unreadable` | A block file a syntax error keeps from being read. |
 

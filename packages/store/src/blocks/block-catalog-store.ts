@@ -22,13 +22,30 @@ export class BlockCatalogStore implements BlockCatalogStorePort {
     return row === undefined ? undefined : { items: jsonOf(row.items), anomalies: jsonOf(row.anomalies) };
   }
 
-  /** Keeps the catalogue in place of the one before. */
+  /** @returns Each title the blocks of each identifier were kept with, by identifier. */
+  async titles(): Promise<ReadonlyMap<string, readonly string[]>> {
+    const rows = await this.#database.selectFrom("block_titles").select(["block_id", "title"]).orderBy("block_id").orderBy("title").execute();
+    const titles = new Map<string, string[]>();
+    for (const { block_id, title } of rows) titles.set(block_id, [...(titles.get(block_id) ?? []), title]);
+    return titles;
+  }
+
+  /** Keeps the catalogue in place of the one before, and the title of each block of an identifier. */
   async keep({ items, anomalies }: BlockCatalog, readAt: string): Promise<void> {
     const kept = { items: storedJson(items), anomalies: storedJson(anomalies), read_at: instant(readAt) };
-    await this.#database
-      .insertInto("block_catalog")
-      .values({ id: ROW, ...kept })
-      .onConflict((conflict) => conflict.column("id").doUpdateSet(kept))
-      .execute();
+    const titles = items.flatMap(({ id, title }) => (id === undefined ? [] : [{ block_id: id, title }]));
+    await this.#database.transaction().execute(async (transaction) => {
+      await transaction
+        .insertInto("block_catalog")
+        .values({ id: ROW, ...kept })
+        .onConflict((conflict) => conflict.column("id").doUpdateSet(kept))
+        .execute();
+      if (titles.length > 0)
+        await transaction
+          .insertInto("block_titles")
+          .values(titles)
+          .onConflict((conflict) => conflict.columns(["block_id", "title"]).doNothing())
+          .execute();
+    });
   }
 }
