@@ -15,6 +15,7 @@ import {
   SchemaMigrations,
   SessionStore,
   DefectStore,
+  TestCatalogStore,
   TestDecisionStore,
   TestStore,
 } from "@open-qa-stack/store";
@@ -42,6 +43,7 @@ import { SchemaCheck } from "./schema-check.ts";
     { provide: DomainSettingStore, useFactory: (instance: InstanceDatabase) => instance.domainSettings, inject: [InstanceDatabase] },
     { provide: ExecutionStore, useFactory: (instance: InstanceDatabase) => instance.executions, inject: [InstanceDatabase] },
     { provide: BlockCatalogStore, useFactory: (instance: InstanceDatabase) => instance.blockCatalog, inject: [InstanceDatabase] },
+    { provide: TestCatalogStore, useFactory: (instance: InstanceDatabase) => instance.testCatalog, inject: [InstanceDatabase] },
     { provide: CampaignStore, useFactory: (instance: InstanceDatabase) => instance.campaigns, inject: [InstanceDatabase] },
     { provide: ScheduleStore, useFactory: (instance: InstanceDatabase) => instance.schedules, inject: [InstanceDatabase] },
     { provide: MemoryStore, useFactory: (instance: InstanceDatabase) => instance.memory, inject: [InstanceDatabase] },
@@ -67,6 +69,7 @@ import { SchemaCheck } from "./schema-check.ts";
     LessonStore,
     MemoryStore,
     TestStore,
+    TestCatalogStore,
     TestDecisionStore,
     DefectStore,
   ],

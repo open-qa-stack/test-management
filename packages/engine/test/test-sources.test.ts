@@ -7,6 +7,7 @@ import { describe, it } from "vitest";
 import { TestChangeRefusedError, UnknownTestError, type OqasConfig } from "@open-qa-stack/domain";
 import { NoRepositoryError, RepositoryTests, TestSources } from "../src/index.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
+import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
 import { MemoryTestStore } from "./support/memory-test-store.ts";
 
 /** A configuration whose applications are in the folder `apps`. */
@@ -41,14 +42,23 @@ async function sources(configured = true) {
   const configuration = new MemoryConfigurationStore();
   if (configured) await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
   const identities = new MemoryTestStore();
-  const tests = new RepositoryTests(root, configuration, identities);
-  return { root, identities, sources: new TestSources({ repository: root, configuration, tests, identities, newId: () => ID }) };
+  const tests = testsOf(root, configuration, identities);
+  return { root, identities, tests, sources: new TestSources({ repository: root, configuration, tests, identities, newId: () => ID }) };
+}
+
+/** The tests of a repository, kept in a catalogue in memory. */
+function testsOf(repository: string | undefined, configuration: MemoryConfigurationStore, identities = new MemoryTestStore()): RepositoryTests {
+  return new RepositoryTests({ repository, configuration, identities, catalogs: new MemoryTestCatalogStore() });
 }
 
 describe("the source of the tests of the repository", () => {
-  it("reads the file of a test as it is now", async () => {
-    const { sources: read } = await sources();
+  it("reads the file of a test as the tests were last read, until they are read again", async () => {
+    const { sources: read, root, tests } = await sources();
     assert.deepEqual(await read.read(PATH), { path: PATH, content: FILE });
+    writeFileSync(join(root, PATH), `${FILE}// changed\n`);
+    assert.deepEqual(await read.read(PATH), { path: PATH, content: FILE });
+    await tests.refresh();
+    assert.deepEqual(await read.read(PATH), { path: PATH, content: `${FILE}// changed\n` });
   });
 
   it("is refused for a file the tests are not listed from, before a configuration is in force, or without a repository", async () => {
@@ -60,7 +70,7 @@ describe("the source of the tests of the repository", () => {
     const none = new TestSources({
       repository: undefined,
       configuration,
-      tests: new RepositoryTests(undefined, configuration, new MemoryTestStore()),
+      tests: testsOf(undefined, configuration, new MemoryTestStore()),
       identities: new MemoryTestStore(),
     });
     await assert.rejects(none.read(PATH), NoRepositoryError);
@@ -137,7 +147,7 @@ describe("the source of the tests of the repository", () => {
     const configuration = new MemoryConfigurationStore();
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
     const identities = new MemoryTestStore();
-    const changed = await new TestSources({ repository: root, configuration, tests: new RepositoryTests(root, configuration, identities), identities }).change({
+    const changed = await new TestSources({ repository: root, configuration, tests: testsOf(root, configuration, identities), identities }).change({
       path: PATH,
       title: "Search an order",
       change: { title: "Find an order" },

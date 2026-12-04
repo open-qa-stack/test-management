@@ -89,7 +89,7 @@ describe("oqas project and oqas repository", () => {
     assert.match((await oqas("repository")).out, /: it is no git repository, and a Playwright project\.\n$/);
     assert.deepEqual(await oqas("repository", "sync"), {
       code: 0,
-      out: "The test repository is read again: 0 past runs kept as executions, 0 executions given what their report tells, 0 blocks in the catalogue.\n",
+      out: "The test repository is read again: 0 past runs kept as executions, 0 executions given what their report tells, 0 blocks in the catalogue, 0 tests listed.\n",
       err: "",
     });
     assert.deepEqual(await oqas("repository", "now"), {

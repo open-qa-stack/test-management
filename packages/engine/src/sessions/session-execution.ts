@@ -2,6 +2,7 @@ import { journalLine, RunThread, traceLine, type RunLine } from "@open-qa-stack/
 import type { Session, SessionResult } from "@open-qa-stack/domain/sessions";
 import { KnowledgeDomains } from "../knowledge/knowledge-domains.ts";
 import { Run } from "../run/run.ts";
+import { RepositoryTests } from "../tests/repository-tests.ts";
 import { liveRuntime } from "../runtime/live-runtime.ts";
 import { environmentOf } from "../secrets/environment-of.ts";
 import { ExecutionRecorder } from "./execution-recorder.ts";
@@ -115,6 +116,7 @@ export class SessionExecution {
       failure = error instanceof Error ? error.message : String(error);
     }
     await this.#forget();
+    await this.#readTests();
     // A run the configuration or the prerequisites stopped never had its journal kept: what it wrote is all that says why.
     journal.release();
     const report = kept.report;
@@ -137,6 +139,15 @@ export class SessionExecution {
     const { configuration, domainSettings, logger } = this.#host;
     const domains = new KnowledgeDomains(this.#options.repository, configuration, domainSettings);
     await domains.forget().catch((error: unknown) => logger.warn(`The settings of the domains that are gone could not be forgotten: ${String(error)}`));
+  }
+
+  /** Reads the tests again, which the session may have written, or changed by the branch it left checked out: what fails is logged, and changes nothing of the session. */
+  async #readTests(): Promise<void> {
+    const { configuration, testCatalog, logger } = this.#host;
+    if (testCatalog === undefined) return;
+    await new RepositoryTests({ repository: this.#options.repository, configuration, ...testCatalog })
+      .refresh()
+      .catch((error: unknown) => logger.warn(`The tests could not be read again: ${String(error)}`));
   }
 
   /** Keeps the execution of the tests the session ran; @returns why it could not be kept, `undefined` once it is. */

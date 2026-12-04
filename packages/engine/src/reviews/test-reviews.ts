@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Session, SessionMessage } from "@open-qa-stack/domain/sessions";
 import { LocalMerge } from "./local-merge.ts";
+import type { RepositoryTests } from "../tests/repository-tests.ts";
 import { countedTests, DESIGNS_FOLDER, readPlanFile, type DesignedTest, type DesignState } from "@open-qa-stack/agents";
 import {
   CONFIG_FILE_NAME,
@@ -87,6 +88,7 @@ export class TestReviews {
   readonly #now: () => Date;
   readonly #lessons: Pick<LessonStorePort, "add"> | undefined;
   readonly #newId: () => string;
+  readonly #tests: Pick<RepositoryTests, "refresh"> | undefined;
 
   /**
    * @param repository - Absolute path of the test repository; `undefined` for a host that has none, which lists none.
@@ -97,6 +99,7 @@ export class TestReviews {
    * @param now - The clock the decisions are dated by.
    * @param lessons - What keeps the lessons a correction asked is kept as, when the person asks it.
    * @param newId - Gives the identifier of such a lesson.
+   * @param tests - The tests of the repository, read again once a test validated entered the working branch; none for a host that keeps none.
    */
   constructor(
     repository: string | undefined,
@@ -106,7 +109,9 @@ export class TestReviews {
     now: () => Date = () => new Date(),
     lessons?: Pick<LessonStorePort, "add">,
     newId: () => string = randomUUID,
+    tests?: Pick<RepositoryTests, "refresh">,
   ) {
+    this.#tests = tests;
     this.#lessons = lessons;
     this.#newId = newId;
     this.#repository = repository;
@@ -161,7 +166,8 @@ export class TestReviews {
   /**
    * Keeps what a person decides of a test to review. A test validated enters the working branch of the test repository:
    * its file and those its design wrote for it are taken from the branch of its design and committed there, in the
-   * checkout of the repository, which is left on that branch; nothing is pushed. A test set aside stays out of it.
+   * checkout of the repository, which is left on that branch; nothing is pushed, and the tests are read again. A test set
+   * aside stays out of it.
    *
    * @param id - The identifier of a test the agents wrote.
    * @param decision - To validate it, or to set it aside, with why.
@@ -207,6 +213,7 @@ export class TestReviews {
     const entered = await new LocalMerge(this.#repository!).take(state, files, reserved, `test: keep ${scenario.title}`);
     const kept = { id, status: "validated" as const, at, version: version + 1 };
     await this.#keep(designed, kept);
+    await this.#tests?.refresh();
     return { decision: kept, entered };
   }
 

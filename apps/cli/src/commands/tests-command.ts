@@ -19,6 +19,8 @@ export async function tested(
   const { io } = printing;
   // A test is read in steps from the executions kept: the command starts as a host does, and keeps the runs it did not keep yet.
   if (command.action === "read" || command.action === "trace" || command.action === "capture") await pastRuns.take();
+  // The tests and their source are read from the database, as their files last told them: the command reads them again first.
+  if (command.action === "list" || command.action === "source") await tests.refresh();
   switch (command.action) {
     case "list": {
       const listed = await tests.listed();

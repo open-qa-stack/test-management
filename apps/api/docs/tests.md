@@ -1,6 +1,6 @@
 # Tests
 
-The tests of an instance are the Playwright tests of its test repository, whoever wrote them: a design of the agents, or a person. The API lists them as their files are now, read at each call under the folder of the applications of the configuration in force (`repository.appsDir`, `apps` by default). Nothing is kept: a test added, changed or removed in the repository is listed so at the next call. The route is the operation of the engine that reads them, said in HTTP. The web console lists the tests through it.
+The tests of an instance are the Playwright tests of its test repository, whoever wrote them: a design of the agents, or a person. The API lists them as their files told them, read under the folder of the applications of the configuration in force (`repository.appsDir`, `apps` by default), then kept in the database of the instance with the text of each file: a request reads them there. They are read again when the files may have changed — when the API starts, when a session ends, when a person changes a test or validates one, and when the test repository is [read again](blocks.md#reading-the-test-repository-again): a test added, changed or removed by hand while the instance runs is listed so once the repository is read again. The route is the operation of the engine that reads them, said in HTTP. The web console lists the tests through it.
 
 The shape of the body is the type `RepositoryTestList` of `@open-qa-stack/domain/sessions`. A client ignores a field it does not know.
 
@@ -8,7 +8,7 @@ The shape of the body is the type `RepositoryTestList` of `@open-qa-stack/domain
 |---|---|
 | `GET /api/tests` | The tests of the test repository, in the order of their paths. |
 | `PATCH /api/tests` | Changes the title of a test, or the text of one of its steps, in its file. |
-| `GET /api/tests/source?path=<path>` | The code of the file of a test, as it is now. |
+| `GET /api/tests/source?path=<path>` | The code of the file of a test, as the tests were last read. |
 | `GET /api/tests/reading?path=<path>[&execution=<id>]` | A test in steps, from the latest execution that ran it, or from the execution named. |
 | `GET /api/tests/capture?path=<path>&step=<number>[&execution=<id>]` | The capture that execution kept of a step. |
 | `GET /api/tests/trace?path=<path>[&execution=<id>]` | The trace that execution kept of the test. |
@@ -89,7 +89,7 @@ GET /api/tests/source?path=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy-
 }
 ```
 
-Only the files the tests are listed from are read. The shape of the body is the type `TestSource` of `@open-qa-stack/domain/sessions`.
+Only the files the tests are listed from are served, as the tests were last read with them. The shape of the body is the type `TestSource` of `@open-qa-stack/domain/sessions`.
 
 ## Changing a test
 

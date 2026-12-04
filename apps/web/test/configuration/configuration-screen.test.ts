@@ -177,8 +177,8 @@ describe("the screen of the configuration", () => {
     assert.doesNotMatch(card([]), /Relecture du dépôt|Dépôt de tests relu/);
     assert.match(card([{ type: "syncing" }]), /Relecture du dépôt de tests…/);
     assert.match(
-      card([{ type: "syncing" }, { type: "synced", run: { report: { runs: 1, executions: 2, blocks: 3 } } }]),
-      /Dépôt de tests relu : 1 exécutions passées reprises, 2 exécutions complétées d’après leur rapport, 3 blocs au catalogue\./,
+      card([{ type: "syncing" }, { type: "synced", run: { report: { runs: 1, executions: 2, blocks: 3, tests: 4 } } }]),
+      /Dépôt de tests relu : 1 exécutions passées reprises, 2 exécutions complétées d’après leur rapport, 3 blocs au catalogue, 4 tests listés\./,
     );
     assert.match(card([{ type: "synced", run: { failure: "Down." } }]), /Le dépôt de tests n’a pas pu être relu : Down\./);
   });

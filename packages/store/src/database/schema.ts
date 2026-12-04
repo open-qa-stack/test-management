@@ -2,6 +2,8 @@ import type {
   Block,
   BlockAnomaly,
   QaView,
+  RepositoryTest,
+  RepositoryTestAnomaly,
   CampaignStatus,
   ExecutionOrigin,
   ScheduleDay,
@@ -206,6 +208,20 @@ export interface BlockCatalogTable {
   read_at: StoredInstant;
 }
 
+/** The tests of the test repository as they were last read from its files, in its one row, `1`. */
+export interface TestCatalogTable {
+  id: number;
+  items: StoredJson<readonly RepositoryTest[]>;
+  anomalies: StoredJson<readonly RepositoryTestAnomaly[]>;
+  read_at: StoredInstant;
+}
+
+/** The text of each file of tests, under its path, as the catalogue of the tests last read it. */
+export interface TestSourcesTable {
+  path: string;
+  content: string;
+}
+
 /** How each step of an execution ended, one row per title of a step, `passed` or `failed`. */
 export interface ExecutionStepsTable {
   execution_id: string;
@@ -346,6 +362,8 @@ export interface StoreSchema {
   execution_steps: ExecutionStepsTable;
   block_catalog: BlockCatalogTable;
   execution_views: ExecutionViewsTable;
+  test_catalog: TestCatalogTable;
+  test_sources: TestSourcesTable;
   test_versions: TestVersionsTable;
   tests: TestsTable;
   domain_settings: DomainSettingsTable;

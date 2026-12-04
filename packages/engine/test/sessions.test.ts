@@ -18,6 +18,8 @@ import { MemorySessionStore } from "./support/memory-session-store.ts";
 import { RecordingLogger } from "./support/recording-logger.ts";
 import { comparable, toldByTheEngine } from "./support/told-by-the-engine.ts";
 import { MemoryLessonStore } from "./support/memory-lesson-store.ts";
+import { MemoryTestCatalogStore } from "./support/memory-test-catalog-store.ts";
+import { MemoryTestStore } from "./support/memory-test-store.ts";
 
 const REQUEST = "Test the listing of the orders.";
 
@@ -186,6 +188,21 @@ describe("a session that is opened", () => {
       hosted.logger.lines.includes("warn The settings of the domains that are gone could not be forgotten: Error: Down."),
       hosted.logger.lines.join("\n"),
     );
+  });
+
+  it("reads the tests again once it ended, and tells in the log when they could not be, which changes nothing of the session", async () => {
+    const catalogs = new MemoryTestCatalogStore();
+    hosted = await Hosted.create([], { host: { testCatalog: { catalogs, identities: new MemoryTestStore() } } });
+    const read = await hosted.sessions.open({ request: REQUEST, environment: "nowhere" });
+    assert.equal((await hosted.ended(read.id)).state, "interrupted");
+    assert.notEqual(catalogs.readAt, undefined);
+    await hosted.close();
+    const refusing = new MemoryTestCatalogStore();
+    refusing.keep = () => Promise.reject(new Error("Down."));
+    hosted = await Hosted.create([], { host: { testCatalog: { catalogs: refusing, identities: new MemoryTestStore() } } });
+    const unread = await hosted.sessions.open({ request: REQUEST, environment: "nowhere" });
+    assert.equal((await hosted.ended(unread.id)).state, "interrupted");
+    assert.ok(hosted.logger.lines.includes("warn The tests could not be read again: Error: Down."), hosted.logger.lines.join("\n"));
   });
 
   it("gives the domains of its scope to the design, which designs nothing for a domain the knowledge does not have", async () => {

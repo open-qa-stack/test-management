@@ -23,7 +23,7 @@ export interface TestSourcesHost {
   readonly repository: string | undefined;
   /** What tells the revision in force of the configuration, which names the folder of the applications. */
   readonly configuration: ConfigurationQueries;
-  /** The tests of the repository, which tell a test as its file is once changed. */
+  /** The tests of the repository, which keep the text of their files, and read them again once a test is changed. */
   readonly tests: RepositoryTests;
   /** What keeps the tests under their identifiers, with their history. */
   readonly identities: TestStorePort;
@@ -32,8 +32,9 @@ export interface TestSourcesHost {
 }
 
 /**
- * The operations on the source of the tests of the test repository: read the file of a test, and change a test — its
- * own title, or the text of one of its steps — as a person asks in the console or the command.
+ * The operations on the source of the tests of the test repository: read the file of a test, as the tests were last
+ * read with it, and change a test — its own title, or the text of one of its steps — as a person asks in the console
+ * or the command.
  *
  * @remarks
  * Only the files the tests are listed from are read or written: those of the folder of the applications of the
@@ -56,13 +57,15 @@ export class TestSources {
 
   /**
    * @param path - The path of a file of tests, relative to the root of the test repository.
-   * @returns Its text as it is now.
+   * @returns Its text as the tests were last read.
    * @throws `NoRepositoryError` for a host without a test repository.
    * @throws `UnknownTestError` when the repository lists no file of tests of the path.
    */
   async read(path: string): Promise<TestSource> {
-    const { content } = await this.#file(path);
-    return { path, content };
+    if (this.#host.repository === undefined) throw new NoRepositoryError("No test can be read or changed");
+    const source = await this.#host.tests.source(path);
+    if (source === undefined) throw new UnknownTestError(path);
+    return source;
   }
 
   /**
@@ -89,7 +92,7 @@ export class TestSources {
       throw new TestChangeRefusedError(`git refused to commit ${path}, which is left as it was: ${refusalOf(error)}`);
     }
     await this.#host.identities.identify([{ id, path, title: changed, was: { path, title } }]);
-    return (await this.#host.tests.listed()).items.find((test) => test.path === path && test.title === changed)!;
+    return (await this.#host.tests.refresh()).items.find((test) => test.path === path && test.title === changed)!;
   }
 
   /** The file of tests of a path, among those the tests are listed from. */

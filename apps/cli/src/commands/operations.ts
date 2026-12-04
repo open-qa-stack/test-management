@@ -133,6 +133,7 @@ export async function openOperations(
     domainSettings: instance.domainSettings,
     executions: instance.executions,
     blockCatalog: instance.blockCatalog,
+    testCatalog: { catalogs: instance.testCatalog, identities: instance.tests },
     repository: hosts ? repository : undefined,
     takesOver: false,
     mapsKnowledge: stays,
@@ -148,7 +149,7 @@ export async function openOperations(
     await instance.close();
     throw error;
   }
-  const tests = new RepositoryTests(repository, instance.configuration, instance.tests);
+  const tests = new RepositoryTests({ repository, configuration: instance.configuration, identities: instance.tests, catalogs: instance.testCatalog });
   const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
   const blocks = new RepositoryBlocks({ repository, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
   const pastRuns = new PastRuns(repository, instance.configuration, instance.executions, blocks);
@@ -173,13 +174,13 @@ export async function openOperations(
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
     blocks,
-    sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks }),
+    sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests }),
     pastRuns,
     tests,
     readings: new TestReadings(repository, instance.configuration, instance.executions),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
-    reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons),
+    reviews: new TestReviews(repository, instance.configuration, instance.testDecisions, sessions, undefined, instance.lessons, undefined, tests),
     defects: new Defects(instance.defects, instance.executions, instance.campaigns),
     memory: new AgentMemory(instance.lessons, instance.memory),
     close,

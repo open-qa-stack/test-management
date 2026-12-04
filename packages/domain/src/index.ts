@@ -251,6 +251,7 @@ export { MAX_TEST_TEXT, stepWording, textRefusal, type TestChange, type TestEdit
 export { UnknownTestError } from "./repository-tests/unknown-test-error.ts";
 export { TestChangeRefusedError } from "./repository-tests/test-change-refused-error.ts";
 export type { IdentifiedTest, TestPlace, TestStorePort } from "./repository-tests/test-store-port.ts";
+export type { TestCatalog, TestCatalogStorePort } from "./repository-tests/test-catalog-store-port.ts";
 export { isStoredDocuments, STORED_DOCUMENTS_FOLDER, storedDocumentSources, storedDocumentsPath } from "./knowledge-documents/stored-documents-path.ts";
 export { UnknownDocumentError } from "./knowledge-documents/unknown-document-error.ts";
 export { UnknownDocumentSourceError } from "./knowledge-documents/unknown-document-source-error.ts";

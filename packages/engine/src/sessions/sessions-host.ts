@@ -8,6 +8,8 @@ import type {
   MemoryStorePort,
   ResolvedConfig,
   SessionStorePort,
+  TestCatalogStorePort,
+  TestStorePort,
 } from "@open-qa-stack/domain";
 import type { Configuration } from "../configuration/configuration.ts";
 import type { Environment, EnvironmentSource } from "../ports/environment-source.ts";
@@ -34,6 +36,8 @@ export interface SessionsHost {
   readonly executions: ExecutionStorePort;
   /** The store of the catalogue of the blocks, read again each time an execution is kept; none for a host that keeps none. */
   readonly blockCatalog?: BlockCatalogStorePort;
+  /** The store of the catalogue of the tests, and what keeps the tests under their identifiers: the tests are read again once a session ended; none for a host that keeps none. */
+  readonly testCatalog?: { readonly catalogs: TestCatalogStorePort; readonly identities: TestStorePort };
   /**
    * Absolute path of the test repository the sessions run in, a folder that holds `oqas.json`; `undefined` for
    * a host that has none, which serves what the store keeps and opens no session.

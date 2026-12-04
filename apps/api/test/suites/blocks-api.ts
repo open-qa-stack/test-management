@@ -74,7 +74,7 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
       assert.deepEqual(((await (await fetch(`${api.url}/blocks`)).json()) as BlockCatalog).anomalies.length, 1);
       const response = await fetch(`${api.url}/repository/sync`, { method: "POST" });
       assert.equal(response.status, 200);
-      assert.deepEqual((await response.json()) as RepositorySyncReport, { runs: 0, executions: 0, blocks: 1 });
+      assert.deepEqual((await response.json()) as RepositorySyncReport, { runs: 0, executions: 0, blocks: 1, tests: 1 });
       assert.deepEqual(((await (await fetch(`${api.url}/blocks`)).json()) as BlockCatalog).anomalies, []);
       assert.deepEqual(await names(), ["addToCart"]);
     });
