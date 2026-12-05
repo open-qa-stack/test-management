@@ -107,7 +107,7 @@ function Outcome({ view, place, traced, reading, recorder }: OutcomeProps): Reac
               <a className="btn primary" href={traceHref(place.id, place.path)}>
                 {t("trace.openPlaywright")}
               </a>
-              <button type="button" className="btn" disabled={recorder === undefined || recorder.pending === true} onClick={() => recorder?.record()}>
+              <button type="button" className="btn" disabled={recorder === undefined || recorder.pending === true} onClick={recorder?.record}>
                 {recorder?.pending === true ? t("result.recording.pending") : t("result.recording.action")}
               </button>
             </>

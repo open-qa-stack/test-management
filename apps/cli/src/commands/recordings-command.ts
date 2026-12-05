@@ -38,12 +38,11 @@ export async function recorded(
     case "mark":
     case "cut":
     case "record": {
-      const recording =
-        command.action === "mark"
-          ? await browsers.markStep(command.id, command.number, command.mark)
-          : command.action === "cut"
-            ? await browsers.cutStep(command.id, command.number)
-            : await browsers.recordRun(await readings.trace(command.path, command.execution));
+      const recording = await (command.action === "mark"
+        ? browsers.markStep(command.id, command.number, command.mark)
+        : command.action === "cut"
+          ? browsers.cutStep(command.id, command.number)
+          : readings.trace(command.path, command.execution).then((trace) => browsers.recordRun(trace)));
       print(printing, recordingLines(recording).join("\n"), recording);
       return ExitCode.passed;
     }
