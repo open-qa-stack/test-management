@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { journeyHref } from "../journeys/journey-paths.ts";
 import type { Block } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
@@ -16,7 +17,7 @@ function Uses({ block, titles }: { readonly block: Block; readonly titles: Reado
     const title = test ? titles.get(path) : undefined;
     return (
       <li key={path} className={title === undefined ? "mono small" : "small"}>
-        {test ? <a href={testHref(path)}>{title ?? path}</a> : path}
+        <a href={test ? testHref(path) : journeyHref(path)}>{title ?? path}</a>
         {title !== undefined && <span className="mono muted block-use-path">{path}</span>}
       </li>
     );

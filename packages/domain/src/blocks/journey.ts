@@ -1,3 +1,4 @@
+import type { ReportedStatus } from "../test/reported-test.ts";
 import type { RelayLink } from "./relay-title.ts";
 
 /** An expression as the code writes it, with the identifier it starts with, its root, when it starts with one. */
@@ -45,6 +46,8 @@ export interface ChainedBlock {
   readonly application: string;
   readonly name: string;
   readonly title: string;
+  /** The path of its file, relative to the root of the test repository. */
+  readonly path: string;
   /** Its inputs the call gives, each with where its value comes from. */
   readonly inputs: readonly { readonly name: string; readonly source: InputSource }[];
   /** The names what it gives back is bound to. */
@@ -75,4 +78,35 @@ export interface Journey {
   readonly data: readonly JourneyData[];
   /** Whether a syntax error keeps it from being read. */
   readonly unreadable?: boolean;
+}
+
+/** How a block or a relay of a journey ended in a passage: passed, failed, or not run, after one that failed. */
+export interface LinkPassage {
+  readonly state: "passed" | "failed" | "not_run";
+  /** How long its step took, in milliseconds; none for one not run. */
+  readonly duration?: number;
+}
+
+/** A block or a relay of a journey, with how it ended in the latest passage; none before a first passage. */
+export type PassedLink = (ChainedBlock | ChainedRelay) & { readonly passage?: LinkPassage };
+
+/** An application a journey goes through, with the address of each of its environments: that of its interface, or of its first API. */
+export interface CrossedApplication {
+  readonly id: string;
+  /** Its name, as the configuration gives it; its identifier for an application the configuration does not hold. */
+  readonly name: string;
+  readonly addresses: readonly { readonly environment: string; readonly url: string }[];
+}
+
+/** A journey across applications as `GET /blocks/journey` answers: its chain, how its latest passage went, and the applications it goes through. */
+export interface JourneyReading extends Omit<Journey, "chain" | "applications"> {
+  readonly chain: readonly PassedLink[];
+  /** Its latest passage: the execution, when it ran, against which environment when it is known, and how the test ended; none before a first one. */
+  readonly passage?: {
+    readonly execution: string;
+    readonly ranAt: string;
+    readonly environment?: string;
+    readonly status: ReportedStatus;
+  };
+  readonly applications: readonly CrossedApplication[];
 }

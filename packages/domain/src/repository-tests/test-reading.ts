@@ -4,6 +4,8 @@ import type { QaView } from "../report/qa-view.ts";
 export interface TestReading {
   /** Its path, relative to the root of the test repository. */
   readonly path: string;
+  /** The execution that ran it last, by its identifier; none when no execution kept ran it. */
+  readonly execution?: string;
   /** The run that ran it last, by the name of its folder in the state folder, such as `run-2026-11-19T00-29-03-488Z`. */
   readonly run?: string;
   /** When that run started, as an ISO 8601 date, read from the name of its folder. */

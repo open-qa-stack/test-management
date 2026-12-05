@@ -128,6 +128,13 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     assert.deepEqual(read.calls, [["/api/blocks", undefined]]);
   });
 
+  it("reads a journey by its path", async () => {
+    const journey = { path: "journeys/a b.spec.ts", chain: [], applications: [], data: [] };
+    const read = clientOf(() => json(journey));
+    assert.deepEqual(await read.client.journey("journeys/a b.spec.ts"), journey);
+    assert.deepEqual(read.calls, [["/api/blocks/journey?path=journeys%2Fa+b.spec.ts", undefined]]);
+  });
+
   it("reads the defects, reports one and moves one by its reference", async () => {
     const list = { items: [], counts: { open: 0, toReplay: 0, closed: 0 } };
     const listed = clientOf(() => json(list));

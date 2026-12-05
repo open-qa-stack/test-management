@@ -74,8 +74,8 @@ export function journeyChain(path: string, code: JourneyCode | undefined, blocks
     const block = importedBlocks(path, [step.module], blocks).find(({ name }) => name === step.name);
     if (block === undefined) continue;
     count += 1;
-    const { application, name, title } = block;
-    chain.push({ kind: "block", number: count, application, name, title, inputs: inputsOf(step.arguments, block, bound), outputs: step.outputs });
+    const { application, name, title, path: file } = block;
+    chain.push({ kind: "block", number: count, application, name, title, path: file, inputs: inputsOf(step.arguments, block, bound), outputs: step.outputs });
     for (const output of step.outputs) bound.set(output, count);
   }
   const applications = [...new Set(chain.flatMap((link) => (link.kind === "block" ? [link.application] : [link.from, link.to])))];

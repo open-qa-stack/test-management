@@ -184,6 +184,15 @@ describe("the console", () => {
     for (const hash of ["#/tests/view", "#/tests/view?path="]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/);
   });
 
+  it("shows a journey at its address, which reads it from the instance, and none without a path", () => {
+    assert.match(
+      pageOf(consoleAt("#/blocks/journey?path=journeys%2Fquote.spec.ts", { project: PROJECT })),
+      /^Blocs lakeside-tests \/ Blocs \/ journeys\/quote\.spec\.ts .* Lecture du parcours/,
+    );
+    assert.equal(documentTitleOf({ route: at("#/blocks/journey?path=journeys%2Fquote.spec.ts") }), "Parcours · Open QA Stack");
+    for (const hash of ["#/blocks/journey", "#/blocks/journey?path=", "#/blocks/journey/more"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/);
+  });
+
   it("shows the executions at their address, which lists them from the instance", () => {
     assert.equal(pageOf(consoleAt("#/executions", { project: PROJECT })), "Exécutions Lecture des exécutions Elles apparaissent dès que l’instance a répondu.");
     assert.equal(documentTitleOf({ route: at("#/executions") }), "Exécutions · Open QA Stack");

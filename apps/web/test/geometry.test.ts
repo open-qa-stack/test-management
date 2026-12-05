@@ -158,6 +158,7 @@ describe("the geometry of the console comes from its tokens", () => {
       "defects/defects.css",
       "discovery/discovery.css",
       "executions/executions.css",
+      "journeys/journeys.css",
       "knowledge/knowledge.css",
       "memory/memory.css",
       "review/review.css",

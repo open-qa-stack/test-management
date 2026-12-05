@@ -49,6 +49,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "RepositoryTests.listed": { client: "tests" },
   "RepositorySync.sync": { client: "syncRepository" },
   "RepositoryBlocks.catalog": { client: "blocks" },
+  "JourneyReadings.read": { client: "journey" },
   "TestReviews.queue": { client: "reviews" },
   "TestReviews.proposal": { client: "proposal" },
   "TestReviews.decide": { client: "decide" },

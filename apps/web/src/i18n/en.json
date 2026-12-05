@@ -77,7 +77,8 @@
       "memory": "Memory",
       "more": "More",
       "browser": "Browser",
-      "blocks": "Blocks"
+      "blocks": "Blocks",
+      "journey": "Journey"
     },
     "opening": {
       "title": "Reading the session",
@@ -450,6 +451,7 @@
     "unknown_trace": "This run of the test kept no trace.",
     "unknown_capture": "This run of the test attached no capture for this step.",
     "unknown_test": "The repository no longer holds this test: it was renamed, moved or removed since.",
+    "unknown_journey": "The repository no longer holds this journey: it was renamed, moved or removed since.",
     "test_change_refused": "This change cannot be written: the text is empty or too long, another test of the file already has this title, or the repository keeps the file from being committed alone (file already changed, no branch, merge under way…). Settle that in the repository, then try again.",
     "unknown_execution": "The instance no longer keeps this execution.",
     "unknown_proposal": "No test the agents wrote bears this identifier any more.",
@@ -2382,6 +2384,67 @@
       "others_one": "see the other one",
       "others_other": "see the {{count}} others",
       "warning": "Changing this block runs {{tests}} test(s) and {{journeys}} journey(s) again. The fix goes through a merge request, as a test does."
+    }
+  },
+  "journey": {
+    "reading": "Reading the journey",
+    "readingNote": "It shows as soon as the instance answered.",
+    "retry": "Retry",
+    "verdict": {
+      "passed": "passed",
+      "failed": "failed",
+      "blocked": "blocked",
+      "not_run": "not run"
+    },
+    "across_one": "cross-application · {{count}} application",
+    "across_other": "cross-application · {{count}} applications",
+    "never": "never run",
+    "lastRun": "last run on {{when}}",
+    "history": "History",
+    "run": "Run",
+    "runNote": "Runs the journey as it is, with no agent, against the environment chosen",
+    "chain": {
+      "title": "Chain",
+      "blocks_one": "{{count}} block",
+      "blocks_other": "{{count}} blocks",
+      "applications_one": "{{count}} application",
+      "applications_other": "{{count}} applications",
+      "run": "run as a single Playwright test"
+    },
+    "ask": "Ask the agent",
+    "askRequest": "About the journey {{path}}: ",
+    "fromBlock": "block {{number}}",
+    "state": {
+      "passed": "passed",
+      "failed": "failed",
+      "not_run": "not run",
+      "none": "never run"
+    },
+    "relay": "Relay checked",
+    "empty": "This journey calls no block.",
+    "unreadable": "This journey cannot be read",
+    "unreadableNote": "A syntax error keeps its code from being read: no chain is made up.",
+    "data": {
+      "title": "Data passed on",
+      "dataset": "test data",
+      "producer": "given back by block {{number}}",
+      "readers_one": "read by block {{list}}",
+      "readers_other": "read by blocks {{list}}",
+      "none": "No data goes from a block to another.",
+      "note": "The output of a block is the only way to pass a data to the next one; nothing is hard-coded."
+    },
+    "applications": {
+      "title": "Applications crossed",
+      "noAddress": "no address",
+      "checking": "checking…",
+      "reachable": "reachable",
+      "unreachable": "unreachable",
+      "checkedAt": "checked at {{time}}",
+      "note": "When an application is down, the journey is blocked, not failed: that is no defect of the journey."
+    },
+    "alert": {
+      "title": "A journey does not check each application again.",
+      "body": "The rules of each application have their own tests; here, the relays between applications are checked."
     }
   }
 }

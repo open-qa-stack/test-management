@@ -25,6 +25,7 @@ const KINDS: Readonly<Record<ProblemCode, ProblemKind>> = {
   unknown_capture: { status: HttpStatus.NOT_FOUND, title: "Unknown capture" },
   unknown_trace: { status: HttpStatus.NOT_FOUND, title: "Unknown trace" },
   unknown_test: { status: HttpStatus.NOT_FOUND, title: "Unknown test" },
+  unknown_journey: { status: HttpStatus.NOT_FOUND, title: "Unknown journey" },
   test_change_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Change refused" },
   unknown_execution: { status: HttpStatus.NOT_FOUND, title: "Unknown execution" },
   unknown_proposal: { status: HttpStatus.NOT_FOUND, title: "Unknown proposal" },

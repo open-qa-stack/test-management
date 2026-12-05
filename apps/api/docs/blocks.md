@@ -7,6 +7,7 @@ The shape of the body is the type `BlockCatalog` of `@open-qa-stack/domain/sessi
 | Route | Answer |
 |---|---|
 | `GET /api/blocks` | The blocks of the test repository, in the order of their files, with what keeps some apart, and the journeys that chain them. |
+| `GET /api/blocks/journey?path=<path>` | A journey across applications, its blocks and its relays each with how its latest passage went, and the applications it goes through. |
 | `POST /api/repository/sync` | Reads the test repository again into the database of the instance, and tells what it brought. |
 
 The answer is given with `cache-control: no-store`; an answer that is not a success is a [problem](sessions.md#problems).
@@ -89,7 +90,7 @@ test("Quote to policy", async ({ page, desk }) => {
   "path": "journeys/customer-self-service/quotes/quote-to-policy.spec.ts",
   "chain": [
     {
-      "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote",
+      "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote", "path": "apps/customer-self-service/blocks/quote.ts",
       "inputs": [
         { "name": "type", "source": { "value": "\"car\"" } },
         { "name": "deductible", "source": { "data": "customers.max.deductible" } }
@@ -98,7 +99,7 @@ test("Quote to policy", async ({ page, desk }) => {
     },
     { "kind": "relay", "from": "customer-self-service", "to": "policy-management", "after": 1 },
     {
-      "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote",
+      "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote", "path": "apps/policy-management/blocks/policies.ts",
       "inputs": [{ "name": "quoteId", "source": { "block": 1, "data": "quoteId" } }],
       "outputs": []
     }
@@ -111,12 +112,43 @@ test("Quote to policy", async ({ page, desk }) => {
 }
 ```
 
-- `chain` holds the blocks, numbered from 1 in the order of the calls, and the relays. A call is that of a block when it calls, by the name it is exported under, a block of the file it imports it by name from; the others are left out. A relay is a step titled `Relay from <application> to <application>`, after the block before it in the code (`after`, 0 before the first).
+- `chain` holds the blocks, numbered from 1 in the order of the calls, each with the `path` of its file, and the relays. A call is that of a block when it calls, by the name it is exported under, a block of the file it imports it by name from; the others are left out. A relay is a step titled `Relay from <application> to <application>`, after the block before it in the code (`after`, 0 before the first).
 - Each input of a block says where its value comes from: `block` and `data`, what a block before gave back and the name it is bound to; `data` alone, an object of the data of the test, by the code that names it; `value`, a value written in place. An argument is matched with the parameter at its place: one the block acts with, such as the page, gives no input; an object written in place gives an input by property.
 - `outputs` are the names what a block gives back is bound to: a variable, or each one an object pattern destructures.
 - `applications` are those the journey goes through, in the order it first reaches them, by its blocks and its relays.
 - `data` lists each data a block is given, from a block before or from the data of the test, with the block that gave it back (`producer`) and those given it (`readers`).
 - A journey a syntax error keeps from being read has `unreadable` and an empty chain.
+
+## A journey
+
+```http
+GET /api/blocks/journey?path=journeys/customer-self-service/quotes/quote-to-policy.spec.ts
+```
+
+The journey of the path, as the catalogue holds it, with what its latest passage tells, in the shape of the type `JourneyReading`:
+
+```json
+{
+  "path": "journeys/customer-self-service/quotes/quote-to-policy.spec.ts",
+  "chain": [
+    { "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote", "path": "apps/customer-self-service/blocks/quote.ts", "inputs": [], "outputs": ["quoteId"], "passage": { "state": "passed", "duration": 1840 } },
+    { "kind": "relay", "from": "customer-self-service", "to": "policy-management", "after": 1, "passage": { "state": "failed", "duration": 30000 } },
+    { "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote", "path": "apps/policy-management/blocks/policies.ts", "inputs": [], "outputs": [], "passage": { "state": "not_run" } }
+  ],
+  "passage": { "execution": "0135e6ed-c915-4346-88fb-9f25e6602534", "ranAt": "2026-12-05T10:00:00.000Z", "environment": "local", "status": "unexpected" },
+  "applications": [
+    { "id": "customer-self-service", "name": "Customer Self-Service", "addresses": [{ "environment": "local", "url": "http://localhost:3000" }] },
+    { "id": "policy-management", "name": "Policy Management", "addresses": [{ "environment": "local", "url": "http://localhost:3010" }] }
+  ],
+  "data": []
+}
+```
+
+- `passage` is the latest execution the instance keeps that ran the journey: its identifier, when it ran, the environment it ran against when the execution tells it, and the status the reporter gave the test. A journey no execution kept ran has none, nor have its links a `passage`.
+- Each block and relay has the `passage` of its step in that execution: `passed` or `failed` with its `duration` in milliseconds. The steps are matched in order; once one failed, or the execution holds no step for one, those after it are `not_run`.
+- `applications` gives each application the journey goes through its name and the address of each of its environments in the configuration in force: that of its interface, or of its first API. An application the configuration does not hold has its identifier for a name, and no address. Whether an address answers is asked of `POST /api/configuration/address-check`.
+
+A path the catalogue holds no journey at is answered with the problem `unknown_journey`, `404`; a query without a path with `400`.
 
 ## Anomalies
 

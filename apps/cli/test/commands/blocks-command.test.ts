@@ -62,9 +62,44 @@ describe("oqas blocks", () => {
     );
   });
 
-  it("takes nothing, and nothing of a session", async () => {
+  it("takes nothing of a session", async () => {
     terminal = await Terminal.open([]);
-    assert.match((await terminal.oqas(["blocks", "all"])).err, /oqas blocks takes nothing: it lists every block of the test repository\./);
     assert.match((await terminal.oqas(["blocks", "--environment", "local"])).err, /oqas blocks tells the blocks of the test repository: it takes no --brief/);
+  });
+});
+
+describe("oqas blocks <journey>", () => {
+  it("tells the blocks and the relays of a journey in order, their inputs and outputs, then the applications it goes through, as lines or as JSON", async () => {
+    terminal = await Terminal.open([]);
+    written(terminal.root, {
+      "apps/shop/blocks/cart.ts": `${STEP}interface Page {}\nexport const addToCart = (page: Page, item: string) => test.step("Add to the cart", async () => 3);\nexport const pay = (page: Page, count: number) => test.step("Pay", async () => {});\n`,
+      "journeys/order.spec.ts": [
+        'import { addToCart, pay } from "../apps/shop/blocks/cart.ts";',
+        'const count = await addToCart(page, "hat");',
+        'await test.step("Relay from shop to desk", async () => {});',
+        "await pay(page, count);",
+        "",
+      ].join("\n"),
+      "journeys/empty.spec.ts": "",
+      "journeys/broken.spec.ts": "await (",
+    });
+    const told = await terminal.oqas(["blocks", "journeys/order.spec.ts"]);
+    assert.equal(told.code, 0, told.err);
+    assert.match(
+      told.out,
+      /^journeys\/order\.spec\.ts {2}never run\n {2}1\. shop {2}addToCart {2}"Add to the cart"\n {5}item ← "hat"\n {5}→ count\n {2}relay shop → desk\n {2}2\. shop {2}pay {2}"Pay"\n {5}count ← block 1\n {2}shop \(/,
+    );
+    assert.match((await terminal.oqas(["blocks", "journeys/empty.spec.ts"])).out, /^journeys\/empty\.spec\.ts {2}never run\n {2}it calls no block\.\n$/);
+    assert.match((await terminal.oqas(["blocks", "journeys/broken.spec.ts"])).out, /a syntax error keeps it from being read\.\n$/);
+    const json = JSON.parse((await terminal.oqas(["blocks", "journeys/order.spec.ts", "--output", "json"])).out) as { path: string };
+    assert.equal(json.path, "journeys/order.spec.ts");
+  });
+
+  it("refuses a path the catalogue holds no journey at, and more than one", async () => {
+    terminal = await Terminal.open([]);
+    const told = await terminal.oqas(["blocks", "journeys/none.spec.ts"]);
+    assert.notEqual(told.code, 0);
+    assert.match(told.err, /The catalogue of the blocks holds no journey at journeys\/none\.spec\.ts\./);
+    assert.match((await terminal.oqas(["blocks", "a", "b"])).err, /oqas blocks takes the path of a journey at most/);
   });
 });

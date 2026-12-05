@@ -1,5 +1,6 @@
-import { ExitCode, type BlockCatalog, type ExitCodeValue } from "@open-qa-stack/domain";
+import { ExitCode, type BlockCatalog, type ExitCodeValue, type JourneyReading } from "@open-qa-stack/domain";
 import { blockAnomalyLine, blockLines } from "../output/block-lines.ts";
+import { journeyLines } from "../output/journey-lines.ts";
 import type { Asked } from "./asked.ts";
 import { print } from "./print.ts";
 
@@ -17,5 +18,17 @@ export function blocked(catalog: BlockCatalog, printing: Pick<Asked<"blocks">, "
       ? ["The test repository has no block."]
       : [...items.flatMap(blockLines), ...(anomalies.length === 0 ? [] : ["Kept apart:", ...anomalies.map((anomaly) => `  ${blockAnomalyLine(anomaly)}`)])];
   print(printing, lines.join("\n"), catalog);
+  return ExitCode.passed;
+}
+
+/**
+ * `oqas blocks <journey>`: tells a journey across applications — its blocks and its relays in order, each with how its
+ * latest passage went, then the applications it goes through, with their addresses.
+ *
+ * @param journey - The journey, with its latest passage.
+ * @param printing - The options of the command and its outputs.
+ */
+export function journeyed(journey: JourneyReading, printing: Pick<Asked<"blocks">, "options" | "io">): ExitCodeValue {
+  print(printing, journeyLines(journey).join("\n"), journey);
   return ExitCode.passed;
 }

@@ -56,6 +56,7 @@ export class TestReadings {
     const trace = found.view.details.trace;
     return {
       path,
+      execution: found.execution.id,
       run: basename(dirname(found.execution.report)),
       ranAt: found.execution.ranAt,
       view: found.view,

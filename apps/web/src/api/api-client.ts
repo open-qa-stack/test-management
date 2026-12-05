@@ -1,5 +1,6 @@
 import type {
   BlockCatalog,
+  JourneyReading,
   Block,
   Designation,
   Gesture,
@@ -569,6 +570,15 @@ export class ApiClient {
   /** Reads the catalogue of the blocks of the test repository, each with how it last ended, with what it keeps apart. */
   public blocks(): Promise<BlockCatalog> {
     return this.#ask<BlockCatalog>("/blocks");
+  }
+
+  /**
+   * Reads a journey across applications: its blocks and its relays, each with how its latest passage went, and the applications it goes through.
+   *
+   * @param path - The path of the journey, relative to the root of the test repository.
+   */
+  public journey(path: string): Promise<JourneyReading> {
+    return this.#ask<JourneyReading>(`/blocks/journey?${new URLSearchParams({ path }).toString()}`);
   }
 
   /** Reads what came of each test the last time an execution ran it and did not skip it. */

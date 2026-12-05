@@ -73,6 +73,7 @@ describe("the catalogue of the blocks of the test repository", () => {
               application: "shop",
               name: "addToCart",
               title: "Add to the cart",
+              path: "suites/shop/actions/cart.ts",
               inputs: [{ name: "item", source: { value: '"hat"' } }],
               outputs: ["count"],
             },

@@ -66,8 +66,8 @@ export type Command =
   | { readonly name: "recordings"; readonly action: "block"; readonly id: string; readonly title: string }
   /** Keep as a recording what the run of a test did, a tab for each application, from the trace of an execution or the latest. */
   | { readonly name: "recordings"; readonly action: "record"; readonly path: string; readonly execution?: string }
-  /** `oqas blocks`: the catalogue of the blocks of the test repository, with what keeps some apart. */
-  | { readonly name: "blocks" }
+  /** `oqas blocks [journey]`: the catalogue of the blocks of the test repository, with what keeps some apart, or a journey that chains them. */
+  | { readonly name: "blocks"; readonly journey?: string }
   | { readonly name: "agents"; readonly action: "list" }
   /** Give an agent the instructions of the team, or take them back. */
   | { readonly name: "agents"; readonly action: "instruct"; readonly agent: AgentKey; readonly instructions?: string }

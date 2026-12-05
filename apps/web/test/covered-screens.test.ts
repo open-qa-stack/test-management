@@ -10,6 +10,7 @@ import { ReviewedInstance } from "./review/reviewed-instance.ts";
 import { POLICY } from "./review/review-fixture.ts";
 import { DEFECTS } from "./defects/defects-fixture.ts";
 import { CATALOG } from "./blocks/blocks-fixture.ts";
+import { JOURNEY, JOURNEY_PATH } from "./journeys/journey-fixture.ts";
 import { MemorizedInstance } from "./memory/memorized-instance.ts";
 import { DETAIL as DETAIL_TEST } from "./tests/tests-fixture.ts";
 
@@ -76,6 +77,52 @@ describe("the code of the console is covered in full", () => {
         assert.equal(await overflowOf(page), 0);
         await page.goto("http://console.test/#/blocks");
         await page.getByText("Request a quote").waitFor();
+        assert.equal(await overflowOf(page), 0);
+        assert.deepEqual(await tooSmallOf(page), []);
+      },
+      api,
+    );
+    assert.ok(screen!.lines.length > 0, "the module is in the build");
+    assert.deepEqual(screen!.uncovered, []);
+  });
+
+  it("runs every line of the screen of a journey in the browser: read again when refused, its addresses asked, and run again", async () => {
+    const listed = new ListedInstance();
+    // The catalogue of the tests gives the journey its title.
+    listed.tests = [...listed.tests, { ...listed.tests[0]!, path: JOURNEY_PATH, title: "Quote to policy" }];
+    // The instance cannot tell the journey at first, then it tells it; one address answers, the other cannot be asked.
+    let down = true;
+    const api: Api = (request) => {
+      if (request.path === "/api/configuration/address-check") {
+        const { address } = JSON.parse(request.body!) as { address: string };
+        return address.endsWith(":3000")
+          ? { status: 200, body: JSON.stringify({ state: "answers", url: address, status: 200 }) }
+          : { status: 500, body: JSON.stringify({ code: "internal" }) };
+      }
+      if (request.path !== "/api/blocks/journey") return listed.api(request);
+      return down ? { status: 503, body: JSON.stringify({ code: "unavailable" }) } : { status: 200, body: JSON.stringify(JOURNEY) };
+    };
+    const [screen] = await app().measure(
+      ["src/journeys/journey-page.tsx"],
+      async (page) => {
+        const refused = page.waitForResponse((response) => response.url().includes("/api/blocks/journey") && response.status() === 503);
+        await page.goto(`http://console.test/#/blocks/journey?path=${encodeURIComponent(JOURNEY_PATH)}`);
+        await refused;
+        down = false;
+        await page.getByRole("button", { name: "Réessayer" }).click();
+        await page.getByText("Accept a quote").waitFor();
+        await page.getByRole("heading", { name: "Quote to policy" }).waitFor();
+        await page.getByText("joignable", { exact: true }).waitFor();
+        await page.getByText("injoignable", { exact: true }).waitFor();
+        await page.getByText("bloqué", { exact: true }).waitFor();
+        // Run again, the journey is read again once the launch ends.
+        await page.getByRole("button", { name: "Exécuter" }).click();
+        await page.getByText("Relance en cours").waitFor();
+        const again = page.waitForResponse((response) => response.url().includes("/api/blocks/journey") && response.status() === 200);
+        listed.launches = { last: { ...listed.launches.running!, endedAt: "2026-11-20T10:02:00.000Z", execution: "e1" } };
+        await again;
+        // On a phone the chain reads in one column: nothing overflows, every target takes a thumb.
+        await page.setViewportSize({ width: 390, height: 844 });
         assert.equal(await overflowOf(page), 0);
         assert.deepEqual(await tooSmallOf(page), []);
       },

@@ -34,6 +34,7 @@ export const OPERATIONS = {
   KnowledgeMapping: ["state"],
   RepositoryTests: ["listed"],
   RepositoryBlocks: ["catalog"],
+  JourneyReadings: ["read"],
   RecordingBlocks: ["make"],
   RepositorySync: ["sync"],
   TestReviews: ["queue", "proposal", "decide", "restore", "correct"],

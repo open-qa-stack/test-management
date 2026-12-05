@@ -89,6 +89,8 @@ describe("a test of the repository read in steps", () => {
     writeFileSync(join(root, ".oqas", "runs", RUN, "report.json"), "gone");
     const read = await operations.read(SEARCH);
     assert.deepEqual([read.run, read.ranAt], [RUN, "2026-11-19T08:00:00.000Z"]);
+    assert.equal((await operations.read(SEARCH)).execution, read.execution);
+    assert.match(read.execution!, /^[\w-]+$/);
     assert.deepEqual(
       [read.path, read.view?.id, read.view?.failedStep, read.view?.steps.map((step) => step.title), read.traced],
       [SEARCH, "shop › shop/tests/orders/search.spec.ts:3 › Search an order", 2, ["1. Open the orders", "2. Search"], false],

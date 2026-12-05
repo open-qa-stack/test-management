@@ -94,6 +94,8 @@ describe("the blocks of the test repository", () => {
     assert.match(html, /<details class="config-advanced block-code"><summary>Code du bloc<\/summary><pre class="block-code-lines code mono">/);
     assert.match(text, /return test\.step\("Request a quote", async \(\) => type\);/);
     assert.ok(linksOf(html).includes("#/blocks?app=customer-self-service&q=quote"));
+    // A journey that uses the block opens its own screen.
+    assert.ok(linksOf(html).includes("#/blocks/journey?path=journeys%2Fquote-to-policy.spec.ts"));
     assert.equal(html.match(/<tr class="on">/g)?.length, 1);
     assert.match(html, /aria-current="true"/);
     const unused = textOf(screen(`#/blocks?file=${encodeURIComponent(OPEN_POLICY.path)}&block=openPolicy`));
