@@ -6,7 +6,8 @@ import { SpokenInbox } from "./spoken-inbox.ts";
 
 /** What a design needs, of which the passes read the levels. */
 const options = (changes: Partial<DesignerOptions>): DesignerOptions => changes as DesignerOptions;
-const test = (path: string) => ({ path }) as DesignOutcome["tests"][number];
+/** A test that fails for itself, which counts towards none the passes must give. */
+const test = (path: string) => ({ path, classes: [{ class: "failing-test" }] }) as unknown as DesignOutcome["tests"][number];
 /** A scenario a pass planned, of which the passes read nothing. */
 const planned = (id: string) => ({ id }) as NonNullable<DesignOutcome["planned"]>[number];
 const said = (message: string) => ({ level: "info" as const, message });
@@ -110,6 +111,43 @@ describe("the passes of a design", () => {
       ["functional", 2, ["old", "a", "b"]],
     ]);
     assert.equal(outcome.tests.length, 4);
+  });
+
+  it("skip, in the rounds after, a pass that wrote no test the last time it was made", async () => {
+    const counted = (path: string) => ({ path, classes: [{ class: "passed" }] }) as unknown as DesignOutcome["tests"][number];
+    const barren = new Set<string>();
+    const asked: string[] = [];
+    const round = () =>
+      new DesignPasses(
+        options({ levels: ["smoke", "functional"] }),
+        "by-level",
+        false,
+        async (pass) => {
+          const name = `${pass.api === true ? "api " : ""}${pass.levels![0]!}`;
+          asked.push(name);
+          // Only the smoke tests of the screens pass; the other passes write none, or none that counts.
+          return {
+            ok: true,
+            tests: name === "smoke" ? [counted(`${asked.length}.spec.ts`)] : name === "functional" ? [test("failing.spec.ts")] : [],
+            journal: [],
+          };
+        },
+        true,
+        barren,
+      ).run();
+    await round();
+    const second = await round();
+    assert.deepEqual(asked, ["smoke", "api smoke", "functional", "api functional", "smoke"]);
+    assert.deepEqual([...barren], ["api smoke", "functional", "api functional"]);
+    assert.deepEqual(
+      second.journal.map((entry) => entry.message),
+      [
+        "Pass smoke: 1 test.",
+        "Pass api smoke: skipped, it wrote no test the last time.",
+        "Pass functional: skipped, it wrote no test the last time.",
+        "Pass api functional: skipped, it wrote no test the last time.",
+      ],
+    );
   });
 
   it("stop at a pass that repaired tests: the repair is the whole design", async () => {
