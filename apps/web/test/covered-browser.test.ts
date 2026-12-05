@@ -174,6 +174,8 @@ describe("the screens of the browser are covered in full", () => {
         await frame.locator("input").press("Enter");
         await frame.locator("body").hover();
         await page.mouse.wheel(0, 120);
+        // The turns of the wheel are sent at a pause: the answer to that scroll would take away the refusal that comes next.
+        await assertEventually(() => gestures.some(({ kind }) => kind === "scroll"));
         await page.getByRole("button", { name: "Précédente" }).click();
         await page.getByRole("button", { name: "Suivante" }).click();
         await page.getByText("There is no page forward.").waitFor();
