@@ -120,6 +120,31 @@ describe("the steps of a recording a traced run makes", () => {
     );
   });
 
+  it("type a credential of a test account from its variable, whatever the field says", () => {
+    const credentials = new Map([
+      ["alice@lakeside.test", "LAKESIDE_ALICE_USERNAME"],
+      ["s3cr3t", "LAKESIDE_ALICE_PASSWORD"],
+    ]);
+    const steps = tracedSteps(
+      [
+        done("fill", { locator: { kind: "label", body: "Email", options: {} }, params: { value: "alice@lakeside.test" } }),
+        done("fill", { locator: { kind: "label", body: "Code", options: {} }, params: { value: "s3cr3t" } }),
+        done("fill", { locator: { kind: "label", body: "City", options: {} }, params: { value: "Lyon" } }),
+      ],
+      UI,
+      credentials,
+    );
+    assert.deepEqual(
+      steps.map((step) => step.code),
+      [
+        'await page.getByLabel("Email", { exact: true }).fill(process.env.LAKESIDE_ALICE_USERNAME!);',
+        'await page.getByLabel("Code", { exact: true }).fill(process.env.LAKESIDE_ALICE_PASSWORD!);',
+        'await page.getByLabel("City", { exact: true }).fill("Lyon");',
+      ],
+    );
+    assert.ok(!JSON.stringify(steps).includes("alice@lakeside.test") && !JSON.stringify(steps).includes("s3cr3t"));
+  });
+
   it("leave out what a recording does not keep, and what the run did on another page", () => {
     assert.deepEqual(
       lines([

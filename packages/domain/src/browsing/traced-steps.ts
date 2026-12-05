@@ -109,7 +109,7 @@ function expectation(action: TracedAction, locator: string | undefined): StepAct
 }
 
 /** What a traced action did, as a step of a recording tells it; none for an action a recording does not keep. */
-function actionOf(action: TracedAction, opened: boolean): StepAction | undefined {
+function actionOf(action: TracedAction, opened: boolean, credentials: ReadonlyMap<string, string>): StepAction | undefined {
   const locator = action.locator === undefined ? undefined : tracedLocatorCode(action.locator);
   const on = locator === undefined ? {} : { locator };
   const { params } = action;
@@ -121,6 +121,9 @@ function actionOf(action: TracedAction, opened: boolean): StepAction | undefined
       return { kind: "click", ...on };
     case "fill": {
       const value = params["value"];
+      // A credential of a test account is typed from its variable, as on a browser.
+      const variable = typeof value === "string" ? credentials.get(value) : undefined;
+      if (variable !== undefined) return { kind: "credential", ...on, variable };
       // A secret typed by a test is kept by no recording: its value is left out, as a password typed on a browser is.
       const secret = typeof value !== "string" || SECRET.test(`${action.locator?.body ?? ""} ${action.locator?.options.name ?? ""}`);
       return { kind: "fill", ...on, ...(secret ? {} : { value }) };
@@ -154,17 +157,19 @@ function actionOf(action: TracedAction, opened: boolean): StepAction | undefined
  * left out, a recording being of one application. Of what it did there, the steps keep the moves of the page, the
  * clicks, the values given and chosen, the keys pressed that a recording knows, and what it expected visible, or to
  * hold a text or a value; any other action is left out. The value of a field whose label or name says a secret is
- * kept by none: the step says a password was typed, which a test reads from a variable.
+ * kept by none: the step says a password was typed, which a test reads from a variable. A value that is a credential of
+ * a test account of the application is typed from the variable that holds it, as a credential typed on a browser.
  *
  * @param actions - What the run did, in order.
  * @param uiUrl - The address of the user interface of the application of that page, whose paths the steps write.
+ * @param credentials - The credentials of the test accounts of that application, each with the variable that holds it.
  * @returns The steps, numbered from 1; none when the run did nothing a recording keeps.
  */
-export function tracedSteps(actions: readonly TracedAction[], uiUrl: string): RecordedStep[] {
+export function tracedSteps(actions: readonly TracedAction[], uiUrl: string, credentials: ReadonlyMap<string, string> = new Map()): RecordedStep[] {
   const page = actions[0]?.page;
   const steps: RecordedStep[] = [];
   for (const action of actions.filter((candidate) => candidate.page === page)) {
-    const done = actionOf(action, steps.length > 0);
+    const done = actionOf(action, steps.length > 0, credentials);
     if (done !== undefined) steps.push({ number: steps.length + 1, ...stepOf(done, { url: action.url, title: "" }, action.at, uiUrl) });
   }
   return steps;
