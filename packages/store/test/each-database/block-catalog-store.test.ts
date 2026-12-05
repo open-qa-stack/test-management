@@ -32,12 +32,12 @@ const CATALOG: BlockCatalog = {
 };
 
 describe("the catalogue of the blocks the store keeps", () => {
-  it("is none before one is kept, then the one kept last, in place of the one before", async () => {
+  it("is none before one is kept, then the one kept last, with when it was read, in place of the one before", async () => {
     assert.equal(await store.current(), undefined);
     await store.keep(CATALOG, "2026-12-04T10:00:00.000Z");
-    assert.deepEqual(await store.current(), CATALOG);
+    assert.deepEqual(await store.current(), { ...CATALOG, readAt: "2026-12-04T10:00:00.000Z" });
     await store.keep({ items: [], anomalies: [] }, "2026-12-04T11:00:00.000Z");
-    assert.deepEqual(await store.current(), { items: [], anomalies: [] });
+    assert.deepEqual(await store.current(), { items: [], anomalies: [], readAt: "2026-12-04T11:00:00.000Z" });
     const rows = await database.database.kysely.selectFrom("block_catalog").select("id").execute();
     assert.equal(rows.length, 1);
   });

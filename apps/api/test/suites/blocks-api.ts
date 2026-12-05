@@ -48,10 +48,12 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
   afterAll(() => database.drop());
 
   describe(`the catalogue of the blocks on ${engine.name}`, () => {
-    it("gives the blocks of the repository as their files are now, with what keeps some apart", async () => {
+    it("gives the blocks of the repository as their files are now, with what keeps some apart and when they were read", async () => {
       const response = await fetch(`${api.url}/blocks`);
       assert.equal(response.headers.get("cache-control"), "no-store");
-      assert.deepEqual((await response.json()) as BlockCatalog, {
+      const catalog = (await response.json()) as BlockCatalog;
+      assert.match(catalog.readAt ?? "", /^\d{4}-\d\d-\d\dT/);
+      assert.deepEqual(catalog, {
         items: [
           {
             application: "shop",
@@ -65,6 +67,7 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
           },
         ],
         anomalies: [{ kind: "not_a_step", path: "apps/shop/blocks/cart.ts", name: "total" }],
+        readAt: catalog.readAt,
       });
     });
 

@@ -52,4 +52,5 @@ export const CATALOG: BlockCatalog = {
     { kind: "not_a_step", path: "apps/policy-management/blocks/policies.ts", name: "helper" },
     { kind: "unreadable", path: "apps/policy-management/blocks/broken.ts" },
   ],
+  readAt: "2026-11-26T09:30:00.000Z",
 };

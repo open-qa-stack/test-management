@@ -2333,6 +2333,7 @@
   "blocks": {
     "title": "Blocks",
     "lead": "Reusable business actions: the agents look for an existing block before writing one.",
+    "readAt": "Catalogue read on {{moment}}; it is read again at start, after each execution and at each synchronisation of the repository.",
     "new": "New block",
     "reading": "Reading the blocks",
     "readingNote": "They show as soon as the instance answers.",

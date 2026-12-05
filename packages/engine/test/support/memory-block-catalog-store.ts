@@ -4,8 +4,11 @@ import type { BlockCatalog, BlockCatalogStorePort } from "@open-qa-stack/domain"
 export class MemoryBlockCatalogStore implements BlockCatalogStorePort {
   #catalog: BlockCatalog | undefined;
   readonly #titles = new Map<string, Set<string>>();
+
   /** When the catalogue kept was read. */
-  readAt: string | undefined;
+  get readAt(): string | undefined {
+    return this.#catalog?.readAt;
+  }
 
   current(): Promise<BlockCatalog | undefined> {
     return Promise.resolve(this.#catalog);
@@ -16,9 +19,8 @@ export class MemoryBlockCatalogStore implements BlockCatalogStorePort {
   }
 
   keep(catalog: BlockCatalog, readAt: string): Promise<void> {
-    this.#catalog = catalog;
+    this.#catalog = { items: catalog.items, anomalies: catalog.anomalies, readAt };
     for (const { id, title } of catalog.items) if (id !== undefined) this.#titles.set(id, new Set([...(this.#titles.get(id) ?? []), title]));
-    this.readAt = readAt;
     return Promise.resolve();
   }
 }

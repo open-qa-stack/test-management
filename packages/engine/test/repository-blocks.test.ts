@@ -44,7 +44,7 @@ function blocksOf(
 }
 
 describe("the catalogue of the blocks of the test repository", () => {
-  it("is read under the folders of the configuration in force", async () => {
+  it("is read under the folders of the configuration in force, and says when", async () => {
     const configuration = new MemoryConfigurationStore();
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
     assert.deepEqual(await blocksOf(repository(), configuration).catalog(), {
@@ -62,14 +62,15 @@ describe("the catalogue of the blocks of the test repository", () => {
         },
       ],
       anomalies: [],
+      readAt: "2026-12-04T10:00:00.000Z",
     });
   });
 
   it("is empty without a repository or without a revision in force", async () => {
     const configuration = new MemoryConfigurationStore();
-    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), { items: [], anomalies: [] });
+    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), { items: [], anomalies: [], readAt: "2026-12-04T10:00:00.000Z" });
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await blocksOf(undefined, configuration).catalog(), { items: [], anomalies: [] });
+    assert.deepEqual(await blocksOf(undefined, configuration).catalog(), { items: [], anomalies: [], readAt: "2026-12-04T10:00:00.000Z" });
   });
 
   it("gives each block how its step ended in the latest execution kept that ran it, without reading a report", async () => {

@@ -54,7 +54,7 @@ export class RepositoryBlocks {
   /**
    * Reads the blocks from the files as they are now, under the folders the revision in force names, and keeps them in place of the catalogue before.
    *
-   * @returns The catalogue read, without the states of its blocks; empty without a repository or a revision in force.
+   * @returns The catalogue read, with when, without the states of its blocks; empty without a repository or a revision in force.
    */
   async refresh(): Promise<BlockCatalog> {
     const { repository, configuration, catalogs, now = () => new Date() } = this.#options;
@@ -65,7 +65,8 @@ export class RepositoryBlocks {
       const { files, importers } = await blockSources(repository, { appsDir, blocksDir, journeysDir });
       catalog = blockCatalog(files, importers);
     }
-    await catalogs.keep(catalog, now().toISOString());
-    return catalog;
+    const readAt = now().toISOString();
+    await catalogs.keep(catalog, readAt);
+    return { ...catalog, readAt };
   }
 }

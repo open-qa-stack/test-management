@@ -3,7 +3,7 @@ import type { Block, BlockAnomaly, BlockCatalog } from "@open-qa-stack/domain/se
 import type { PolledState } from "../api/polled-state.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { HOME_PATH } from "../shell/navigation.ts";
-import { dateText } from "../i18n/formats.ts";
+import { dateText, momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { Badge } from "../ui/badge.tsx";
@@ -100,7 +100,7 @@ function Anomalies({ anomalies }: { readonly anomalies: readonly BlockAnomaly[] 
  * The screen of the blocks of the test repository: the business actions the tests compose, which the agents look for
  * before writing one. A view per application, each with how many it holds, and a search, which the address keeps;
  * a table of the blocks — each with what it takes and gives back, how many tests and journeys use it, and how it last
- * ended —, and the block chosen in a panel. What the catalogue keeps apart is listed under it. A new block is asked of
+ * ended —, when the files were last read, and the block chosen in a panel. What the catalogue keeps apart is listed under it. A new block is asked of
  * the agent, or made of a navigation recorded on a browser.
  *
  * @param props - The name of the project, what the address keeps, what the instance told, and what narrows the blocks.
@@ -122,7 +122,7 @@ export function BlocksScreen({ project, filter, catalog, controls }: BlocksScree
         </EmptyState>
       </Page>
     );
-  const { items, anomalies } = catalog.value;
+  const { items, anomalies, readAt } = catalog.value;
   const applications = [...new Set(items.map((block) => block.application))].sort((one, other) => one.localeCompare(other));
   const inView = items.filter((block) => filter.application === undefined || block.application === filter.application);
   const shown = inView.filter((block) => matches(block, filter.search ?? ""));
@@ -138,6 +138,7 @@ export function BlocksScreen({ project, filter, catalog, controls }: BlocksScree
           {catalog.unread}
         </p>
       )}
+      {readAt !== undefined && <p className="small muted">{t("blocks.readAt", { moment: momentText(readAt) })}</p>}
       {items.length === 0 ? (
         <EmptyState title={t("blocks.none")}>{t("blocks.noneNote")}</EmptyState>
       ) : (
