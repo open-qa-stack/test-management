@@ -8,6 +8,7 @@ import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { browserHref, recordingTraceSrc } from "./browser-paths.ts";
 import { RecordedSteps } from "./recorded-steps.tsx";
+import type { MarkControls } from "./step-marking.tsx";
 
 /** The longest request a person writes, as the instance takes it. */
 const MAX_REQUEST = 4000;
@@ -29,6 +30,8 @@ export interface RecordingScreenProps {
   /** What the instance told of the recording. */
   readonly recording: PolledState<Recording>;
   readonly controls?: StartControls;
+  /** What marks the values of the steps, and why the instance refused the last mark, when it did. */
+  readonly marking?: MarkControls & { readonly refusal?: string };
 }
 
 /** The form that asks the agents something from the recording: they take it as the preamble of the tests and as context. */
@@ -59,12 +62,12 @@ function Ask({ controls }: { readonly controls: StartControls | undefined }): Re
 
 /**
  * The screen of a recording: its application and environment, when it ran, what the person asks the agents from it,
- * its steps with their code, and its trace.
+ * its steps with their code and the marks of their values, and its trace.
  *
- * @param props - The name of the project, what the instance told of the recording, and what starts a session from it.
+ * @param props - The name of the project, what the instance told of the recording, what starts a session from it, and what marks its steps.
  * @returns The screen.
  */
-export function RecordingScreen({ project, recording, controls }: RecordingScreenProps): ReactNode {
+export function RecordingScreen({ project, recording, controls, marking }: RecordingScreenProps): ReactNode {
   const title = t("browser.recording.title");
   const crumbs = [{ label: project }, { label: t("browser.recording.back"), href: browserHref() }, { label: title }];
   const { value } = recording;
@@ -89,8 +92,13 @@ export function RecordingScreen({ project, recording, controls }: RecordingScree
       }
     >
       <Ask controls={controls} />
-      <Card title={t("browser.recordings.steps", { count: steps.length })}>
-        <RecordedSteps steps={steps} />
+      <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.marks.hint") })}>
+        {marking?.refusal !== undefined && (
+          <p className="browser-refusal small" role="alert">
+            {marking.refusal}
+          </p>
+        )}
+        <RecordedSteps steps={steps} {...(marking === undefined ? {} : { marking })} />
       </Card>
     </Page>
   );

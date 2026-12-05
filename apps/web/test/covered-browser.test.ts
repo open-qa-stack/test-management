@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { BrowsingEvent, Gesture, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { BrowsingEvent, Gesture, Recording, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
 import type { Api, ApiAnswer } from "./built-console.ts";
 import { BROWSER, IDLE, RECORDING } from "./browser/browser-fixture.ts";
 import { builtConsole } from "./in-browser.ts";
@@ -76,6 +76,15 @@ const PAGE: readonly BrowsingEvent[] = [
   },
 ];
 
+/** The recording kept, with a step whose value a person marks. */
+const TYPED: Recording = {
+  ...RECORDING,
+  steps: [
+    ...RECORDING.steps,
+    { number: 3, kind: "type", at: "2026-12-05T01:02:30.000Z", page: RECORDING.steps[0]!.page, value: "Lyon", code: 'await page.keyboard.type("Lyon");' },
+  ],
+};
+
 /** A stream of events, as the instance sends them. */
 function stream(events: readonly BrowsingEvent[]): ApiAnswer {
   return { contentType: "text/event-stream", body: `: events\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
@@ -96,6 +105,7 @@ describe("the screens of the browser are covered in full", () => {
     let configuration: unknown = CONFIGURATION;
     let saveRefusal: string | undefined;
     const openings: unknown[] = [];
+    const marks: unknown[] = [];
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
       if (request.path === "/api/sessions" && request.method === "POST") {
@@ -122,7 +132,13 @@ describe("the screens of the browser are covered in full", () => {
       if (request.path === "/api/browsers/b-1/designation")
         return answer({ page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' });
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
-      if (request.path === "/api/recordings/r-1") return answer(RECORDING);
+      if (request.path === "/api/recordings/r-1") return answer(TYPED);
+      if (request.path === "/api/recordings/r-1/steps/3/marking") {
+        marks.push(request.method === "PUT" ? JSON.parse(request.body!) : request.method);
+        if (marks.length === 1) return refused("Step 3 keeps no value to vary: mark it a secret to name its variable.");
+        const mark = request.method === "PUT" ? (JSON.parse(request.body!) as StepMark) : undefined;
+        return answer({ ...TYPED, steps: TYPED.steps.map((step) => (step.number === 3 && mark !== undefined ? { ...step, mark } : step)) });
+      }
       if (request.path === "/api/browsers" && request.method === "GET") return listing ?? answer(open);
       if (request.path === "/api/browsers") {
         if (refusal !== undefined) {
@@ -210,6 +226,16 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Arrêter l’enregistrement" }).click();
         await page.waitForURL(/#\/browser\?recording=r-1$/);
         await page.getByText("Enregistrement").first().waitFor();
+
+        // The person marks the value of a step to vary, which a refusal may stop, then takes the mark away.
+        await page.getByRole("button", { name: "À varier" }).click();
+        await page.getByText("Step 3 keeps no value to vary").waitFor();
+        await page.getByRole("button", { name: "À varier" }).click();
+        await page.getByRole("button", { name: "Ne plus varier" }).click();
+        await page.getByLabel("Variable du secret").fill("SHOP_CITY");
+        await page.getByRole("button", { name: "Rendre secret" }).click();
+        await page.getByText("Secret · SHOP_CITY").waitFor();
+        assert.deepEqual(marks, [{ kind: "varied" }, { kind: "varied" }, "DELETE", { kind: "secret", variable: "SHOP_CITY" }]);
 
         // From the recording, the person asks the agents something: a refusal says why, an opening leads to the session.
         await page.getByLabel("Consigne").fill("Fais-en un test de non-régression.");

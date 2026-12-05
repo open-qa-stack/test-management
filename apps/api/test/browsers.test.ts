@@ -143,6 +143,21 @@ describe("the browsers of the instance, over HTTP", () => {
     assert.deepEqual(((await (await fetch(`${api.url}/recordings/${kept.id}`)).json()) as Recording).steps, kept.steps);
     const trace = await fetch(`${api.url}/recordings/${kept.id}/trace`);
     assert.deepEqual([trace.status, trace.headers.get("content-type"), (await trace.arrayBuffer()).byteLength > 0], [200, "application/zip", true]);
+    const marked = await sent(`/recordings/${kept.id}/steps/3/marking`, "PUT", { kind: "secret", variable: "SHOP_LOGIN" });
+    assert.deepEqual(
+      [marked.status, ((await marked.json()) as Recording).steps[2]?.code],
+      [200, 'await page.getByRole("textbox", { name: "User", exact: true }).fill(process.env.SHOP_LOGIN!);'],
+    );
+    const statuses = await Promise.all(
+      [
+        sent(`/recordings/${kept.id}/steps/3/marking`, "DELETE"),
+        sent(`/recordings/${kept.id}/steps/2/marking`, "PUT", { kind: "varied" }),
+        sent(`/recordings/${kept.id}/steps/0/marking`, "DELETE"),
+        sent(`/recordings/${kept.id}/steps/3/marking`, "PUT", { kind: "secret", variable: "login" }),
+        sent("/recordings/nope/steps/1/marking", "DELETE"),
+      ].map(async (response) => (await response).status),
+    );
+    assert.deepEqual(statuses, [422, 422, 400, 400, 404]);
 
     assert.equal((await sent(`/browsers/${browser.id}`, "DELETE")).status, 204);
     await stream.end();

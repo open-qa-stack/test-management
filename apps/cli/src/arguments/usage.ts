@@ -30,6 +30,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] blocks [--output text|json]
        oqas [--repository <folder>] recordings [show <id>] [--output text|json]
        oqas [--repository <folder>] recordings trace <id> <file>
+       oqas [--repository <folder>] recordings mark <id> <step> secret <VARIABLE>|varied|none [--output text|json]
        oqas [--repository <folder>] reviews [show <id>|validate <id>|restore <id>|correct <id> <what to change>] [--output text|json]
        oqas [--repository <folder>] defects [report <test> <title of the test> <severity> <title> [<description>]|fix|close|open <id>] [--output text|json]
        oqas [--repository <folder>] memory [add design|discovery|all project|<application> <instruction>|on <id>|off <id>|reword <id> <text>] [--output text|json]
@@ -139,6 +140,9 @@ Commands:
   recordings show <id>   Tell one of them with its steps, each with the Playwright code a test writes for it.
   recordings trace <id> <file>
                          Write the Playwright trace of the recording to the file, which npx playwright show-trace opens.
+  recordings mark <id> <step> secret <VARIABLE>|varied|none
+                         Mark the value of a step: a secret the test reads from the variable, whose value the recording
+                         forgets; data the tests vary; or none, to take a mark to vary away.
   reviews                List the tests the agents wrote for you to review, and those you set aside, the oldest
                          design first.
   reviews show <id>      Tell what you read to decide of one of them: why it was written, its steps, the remarks

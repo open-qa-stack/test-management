@@ -108,6 +108,10 @@ function memoryRecordings(): RecordingStorePort & { kept: Recording[] } {
     add: async (recording) => void kept.push(recording),
     list: async () => kept.map(({ steps, ...summary }) => ({ ...summary, stepCount: steps.length })),
     get: async (id) => kept.find((recording) => recording.id === id),
+    replaceSteps: async (id, steps) => {
+      const index = kept.findIndex((recording) => recording.id === id);
+      kept[index] = { ...kept[index]!, steps: [...steps] };
+    },
   };
 }
 
@@ -318,6 +322,22 @@ describe("the browsers of the instance a person drives", () => {
     await assert.rejects(browsers.trace("nope"), UnknownRecordingError);
     rmSync(join(root, ".state", "recordings", "id-2.zip"));
     await assert.rejects(browsers.trace("id-2"), UnknownRecordingError);
+  });
+
+  it("mark the value of a step kept, a secret read from its variable, and refuse a step the mark does not suit", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    await browsers.startRecording(id);
+    await browsers.act(id, { kind: "type", text: "?" });
+    const { id: recording } = await browsers.stopRecording(id);
+    const marked = await browsers.markStep(recording, 2, { kind: "secret", variable: "SHOP_QUERY" });
+    assert.deepEqual(
+      [marked.steps[1]?.code, marked.steps[1]?.value, marked.steps[1]?.mark],
+      ["await page.keyboard.type(process.env.SHOP_QUERY!);", undefined, { kind: "secret", variable: "SHOP_QUERY" }],
+    );
+    assert.deepEqual(await browsers.recording(recording), marked);
+    await assert.rejects(browsers.markStep(recording, 1, { kind: "varied" }), BrowsingRefusedError);
+    await assert.rejects(browsers.markStep("nope", 1), UnknownRecordingError);
   });
 
   it("keep the recording of a browser closed, and close every browser as the instance stops", async () => {
