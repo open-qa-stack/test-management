@@ -74,6 +74,8 @@ export type BlockAnomaly =
 export interface BlockCatalog {
   readonly items: readonly Block[];
   readonly anomalies: readonly BlockAnomaly[];
+  /** When its files were read, as an ISO 8601 date; none for a catalogue not yet kept. */
+  readonly readAt?: string;
 }
 
 /** A function a file of a blocks folder exports, as the compiler reads it. */

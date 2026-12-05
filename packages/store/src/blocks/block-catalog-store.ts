@@ -16,10 +16,10 @@ export class BlockCatalogStore implements BlockCatalogStorePort {
     this.#database = database.kysely;
   }
 
-  /** @returns The catalogue last kept; `undefined` before one is kept. */
+  /** @returns The catalogue last kept, with when it was read; `undefined` before one is kept. */
   async current(): Promise<BlockCatalog | undefined> {
-    const row = await this.#database.selectFrom("block_catalog").select(["items", "anomalies"]).where("id", "=", ROW).executeTakeFirst();
-    return row === undefined ? undefined : { items: jsonOf(row.items), anomalies: jsonOf(row.anomalies) };
+    const row = await this.#database.selectFrom("block_catalog").select(["items", "anomalies", "read_at"]).where("id", "=", ROW).executeTakeFirst();
+    return row === undefined ? undefined : { items: jsonOf(row.items), anomalies: jsonOf(row.anomalies), readAt: instant(row.read_at) };
   }
 
   /** @returns Each title the blocks of each identifier were kept with, by identifier. */

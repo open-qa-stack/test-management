@@ -2,7 +2,7 @@ import type { BlockCatalog } from "./block.ts";
 
 /** The port of the store of the catalogue of the blocks: the catalogue as it was last read from the files of the test repository. */
 export interface BlockCatalogStorePort {
-  /** @returns The catalogue last kept, without the states of its blocks; `undefined` before one is kept. */
+  /** @returns The catalogue last kept, with when it was read, without the states of its blocks; `undefined` before one is kept. */
   current(): Promise<BlockCatalog | undefined>;
 
   /** @returns Each title the blocks of each identifier were kept with, by identifier, the current one included. */

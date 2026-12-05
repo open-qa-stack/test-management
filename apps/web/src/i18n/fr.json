@@ -2333,6 +2333,7 @@
   "blocks": {
     "title": "Blocs",
     "lead": "Actions métier réutilisables : les agents cherchent un bloc existant avant d’en écrire un.",
+    "readAt": "Catalogue lu le {{moment}} ; il est relu au démarrage, après chaque exécution et à chaque synchronisation du dépôt.",
     "new": "Nouveau bloc",
     "reading": "Lecture des blocs",
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",

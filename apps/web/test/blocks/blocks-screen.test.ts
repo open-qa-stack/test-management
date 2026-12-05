@@ -31,18 +31,25 @@ describe("the address of the screen of the blocks", () => {
 });
 
 describe("the blocks of the test repository", () => {
-  it("say they are read until the instance told them, and why it could not", () => {
+  it("say they are read until the instance told them, and why it could not, with when the catalogue shown was read", () => {
     assert.equal(textOf(screen("#/blocks", {})), "Blocs Lecture des blocs Ils apparaissent dès que l’instance a répondu.");
     assert.match(textOf(screen("#/blocks", { unread: "L’instance ne répond pas." })), /Lecture des blocs L’instance ne répond pas\.$/);
-    assert.match(textOf(screen("#/blocks", { value: CATALOG, unread: "L’instance ne répond pas." })), /d’en écrire un\. L’instance ne répond pas\. Tous 3/);
+    assert.match(
+      textOf(screen("#/blocks", { value: CATALOG, unread: "L’instance ne répond pas." })),
+      /d’en écrire un\. L’instance ne répond pas\. Catalogue lu le 26 nov\. 2026, .* Tous 3/,
+    );
   });
 
   it("say there are none yet, and where a block is written", () => {
     assert.match(textOf(screen("#/blocks", { value: { items: [], anomalies: [] } })), /Aucun bloc pour l’instant Un bloc est une fonction du dossier blocks/);
   });
 
-  it("list a view per application with how many it holds, and each block with what it takes and gives back, its uses and how it last ended", () => {
+  it("list a view per application with how many it holds, and each block with what it takes and gives back, its uses and how it last ended, and when the catalogue was read", () => {
     const html = screen("#/blocks");
+    assert.match(
+      textOf(html),
+      /avant d’en écrire un\. Catalogue lu le 26 nov\. 2026, [\d:]+ ; il est relu au démarrage, après chaque exécution et à chaque synchronisation du dépôt\. Tous 3/,
+    );
     assert.match(
       textOf(html),
       /Tous 3 customer-self-service 2 policy-management 1 Bloc Application Entrées → sortie Utilisé par État Request a quote requestQuote customer-self-service \(type\) → string 4 usages Réussi Open a policy openPolicy policy-management \(\) → void 0 usage Échoué Sign in signIn customer-self-service \(email\) → void 1 usage Jamais exécuté/,
