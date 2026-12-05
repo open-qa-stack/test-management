@@ -91,6 +91,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.list": "GET /browsers",
   "SharedBrowsers.follow": "GET /browsers/b/events",
   "SharedBrowsers.act": "POST /browsers/b/gestures",
+  "SharedBrowsers.designate": "POST /browsers/b/designation",
   "SharedBrowsers.startRecording": "POST /browsers/b/recording",
   "SharedBrowsers.stopRecording": "DELETE /browsers/b/recording",
   "SharedBrowsers.close": "DELETE /browsers/b",

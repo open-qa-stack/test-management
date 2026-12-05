@@ -50,7 +50,8 @@
       "src/browser/browser-page.tsx",
       "src/browser/live-page.tsx",
       "src/browser/live-view.tsx",
-      "src/browser/use-browsable.ts"
+      "src/browser/use-browsable.ts",
+      "src/browser/use-forbidden.ts"
     ]
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../src/index.ts";
+import { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../src/index.ts";
 
 describe("a gesture a client sends", () => {
   it("is read when its kind is known and its fields are whole", () => {
@@ -41,5 +41,13 @@ describe("a gesture a client sends", () => {
       { kind: "goto", url: "" },
     ])
       assert.equal(gestureOf(value), undefined, JSON.stringify(value));
+  });
+});
+
+describe("the element a person designates", () => {
+  it("is read by its node in a generation, each a whole number from 0, and nothing else is", () => {
+    assert.deepEqual(designatedNodeOf({ generation: 2, node: 0, extra: true }), { generation: 2, node: 0 });
+    for (const value of [null, [], { generation: 1 }, { generation: -1, node: 3 }, { generation: 1, node: 1.5 }])
+      assert.equal(designatedNodeOf(value), undefined);
   });
 });

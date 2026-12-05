@@ -31,8 +31,10 @@ export type {
   Autonomy,
   ConfigError,
   ConfigErrorKind,
+  DesignatedElement,
   DesignSettings,
   Environment,
+  ForbiddenArea,
   Knowledge,
   Language,
   ModelRole,
@@ -186,6 +188,7 @@ export {
   PRESSED_KEYS,
   type BrowsedPage,
   type BrowsingEvent,
+  type Designation,
   type Gesture,
   type PressedKey,
   type RecordedStep,
@@ -194,6 +197,6 @@ export {
   type SharedBrowser,
   type StepKind,
 } from "../browsing/shared-browser.ts";
-export { gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../browsing/gesture.ts";
+export { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH, type DesignatedNode } from "../browsing/gesture.ts";
 export { withStep } from "../browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "../browsing/step-code.ts";

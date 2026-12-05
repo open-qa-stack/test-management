@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { firstValueFrom, toArray } from "rxjs";
-import type { BrowsingEvent, Problem, Recording, RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { BrowsingEvent, Designation, Problem, Recording, RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { SharedBrowsers } from "@open-qa-stack/engine";
 import { testSite, type TestSite } from "@open-qa-stack/testing";
 import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
@@ -116,6 +116,8 @@ describe("the browsers of the instance, over HTTP", () => {
     assert.equal(typeof recording.recording?.id, "string");
 
     const generation = (whole as Extract<BrowsingEvent, { kind: "page" }>).generation;
+    const designated = await sent(`/browsers/${browser.id}/designation`, "POST", { generation, node: nodeOf(whole, "button") });
+    assert.deepEqual([designated.status, ((await designated.json()) as Designation).code], [200, 'page.getByRole("button", { name: "Ask", exact: true })']);
     const clicked = await sent(`/browsers/${browser.id}/gestures`, "POST", { kind: "click", generation, node: nodeOf(whole, "button") });
     assert.equal(clicked.status, 200);
     await sent(`/browsers/${browser.id}/gestures`, "POST", {
@@ -172,6 +174,7 @@ describe("the browsers of the instance, over HTTP", () => {
     ]);
     const browser = (await (await sent("/browsers", "POST", { application: "shop", environment: "local" })).json()) as SharedBrowser;
     assert.deepEqual((await problem(sent(`/browsers/${browser.id}/gestures`, "POST", { kind: "jump" }))).slice(0, 2), [400, "invalid_request"]);
+    assert.deepEqual((await problem(sent(`/browsers/${browser.id}/designation`, "POST", { node: 1 }))).slice(0, 2), [400, "invalid_request"]);
     assert.deepEqual(await problem(sent(`/browsers/${browser.id}/gestures`, "POST", { kind: "click", generation: 9, node: 1 })), [
       422,
       "browsing_refused",

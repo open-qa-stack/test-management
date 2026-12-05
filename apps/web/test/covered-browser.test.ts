@@ -7,9 +7,10 @@ import { builtConsole } from "./in-browser.ts";
 
 const app = builtConsole();
 
-/** The configuration in force: the shop, with a user interface in its local environment and a test account. */
+/** The configuration in force: the shop, with a user interface in its local environment and a test account, and an API without one. */
 const CONFIGURATION = {
   revision: {
+    number: 1,
     document: {
       language: "fr",
       applications: [
@@ -19,6 +20,7 @@ const CONFIGURATION = {
           environments: [{ name: "local", uiUrl: "http://localhost:3000/" }],
           authentication: { accounts: [{ name: "agent", usernameEnv: "AGENT_USER", passwordEnv: "AGENT_PASSWORD" }] },
         },
+        { id: "api", name: "Api", environments: [{ name: "local" }], authentication: {} },
       ],
     },
   },
@@ -91,9 +93,23 @@ describe("the screens of the browser are covered in full", () => {
     let refusal: string | undefined = "The user interface at http://localhost:3000/ cannot be loaded.";
     let listing: ApiAnswer | undefined;
     const gestures: Gesture[] = [];
+    let configuration: unknown = CONFIGURATION;
+    let saveRefusal: string | undefined;
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
-      if (request.path === "/api/configuration") return answer(CONFIGURATION);
+      if (request.path === "/api/configuration") return answer(configuration);
+      if (request.path === "/api/configuration/revisions") {
+        if (saveRefusal !== undefined) {
+          const why = { status: 409, body: JSON.stringify({ code: "conflict", detail: saveRefusal }) };
+          saveRefusal = undefined;
+          return why;
+        }
+        const { basedOn, document } = JSON.parse(request.body!) as { basedOn: number; document: unknown };
+        configuration = { revision: { number: basedOn + 1, document } };
+        return answer(configuration);
+      }
+      if (request.path === "/api/browsers/b-1/designation")
+        return answer({ page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' });
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(RECORDING);
       if (request.path === "/api/browsers" && request.method === "GET") return listing ?? answer(open);
@@ -120,7 +136,13 @@ describe("the screens of the browser are covered in full", () => {
       }
       return undefined;
     };
-    const sources = ["src/browser/browser-page.tsx", "src/browser/live-page.tsx", "src/browser/live-view.tsx", "src/browser/use-browsable.ts"];
+    const sources = [
+      "src/browser/browser-page.tsx",
+      "src/browser/live-page.tsx",
+      "src/browser/live-view.tsx",
+      "src/browser/use-browsable.ts",
+      "src/browser/use-forbidden.ts",
+    ];
     const measured = await app().measure(
       sources,
       async (page) => {
@@ -176,8 +198,25 @@ describe("the screens of the browser are covered in full", () => {
         await page.waitForURL(/#\/browser\?recording=r-1$/);
         await page.getByText("Enregistrement").first().waitFor();
 
-        // Back on the browser, which the person closes; then one closed elsewhere.
+        // The person designates an element of the page and forbids it the agents, then takes it away, once refused.
         events = PAGE;
+        await page.goto("http://console.test/#/browser?id=b-1&panel=forbidden");
+        await page.getByText("Choisissez « Interdire aux agents »").waitFor();
+        await page.goto("http://console.test/#/browser?id=b-1");
+        await page.getByRole("button", { name: "Interdire aux agents" }).click();
+        await page.getByText("Cliquez l’élément ou la zone à interdire aux agents.").waitFor();
+        await frame.getByRole("button", { name: "Ask" }).click();
+        await page.waitForURL(/panel=forbidden$/);
+        await page.getByText("Élément désigné :").waitFor();
+        await page.getByRole("button", { name: "Interdire", exact: true }).click();
+        await page.getByText("1 interdiction").waitFor();
+        saveRefusal = "Someone saved another revision.";
+        await page.getByRole("button", { name: "Retirer" }).click();
+        await page.getByText("Someone saved another revision.").waitFor();
+        await page.getByRole("button", { name: "Retirer" }).click();
+        await page.getByText("Rien n’est interdit aux agents dans cette application.").waitFor();
+
+        // Back on the browser, which the person closes; then one closed elsewhere.
         await page.goto("http://console.test/#/browser?id=b-1");
         await page.getByRole("button", { name: "Fermer le navigateur" }).click();
         await page.waitForURL(/#\/browser$/);

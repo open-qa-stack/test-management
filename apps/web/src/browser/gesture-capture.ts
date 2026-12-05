@@ -24,6 +24,10 @@ export interface CaptureContext {
   readonly disarm: () => void;
   /** Sends a gesture to the browser of the instance. */
   readonly send: (gesture: Gesture) => void;
+  /** Whether the next click designates its element rather than acting on it. */
+  readonly designating: () => boolean;
+  /** Designates an element, by its node in the generation shown. */
+  readonly designate: (generation: number, node: number) => void;
 }
 
 /** What the capture reads of an event of the document shown. */
@@ -71,7 +75,7 @@ function isList(target: EventTarget | null): boolean {
  *
  * @remarks
  * A click designates its element by the node the recording gave it, in the generation shown; when the person chose a
- * credential, it fills the element with it instead. A list opens in the frame, and the option chosen is sent. The keys
+ * credential, it fills the element with it instead; when they designate an element, a list included, it acts on nothing. A list opens in the frame, and the option chosen is sent. The keys
  * that type are gathered into one text, sent once the person pauses or presses another key; the keys a gesture presses
  * are sent as they are, and a key with a modifier is left to the browser of the person. The turns of the wheel are
  * gathered into one scroll.
@@ -97,12 +101,17 @@ export function captureGestures(document: CapturedDocument, context: CaptureCont
     scrolled = { x: 0, y: 0 };
   };
   const click = (event: CapturedEvent): void => {
-    if (isList(event.target)) return;
+    const designating = context.designating();
+    if (isList(event.target) && !designating) return;
     event.preventDefault();
     typed();
     const node = context.nodeOf(event.target);
     if (node === undefined) return;
     const generation = context.generation();
+    if (designating) {
+      context.designate(generation, node);
+      return;
+    }
     const credential = context.armed();
     if (credential === undefined) {
       context.send({ kind: "click", generation, node });
