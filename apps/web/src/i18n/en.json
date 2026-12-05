@@ -2184,7 +2184,9 @@
         "request": "Instruction",
         "placeholder": "For instance: make it a regression test; vary the amounts; make it a journey across both applications.",
         "submit": "Start",
-        "starting": "Starting…"
+        "starting": "Starting…",
+        "step": "Step pointed at",
+        "whole": "The whole navigation"
       }
     },
     "live": {

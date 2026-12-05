@@ -1,3 +1,4 @@
+import { BrowsingRefusedError } from "./browsing-errors.ts";
 import type { Recording } from "./shared-browser.ts";
 
 /**
@@ -11,9 +12,11 @@ import type { Recording } from "./shared-browser.ts";
  *
  * @param request - What the person asks, in their words.
  * @param recording - The navigation they recorded.
+ * @param step - The number of the step they point at, which what they ask is about; none for the navigation whole.
  * @returns What the session asks.
+ * @throws {@link BrowsingRefusedError} saying what to do, for a step the recording does not have.
  */
-export function navigationBrief(request: string, recording: Recording): string {
+export function navigationBrief(request: string, recording: Recording, step?: number): string {
   const { application, environment, steps } = recording;
   return [
     request,
@@ -22,7 +25,17 @@ export function navigationBrief(request: string, recording: Recording): string {
       "Its steps, as the lines of a Playwright test:",
     steps.map(({ number, code }) => `${number}. ${code}`).join("\n"),
     ...varied(steps),
+    ...pointed(steps, step),
   ].join("\n\n");
+}
+
+/** What the agents are told of the step the person points at; nothing when they point at none. */
+function pointed(steps: Recording["steps"], number: number | undefined): string[] {
+  if (number === undefined) return [];
+  const step = steps.find((candidate) => candidate.number === number);
+  if (step === undefined) throw new BrowsingRefusedError(`The recording has no step ${number}: point at one of steps 1 to ${steps.length}.`);
+  const element = step.locator === undefined ? "" : `, on the element ${step.locator}`;
+  return [`The person points at step ${number}, done on the page ${step.page.title || step.page.url}${element}: what they ask is about it first.`];
 }
 
 /** What the agents are told of the steps whose value the person marked to vary; nothing when there is none. */

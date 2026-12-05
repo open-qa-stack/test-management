@@ -241,9 +241,10 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByLabel("Consigne").fill("Fais-en un test de non-régression.");
         await page.getByRole("button", { name: "Lancer" }).click();
         await page.getByText("No such recording.").waitFor();
+        await page.getByLabel("Étape visée").selectOption("2");
         await page.getByRole("button", { name: "Lancer" }).click();
         await page.waitForURL(/#\/agent\/sessions\/s-1$/);
-        assert.deepEqual(openings[1], { request: "Fais-en un test de non-régression.", environment: "local", recording: "r-1" });
+        assert.deepEqual(openings[1], { request: "Fais-en un test de non-régression.", environment: "local", recording: "r-1", step: 2 });
 
         // The person designates an element of the page and forbids it the agents, then takes it away, once refused.
         events = PAGE;

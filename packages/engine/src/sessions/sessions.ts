@@ -333,12 +333,12 @@ export class Sessions {
       throw new DomainRefusedError(
         `The session is kept to what is excluded, ${excluded.map(({ id }) => id).join(", ")}: take it back in the discovery, or leave it out.`,
       );
-    const { recording: id, browser, ...opened } = opening;
+    const { recording: id, step, browser, ...opened } = opening;
     let told: typeof opened = opened;
     if (id !== undefined) {
       const recording = await this.#host.recordings?.get(id);
       if (recording === undefined) throw new UnknownRecordingError(id);
-      told = { ...told, request: navigationBrief(told.request, recording) };
+      told = { ...told, request: navigationBrief(told.request, recording, step) };
     }
     if (browser !== undefined) {
       if (this.#host.browsers === undefined) throw new UnknownBrowserError(browser.id);

@@ -189,6 +189,13 @@ describe("a request to open a session", () => {
     const refusal = refusalOf(() => sessionOpeningOf({ request: "cover", interactive: "yes" }));
     assert.deepEqual([refusal.failure, refusal.message], ["invalid_request", "interactive must be true or false when it is given."]);
     assert.deepEqual(sessionOpeningOf({ request: "cover", recording: "r-1" }), { request: "cover", recording: "r-1" });
+    assert.deepEqual(sessionOpeningOf({ request: "cover", recording: "r-1", step: 2 }), { request: "cover", recording: "r-1", step: 2 });
+    for (const [opening, message] of [
+      [{ request: "cover", step: 2 }, "step is the number of a step of the recording given: give recording with it."],
+      [{ request: "cover", recording: "r-1", step: 0 }, "step must be the number of a step of the recording, a whole number from 1, when it is given."],
+      [{ request: "cover", recording: "r-1", step: "2" }, "step must be the number of a step of the recording, a whole number from 1, when it is given."],
+    ] as const)
+      assert.equal(refusalOf(() => sessionOpeningOf(opening)).message, message);
     const unnamed = refusalOf(() => sessionOpeningOf({ request: "cover", recording: 1 }));
     assert.deepEqual(
       [unnamed.failure, unnamed.message],
