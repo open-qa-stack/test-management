@@ -80,7 +80,7 @@ describe("the actions a run did, as its trace keeps them", () => {
     );
     assert.ok(actions.every((action) => !Number.isNaN(Date.parse(action.at)) && action.page === actions[0]!.page));
     assert.deepEqual(
-      tracedSteps(actions, `${site.origin}/`).map((step) => step.code),
+      tracedSteps(actions, () => ({ uiUrl: `${site.origin}/`, credentials: new Map() })).map((step) => step.code),
       [
         'await page.goto("/");',
         'await page.getByLabel("City", { exact: true }).fill("Lyon");',

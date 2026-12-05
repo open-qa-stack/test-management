@@ -75,11 +75,16 @@ function lineOf(step: RecordedStep, parameter: string | undefined): string {
  * @param importOf - The module its `test` and its `Page` come from, as its file, by its name, imports it.
  * @param id - Its identifier, the tag `@oqas-id` of its documentation comment.
  * @returns The block.
- * @throws {@link BrowsingRefusedError} saying what to do, for a recording without a step, and a title too long, without
- * a word, that starts with a number, or of one word TypeScript keeps.
+ * @throws {@link BrowsingRefusedError} saying what to do, for a recording without a step or with a step on the tab of
+ * another application, and a title too long, without a word, that starts with a number, or of one word TypeScript keeps.
  */
 export function recordingBlock(steps: readonly RecordedStep[], title: string, importOf: (file: string) => string, id: string): WrittenBlock {
   if (steps.length === 0) throw new BrowsingRefusedError("The recording has no step to make a block of: record the navigation again.");
+  const crossed = steps.find((step) => step.application !== undefined);
+  if (crossed !== undefined)
+    throw new BrowsingRefusedError(
+      `Step ${crossed.number} is done on the tab of ${crossed.application}, and a block is of one application: ask the agents from the recording for a test of the journey, which reuses or proposes a block of each.`,
+    );
   const trimmed = title.trim().replace(/\s+/g, " ");
   const words = wordsOf(trimmed);
   if (trimmed.length > MAX_BLOCK_TITLE || !isName(words))

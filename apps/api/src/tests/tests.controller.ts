@@ -78,7 +78,7 @@ export class TestsController {
     return new StreamableFile(await this.#readings.trace(pathOf(path), executionOf(execution)), { type: "application/zip" });
   }
 
-  /** @returns The recording kept of what the run of the test did on its first page, from the trace of the execution named or the latest. */
+  /** @returns The recording kept of what the run of the test did, a tab for each application, from the trace of the execution named or the latest. */
   @Post("recording")
   @Header("Cache-Control", "no-store")
   async recording(@Query("path") path: unknown, @Query("execution") execution: unknown): Promise<Recording> {

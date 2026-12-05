@@ -89,10 +89,14 @@ export function demanderUnDevis(page: Page, { city, kindOfCover, value4, city2 }
     assert.match(block.content, /\{ value1, value2, value3 \}: \{ value1: string; value2: string; value3: string \}/);
   });
 
-  it("is refused for a recording without a step, and a title too long, without a word, that starts with a number, or of one word TypeScript keeps", () => {
+  it("is refused for a recording without a step or with a step on the tab of another application, and a title too long, without a word, that starts with a number, or of one word TypeScript keeps", () => {
     assert.throws(
       () => recordingBlock([], "Open", () => "m", ID),
       (error) => error instanceof BrowsingRefusedError && /no step to make a block of/.test(error.message),
+    );
+    assert.throws(
+      () => recordingBlock([STEPS[0]!, { ...STEPS[1]!, application: "desk" }], "Open", () => "m", ID),
+      /Step 2 is done on the tab of desk, and a block is of one application: ask the agents from the recording for a test of the journey/,
     );
     for (const title of ["", " — ", "2 quotes", "delete", "x".repeat(MAX_BLOCK_TITLE + 1)])
       assert.throws(() => recordingBlock(STEPS, title, () => "m", ID), /Give the block a title of at most 120 characters that starts with a word/, title);

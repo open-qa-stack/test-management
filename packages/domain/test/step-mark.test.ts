@@ -45,6 +45,7 @@ describe("a mark a person puts on a step of a recording", () => {
       mark: secret,
     });
     assert.equal(read(3)?.code, "await page.keyboard.type(process.env.SHOP_CITY!);");
+    assert.equal(markedSteps([{ ...STEPS[2]!, number: 1, application: "desk" }], 1, secret)[0]?.code, "await deskPage.keyboard.type(process.env.SHOP_CITY!);");
     assert.equal(read(5)?.code, `await ${CITY}.fill(process.env.SHOP_CITY!);`);
     assert.deepEqual(read(6), { number: 6, kind: "fill", at: AT, page: PAGE, code: "// no locator tells the element apart.", mark: secret });
     assert.throws(() => markedSteps([read(2)!], 2, undefined), /forgotten when it was made a secret: record the step again/);

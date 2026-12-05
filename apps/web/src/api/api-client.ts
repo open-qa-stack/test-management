@@ -588,7 +588,7 @@ export class ApiClient {
   }
 
   /**
-   * Keeps as a recording what the run of a test did on its first page, from the trace of an execution.
+   * Keeps as a recording what the run of a test did, a tab for each application, from the trace of an execution.
    *
    * @param path - The path of the test, relative to the root of the test repository.
    * @param execution - The identifier of the execution.

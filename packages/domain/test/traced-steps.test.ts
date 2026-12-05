@@ -18,8 +18,11 @@ const SAVE_CODE = 'page.getByRole("button", { name: "Save", exact: true })';
 /** An action of the run on its first page, where the page is once it is done. */
 const done = (method: string, more: Partial<TracedAction> = {}): TracedAction => ({ method, params: {}, at: AT, page: PAGE, url: `${UI}orders`, ...more });
 
+/** The page of the recording, the first acted on; any other is left out. */
+const FIRST = (page: string) => (page === PAGE ? { uiUrl: UI, credentials: new Map<string, string>() } : undefined);
+
 /** The lines a run makes, each step its kind and line. */
-const lines = (actions: readonly TracedAction[]) => tracedSteps(actions, UI).map((step) => `${step.kind} ${step.code}`);
+const lines = (actions: readonly TracedAction[]) => tracedSteps(actions, FIRST).map((step) => `${step.kind} ${step.code}`);
 
 describe("the locator of a recording a traced one makes", () => {
   it("finds an element by its role and name, label, test id or text, the label and the text whole", () => {
@@ -74,7 +77,7 @@ describe("the steps of a recording a traced run makes", () => {
       "forward await page.goForward();",
       "reload await page.reload();",
     ]);
-    const [first] = tracedSteps(run, UI);
+    const [first] = tracedSteps(run, FIRST);
     assert.deepEqual(first, {
       number: 1,
       at: AT,
@@ -121,13 +124,13 @@ describe("the steps of a recording a traced run makes", () => {
     const password = done("fill", { locator: { kind: "label", body: "Password", options: {} }, params: { value: "p@ss" } });
     const token = done("fill", { locator: role("textbox", "API token"), params: { value: "t0k" } });
     const none = done("fill", { params: {} });
-    const steps = tracedSteps([password, token, none], UI);
+    const steps = tracedSteps([password, token, none], FIRST);
     assert.ok(steps.every((step) => step.kind === "fill" && step.value === undefined));
     assert.equal(steps[0]!.code, "// A password was typed: the recording keeps none, a test reads it from a variable.");
     assert.ok(!JSON.stringify(steps).includes("p@ss") && !JSON.stringify(steps).includes("t0k"));
     // A value given to a field no locator tells apart, or to one named by its role alone, is no secret.
     assert.deepEqual(
-      tracedSteps([done("fill", { params: { value: "Lyon" } }), done("fill", { locator: role("textbox"), params: { value: "Paris" } })], UI).map(
+      tracedSteps([done("fill", { params: { value: "Lyon" } }), done("fill", { locator: role("textbox"), params: { value: "Paris" } })], FIRST).map(
         (step) => step.value,
       ),
       ["Lyon", "Paris"],
@@ -145,8 +148,7 @@ describe("the steps of a recording a traced run makes", () => {
         done("fill", { locator: { kind: "label", body: "Code", options: {} }, params: { value: "s3cr3t" } }),
         done("fill", { locator: { kind: "label", body: "City", options: {} }, params: { value: "Lyon" } }),
       ],
-      UI,
-      credentials,
+      () => ({ uiUrl: UI, credentials }),
     );
     assert.deepEqual(
       steps.map((step) => step.code),
@@ -157,6 +159,45 @@ describe("the steps of a recording a traced run makes", () => {
       ],
     );
     assert.ok(!JSON.stringify(steps).includes("alice@lakeside.test") && !JSON.stringify(steps).includes("s3cr3t"));
+  });
+
+  it("keep what the run did on a page of another application as steps on its tab, opened from its base URL", () => {
+    const DESK = "http://localhost:3001/";
+    const tabs = (page: string) =>
+      page === PAGE
+        ? { uiUrl: UI, credentials: new Map<string, string>() }
+        : page === "page@2"
+          ? { application: "customer-desk", uiUrl: DESK, credentials: new Map([["agent@desk", "DESK_USER"]]) }
+          : undefined;
+    const steps = tracedSteps(
+      [
+        done("goto", { url: `${UI}orders` }),
+        done("goto", { page: "page@2", url: `${DESK}desk?view=all` }),
+        done("fill", { page: "page@2", url: `${DESK}desk`, locator: { kind: "label", body: "Email", options: {} }, params: { value: "agent@desk" } }),
+        done("expect", { page: "page@2", url: `${DESK}desk`, locator: SAVE, params: { expression: "to.be.visible" } }),
+        done("goBack", { page: "page@2", url: "https://elsewhere.test/" }),
+        done("goto", { page: "page@2", url: "https://elsewhere.test/" }),
+        done("click", { page: "page@3", locator: SAVE }),
+        done("click", { locator: SAVE }),
+      ],
+      tabs,
+    );
+    assert.deepEqual(
+      steps.map(({ application, locator, code }) => [application, locator, code]),
+      [
+        [undefined, undefined, 'await page.goto("/orders");'],
+        ["customer-desk", undefined, 'await customerDeskPage.goto(new URL("/desk?view=all", process.env.OQAS_BASE_URL_CUSTOMER_DESK).href);'],
+        [
+          "customer-desk",
+          'customerDeskPage.getByLabel("Email", { exact: true })',
+          'await customerDeskPage.getByLabel("Email", { exact: true }).fill(process.env.DESK_USER!);',
+        ],
+        ["customer-desk", SAVE_CODE.replace("page.", "customerDeskPage."), `await expect(${SAVE_CODE.replace("page.", "customerDeskPage.")}).toBeVisible();`],
+        ["customer-desk", undefined, "await customerDeskPage.goBack();"],
+        ["customer-desk", undefined, 'await customerDeskPage.goto("https://elsewhere.test/");'],
+        [undefined, SAVE_CODE, `await ${SAVE_CODE}.click();`],
+      ],
+    );
   });
 
   it("leave out what a recording does not keep, and what the run did on another page", () => {
@@ -177,6 +218,6 @@ describe("the steps of a recording a traced run makes", () => {
       ]),
       [`click await ${SAVE_CODE}.click();`],
     );
-    assert.deepEqual(tracedSteps([], UI), []);
+    assert.deepEqual(tracedSteps([], FIRST), []);
   });
 });

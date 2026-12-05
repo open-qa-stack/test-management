@@ -38,10 +38,14 @@ const CREDENTIAL = /process\.env\.([A-Z][A-Z0-9_]*)!/;
  *
  * @param step - The step.
  * @returns What to do.
- * @throws {@link BrowsingRefusedError} saying what to do, for a step on an element no locator tells apart, and for a
- * password the recording does not keep.
+ * @throws {@link BrowsingRefusedError} saying what to do, for a step on an element no locator tells apart, a password
+ * the recording does not keep, and a step done on the tab of another application.
  */
 export function replayActionOf(step: RecordedStep): ReplayAction {
+  if (step.application !== undefined)
+    throw new BrowsingRefusedError(
+      `Step ${step.number} is done on the tab of ${step.application}, and a browser replays one application: ask the agents from the recording for a test of the journey.`,
+    );
   switch (step.kind) {
     case "open":
     case "goto":

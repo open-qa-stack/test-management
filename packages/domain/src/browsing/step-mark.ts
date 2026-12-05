@@ -1,4 +1,5 @@
 import { isRecord } from "../json.ts";
+import { tabVariable } from "../test-repository/tab-variable.ts";
 import { BrowsingRefusedError } from "./browsing-errors.ts";
 import type { RecordedStep, StepMark } from "./shared-browser.ts";
 
@@ -55,6 +56,11 @@ function marked(step: RecordedStep, mark: StepMark | undefined): RecordedStep {
   if (step.kind === "select") throw new BrowsingRefusedError(`Step ${step.number} chooses an option, which no secret hides: mark it to vary instead.`);
   const { value: _value, ...forgotten } = unmarked;
   const read = `process.env.${mark.variable}!`;
-  const code = step.kind === "type" ? `await page.keyboard.type(${read});` : step.locator === undefined ? step.code : `await ${step.locator}.fill(${read});`;
+  const code =
+    step.kind === "type"
+      ? `await ${step.application === undefined ? "page" : tabVariable(step.application)}.keyboard.type(${read});`
+      : step.locator === undefined
+        ? step.code
+        : `await ${step.locator}.fill(${read});`;
   return { ...forgotten, code, mark };
 }

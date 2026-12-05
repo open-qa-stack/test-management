@@ -34,6 +34,14 @@ describe("what a session started from a navigation recorded asks", () => {
     );
   });
 
+  it("says which tabs of other applications the steps are done on", () => {
+    const crossing = { ...RECORDING, steps: [RECORDING.steps[0]!, { ...RECORDING.steps[1]!, application: "customer-desk" }] };
+    assert.match(
+      navigationBrief(crossing),
+      /\n\nIt crosses applications: the steps on customerDeskPage are done on a tab of customer-desk, opened with context\.newPage\(\), as a journey does\.$/,
+    );
+  });
+
   it("says which step the person points at, its page and its element, and refuses a step the recording does not have", () => {
     assert.match(
       navigationBrief(RECORDING, 2),

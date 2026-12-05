@@ -134,6 +134,11 @@ export interface RecordedStep {
   readonly code: string;
   /** What the person marked of its value since, when they did. */
   readonly mark?: StepMark;
+  /**
+   * The application of the tab it was done on, when it is not that of the recording: a run of a test of several
+   * applications acts on a tab of each, which its line names, as a journey does.
+   */
+  readonly application?: string;
 }
 
 /**

@@ -64,7 +64,7 @@ export type Command =
   | { readonly name: "recordings"; readonly action: "cut"; readonly id: string; readonly number: number }
   /** Make a block of a recording, under the title given, in the test repository. */
   | { readonly name: "recordings"; readonly action: "block"; readonly id: string; readonly title: string }
-  /** Keep as a recording what the run of a test did on its first page, from the trace of an execution or the latest. */
+  /** Keep as a recording what the run of a test did, a tab for each application, from the trace of an execution or the latest. */
   | { readonly name: "recordings"; readonly action: "record"; readonly path: string; readonly execution?: string }
   /** `oqas blocks`: the catalogue of the blocks of the test repository, with what keeps some apart. */
   | { readonly name: "blocks" }
