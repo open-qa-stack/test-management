@@ -6,7 +6,7 @@ import { browsableApplications, browserHref, forbiddenHref, recordingHref, recor
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
 import { LiveScreen, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
-import { RecordingScreen } from "../../src/browser/recording-screen.tsx";
+import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
 
@@ -98,9 +98,27 @@ describe("the screen of a recording", () => {
     const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }));
     assert.match(
       textOf(html),
-      /Enregistrement Ouvrir la trace shop · local, du .* au .* 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
+      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Lancer 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
     );
     assert.ok(linksOf(html).includes(recordingTraceSrc("r-1")));
+  });
+
+  it("starts a session from it with what the person asks, and says it starts, or why the instance refused", () => {
+    const started: string[] = [];
+    const screen = (controls: StartControls) => createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, controls });
+    assert.match(textOf(render(screen({ start: () => undefined, pending: true }))), /Lancement…/);
+    assert.match(textOf(render(screen({ start: () => undefined, refusal: "No such recording." }))), /Lancer No such recording\./);
+    // Steps are drawn by a component with a state: the form is read on a recording without them.
+    const [form] = elementsOf(
+      createElement(RecordingScreen, {
+        project: "lakeside",
+        recording: { value: { ...RECORDING, steps: [] } },
+        controls: { start: (request) => started.push(request) },
+      }),
+      "form",
+    );
+    (form!["onSubmit"] as (event: unknown) => void)(submitted("  Vary the amounts. "));
+    assert.deepEqual(started, ["Vary the amounts."]);
   });
 });
 

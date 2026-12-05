@@ -83,6 +83,8 @@ export interface SessionOpening {
   readonly scope?: SessionScope;
   /** Whether the agents question the person first, before the arbiter answers in their place; they do not when left out. */
   readonly interactive?: true;
+  /** The identifier of a navigation the person recorded, to start from: the agents take it as the preamble of the tests and as context. */
+  readonly recording?: string;
 }
 
 /**

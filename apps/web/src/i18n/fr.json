@@ -2167,7 +2167,15 @@
       "title": "Enregistrement",
       "of": "{{application}} · {{environment}}, du {{start}} au {{stop}}",
       "reading": "Lecture de l’enregistrement",
-      "back": "Navigateur"
+      "back": "Navigateur",
+      "ask": {
+        "title": "Demander aux agents",
+        "hint": "Ils partent de cette navigation : ils en font le préambule des tests et s’en servent de contexte, en réutilisant les blocs qui en font déjà une partie.",
+        "request": "Consigne",
+        "placeholder": "Par exemple : fais-en un test de non-régression ; varie les montants ; fais-en un parcours entre les deux applications.",
+        "submit": "Lancer",
+        "starting": "Lancement…"
+      }
     },
     "live": {
       "back": "Précédente",

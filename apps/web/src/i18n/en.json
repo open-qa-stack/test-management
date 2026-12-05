@@ -2167,7 +2167,15 @@
       "title": "Recording",
       "of": "{{application}} · {{environment}}, from {{start}} to {{stop}}",
       "reading": "Reading the recording",
-      "back": "Browser"
+      "back": "Browser",
+      "ask": {
+        "title": "Ask the agents",
+        "hint": "They start from this navigation: they make it the preamble of the tests and use it as context, reusing the blocks that already do a part of it.",
+        "request": "Instruction",
+        "placeholder": "For instance: make it a regression test; vary the amounts; make it a journey across both applications.",
+        "submit": "Start",
+        "starting": "Starting…"
+      }
     },
     "live": {
       "back": "Back",

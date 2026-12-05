@@ -375,5 +375,6 @@ export {
 export type { RecordingStorePort } from "./browsing/recording-store-port.ts";
 export { BrowsingRefusedError, UnknownBrowserError, UnknownRecordingError } from "./browsing/browsing-errors.ts";
 export { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH, type DesignatedNode } from "./browsing/gesture.ts";
+export { navigationBrief } from "./browsing/navigation-brief.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "./browsing/step-code.ts";
