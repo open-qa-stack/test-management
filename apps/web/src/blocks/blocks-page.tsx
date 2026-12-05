@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+import { api } from "../api/instance-api.ts";
+import { usePolled } from "../api/use-polled.ts";
+import { parseRoute, type Route } from "../routing/route.ts";
+import { blocksFilterOf, blocksHref } from "./blocks-paths.ts";
+import { BlocksScreen } from "./blocks-screen.tsx";
+
+/**
+ * The screen of the blocks in a browser: it keeps the catalogue in step with the instance, and narrows the blocks to
+ * the words the person searched, which it writes in the address, keeping the application they are narrowed to.
+ *
+ * @param props - The name of the project, and where the console is.
+ * @returns The screen.
+ */
+export function BlocksPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
+  const catalog = usePolled(() => api.blocks(), "blocks");
+  return (
+    <BlocksScreen
+      project={project}
+      filter={blocksFilterOf(route)}
+      catalog={catalog}
+      controls={{
+        search: (event) => {
+          event.preventDefault();
+          const words = (event.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
+          window.location.hash = blocksHref({ application: blocksFilterOf(parseRoute(window.location.hash)).application, search: words });
+        },
+      }}
+    />
+  );
+}

@@ -121,6 +121,13 @@ describe("the client of the API, for the configuration", () => {
 describe("the client of the API, for the documents of the knowledge sources", () => {
   const SUMMARY = { name: "quotes é.md", bytes: 9, uploadedAt: "2026-11-18T09:00:00.000Z" };
 
+  it("reads the catalogue of the blocks", async () => {
+    const catalog = { items: [], anomalies: [] };
+    const read = clientOf(() => json(catalog));
+    assert.deepEqual(await read.client.blocks(), catalog);
+    assert.deepEqual(read.calls, [["/api/blocks", undefined]]);
+  });
+
   it("reads the defects, reports one and moves one by its reference", async () => {
     const list = { items: [], counts: { open: 0, toReplay: 0, closed: 0 } };
     const listed = clientOf(() => json(list));

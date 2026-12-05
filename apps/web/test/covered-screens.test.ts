@@ -9,6 +9,7 @@ import { ListedInstance } from "./tests/listed-instance.ts";
 import { ReviewedInstance } from "./review/reviewed-instance.ts";
 import { POLICY } from "./review/review-fixture.ts";
 import { DEFECTS } from "./defects/defects-fixture.ts";
+import { CATALOG } from "./blocks/blocks-fixture.ts";
 import { MemorizedInstance } from "./memory/memorized-instance.ts";
 import { DETAIL as DETAIL_TEST } from "./tests/tests-fixture.ts";
 
@@ -38,6 +39,45 @@ describe("the code of the console is covered in full", () => {
         await page.getByText(/campagnes? planifiées?$/).waitFor();
         await page.getByText(/anomalies? ouvertes?$/).waitFor();
         await page.locator(".more-link", { hasText: "Connaissances" }).locator("small").waitFor();
+      },
+      api,
+    );
+    assert.ok(screen!.lines.length > 0, "the module is in the build");
+    assert.deepEqual(screen!.uncovered, []);
+  });
+
+  it("runs every line of the screen of the blocks in the browser, from the menu, and narrows them to the words searched", async () => {
+    const listed = new ListedInstance();
+    // The instance cannot tell the blocks at first, then it tells them.
+    let down = true;
+    const api: Api = (request) => {
+      if (request.path !== "/api/blocks") return listed.api(request);
+      return down ? { status: 503, body: JSON.stringify({ code: "unavailable" }) } : { status: 200, body: JSON.stringify(CATALOG) };
+    };
+    const [screen] = await app().measure(
+      ["src/blocks/blocks-page.tsx"],
+      async (page) => {
+        await page.goto("http://console.test/#/agent");
+        const refused = page.waitForResponse((response) => response.url().endsWith("/api/blocks") && response.status() === 503);
+        await page.getByRole("link", { name: "Blocs" }).first().click();
+        await page.waitForURL(/#\/blocks$/);
+        await refused;
+        down = false;
+        await page.getByText("Request a quote").waitFor();
+        await page.getByRole("link", { name: /^policy-management/ }).click();
+        await page.waitForURL(/#\/blocks\?app=policy-management$/);
+        await page.getByRole("searchbox", { name: "Filtrer les blocs…" }).fill("open");
+        await page.getByRole("searchbox", { name: "Filtrer les blocs…" }).press("Enter");
+        await page.waitForURL(/#\/blocks\?app=policy-management&q=open$/);
+        await page.getByRole("link", { name: "Open a policy" }).click();
+        await page.getByRole("dialog", { name: "Open a policy" }).waitFor();
+        // On a phone the blocks read as cards, and the panel as a sheet: nothing overflows, every target takes a thumb.
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await overflowOf(page), 0);
+        await page.goto("http://console.test/#/blocks");
+        await page.getByText("Request a quote").waitFor();
+        assert.equal(await overflowOf(page), 0);
+        assert.deepEqual(await tooSmallOf(page), []);
       },
       api,
     );
