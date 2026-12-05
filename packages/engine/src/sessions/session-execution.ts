@@ -108,7 +108,9 @@ export class SessionExecution {
         ...(interactive === true ? { questionWaitMs: QUESTION_WAIT_MS } : {}),
         ...(purpose === undefined ? {} : { purpose }),
         // The agents of a session asked from a browser of the instance read it again as they work.
-        ...(browser === undefined || browsers === undefined ? {} : { sharedBrowser: browsers.context.bind(browsers, browser) }),
+        ...(browser === undefined || browsers === undefined
+          ? {}
+          : { sharedBrowser: { context: browsers.context.bind(browsers, browser), capture: browsers.capture.bind(browsers, browser) } }),
         env,
         journal,
         follow: (line) => tell(traceLine(JSON.stringify(line))),

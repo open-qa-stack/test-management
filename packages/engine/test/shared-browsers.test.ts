@@ -85,6 +85,7 @@ function fakePage(listener: SharedPageListener) {
       { page: where, element: { role: "button", name: "Ask" }, code: ASK }
     ),
     snapshot: async () => (asked.push("snapshot"), '- button "Ask"'),
+    capture: async () => (asked.push("capture"), Uint8Array.of(1)),
     expectation: async (generation: number, node: number) => (
       asked.push(`expect ${generation}/${node}`),
       node === 2 ? { page: where, shown: undefined } : { page: where, locator: ASK, shown: { text: "Ask" } }
@@ -267,6 +268,9 @@ describe("the browsers of the instance a person drives", () => {
     });
     assert.deepEqual(asked.slice(1), ["snapshot", "designate 1/1", "snapshot"]);
     await assert.rejects(browsers.context("nope"), UnknownBrowserError);
+    // Its screenshot shows the agents what the page shows.
+    assert.deepEqual(await browsers.capture(id), Uint8Array.of(1));
+    await assert.rejects(browsers.capture("nope"), UnknownBrowserError);
   });
 
   it("refuse a credential of an account the application does not declare, or one whose variable is not set, and a gesture the page refuses", async () => {

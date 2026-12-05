@@ -92,6 +92,13 @@ describe("a page a person drives from the console", () => {
     const plain = nodeOf("div");
     assert.deepEqual(await page.designate(plain.generation, plain.node), { page: { url: `${site.origin}/`, title: "/" } });
     assert.match(await page.snapshot(), /- button "Ask" \[ref=e\d+\] .*→ page\.getByRole\("button", \{ name: "Ask", exact: true \}\)/);
+    // Its screenshot is a PNG image.
+    assert.equal(
+      Buffer.from(await page.capture())
+        .subarray(1, 4)
+        .toString("ascii"),
+      "PNG",
+    );
     await page.close();
   });
 

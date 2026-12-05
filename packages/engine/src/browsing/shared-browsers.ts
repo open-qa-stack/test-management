@@ -216,6 +216,17 @@ export class SharedBrowsers {
   }
 
   /**
+   * A screenshot of what the page of a browser shows, the fields of passwords masked.
+   *
+   * @param id - The identifier of the browser.
+   * @returns The screenshot, a PNG image.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier.
+   */
+  async capture(id: string): Promise<Uint8Array> {
+    return this.#session(id).page.capture();
+  }
+
+  /**
    * Tells what the agents are shown of a browser a person asks them something from: its application, where its page
    * is, the element the person designated on it, when they did, and what the page shows.
    *

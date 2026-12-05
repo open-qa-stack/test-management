@@ -36,7 +36,7 @@ import {
   type MemoryStorePort,
   blockCatalog,
   testFolders,
-  type BrowserContext,
+  type SharedBrowserReader,
 } from "@open-qa-stack/domain";
 import { blockSources, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
 import { agentMemory } from "../common/agent-memory.ts";
@@ -169,7 +169,7 @@ export interface DesignerOptions {
    */
   readonly questionWaitMs?: number;
   /** Reads the browser of the instance the person asked the session from, as it is now: the agents that explore and write read it again; none for a session asked otherwise. */
-  readonly sharedBrowser?: () => Promise<BrowserContext>;
+  readonly sharedBrowser?: SharedBrowserReader;
   /** The round of the design this one is, when a design is made in several, each planning what the tests of those before leave out; the first by default. */
   readonly round?: number;
   /** The scenarios the plan may hold; no bound by default. */
