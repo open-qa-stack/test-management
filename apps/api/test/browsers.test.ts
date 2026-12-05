@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { firstValueFrom, toArray } from "rxjs";
-import type { BrowsingEvent, Designation, Problem, Recording, RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { Block, BrowsingEvent, Designation, Problem, Recording, RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { SharedBrowsers } from "@open-qa-stack/engine";
 import { testSite, type TestSite } from "@open-qa-stack/testing";
 import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
@@ -97,6 +98,13 @@ describe("the browsers of the instance, over HTTP", () => {
   const sent = (path: string, method: string, body?: unknown) =>
     fetch(`${api.url}${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
 
+  /** The status of an answer refused, the code of its problem and what it says. */
+  const problem = async (response: Promise<Response>) => {
+    const answer = await response;
+    const { code, detail } = (await answer.json()) as Problem;
+    return [answer.status, code, detail];
+  };
+
   it("open on an application, are shown live, acted on, recorded, and closed", async () => {
     const none = await fetch(`${api.url}/browsers`);
     assert.deepEqual([none.status, none.headers.get("cache-control"), await none.json()], [200, "no-store", []]);
@@ -169,17 +177,31 @@ describe("the browsers of the instance, over HTTP", () => {
       [422, 400, 404],
     );
 
+    // A block is made of the recording once the test repository is one git commits to.
+    const block = (title?: unknown) => sent(`/recordings/${kept.id}/block`, "POST", title === undefined ? {} : { title });
+    assert.deepEqual((await problem(block("Sign in"))).slice(0, 2), [422, "browsing_refused"]);
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: repository });
+    git("init", "-q", "-b", "main");
+    git("-c", "user.name=Tester", "-c", "user.email=tester@example.com", "commit", "-q", "--allow-empty", "-m", "test: start");
+    git("config", "user.name", "Tester");
+    git("config", "user.email", "tester@example.com");
+    const made = await block("Sign in");
+    assert.deepEqual([made.status, ((await made.json()) as Block).path], [201, "apps/shop/blocks/sign-in.ts"]);
+    assert.deepEqual(
+      await Promise.all(
+        [block(), sent(`/recordings/${kept.id}/block`, "POST", ["Sign in"]), block("2 ways"), sent("/recordings/nope/block", "POST", { title: "Sign in" })].map(
+          async (response) => (await response).status,
+        ),
+      ),
+      [400, 400, 422, 404],
+    );
+
     assert.equal((await sent(`/browsers/${browser.id}`, "DELETE")).status, 204);
     await stream.end();
     assert.deepEqual(stream.told.at(-1), { kind: "closed" });
   });
 
   it("refuse what is no request of a browser, a browser not open, a recording not kept and a gesture that cannot be done", async () => {
-    const problem = async (response: Promise<Response>) => {
-      const answer = await response;
-      const { code, detail } = (await answer.json()) as Problem;
-      return [answer.status, code, detail];
-    };
     assert.deepEqual((await problem(sent("/browsers", "POST", { application: "shop" }))).slice(0, 2), [400, "invalid_request"]);
     assert.deepEqual((await problem(sent("/browsers", "POST", ["shop", "local"]))).slice(0, 2), [400, "invalid_request"]);
     assert.deepEqual(await problem(sent("/browsers", "POST", { application: "desk", environment: "local" })), [

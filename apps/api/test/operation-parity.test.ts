@@ -23,6 +23,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Sessions.say": "POST /sessions/s/messages",
   "Sessions.interrupt": "POST /sessions/s/interruption",
   "Sessions.events": "GET /sessions/s/events",
+  "Sessions.screen": "GET /sessions/s/screen",
   // The stream of the events starts with the thread so far.
   "Sessions.thread": "GET /sessions/s/events",
   "Sessions.launch": "POST /launches",
@@ -50,6 +51,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "KnowledgeMapping.state": "GET /knowledge/mapping",
   "RepositoryTests.listed": "GET /tests",
   "RepositoryBlocks.catalog": "GET /blocks",
+  "RecordingBlocks.make": "POST /recordings/r/block",
   "RepositorySync.sync": "POST /repository/sync",
   "TestReviews.queue": "GET /reviews",
   "TestReviews.proposal": "GET /reviews/r",

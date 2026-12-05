@@ -7,6 +7,7 @@ import { hrefTo, type Route } from "../routing/route.ts";
 import { browserHref } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
+import type { BlockControls } from "./block-making.tsx";
 import { RecordingScreen } from "./recording-screen.tsx";
 import { useBrowsable } from "./use-browsable.ts";
 
@@ -31,9 +32,9 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
   const recording = usePolled(() => api.recording(id), `recording:${id}`);
   const [starting, setStarting] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
   // The form is drawn once the recording is told: the session works in its environment.
-  const start = (request: string): void => {
+  const start = (request: string, step?: number): void => {
     setStarting({ pending: true });
-    api.open({ request, environment: recording.value!.environment, recording: id }).then(
+    api.open({ request, environment: recording.value!.environment, recording: id, ...(step === undefined ? {} : { step }) }).then(
       (session) => window.location.assign(hrefTo(`/agent/sessions/${session.id}`)),
       (error: ApiError) => setStarting({ refusal: error.message }),
     );
@@ -62,7 +63,17 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
     );
   };
   const shown = marked === undefined ? recording : { ...recording, value: marked };
-  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, cut, ...marking }} />;
+  const [making, setMaking] = useState<Omit<BlockControls, "make">>({});
+  const make = (title: string): void => {
+    setMaking({ pending: true });
+    api.makeBlock(id, title).then(
+      (made) => setMaking({ made }),
+      (error: ApiError) => setMaking({ refusal: error.message }),
+    );
+  };
+  return (
+    <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, cut, ...marking }} blocks={{ make, ...making }} />
+  );
 }
 
 /**

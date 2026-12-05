@@ -1255,7 +1255,7 @@ describe("the stop of a session", () => {
     }
     assert.match(
       screen("", liveOf(RUNNING, { following: false, tick: 30 })),
-      /<div class="actions"><a id="session-stop" class="btn danger" href="[^"]+\?stop=ask">/,
+      /<div class="actions"><a class="btn" href="[^"]+\?screen=on"><svg [^>]*>.*?<\/svg> Voir le navigateur<\/a><a id="session-stop" class="btn danger" href="[^"]+\?stop=ask">/,
     );
   });
 
@@ -1288,7 +1288,10 @@ describe("the stop of a session", () => {
   it("says among the actions that the stop was asked once the instance took it, the session still going on, and offers it no more", () => {
     for (const query of ["", STOP]) {
       const html = stoppedWith({ state: "asked" }, query);
-      assert.match(html, /<div class="actions"><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/);
+      assert.match(
+        html,
+        /<div class="actions"><a class="btn" href="[^"]+screen=on">.*?<\/a><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/,
+      );
       assert.doesNotMatch(html, /class="session-stop"|Arrêter/);
     }
     assert.doesNotMatch(stoppedWith({ state: "asked" }, "", INTERRUPTED), /arrêt demandé|session-stop/);
@@ -1457,6 +1460,22 @@ describe("the screen of a session", () => {
     assert.match(textOf(screen("", liveOf(COMPLETED, { following: false, tick: 30 }))), /× 1 Tout afficher Tests clos/);
     assert.match(textOf(screen("", liveOf(QUEUED, { following: false, tick: 30 }, ASKED))), /× 1 Tout afficher/);
     assert.doesNotMatch(screen("", liveOf(COMPLETED, { following: false, tick: 30 })), /Revenir au direct/);
+  });
+
+  it("opens the browser of the agents in a panel while the session goes on, and closes it to the address it came from", () => {
+    const html = screen("?actions=on");
+    assert.ok(linksOf(html).includes(`${ADDRESS}?actions=on&screen=on`));
+    assert.doesNotMatch(html, /Navigateur de l’agent/);
+    const opened = screen("?actions=on&screen=on");
+    assert.match(
+      opened,
+      /<section class="look-panel" role="dialog" aria-modal="false" aria-labelledby="screen-panel-title">.*<h2 id="screen-panel-title" tabindex="-1">Navigateur de l’agent<\/h2>/,
+    );
+    assert.ok(linksOf(opened).includes(`${ADDRESS}?actions=on`));
+    assert.match(opened, /<p class="small muted" role="status">L’agent n’a pas encore ouvert de page\.<\/p><div class="browser-frame agent-frame"><\/div>/);
+    // A look opened over it comes first; an ended session has nothing to watch.
+    assert.doesNotMatch(screen("?look=6&screen=on"), /Navigateur de l’agent/);
+    assert.doesNotMatch(screen("", liveOf(COMPLETED)), /Voir le navigateur/);
   });
 
   it("shows the verdicts and hides the actions by default; two switches change it, and every link keeps what the address asks", () => {

@@ -210,3 +210,18 @@
   gap: var(--space-1);
   min-width: 0;
 }
+
+/* The page an agent drives: Playwright opens it 1280 by 720 by default. */
+.agent-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--gutter);
+}
+
+.agent-frame {
+  aspect-ratio: 1280 / 720;
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}

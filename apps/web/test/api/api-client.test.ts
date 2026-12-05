@@ -155,6 +155,7 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     assert.deepEqual(await opened.client.markStep("r 1", 3, { kind: "varied" }), browser);
     assert.deepEqual(await opened.client.markStep("r 1", 3), browser);
     assert.deepEqual(await opened.client.cutStep("r 1", 2), browser);
+    assert.deepEqual(await opened.client.makeBlock("r 1", "Sign in"), browser);
     assert.deepEqual(
       opened.calls.map(([path, init]) => [path, init?.method, init?.body]),
       [
@@ -169,6 +170,7 @@ describe("the client of the API, for the documents of the knowledge sources", ()
         ["/api/recordings/r%201/steps/3/marking", "PUT", '{"kind":"varied"}'],
         ["/api/recordings/r%201/steps/3/marking", "DELETE", undefined],
         ["/api/recordings/r%201/steps/2", "DELETE", undefined],
+        ["/api/recordings/r%201/block", "POST", '{"title":"Sign in"}'],
       ],
     );
     const closed = clientOf(() => new Response(null, { status: 204 }));

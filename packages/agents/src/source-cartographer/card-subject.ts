@@ -66,7 +66,7 @@ export async function knowledgeSubject(source: MappedKnowledge, access: Knowledg
 export async function interfaceSubject(
   config: ResolvedConfig,
   source: InterfaceSource,
-  access: Pick<BrowserAccess, "env" | "screenshotsDir" | "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs">,
+  access: Pick<BrowserAccess, "env" | "screenshotsDir" | "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch">,
 ): Promise<CardSubject> {
   const application = config.applications.find((candidate) => candidate.id === source.id);
   const uiUrl = application?.environments.find((environment) => environment.name === source.environment)?.uiUrl;

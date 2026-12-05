@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
-import type { Recording } from "@open-qa-stack/domain/sessions";
+import type { RecordedStep, Recording } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
@@ -7,6 +7,7 @@ import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { browserHref, recordingTraceSrc } from "./browser-paths.ts";
+import { BlockMaking, type BlockControls } from "./block-making.tsx";
 import { RecordedSteps } from "./recorded-steps.tsx";
 import type { MarkControls } from "./step-marking.tsx";
 
@@ -15,8 +16,8 @@ const MAX_REQUEST = 4000;
 
 /** How a person starts a session from a recording, which a static rendering of the screen has none of. */
 export interface StartControls {
-  /** Opens a session that asks what the person wrote, from the recording. */
-  readonly start: (request: string) => void;
+  /** Opens a session that asks what the person wrote, from the recording, about the step they point at when they do. */
+  readonly start: (request: string, step?: number) => void;
   /** Whether an opening is under way. */
   readonly pending?: boolean;
   /** Why the instance refused the last opening, when it did. */
@@ -32,13 +33,22 @@ export interface RecordingScreenProps {
   readonly controls?: StartControls;
   /** What marks the values of the steps, and why the instance refused the last mark, when it did. */
   readonly marking?: MarkControls & { readonly refusal?: string };
+  /** What makes a block of the recording. */
+  readonly blocks?: BlockControls;
 }
 
-/** The form that asks the agents something from the recording: they take it as the preamble of the tests and as context. */
-function Ask({ controls }: { readonly controls: StartControls | undefined }): ReactNode {
+/**
+ * The form that asks the agents something from the recording, or from one of its steps: they take it as the preamble
+ * of the tests and as context.
+ */
+function Ask({ controls, steps }: { readonly controls: StartControls | undefined; readonly steps: readonly RecordedStep[] }): ReactNode {
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    controls?.start((event.currentTarget.elements.namedItem("request") as HTMLTextAreaElement).value.trim());
+    const { elements } = event.currentTarget;
+    const request = (elements.namedItem("request") as HTMLTextAreaElement).value.trim();
+    const step = Number((elements.namedItem("step") as HTMLSelectElement).value);
+    if (step === 0) controls?.start(request);
+    else controls?.start(request, step);
   };
   return (
     <Card title={t("browser.recording.ask.title")} hint={t("browser.recording.ask.hint")}>
@@ -46,6 +56,17 @@ function Ask({ controls }: { readonly controls: StartControls | undefined }): Re
         <label>
           <span className="small muted">{t("browser.recording.ask.request")}</span>
           <textarea name="request" rows={3} required maxLength={MAX_REQUEST} placeholder={t("browser.recording.ask.placeholder")} />
+        </label>
+        <label>
+          <span className="small muted">{t("browser.recording.ask.step")}</span>
+          <select name="step" defaultValue="0">
+            <option value="0">{t("browser.recording.ask.whole")}</option>
+            {steps.map(({ number, page }) => (
+              <option key={number} value={number}>
+                {number}. {page.title || page.url}
+              </option>
+            ))}
+          </select>
         </label>
         <button type="submit" className="btn primary" disabled={controls === undefined || controls.pending === true}>
           {controls?.pending === true ? t("browser.recording.ask.starting") : t("browser.recording.ask.submit")}
@@ -62,12 +83,13 @@ function Ask({ controls }: { readonly controls: StartControls | undefined }): Re
 
 /**
  * The screen of a recording: its application and environment, when it ran, what the person asks the agents from it,
- * its steps with their code and the marks of their values, and its trace.
+ * the block they make of it, its steps with their code and the marks of their values, and its trace.
  *
- * @param props - The name of the project, what the instance told of the recording, what starts a session from it, and what marks its steps.
+ * @param props - The name of the project, what the instance told of the recording, what starts a session from it, what
+ * marks its steps, and what makes a block of it.
  * @returns The screen.
  */
-export function RecordingScreen({ project, recording, controls, marking }: RecordingScreenProps): ReactNode {
+export function RecordingScreen({ project, recording, controls, marking, blocks }: RecordingScreenProps): ReactNode {
   const title = t("browser.recording.title");
   const crumbs = [{ label: project }, { label: t("browser.recording.back"), href: browserHref() }, { label: title }];
   const { value } = recording;
@@ -91,7 +113,8 @@ export function RecordingScreen({ project, recording, controls, marking }: Recor
         </a>
       }
     >
-      <Ask controls={controls} />
+      <Ask controls={controls} steps={steps} />
+      <BlockMaking controls={blocks} />
       <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.marks.hint") })}>
         {marking?.refusal !== undefined && (
           <p className="browser-refusal small" role="alert">

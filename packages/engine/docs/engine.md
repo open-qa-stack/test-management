@@ -242,6 +242,10 @@ A message may reach the inbox more than once — dropped by `say`, it is also am
 
 `events(id, after)` gives a `SessionEventStream`: `subscribe` tells the listener the events the store holds after the rank, then each new one as the session is notified, and ends after the event that tells the session ended — at once when that event is at or before the rank. The function `subscribe` returns stops following; a stream that ended or failed releases itself.
 
+### The screen of the agents
+
+`screen(id, listener)` tells the person who follows a session what its agents see: the browser tools of each application record its page with rrweb as they open it, and `AgentScreens` hands each event to the listeners of the session, in the memory of the process, as it comes — nothing is written to the store. A listener that comes while a page is open has it recorded whole again first. A session that waits its turn tells nothing until it runs, and one that ended tells `{ kind: "ended" }` at once; one another process hosts tells nothing, since its pages are in that process; the end of the run tells it to each listener, which then hears nothing more. The function `screen` returns stops following.
+
 ### The end of a session
 
 | What happened | How the session ends |
@@ -408,6 +412,8 @@ const { items, anomalies } = await blocks.catalog();
 | --- | --- |
 | `catalog()` | The blocks kept, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description, the tests and journeys that import it and its state; then what keeps some apart. Read from the files when none is kept yet. None for a host without a repository, or before a revision is in force. |
 | `refresh()` | Reads the blocks from the files as they are now, and keeps them in place of the catalogue before. A host calls it, not a person. |
+
+`RecordingBlocks` makes a block of a recording: `make(id, title)` writes it to the blocks folder of the application of the recording, commits that file alone to the branch the test repository is on, reads the catalogue again and gives the block from it. The text of the block is `recordingBlock` of `@open-qa-stack/domain`, and the rules it is refused by are said in [the browsers](../../../apps/api/docs/browsers.md#blocks).
 
 `RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the tests, those the designs wrote and the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
 

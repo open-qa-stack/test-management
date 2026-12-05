@@ -29,5 +29,6 @@ export type { SpecAssertion, SpecLocator, SpecOutline, SpecTyped } from "./sourc
 export { PlaywrightReference, type ReferenceMember } from "./playwright/playwright-reference.ts";
 export { MAX_FOUND_MEMBERS, MAX_MEMBER_CHARS, PLAYWRIGHT_READ_TOOL, PLAYWRIGHT_SEARCH_TOOL, playwrightTools } from "./playwright/playwright-tools.ts";
 export { playwrightVersion } from "./playwright/playwright-version.ts";
-export { SharedPage, SHARED_VIEWPORT, type ActedOn, type SharedPageListener, type Typed } from "./browser/shared-page.ts";
+export { SharedPage, SHARED_VIEWPORT, type ActedOn, type Expected, type SharedPageListener, type Typed } from "./browser/shared-page.ts";
 export { SharedPages } from "./browser/shared-pages.ts";
+export type { PageWatcher } from "./browser/page-recorder.ts";

@@ -15,6 +15,7 @@ import {
 } from "@open-qa-stack/domain";
 import { changedTest } from "@open-qa-stack/tools";
 import { NoRepositoryError } from "../sessions/no-repository-error.ts";
+import { gitRefusal } from "./git-refusal.ts";
 import type { RepositoryTests } from "./repository-tests.ts";
 
 /** What the operations on the source of the tests are given. */
@@ -89,7 +90,7 @@ export class TestSources {
       await repository.commitFile(path, commitMessage(title, change, changed));
     } catch (error) {
       await writeFile(target, file.content);
-      throw new TestChangeRefusedError(`git refused to commit ${path}, which is left as it was: ${refusalOf(error)}`);
+      throw new TestChangeRefusedError(`git refused to commit ${path}, which is left as it was: ${gitRefusal(error)}`);
     }
     await this.#host.identities.identify([{ id, path, title: changed, was: { path, title } }]);
     return (await this.#host.tests.refresh()).items.find((test) => test.path === path && test.title === changed)!;
@@ -110,11 +111,4 @@ export class TestSources {
 /** The message of the commit of a change to a test: what changed, and of which test. */
 function commitMessage(title: string, edit: TestEdit, changed: string): string {
   return "title" in edit ? `test: rename "${title}" to "${changed}"` : `test: reword step ${edit.step} of "${title}"`;
-}
-
-/** What git said when it refused a commit, in one line. */
-function refusalOf(error: unknown): string {
-  const said = (error as { readonly stderr?: unknown }).stderr;
-  const text = typeof said === "string" && said.trim() !== "" ? said : String(error);
-  return text.trim().split("\n")[0]!;
 }

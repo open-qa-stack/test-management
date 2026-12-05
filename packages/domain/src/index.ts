@@ -381,5 +381,7 @@ export { navigationBrief } from "./browsing/navigation-brief.ts";
 export { browserBrief } from "./browsing/browser-brief.ts";
 export { markedSteps, stepMarkOf } from "./browsing/step-mark.ts";
 export { cutSteps } from "./browsing/cut-steps.ts";
+export { MAX_BLOCK_TITLE, recordingBlock, type WrittenBlock } from "./browsing/recording-block.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
-export { stepOf, type StepAction } from "./browsing/step-code.ts";
+export { MAX_EXPECTED_TEXT, stepOf, type Shown, type StepAction } from "./browsing/step-code.ts";
+export type { AgentScreenEvent } from "./browsing/agent-screen.ts";

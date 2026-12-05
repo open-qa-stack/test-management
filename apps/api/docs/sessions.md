@@ -12,6 +12,7 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`. A cl
 | `GET /api/sessions` | The list of the sessions, the latest first. |
 | `GET /api/sessions/:id` | One session. |
 | `GET /api/sessions/:id/events` | The events of a session, as a stream of server-sent events. |
+| `GET /api/sessions/:id/screen` | The pages the agents of a session drive, live, as a stream of server-sent events. |
 | `POST /api/sessions` | Asks for a session. |
 | `POST /api/sessions/:id/messages` | Sends a message to a session that goes on. |
 | `POST /api/sessions/:id/resumption` | Resumes a session that ended, for a new turn on a message. |
@@ -91,6 +92,8 @@ cache-control: no-store
 ```
 
 ## Events
+
+`GET /api/sessions/:id/screen` answers `text/event-stream` too: what rrweb records of the page of each application the agents of the session drive, `{ "kind": "page", "application", "generation", "event" }` — the pages open recorded whole again first, so that a person who comes late sees them — then `{ "kind": "ended" }` once the run ended, after which the stream closes. A session that waits its turn tells nothing until it starts, and one that ended tells `ended` at once. Only the process that runs a session sees its pages: one another process hosts tells nothing. Nothing of it is kept: a person who was not watching sees nothing of it afterwards. A comment line keeps the connection open while nothing happens.
 
 `GET /api/sessions/:id/events` answers `text/event-stream`: every event of the session in the order of their identifiers, then each new one as it happens. Each event is one message, whose `id` is the identifier of the event and whose data is the event as JSON:
 
@@ -203,6 +206,7 @@ location: sessions/session-2026-11-16T08-12-45-120Z-4be07d1a
 | `scope` | What of the project to keep the work to, when given: `applications`, `domains` and `levels`, each a list of at most 50 — identifiers of the applications of the configuration and of [the domains of the knowledge](knowledge.md#the-domains-of-the-knowledge), and levels among `smoke`, `functional`, `business`, `cross-application`, `end-to-end`. A list left out or empty takes every one; the session keeps its scope for each of its turns. |
 | `interactive` | `true` for the agents to question the person first when they doubt: a question waits ten minutes for the next message the person sends, then the arbiter answers in their place. Left out, the arbiter answers at once. The session keeps it for each of its turns. |
 | `recording` | The identifier of a navigation recorded on a browser of the instance (`GET /recordings`), to start from: the agents are told its steps after the request, as the lines of a Playwright test, to take as the preamble of the tests and as context, and the session keeps them in its request. A recording the instance does not keep is refused, `404 unknown_recording`. |
+| `step` | With `recording`, the number of the step the person points at, from 1: the agents are told, after the navigation, that what the person asks is about that step first, its page and its element. A step the recording does not have is refused, `422 browsing_refused`. |
 | `browser` | A browser of the instance the person asks from (`GET /browsers`): `id`, and `element`, the element they designated on its page, by its `generation` and its `node`, as `POST /browsers/:id/designation` takes them. The agents are told, after the request, the page, the element as a test finds it, and what the page shows, as its accessibility tree; the session keeps them in its request, and works in the environment of the browser unless `environment` names another. A browser the instance has not open is refused, `404 unknown_browser`; an element no longer on the page, `422 browsing_refused`. |
 
 The answer is the session: `running` when it started at once, `queued` when another session runs and it waits its turn. `Location` is where to read it, as a reference relative to the address of the request: it resolves to the session behind a proxy that serves the API under a prefix. Any other field is refused.
@@ -348,6 +352,7 @@ The routes hold no rule of the sessions. Each calls one operation of `Sessions`,
 | `GET /api/sessions` | `sessions()` |
 | `GET /api/sessions/:id` | `session(id)` |
 | `GET /api/sessions/:id/events` | `events(id, after)`, whose events the API sends as they are told |
+| `GET /api/sessions/:id/screen` | `screen(id, listener)`, whose events the API sends as they are told |
 | `POST /api/sessions` | `open(opening)` |
 | `POST /api/sessions/:id/messages` | `say(id, message)` |
 | `POST /api/sessions/:id/resumption` | `resume(id, message)` |

@@ -75,6 +75,10 @@ function fakePage(listener: SharedPageListener) {
       { page: where, element: { role: "button", name: "Ask" }, code: ASK }
     ),
     snapshot: async () => (asked.push("snapshot"), '- button "Ask"'),
+    expectation: async (generation: number, node: number) => (
+      asked.push(`expect ${generation}/${node}`),
+      node === 2 ? { page: where, shown: undefined } : { page: where, locator: ASK, shown: { text: "Ask" } }
+    ),
     startTrace: async () => void asked.push("trace"),
     stopTrace: async (path: string) => {
       asked.push("trace stopped");
@@ -360,6 +364,27 @@ describe("the browsers of the instance a person drives", () => {
     await assert.rejects(browsers.cutStep(recording, 1), /A recording keeps at least one step/);
     assert.equal(alone.steps.length, 1);
     await assert.rejects(browsers.cutStep("nope", 1), UnknownRecordingError);
+  });
+
+  it("keep what a person expects an element to show as a step of the recording, and refuse it with no recording to keep it", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    await assert.rejects(browsers.act(id, { kind: "expect", generation: 1, node: 1 }), /Nothing is recorded: start a recording/);
+    await browsers.startRecording(id);
+    await browsers.act(id, { kind: "expect", generation: 1, node: 1 });
+    await browsers.act(id, { kind: "expect", generation: 1, node: 2 });
+    const kept = await browsers.stopRecording(id);
+    assert.deepEqual(
+      kept.steps.slice(1).map(({ kind, value, code }) => [kind, value, code]),
+      [
+        ["expect", "Ask", `await expect(${ASK}).toHaveText("Ask");`],
+        ["expect", undefined, "// no locator tells the element apart: give it a label, a role and name, or a test id."],
+      ],
+    );
+    assert.deepEqual(
+      asked.filter((what) => what.startsWith("expect")),
+      ["expect 1/1", "expect 1/2"],
+    );
   });
 
   it("keep the recording of a browser closed, and close every browser as the instance stops", async () => {
