@@ -86,8 +86,9 @@ export class SessionExecution {
     let result: SessionResult | undefined;
     let failure: string | undefined;
     try {
-      // What the person said while the session waited is there before the first agent works.
+      // What the person said while the session waited is there before the first agent works, and so is a pause.
       for (const message of await store.pendingMessages(id)) inbox.drop(message);
+      inbox.hold(session.paused === true);
       const { brief, branch } = sessionTurn(request, await store.eventsAfter(id, 0));
       // The values saved since the host started are read by this run.
       const env = await environmentOf(this.#host.env);

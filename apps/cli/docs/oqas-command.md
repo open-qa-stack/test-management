@@ -31,6 +31,7 @@ The command is a presentation of [the operations on sessions](../../../packages/
 | `oqas attach <session>` | Follows a session to its end, whoever runs it, and exits with the code of its run. A session that ended is printed whole, at once. |
 | `oqas say <session> <text>` | Says something to the agents of a session that goes on: see [Speaking to a session](#speaking-to-a-session). Goes on with a session that ended: see [Going on with a session that ended](#going-on-with-a-session-that-ended). |
 | `oqas stop <session>` | Interrupts a session that goes on: see [Stopping a session](#stopping-a-session). |
+| `oqas pause <session>`, `oqas unpause <session>` | Holds the agents of a session that goes on before their next action, whichever process runs it, or lets them act again: see [Stopping a session](#stopping-a-session). |
 | `oqas charter` | Lists the rules of the test charter the designer and the reviewer apply: each rule of the harness, applied or set aside with why, then the rules of the team, as `charter` of the configuration in force sets them. |
 | `oqas blocks` | Lists the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — each with its signature, its title, its description and the tests and journeys that import it, then the functions kept apart and why. |
 | `oqas recordings` | Lists the navigations recorded on a browser of the instance from the console; `show <id>` tells one with the code of its steps, `trace <id> <file>` writes its Playwright trace, `mark` marks the value of a step, `block <id> <title…>` makes a block of it: see [Recordings](#recordings). |
@@ -118,6 +119,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/sessions` | Lists the latest sessions; the arrows select one, Enter reopens its thread. A session that goes on is followed, whoever runs it. |
 | `/new` | Goes back to the start, to open another session. A session this terminal runs goes on, and the next one waits its turn. |
 | `/stop` | Stops the session on screen, after a confirmation: Enter stops it, Esc keeps it going. |
+| `/pause` | Holds the agents of the session on screen before their next action; again, lets them act. |
 | `/ui [port]` | Serves [the console](#the-console) from this process, on `127.0.0.1` and the port given — `6727` by default, `0` for any free one — and writes its address. It is served until you leave. |
 | `/model` | Sets the connection to the model step by step, as `oqas model` does: see [The model](#the-model). Followed by `status` or `set` and its options, it runs `oqas model status` or `oqas model set`. |
 | `/config show\|import\|export\|history\|check` | Runs [`oqas config`](#the-configuration) with the same words. |
@@ -229,6 +231,7 @@ With `--output json`, the standard output holds JSON Lines and nothing else; wha
 | `oqas sessions` | A session, as the API serves it: `id`, `purpose` for a session that maps the knowledge, `request`, `environment`, `openedAt`, `lastEventAt`, `state`, and `result` once it is completed. |
 | `oqas say` | The receipt of the message: `{"number":2}`; for a session that ended, the events of its new turn, as `--brief` prints them. |
 | `oqas stop` | The session as it is once the interruption is asked. |
+| `oqas pause`, `oqas unpause` | The session as it is once its agents are held, with `"paused":true`, or let act again. |
 
 ```sh
 oqas --brief "Test the returns." --output json | jq -c 'select(.type == "scenario_closed")'
@@ -454,6 +457,7 @@ The run of the new turn is told what the agents need of the turns before: what t
 
 - **Ctrl-C in the terminal of `oqas --brief`** asks the session to stop: its agents refuse to go on, in the middle of a call to the model, no other step starts, and the session is told `interrupted`. What runs outside the agents and is under way, an installation or the tests, goes to its end first. The command follows the session to that end and exits with `5`. **A second Ctrl-C** leaves at once, with `5`, without waiting: the session is left `running` in the database, marked as left, and is interrupted by the next `oqas stop` or the next process that hosts sessions.
 - **`oqas stop <session>`**, from any terminal, interrupts a session that goes on. One that waits is interrupted at once. One that another process runs is asked to stop through the database: that process reads the request at its next beat, within a second, stops the run as above and tells the session interrupted; `oqas stop` returns once the request is kept, and `oqas attach` shows the end. A session whose process died is interrupted at once.
+- **`oqas pause <session>`** stops nothing: the agents finish the action under way and hold before the next one, until `oqas unpause <session>`. One that another process runs is held at its next beat. A question the agents ask still waits for its answer, and `oqas stop` still interrupts the session.
 - **Ctrl-C in the terminal of `oqas attach`** stops following, and nothing else: the session goes on.
 - **In [the conversation](#the-conversation)**, `/stop` interrupts the session on screen after a confirmation, whoever runs it, and Ctrl-C does what it does in the terminal of `oqas --brief` for a session the conversation runs.
 

@@ -37,6 +37,8 @@ export type Command =
   | { readonly name: "say"; readonly session: string; readonly text: string }
   /** Interrupt a session that goes on. */
   | { readonly name: "stop"; readonly session: string }
+  /** Hold the agents of a session that goes on between two actions, or let them go on. */
+  | { readonly name: "pause" | "unpause"; readonly session: string }
   /** Print the configuration in force, take the configuration file as it, or write it to the file. */
   | { readonly name: "config"; readonly action: ConfigAction }
   /** List the knowledge sources of the configuration in force, with the documents the instance keeps of each. */

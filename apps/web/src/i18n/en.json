@@ -158,6 +158,8 @@
     },
     "stopAsked": "stop asked…",
     "stop": "Stop the session",
+    "holdAgents": "Pause the agents",
+    "releaseAgents": "Let the agents act again",
     "reconnecting": "connection to the stream lost, trying again…",
     "replay": "Replay",
     "pause": "Pause",

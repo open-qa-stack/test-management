@@ -111,6 +111,14 @@ describe("what Enter asks", () => {
       assert.deepEqual(requestOf(typing("/stop", state)), { kind: "refused", why: "No session goes on here: there is nothing to stop." });
   });
 
+  it("asks to hold the agents of the session on screen while it goes on, or to let them act again, and refuses when none goes on", () => {
+    assert.deepEqual(requestOf(typing("/pause", LIVE)), { kind: "pause", session: RUNNING.id, paused: true });
+    const held = { ...LIVE, shown: { ...LIVE.shown!, session: { ...RUNNING, paused: true as const } } };
+    assert.deepEqual(requestOf(typing("/pause", held)), { kind: "pause", session: RUNNING.id, paused: false });
+    for (const state of [HOME, ENDED])
+      assert.deepEqual(requestOf(typing("/pause", state)), { kind: "refused", why: "No session goes on here: there is nothing to pause." });
+  });
+
   it("answers what stands over the input: the session the picker has selected, or the stop that is confirmed", () => {
     const picking = after([
       { type: "listed", sessions: [RUNNING, FAILED] },

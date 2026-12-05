@@ -71,6 +71,9 @@ function Actions({ route, live }: { readonly route: Route; readonly live: LiveSe
         <a className="btn" href={screenHref(route, true)}>
           <Icon name="web" /> {t("session.screen.open")}
         </a>
+        <button type="button" className="btn" aria-pressed={live.session.paused === true} onClick={live.controls.pause}>
+          <Icon name={live.session.paused === true ? "play" : "pause"} /> {t(live.session.paused === true ? "session.releaseAgents" : "session.holdAgents")}
+        </button>
         <StopControl route={route} live={live} />
       </>
     );

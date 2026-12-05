@@ -246,6 +246,30 @@ describe("what keeps the console in step with its instance", () => {
     });
   });
 
+  describe("pausing a session", () => {
+    it("holds its agents by a put, lets them act by a delete, and tells the session as the API answered it", async () => {
+      const PAUSE = `/api/sessions/${SESSION_ID}/pause`;
+      api.answer(`PUT ${PAUSE}`, json({ ...RUNNING, paused: true }));
+      api.answer(`DELETE ${PAUSE}`, json(RUNNING));
+      api.sync.pause(SESSION_ID, true);
+      await settled();
+      api.sync.pause(SESSION_ID, false);
+      await settled();
+      assert.deepEqual(api.calls, [`PUT ${PAUSE}`, `DELETE ${PAUSE}`]);
+      assert.deepEqual(api.told, [
+        { type: "session", session: { ...RUNNING, paused: true } },
+        { type: "session", session: RUNNING },
+      ]);
+    });
+
+    it("says the instance unreachable when it does not answer", async () => {
+      api.answer(`PUT /api/sessions/${SESSION_ID}/pause`, unreachable);
+      api.sync.pause(SESSION_ID, true);
+      await settled();
+      assert.deepEqual(api.told, [{ type: "unreachable" }]);
+    });
+  });
+
   describe("sending a message to a session", () => {
     const MESSAGES = `POST /api/sessions/${SESSION_ID}/messages`;
 

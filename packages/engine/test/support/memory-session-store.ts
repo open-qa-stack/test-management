@@ -74,7 +74,10 @@ export class MemorySessionStore implements SessionStorePort {
 
   #tell(kept: Kept, events: readonly UnrankedEvent[], change: Partial<Session> = {}): void {
     for (const event of events) kept.events.push({ ...event, id: kept.events.length + 1 } as SessionEvent);
-    kept.session = { ...kept.session, ...change, lastEventAt: events.at(-1)?.at ?? kept.session.lastEventAt };
+    // A session that ends, or is resumed, is held no more; one that starts stays as it was.
+    const { paused: _paused, ...unheld } = kept.session;
+    const held = change.state === undefined || change.state === "running" ? kept.session : unheld;
+    kept.session = { ...held, ...change, lastEventAt: events.at(-1)?.at ?? kept.session.lastEventAt };
   }
 
   #now(): string {
@@ -175,6 +178,14 @@ export class MemorySessionStore implements SessionStorePort {
     else this.#tell(kept, [{ at: this.#now(), type: "state_changed", state: "interrupted" }], { state: "interrupted" });
   }
 
+  async pause(id: string, paused: boolean): Promise<Session> {
+    await this.#answer("pause", id);
+    const kept = this.#taking("pause", id);
+    const { paused: _paused, ...unheld } = kept.session;
+    kept.session = paused ? { ...unheld, paused: true } : unheld;
+    return kept.session;
+  }
+
   async beat(host: string): Promise<void> {
     await this.#answer("beat");
     for (const kept of [...this.#in("queued"), ...this.#in("running")]) if (kept.host === host) kept.seen = this.#clock().getTime();
@@ -228,6 +239,11 @@ export class MemorySessionStore implements SessionStorePort {
   async interruptionRequests(host: string): Promise<string[]> {
     await this.#answer("interruptionRequests");
     return [...this.#in("queued"), ...this.#in("running")].filter((kept) => kept.host === host && kept.asked).map((kept) => kept.session.id);
+  }
+
+  async pausedSessions(host: string): Promise<string[]> {
+    await this.#answer("pausedSessions");
+    return [...this.#in("queued"), ...this.#in("running")].filter((kept) => kept.host === host && kept.session.paused === true).map((kept) => kept.session.id);
   }
 
   async pendingMessages(id: string): Promise<PendingMessage[]> {

@@ -245,6 +245,17 @@ describe("the commands of the conversation", () => {
     assert.doesNotMatch(stage.screen(), /is asked to stop/);
   });
 
+  it("/pause holds the agents of the session on screen, and /pause again lets them act", async () => {
+    const stage = await staged();
+    await opening(stage);
+    await stage.press("/pause", "› /pause");
+    await stage.press(ENTER, "The agents of the session hold before their next action: /pause lets them act again.");
+    assert.equal(stage.sessions.held.find(({ id }) => id === RUNNING.id)?.paused, true);
+    await stage.press("/pause", "› /pause");
+    await stage.press(ENTER, "The agents of the session act again.");
+    assert.equal(stage.sessions.held.find(({ id }) => id === RUNNING.id)?.paused, undefined);
+  });
+
   it("/ui serves the web console, on the port it is given, and writes its address", async () => {
     const stage = await staged();
     await stage.press("/ui 0", "› /ui 0");

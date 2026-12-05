@@ -11,12 +11,16 @@ import type { Inbox } from "@open-qa-stack/agents";
  * sent while it waited, as the store kept them, and at each beat of its host those the store took since,
  * which is how what another process said reaches it. A message may so be dropped more than once — by
  * whoever said it, and among those the store kept — and enters once: its number tells it from the others. The agents
- * read the messages in the order of their numbers, whatever the order they were dropped in.
+ * read the messages in the order of their numbers, whatever the order they were dropped in. The inbox also holds
+ * the agents between two actions while the person pauses the session, as the store tells it at each beat.
  */
 export class SessionInbox implements Inbox {
   readonly #known = new Set<number>();
   readonly #waiting: PersonMessage[] = [];
   readonly #received: PersonMessage[] = [];
+  /** What lets the agents go on, while they are held. */
+  #release: (() => void) | undefined;
+  #holding: Promise<void> = Promise.resolve();
 
   /**
    * Hands the inbox a message the store took.
@@ -38,6 +42,24 @@ export class SessionInbox implements Inbox {
   /** {@inheritDoc @open-qa-stack/agents#Inbox.heard} */
   heard(): readonly PersonMessage[] {
     return [...this.#received];
+  }
+
+  /**
+   * Holds the agents between two actions, or lets them go on.
+   *
+   * @param paused - Whether they are held; holding them again, or letting them go on again, changes nothing.
+   */
+  hold(paused: boolean): void {
+    if (paused && this.#release === undefined) this.#holding = new Promise((resolve) => (this.#release = resolve));
+    if (!paused && this.#release !== undefined) {
+      this.#release();
+      this.#release = undefined;
+    }
+  }
+
+  /** {@inheritDoc @open-qa-stack/agents#Inbox.held} */
+  held(): Promise<void> {
+    return this.#holding;
   }
 
   /** {@inheritDoc @open-qa-stack/agents#Inbox.delivered} */

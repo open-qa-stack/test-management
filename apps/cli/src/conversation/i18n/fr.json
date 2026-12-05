@@ -107,6 +107,7 @@
     "sessions": "Choisir une session et rouvrir son fil ; une session en cours est suivie",
     "new": "Revenir au début, pour ouvrir une autre session",
     "stop": "Arrêter la session à l’écran, après confirmation",
+    "pause": "Mettre en pause les agents de la session à l’écran avant leur prochaine action, ou les laisser reprendre",
     "ui": "Servir la console web depuis ce processus et écrire son adresse",
     "model": "Régler la connexion au modèle pas à pas ; suivi de status ou set, comme oqas model",
     "agents": "instruct, clear, prompt, default, replace ou reset : ce que l’équipe demande à chaque agent, comme oqas agents",
@@ -166,7 +167,9 @@
     "stopAsked": "La session est priée de s’arrêter : ses agents s’arrêtent dès qu’ils rendent la main.",
     "noSession": "Aucune session pour l’instant : dites quoi tester pour ouvrir la première.",
     "served": "La console web est servie à {{url}} jusqu’à votre départ.",
-    "unexpected": "Erreur inattendue : {{message}}"
+    "unexpected": "Erreur inattendue : {{message}}",
+    "pauseAsked": "Les agents de la session s’arrêtent avant leur prochaine action : /pause les laisse reprendre.",
+    "unpauseAsked": "Les agents de la session reprennent."
   },
   "requests": {
     "unknownSource": "La configuration en vigueur ne déclare aucune source de connaissance {{source}} à cartographier ; /knowledge mapping les liste.",
@@ -176,7 +179,8 @@
     "nothingToStop": "Aucune session ne tourne ici : il n’y a rien à arrêter.",
     "port": "/ui prend un port de 0 à 65535, 0 pour n’importe quel port libre.",
     "options": "La conversation lance la commande dans son propre dépôt de tests, et l’écrit en lignes : elle ne prend ni --repository, ni --output, ni --follow.",
-    "notHere": "oqas {{command}} ne se lance pas dans la conversation : lancez-la dans un autre terminal."
+    "notHere": "oqas {{command}} ne se lance pas dans la conversation : lancez-la dans un autre terminal.",
+    "nothingToPause": "Aucune session ne tourne ici : il n’y a rien à mettre en pause."
   },
   "recent": {
     "none": "Aucune session pour l’instant.",

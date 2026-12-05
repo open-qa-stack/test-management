@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
+import { SessionEndedError } from "@open-qa-stack/domain";
 import type { SessionEvent } from "@open-qa-stack/domain/sessions";
 import { chain } from "@open-qa-stack/testing/test-repository";
 import { afterEach, describe, it } from "vitest";
@@ -83,6 +84,52 @@ describe("what another process sends a session through the store", () => {
     assert.ok(hosted.server.requests.length < chain().length, "the run stopped instead of going to its end");
     assert.equal((await hosted.ended(untouched.id)).state, "interrupted", "the next session ran");
     assert.ok((await hosted.events(untouched.id)).some((event) => event.type === "phase_started"));
+  });
+});
+
+/** Asserts that the agents of a session are held: once its model is asked nothing more, it still runs, short of its end. */
+async function stalled(hosted: Hosted, id: string): Promise<void> {
+  let asked = -1;
+  while (hosted.server.requests.length !== asked) {
+    asked = hosted.server.requests.length;
+    await pause(200);
+  }
+  assert.equal((await hosted.sessions.session(id)).state, "running", "the agents are held");
+}
+
+describe("a session whose agents a person holds", () => {
+  it("is held by its host at once, its agents waiting before their next action, until it is let go on", async () => {
+    const door = designDoor();
+    const hosted = await host(chain(), { before: door.hold, host: { pace: BEATING } });
+    const opened = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    await door.reached;
+    assert.equal((await hosted.sessions.pause(opened.id, true)).paused, true);
+    assert.equal((await hosted.sessions.session(opened.id)).paused, true);
+    door.open();
+    await stalled(hosted, opened.id);
+    assert.equal((await hosted.sessions.pause(opened.id, false)).paused, undefined);
+    assert.equal((await hosted.ended(opened.id)).state, "completed");
+    await assert.rejects(hosted.sessions.pause(opened.id, true), SessionEndedError);
+  });
+
+  it("is held by its host at its next beat when another process pauses it, and from its start when it waited", async () => {
+    const door = designDoor();
+    const hosted = await host([...chain(), ...chain()], { before: door.hold, host: { pace: BEATING } });
+    const first = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    const next = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    await door.reached;
+    await hosted.store.pause(first.id, true);
+    await hosted.store.pause(next.id, true);
+    await answered(hosted.store, "pausedSessions");
+    door.open();
+    await stalled(hosted, first.id);
+    await hosted.store.pause(first.id, false);
+    assert.equal((await hosted.ended(first.id)).state, "completed");
+    await eventually(async () => assert.equal((await hosted.sessions.session(next.id)).state, "running"));
+    await stalled(hosted, next.id);
+    await hosted.sessions.interrupt(next.id);
+    const interrupted = await hosted.ended(next.id);
+    assert.deepEqual([interrupted.state, interrupted.paused], ["interrupted", undefined]);
   });
 });
 
