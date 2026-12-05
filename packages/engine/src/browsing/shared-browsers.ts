@@ -105,7 +105,8 @@ export class SharedBrowsers {
    * @returns The browser, where its page is now.
    * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when
    * the gesture cannot be done: a node of a page that changed since, an account the application does not declare, a
-   * credential not set, an address that is none, or an element that does not take it.
+   * credential not set, an address that is none, an element that does not take it, or what is expected with no
+   * recording to keep it.
    */
   async act(id: string, gesture: Gesture): Promise<SharedBrowser> {
     const session = this.#session(id);
@@ -121,6 +122,14 @@ export class SharedBrowsers {
         done = await page.select(gesture.generation, gesture.node, gesture.value);
         action = { kind: "select", ...done, value: gesture.value };
         break;
+      case "expect": {
+        if (session.recording === undefined)
+          throw new BrowsingRefusedError("Nothing is recorded: start a recording to keep what the page is expected to show.");
+        const expected = await page.expectation(gesture.generation, gesture.node);
+        done = expected;
+        action = { kind: "expect", ...(expected.locator === undefined ? {} : { locator: expected.locator }), shown: expected.shown };
+        break;
+      }
       case "credential": {
         const { variable, value } = await this.#credential(session.view().application, gesture.account, gesture.field);
         done = await page.fill(gesture.generation, gesture.node, value);

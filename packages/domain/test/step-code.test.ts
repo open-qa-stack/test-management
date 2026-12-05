@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { stepOf, type StepAction } from "../src/index.ts";
+import { MAX_EXPECTED_TEXT, stepOf, type StepAction } from "../src/index.ts";
 
 const UI = "http://localhost:3000/app/";
 const PAGE = { url: "http://localhost:3000/app/quote", title: "Quote" };
@@ -41,5 +41,31 @@ describe("the step a gesture makes", () => {
     assert.equal("locator" in stepOf({ kind: "fill" }, PAGE, AT, UI), false);
     assert.match(code({ kind: "click" }), /^\/\/ no locator tells the element apart/);
     assert.equal("locator" in stepOf({ kind: "click" }, PAGE, AT, UI), false);
+  });
+
+  it("expects the value of a field, the text of an element, the start of a long one, or the element itself", () => {
+    const expect = (shown: Extract<StepAction, { kind: "expect" }>["shown"], locator: string | null = ASK) =>
+      stepOf({ kind: "expect", ...(locator === null ? {} : { locator }), shown }, PAGE, AT, UI);
+    assert.deepEqual(expect({ value: "Lyon" }), {
+      at: AT,
+      page: PAGE,
+      kind: "expect",
+      value: "Lyon",
+      locator: ASK,
+      code: `await expect(${ASK}).toHaveValue("Lyon");`,
+    });
+    assert.equal(expect({ text: "Quote sent" }).code, `await expect(${ASK}).toHaveText("Quote sent");`);
+    const long = "x".repeat(MAX_EXPECTED_TEXT + 1);
+    assert.deepEqual(
+      [expect({ text: long }).value, expect({ text: long }).code],
+      ["x".repeat(MAX_EXPECTED_TEXT), `await expect(${ASK}).toContainText("${"x".repeat(MAX_EXPECTED_TEXT)}");`],
+    );
+    assert.deepEqual(expect(undefined), { at: AT, page: PAGE, kind: "expect", locator: ASK, code: `await expect(${ASK}).toBeVisible();` });
+    assert.deepEqual(expect({ text: "Sent" }, null), {
+      at: AT,
+      page: PAGE,
+      kind: "expect",
+      code: "// no locator tells the element apart: give it a label, a role and name, or a test id.",
+    });
   });
 });

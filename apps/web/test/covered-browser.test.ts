@@ -188,6 +188,11 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Arrêter l’enregistrement" }).waitFor();
         await frame.getByRole("button", { name: "Ask" }).click();
         await assertEventually(() => gestures.some(({ kind }) => kind === "click"));
+        // While it records, the person has it expect what an element shows.
+        await page.getByRole("button", { name: "Vérifier une valeur" }).click();
+        await page.getByText("Cliquez l’élément dont la valeur ou le texte est attendu").waitFor();
+        await frame.getByRole("button", { name: "Ask" }).click();
+        await assertEventually(() => gestures.some(({ kind }) => kind === "expect"));
         // An element rrweb did not rebuild names no node of the page: a click on it sends nothing.
         const sent = gestures.length;
         await page.evaluate(() => {

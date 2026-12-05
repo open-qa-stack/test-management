@@ -2222,8 +2222,10 @@
       "wholePage": "The whole page",
       "designating": {
         "forbid": "Click the element or the area to forbid the agents.",
-        "ask": "Click the element or the area your request is about."
-      }
+        "ask": "Click the element or the area your request is about.",
+        "expect": "Click the element whose value or text is expected: the recording checks it."
+      },
+      "expect": "Expect a value"
     },
     "forbidden": {
       "title": "Forbidden to the agents",
