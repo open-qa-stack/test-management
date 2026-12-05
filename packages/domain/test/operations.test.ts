@@ -13,6 +13,7 @@ describe("the operations of the engine", () => {
 
   it("that need a screen are operations of the list, on the browsers of the instance or the one of the agents of a session", () => {
     const ids = new Set(operationIds());
-    for (const id of SCREEN_OPERATIONS) assert.ok(ids.has(id) && (id.startsWith("SharedBrowsers.") || id === "Sessions.screen"), id);
+    for (const id of SCREEN_OPERATIONS)
+      assert.ok(ids.has(id) && (id.startsWith("SharedBrowsers.") || id === "Sessions.screen" || id === "Sessions.designate"), id);
   });
 });
