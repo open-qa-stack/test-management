@@ -2373,6 +2373,7 @@
       "output": "Sortie",
       "noOutput": "Rien : le bloc ne renvoie pas de valeur.",
       "call": "Appel dans un test",
+      "code": "Code du bloc",
       "usedBy": "Utilisé par {{tests}} test(s) · {{journeys}} parcours",
       "unused": "Aucun test ni parcours ne l’utilise encore.",
       "others_one": "voir l’autre",

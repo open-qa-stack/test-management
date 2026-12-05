@@ -58,6 +58,7 @@ describe("the catalogue of the blocks of the test repository", () => {
           output: "number",
           description: "Adds an item to the cart.",
           path: "suites/shop/actions/cart.ts",
+          code: 'export const addToCart = (item: string) => test.step("Add to the cart", async () => item.length);',
           usedBy: { tests: ["suites/shop/tests/cart.spec.ts"], journeys: ["journeys/order.spec.ts"] },
         },
       ],

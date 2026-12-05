@@ -98,6 +98,7 @@ const BLOCK: Block = {
   signature: "(page: Page) => Promise<void>",
   inputs: [],
   path: "apps/shop/blocks/demander-un-devis.ts",
+  code: "export const block = () => {};",
   usedBy: { tests: [], journeys: [] },
 };
 

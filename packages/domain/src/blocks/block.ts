@@ -50,6 +50,8 @@ export interface Block {
   readonly description?: string;
   /** The path of its file, relative to the root of the test repository. */
   readonly path: string;
+  /** Its code, as its file writes it, from its declaration to its end, without its documentation comment. */
+  readonly code: string;
   /** The tests and the journeys that import it. */
   readonly usedBy: BlockUse;
   /** How it last ended; none for a block no execution kept ran, or whose title another block bears. */
@@ -87,6 +89,8 @@ export interface ExportedFunction {
   /** The type of what it gives back, its promise unwrapped; none for `void`. */
   readonly output?: string;
   readonly description?: string;
+  /** Its code, from its declaration to its end, without its documentation comment: that of the variable it is given to, for an arrow function. */
+  readonly code: string;
 }
 
 /** A file of a blocks folder, as the compiler reads it. */

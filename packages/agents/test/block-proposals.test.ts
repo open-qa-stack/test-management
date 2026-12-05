@@ -29,6 +29,7 @@ const OPEN_ORDERS: Block = {
   signature: "(page: Page) => Promise<void>",
   inputs: [],
   path: "apps/shop/blocks/orders.ts",
+  code: "export function block() {}",
   usedBy: { tests: [], journeys: [] },
 };
 const TEST_PATH = "journeys/shop/orders/tickets/order-ticket.spec.ts";

@@ -93,6 +93,20 @@
   overflow-wrap: anywhere;
 }
 
+.block-code {
+  margin-top: var(--space-3);
+}
+
+.block-code-lines {
+  max-height: 50vh;
+  margin: 0;
+  padding: var(--space-2) 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
+
 .block-warning {
   padding: var(--space-2) var(--space-3);
   border-left: var(--stroke) solid var(--warn);

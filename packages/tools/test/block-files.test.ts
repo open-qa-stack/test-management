@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { blockSources } from "../src/source-code/block-files.ts";
 
 const LAYOUT = { appsDir: "apps", blocksDir: "blocks", journeysDir: "journeys" };
@@ -91,7 +91,7 @@ describe("the files of the blocks", () => {
       "apps/customer-self-service/blocks/types.d.ts": "export type X = number;",
     });
     const { files } = await blockSources(root, LAYOUT);
-    assert.deepEqual(files, [
+    expect(files).toEqual([
       {
         path: "apps/customer-self-service/blocks/quote.ts",
         application: "customer-self-service",
@@ -107,20 +107,39 @@ describe("the files of the blocks", () => {
             ],
             output: "string",
             description: "Requests a quote for an insurance.",
+            code: QUOTE.slice(QUOTE.indexOf("export function requestQuote"), QUOTE.indexOf("\n\nexport const signIn")),
           },
-          { name: "signIn", title: "Sign in", signature: "(page: Page, user: string) => Promise<void>", inputs: [{ name: "user", type: "string" }] },
+          {
+            name: "signIn",
+            title: "Sign in",
+            signature: "(page: Page, user: string) => Promise<void>",
+            inputs: [{ name: "user", type: "string" }],
+            code: "export const signIn = async (page: Page, user: string) => await test.step(`Sign in`, async () => { await page.goto(user); });",
+          },
           {
             name: "openPolicy",
             title: "Open a policy",
             signature: "(page: Page, { id: policy }: { id: number; }) => Promise<number>",
             inputs: [{ name: "id", type: "number" }],
             output: "number",
+            code: 'export const openPolicy = function (page: Page, { id: policy }: { id: number }) {\n  page.goto("/");\n  return test.step("Open a policy", async () => policy);\n};',
           },
-          { name: "formatAmount", signature: "(amount: number) => string", inputs: [{ name: "amount", type: "number" }], output: "string" },
-          { name: "untitled", signature: "(page: Page, title: string) => Promise<void>", inputs: [{ name: "title", type: "string" }] },
-          { name: "other", signature: "(page: Page) => Promise<void>", inputs: [] },
-          { name: "declared", signature: "(page: Page) => Promise<void>", inputs: [] },
-          { name: "typed", signature: "(page: Page) => any", inputs: [], output: "any" },
+          {
+            name: "formatAmount",
+            signature: "(amount: number) => string",
+            inputs: [{ name: "amount", type: "number" }],
+            output: "string",
+            code: expect.any(String),
+          },
+          {
+            name: "untitled",
+            signature: "(page: Page, title: string) => Promise<void>",
+            inputs: [{ name: "title", type: "string" }],
+            code: expect.any(String),
+          },
+          { name: "other", signature: "(page: Page) => Promise<void>", inputs: [], code: expect.any(String) },
+          { name: "declared", signature: "(page: Page) => Promise<void>", inputs: [], code: expect.any(String) },
+          { name: "typed", signature: "(page: Page) => any", inputs: [], output: "any", code: expect.any(String) },
         ],
       },
     ]);

@@ -14,6 +14,7 @@ const block = (application: string, name: string, description?: string): Block =
   output: "string",
   ...(description === undefined ? {} : { description }),
   path: `apps/${application}/blocks/${name}.ts`,
+  code: "export function block() {}",
   usedBy: { tests: [], journeys: [] },
 });
 

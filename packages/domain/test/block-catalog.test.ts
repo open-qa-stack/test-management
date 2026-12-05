@@ -13,6 +13,7 @@ const QUOTE: ExportedFunction = {
   ],
   output: "string",
   description: "Requests a quote for an insurance.",
+  code: 'export function requestQuote(page, { type, deductible }) {\n  return test.step("Request a quote", async () => `${type}-${deductible}`);\n}',
 };
 
 const ID = "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40";
@@ -27,10 +28,19 @@ describe("the catalogue of the blocks", () => {
   it("keeps three functions that return their step as blocks and names the fourth as an anomaly", () => {
     const catalog = blockCatalog(
       [
-        file("quote", [QUOTE, { name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [] }]),
+        file("quote", [
+          QUOTE,
+          { name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [], code: "export function signIn() {}" },
+        ]),
         file("policy", [
-          { name: "openPolicy", title: "Open a policy", signature: "(page: Page) => Promise<void>", inputs: [] },
-          { name: "formatAmount", signature: "(amount: number) => string", inputs: [{ name: "amount", type: "number" }], output: "string" },
+          { name: "openPolicy", title: "Open a policy", signature: "(page: Page) => Promise<void>", inputs: [], code: "export function openPolicy() {}" },
+          {
+            name: "formatAmount",
+            signature: "(amount: number) => string",
+            inputs: [{ name: "amount", type: "number" }],
+            output: "string",
+            code: "export function formatAmount() {}",
+          },
         ]),
       ],
       [],
@@ -49,7 +59,10 @@ describe("the catalogue of the blocks", () => {
   });
 
   it("gives no output nor description to a block that has none", () => {
-    const [block] = blockCatalog([file("quote", [{ name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [] }])], []).items;
+    const [block] = blockCatalog(
+      [file("quote", [{ name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [], code: "export function signIn() {}" }])],
+      [],
+    ).items;
     assert.equal(block !== undefined && ("output" in block || "description" in block), false);
   });
 
@@ -72,7 +85,16 @@ describe("the catalogue of the blocks", () => {
       [
         file("quote", [{ ...QUOTE, id: ID }]),
         file("again", [{ ...QUOTE, name: "askQuote", title: "Ask a quote", id: ID }]),
-        file("policy", [{ name: "openPolicy", title: "Open a policy", signature: "(page: Page) => Promise<void>", inputs: [], id: OTHER }]),
+        file("policy", [
+          {
+            name: "openPolicy",
+            title: "Open a policy",
+            signature: "(page: Page) => Promise<void>",
+            inputs: [],
+            id: OTHER,
+            code: "export function openPolicy() {}",
+          },
+        ]),
       ],
       [],
     );
