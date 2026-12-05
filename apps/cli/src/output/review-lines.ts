@@ -31,6 +31,12 @@ export function proposalLines(proposal: TestProposal): string[] {
     ...(proposal.blocks ?? []).map(
       ({ path, names, tests }) => `It changes the blocks ${names.join(", ")} of ${path}: ${tests} ${tests === 1 ? "test follows" : "tests follow"} them.`,
     ),
+    ...(proposal.applications === undefined ? [] : [`Goes through: ${proposal.applications.join(" → ")}`]),
+    ...(proposal.newBlocks ?? []).map(({ application, name, path, reason }) => `Proposes the block ${application}/${name} in ${path}: ${reason}`),
+    ...(proposal.borrowed ?? []).map(
+      ({ application, name, title, status }) =>
+        `Uses the block ${application}/${name}, proposed with "${title}": ${status === "validated" ? "validated" : "validate that test first"}`,
+    ),
     ...(proposal.replayed ?? []).map(({ path, verdict, failedStep }) => `Run again: ${path} ${verdict}${failedStep === undefined ? "" : ` at ${failedStep}`}`),
   ];
 }

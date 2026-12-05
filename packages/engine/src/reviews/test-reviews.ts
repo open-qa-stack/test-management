@@ -31,9 +31,16 @@ import {
   type UpdatedBlocks,
   UnknownProposalError,
   updatedBlocks,
+  blockOrderRefusal,
+  borrowedBlocks,
+  followersOf,
+  type BlockedProposal,
 } from "@open-qa-stack/domain";
 
 /** The sessions of the instance, as the review reads them, and resumes one to correct a test on a host that runs sessions. */
+/** A test of the designs with where it stands, as the order of their blocks reads it. */
+type Ordered = DesignedProposal & Pick<BlockedProposal, "status">;
+
 export type ReviewSessions = Pick<SessionQueries, "sessions"> & { resume?(id: string, message: SessionMessage): Promise<Session> };
 
 /**
@@ -125,9 +132,11 @@ export class TestReviews {
     const decision = (await this.#decided()).get(id);
     const { base: _base, support: _support, ...proposal } = designed;
     const blocks = changedBlocks(designed, await this.#options.blocks?.current());
+    const borrowed = borrowedBlocks(...(await this.#ordered(designed)));
     return {
       ...proposal,
       ...(blocks.length === 0 ? {} : { blocks }),
+      ...(borrowed.length === 0 ? {} : { borrowed }),
       status: statusOf(decision, await this.#options.sessions.sessions()),
       version: decision?.version ?? 0,
       ...(decision === undefined ? {} : { decision }),
@@ -162,6 +171,7 @@ export class TestReviews {
       const { remember, ...aside } = decision;
       const kept = { id, at, version: version + 1, ...aside };
       await this.#keep(designed, kept);
+      await this.#asideWith(designed, aside.reason, at);
       // Kept as a lesson, the refusal is given to the agents that design the tests of the application from then on.
       if (remember === true)
         await this.#options.lessons?.add({
@@ -178,6 +188,8 @@ export class TestReviews {
     }
     if (sessions.some(({ state }) => state === "running" || state === "queued"))
       throw new ReviewRefusedError("A session runs or waits in the test repository: validate the test once it ended.");
+    const refused = blockOrderRefusal(designed.path, borrowedBlocks(...(await this.#ordered(designed))));
+    if (refused !== undefined) throw new ReviewRefusedError(refused);
     const reserved = [...(await harnessFolders(this.#options.configuration)), CONFIG_FILE_NAME];
     const { path, support, title } = designed;
     const entered = await new LocalMerge(this.#options.repository!).take(designed, [path, ...support], reserved, `test: keep ${title}`);
@@ -185,6 +197,28 @@ export class TestReviews {
     await this.#keep(designed, kept);
     await this.#options.tests?.refresh();
     return { decision: kept, entered };
+  }
+
+  /** A test, and every test of the designs, as the order of their blocks reads them. */
+  async #ordered(designed: DesignedProposal): Promise<[Ordered, Ordered[]]> {
+    const decided = await this.#decided();
+    const sessions = await this.#options.sessions.sessions();
+    const all = (await this.#options.designs.list()).map((proposal) => ({ ...proposal, status: statusOf(decided.get(proposal.id), sessions) }));
+    return [all.find(({ id }) => id === designed.id)!, all];
+  }
+
+  /**
+   * Sets aside with a test the tests still to review that use a block created for it: the block never enters the
+   * repository, and they cannot without it. Each keeps the reason, with a note that names the block.
+   */
+  async #asideWith(designed: DesignedProposal, reason: SetAsideReason, at: string): Promise<void> {
+    const [aside, all] = await this.#ordered(designed);
+    for (const { id, block } of followersOf(aside, all)) {
+      const follower = all.find((proposal) => proposal.id === id)!;
+      const current = (await this.#decided()).get(id);
+      const note = `Set aside with "${designed.title}", which proposed the block ${block} it uses.`;
+      await this.#keep(follower, { id, status: "set_aside", at, version: (current?.version ?? 0) + 1, reason, note });
+    }
   }
 
   /**

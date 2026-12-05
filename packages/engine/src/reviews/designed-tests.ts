@@ -171,6 +171,9 @@ function proposalOf({ id, state, test, scenario, files, support, before }: Read)
     ...(before === undefined ? {} : { before }),
     // The tests that use the blocks a repair changed ran again once its design was over.
     ...(before === undefined || state.blockReplay === undefined ? {} : { replayed: state.blockReplay.tests }),
+    ...(scenario.applications === undefined ? {} : { applications: scenario.applications }),
+    ...(test.createdBlocks === undefined ? {} : { newBlocks: test.createdBlocks }),
+    ...(test.blocks === undefined ? {} : { reusedBlocks: test.blocks }),
     base: state.base,
     support,
   };

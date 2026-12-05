@@ -1,3 +1,4 @@
+import type { BorrowedBlock, NewBlock } from "./block-order.ts";
 import type { UpdatedBlocks } from "./updated-blocks.ts";
 import type { ScenarioKind, ScenarioLevel } from "../test/test-plan.ts";
 import type { Verdict } from "../test/verdict.ts";
@@ -126,6 +127,14 @@ export interface TestProposal extends ReviewedTest {
   readonly before?: string;
   /** For an update that changes blocks, each test that uses them as it went when it ran again: the effect of the change. */
   readonly replayed?: readonly ReplayedTest[];
+  /** The applications a journey goes through, for a test that acts on several; none for a test of one application. */
+  readonly applications?: readonly string[];
+  /** The blocks its design created for it, which enter the repository with it. */
+  readonly newBlocks?: readonly NewBlock[];
+  /** The blocks it uses that its design did not create for it, each as `<application>/<name>`. */
+  readonly reusedBlocks?: readonly string[];
+  /** The blocks it uses that its design created for another test to review, with where that one stands: validated first. */
+  readonly borrowed?: readonly BorrowedBlock[];
   /** What the person decided, once they did. */
   readonly decision?: TestDecision;
 }

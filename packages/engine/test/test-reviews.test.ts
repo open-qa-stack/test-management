@@ -85,7 +85,10 @@ function written(root: string, path: string, text: string): void {
  * A test repository with one design on its branch: a test of the orders that passed, one that opens an order and was
  * reviewed, a page object they rely on, and a test kept unfinished; the state and the plan in the state folder.
  */
-function repository(updated = false): string {
+/** The block the design created for the test listing the orders, which the test opening an order uses. */
+const CART = { application: "shop", name: "openCart", title: "Open the cart", path: "apps/shop/blocks/cart.ts", reason: "No block opens the cart." };
+
+function repository(updated = false, blocks = false): string {
   const root = mkdtempSync(join(tmpdir(), "oqas-reviews-"));
   git(root, "init", "-q", "-b", "main");
   git(root, "config", "user.email", "maintainer@example.com");
@@ -105,11 +108,17 @@ function repository(updated = false): string {
   git(root, "commit", "-q", "-m", "test: add 3 generated Playwright tests");
   git(root, "switch", "-q", "main");
   const plan = ".oqas/designs/design-20261127T090000Z.plan.md";
-  const scenarios = [scenario("list-orders", "The orders are listed"), scenario("open-order", "An order opens"), scenario("half-done", "Half done")];
+  const opening = scenario("open-order", "An order opens");
+  const scenarios = [
+    scenario("list-orders", "The orders are listed"),
+    blocks ? { ...opening, applications: ["shop", "desk"] } : opening,
+    scenario("half-done", "Half done"),
+  ];
   written(root, plan, planFileText({ formatVersion: 2, design: "design-20261127T090000Z", environment: "local", scenarios }));
   const tests = [
-    designed("list-orders", "passed"),
+    designed("list-orders", "passed", blocks ? { createdBlocks: [CART] } : {}),
     designed("open-order", "failing-application", {
+      ...(blocks ? { blocks: ["shop/openCart", "shop/signIn"] } : {}),
       review: { at: "2026-11-27T09:01:00.000Z", findings: [{ where: "step 1", what: "It does not check the total." }] },
       quality: {
         at: "2026-11-27T09:02:00.000Z",
@@ -234,6 +243,51 @@ describe("the review of the tests the agents wrote", () => {
     // Only an update tells how the tests that use the blocks it changed went when they ran again.
     assert.deepEqual((await reviews.proposal(LIST)).replayed, [{ path: `${FOLDER}/list-orders.spec.ts`, verdict: "failed", failedStep: "1. Open" }]);
     assert.equal((await reviews.proposal(OPEN)).replayed, undefined);
+  });
+
+  it("tells the blocks a test proposes, those it uses, and the applications a journey goes through", async () => {
+    const reviews = reviewsOf(repository(false, true), await configured(), new MemoryTestDecisionStore(), IDLE);
+    const listing = await reviews.proposal(LIST);
+    assert.deepEqual([listing.newBlocks, listing.borrowed, listing.applications], [[CART], undefined, undefined]);
+    const opening = await reviews.proposal(OPEN);
+    assert.deepEqual(
+      [opening.reusedBlocks, opening.borrowed, opening.applications],
+      [
+        ["shop/openCart", "shop/signIn"],
+        [{ application: "shop", name: "openCart", path: CART.path, proposal: LIST, title: "The orders are listed", status: "in_review" }],
+        ["shop", "desk"],
+      ],
+    );
+  });
+
+  it("criterion 3: refuses to validate a test before the one its blocks were proposed with, naming the block, then accepts it", async () => {
+    const root = repository(false, true);
+    const reviews = reviewsOf(root, await configured(), new MemoryTestDecisionStore(), IDLE);
+    await assert.rejects(reviews.decide(OPEN, { status: "validated" }), (error: unknown) => {
+      assert.ok(error instanceof ReviewRefusedError);
+      assert.match(
+        error.message,
+        /uses blocks not validated yet: shop\/openCart, proposed with "The orders are listed"\. Validate the test each was proposed with first, or set it aside\.$/,
+      );
+      return true;
+    });
+    await reviews.decide(LIST, { status: "validated" });
+    assert.equal((await reviews.decide(OPEN, { status: "validated" })).decision.status, "validated");
+  });
+
+  it("criterion 5: sets aside with a test the tests that use a block proposed with it, with its reason and why", async () => {
+    const reviews = reviewsOf(repository(false, true), await configured(), new MemoryTestDecisionStore(), IDLE, () => new Date("2026-12-05T10:00:00.000Z"));
+    await reviews.decide(LIST, { status: "set_aside", reason: "out_of_scope" });
+    const queue = await reviews.queue();
+    assert.deepEqual(queue.counts, { inReview: 0, setAside: 2, updates: 0 });
+    assert.deepEqual((await reviews.proposal(OPEN)).decision, {
+      id: OPEN,
+      status: "set_aside",
+      at: "2026-12-05T10:00:00.000Z",
+      version: 1,
+      reason: "out_of_scope",
+      note: 'Set aside with "The orders are listed", which proposed the block shop/openCart it uses.',
+    });
   });
 
   it("tells an update apart: a test the repository had when its design started, with its text then, counted apart among those to review", async () => {
