@@ -151,6 +151,7 @@ describe("the geometry of the console comes from its tokens", () => {
       "agent/agent-home.css",
       "agent/session.css",
       "base.css",
+      "blocks/blocks.css",
       "browser/browser.css",
       "campaigns/campaigns.css",
       "configuration/configuration.css",
