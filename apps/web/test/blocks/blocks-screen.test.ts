@@ -95,6 +95,23 @@ describe("the blocks of the test repository", () => {
     assert.doesNotMatch(textOf(screen(`#/blocks?file=${encodeURIComponent(SIGN_IN.path)}&block=signIn`)), /voir l/);
   });
 
+  it("name a test that uses a block by its title, over its path, once the instance told the tests", () => {
+    const tests = [{ path: REQUEST_QUOTE.usedBy.tests[0]!, title: "Quotes › asks a car quote", steps: [], tags: [], applications: ["customer-self-service"] }];
+    const html = render(
+      createElement(BlocksScreen, {
+        project: "lakeside-tests",
+        filter: blocksFilterOf(parseRoute(`#/blocks?file=${encodeURIComponent(REQUEST_QUOTE.path)}&block=requestQuote`)),
+        catalog: { value: CATALOG },
+        tests,
+      }),
+    );
+    assert.match(
+      html,
+      /<li class="small"><a href="#\/tests\/view\?path=apps%2Fcustomer-self-service%2Ftests%2Fquotes%2Fa\.spec\.ts">Quotes › asks a car quote<\/a><span class="mono muted block-use-path">apps\/customer-self-service\/tests\/quotes\/a\.spec\.ts<\/span><\/li>/,
+    );
+    assert.match(html, /<li class="mono small"><a href="[^"]*b\.spec\.ts">apps\/customer-self-service\/tests\/quotes\/b\.spec\.ts<\/a><\/li>/);
+  });
+
   it("narrow the blocks with the search form of the person", () => {
     const search = () => undefined;
     const [form] = elementsOf(node("#/blocks", { value: CATALOG }, { search }), "form");

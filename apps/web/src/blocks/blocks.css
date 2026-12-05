@@ -79,6 +79,11 @@
   padding-left: var(--space-4);
 }
 
+.block-use-path {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
 /* A part of the panel of a block: a heading, then what it says. */
 .block-part h3 {
   margin: var(--space-3) 0 var(--space-1);
