@@ -6,11 +6,13 @@ import { setTimeout as pause } from "node:timers/promises";
 import {
   DomainRefusedError,
   LaunchRefusedError,
+  browserBrief,
   changedUnder,
   navigationBrief,
   resolvedConfig,
   updateRequest,
   UnknownRecordingError,
+  UnknownBrowserError,
   UnknownSessionError,
   type KnowledgeRemap,
   type LaunchRequest,
@@ -319,6 +321,9 @@ export class Sessions {
    * @throws `DomainRefusedError` when it is kept to a domain that is excluded.
    * @throws `UnknownRecordingError` when it starts from a navigation recorded that the host does not keep: one that
    * does is told to the agents after the request, as `navigationBrief` writes it.
+   * @throws `UnknownBrowserError` and `BrowsingRefusedError` when it is asked from a browser the host has not open, or
+   * from an element no longer on its page: a browser it has open is shown to the agents after the request, as
+   * `browserBrief` writes it, and the session works in its environment unless the opening names another.
    * @throws What the store raises when it cannot take the session.
    */
   async open(opening: SessionOpening): Promise<Session> {
@@ -328,11 +333,19 @@ export class Sessions {
       throw new DomainRefusedError(
         `The session is kept to what is excluded, ${excluded.map(({ id }) => id).join(", ")}: take it back in the discovery, or leave it out.`,
       );
-    const { recording: id, step, ...opened } = opening;
-    if (id === undefined) return this.#line((store) => store.ask(opened, this.#identity));
-    const recording = await this.#host.recordings?.get(id);
-    if (recording === undefined) throw new UnknownRecordingError(id);
-    return this.#line((store) => store.ask({ ...opened, request: navigationBrief(opening.request, recording, step) }, this.#identity));
+    const { recording: id, step, browser, ...opened } = opening;
+    let told: typeof opened = opened;
+    if (id !== undefined) {
+      const recording = await this.#host.recordings?.get(id);
+      if (recording === undefined) throw new UnknownRecordingError(id);
+      told = { ...told, request: navigationBrief(told.request, recording, step) };
+    }
+    if (browser !== undefined) {
+      if (this.#host.browsers === undefined) throw new UnknownBrowserError(browser.id);
+      const context = await this.#host.browsers.context(browser.id, browser.element);
+      told = { environment: context.environment, ...told, request: browserBrief(told.request, context) };
+    }
+    return this.#line((store) => store.ask(told, this.#identity));
   }
 
   /**

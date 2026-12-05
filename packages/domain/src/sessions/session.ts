@@ -1,3 +1,4 @@
+import type { DesignatedNode } from "../browsing/gesture.ts";
 import type { TestLevel } from "../config/types.ts";
 
 /**
@@ -87,6 +88,11 @@ export interface SessionOpening {
   readonly recording?: string;
   /** The number of the step of that recording the person points at, which what they ask is about; the navigation whole when left out. */
   readonly step?: number;
+  /**
+   * A browser of the instance the person asks from: the agents are shown its page, and the element designated on it,
+   * by its node in the generation the person saw, when one is. The session works in its environment unless another is named.
+   */
+  readonly browser?: { readonly id: string; readonly element?: DesignatedNode };
 }
 
 /**

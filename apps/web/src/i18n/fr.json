@@ -2220,7 +2220,12 @@
       "forbiddenList": "Interdictions",
       "forbiddenCount_one": "{{count}} interdiction",
       "forbiddenCount_other": "{{count}} interdictions",
-      "designating": "Cliquez l’élément ou la zone à interdire aux agents."
+      "ask": "Demander aux agents",
+      "wholePage": "Toute la page",
+      "designating": {
+        "forbid": "Cliquez l’élément ou la zone à interdire aux agents.",
+        "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande."
+      }
     },
     "forbidden": {
       "title": "Interdit aux agents",
@@ -2244,6 +2249,17 @@
       "none": "Rien n’est interdit aux agents dans cette application.",
       "everyPage": "toutes les pages",
       "remove": "Retirer"
+    },
+    "ask": {
+      "title": "Demander aux agents",
+      "lead": "Les agents voient la page, l’élément désigné et ce que la page montre. Ils ouvrent une session que vous suivez, et à laquelle vous répondez.",
+      "page": "Page :",
+      "designated": "Élément désigné :",
+      "unlocated": "Aucun localisateur ne distingue l’élément désigné : les agents le savent.",
+      "request": "Votre demande",
+      "placeholder": "Par exemple : pourquoi ce bouton est-il grisé ? Teste ce formulaire ; varie les montants de ce champ.",
+      "submit": "Lancer",
+      "starting": "Lancement…"
     }
   }
 }

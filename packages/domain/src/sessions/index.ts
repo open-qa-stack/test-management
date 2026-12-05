@@ -187,6 +187,7 @@ export type { KnowledgeRemap } from "../knowledge-check/knowledge-remap.ts";
 export {
   PRESSED_KEYS,
   type BrowsedPage,
+  type BrowserContext,
   type BrowsingEvent,
   type Designation,
   type Gesture,
