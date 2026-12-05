@@ -6,7 +6,7 @@
  * method of its classes but those a host calls.
  */
 export const OPERATIONS = {
-  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "events", "thread", "launch", "launches", "remap"],
+  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "events", "thread", "launch", "launches", "remap", "screen"],
   Configuration: ["view", "revisions", "check", "synchronise", "save", "restore"],
   ModelConnection: ["check"],
   EnvironmentAddresses: ["check"],
@@ -36,10 +36,11 @@ export const OPERATIONS = {
 export type OperationId = { [C in keyof typeof OPERATIONS]: `${C}.${(typeof OPERATIONS)[C][number]}` }[keyof typeof OPERATIONS];
 
 /**
- * The operations that show a page live and act on it, as a person drives a browser of the instance: only a client with
- * a screen offers them. A terminal says why it does not, and these are not counted among its gaps.
+ * The operations that show a page live, as a person drives a browser of the instance or watches the one the agents of a
+ * session drive, and act on it: only a client with a screen offers them. A terminal says why it does not, and these are not counted among its gaps.
  */
 export const SCREEN_OPERATIONS: readonly OperationId[] = [
+  "Sessions.screen",
   "SharedBrowsers.open",
   "SharedBrowsers.list",
   "SharedBrowsers.follow",

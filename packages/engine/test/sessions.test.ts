@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import {
   browserBrief,
+  BrowsingRefusedError,
   CONFIG_FILE_NAME,
   DomainRefusedError,
   navigationBrief,
@@ -106,7 +107,19 @@ describe("a session that is opened", () => {
     const second = await hosted.sessions.open({ request: "Test the orders again.", environment: "local" });
     assert.deepEqual([first.state, second.state], ["running", "queued"]);
     assert.deepEqual(await hosted.sessions.say(second.id, { text: "The orders are the only domain." }), { number: 1 });
+    // A person who follows the pages of the session waiting is told the end of its run, then of an ended one at once.
+    const screen: unknown[] = [];
+    await hosted.sessions.screen(second.id, (event) => screen.push(event));
     const [firstEnded, secondEnded] = [await hosted.ended(first.id), await hosted.ended(second.id)];
+    await eventually(() => assert.deepEqual(screen.at(-1), { kind: "ended" }));
+    const ended: unknown[] = [];
+    const unfollow = await hosted.sessions.screen(first.id, (event) => ended.push(event));
+    unfollow();
+    assert.deepEqual(ended, [{ kind: "ended" }]);
+    await assert.rejects(
+      hosted.sessions.screen("nope", () => undefined),
+      UnknownSessionError,
+    );
     assert.deepEqual([firstEnded.state, firstEnded.result?.outcome], ["completed", "passed"]);
     // The tests the first session wrote already cover what the second one plans: it writes none, runs them again, and ends as they did.
     assert.deepEqual(
@@ -185,6 +198,11 @@ describe("a session that is opened", () => {
     assert.equal(opened.request, navigationBrief(REQUEST, recording));
     assert.deepEqual((await hosted.events(opened.id))[0], { id: 1, at: opened.openedAt, type: "user_message", text: navigationBrief(REQUEST, recording) });
     await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-2" }), UnknownRecordingError);
+    // A step the person points at is told after the navigation; one the recording does not have is refused.
+    const pointed = await hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 1 });
+    await hosted.ended(pointed.id);
+    assert.equal(pointed.request, navigationBrief(REQUEST, recording, 1));
+    await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 2 }), BrowsingRefusedError);
     await hosted.close();
     // A host that keeps no recording knows none.
     hosted = await Hosted.create([]);

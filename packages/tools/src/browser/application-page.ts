@@ -1,6 +1,8 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { errors, type Browser, type Frame, type Locator, type Page, type Route } from "playwright-core";
 import { PageLog, type ConsoleEntry, type NetworkEntry } from "./page-log.ts";
+import { PageRecording, type PageWatcher } from "./page-recorder.ts";
+import { recordAgain } from "./page-scripts.ts";
 import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
 import { distinguishable } from "./recommended-target.ts";
 import { holdsOne } from "./element-facts.ts";
@@ -96,10 +98,11 @@ export class ApplicationPage {
    * @param browser - The browser of the session.
    * @param scope - The application's addresses.
    * @param timeouts - How long the page waits.
+   * @param watcher - Who watches the page as the agent drives it, told what rrweb records of it; none by default.
    * @returns The page, loaded.
    * @throws Error when the user interface cannot be loaded.
    */
-  public static async open(browser: Browser, scope: PageScope, timeouts: PageTimeouts): Promise<ApplicationPage> {
+  public static async open(browser: Browser, scope: PageScope, timeouts: PageTimeouts, watcher?: PageWatcher): Promise<ApplicationPage> {
     // The page is served through the guard, which hides where it comes from: without this grant, the browser refuses the calls a local interface makes to its own local services.
     const context = await browser.newContext({ permissions: ["local-network-access"] });
     context.setDefaultTimeout(timeouts.actionMs);
@@ -112,6 +115,10 @@ export class ApplicationPage {
     page.on("requestfinished", () => opened.pending--);
     page.on("requestfailed", () => opened.pending--);
     await context.route("**/*", (route) => opened.guard(route));
+    if (watcher !== undefined) {
+      await PageRecording.start(context, (event, generation) => watcher.told(scope.applicationId, event, generation));
+      watcher.opened(scope.applicationId, () => page.evaluate(recordAgain));
+    }
     try {
       await page.goto(scope.uiUrl);
       await opened.settled();

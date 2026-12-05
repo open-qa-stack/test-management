@@ -118,6 +118,73 @@ describe("the code of the console is covered in full", () => {
     assert.deepEqual(application!.uncovered, []);
   });
 
+  it("runs every line of the screen of the agents in Chromium: the page of each application they drive, live, to the end of the run", async () => {
+    const instance = new PlayedInstance();
+    const document = (application: string, width?: number) => [
+      {
+        kind: "page",
+        application,
+        generation: 1,
+        event: { type: 4, data: { href: "http://localhost:3000/", ...(width === undefined ? {} : { width }) }, timestamp: 1 },
+      },
+      {
+        kind: "page",
+        application,
+        generation: 1,
+        event: {
+          type: 2,
+          timestamp: 2,
+          data: {
+            initialOffset: { left: 0, top: 0 },
+            node: {
+              type: 0,
+              id: 1,
+              childNodes: [
+                { type: 2, id: 2, tagName: "html", attributes: {}, childNodes: [{ type: 2, id: 3, tagName: "body", attributes: {}, childNodes: [] }] },
+              ],
+            },
+          },
+        },
+      },
+    ];
+    let connections = 0;
+    let over = false;
+    const screened: Api = (request) => {
+      if (request.path !== `/api/sessions/${SESSION_ID}/screen`) return instance.api(request);
+      connections += 1;
+      // The first connection tells an event before any document, the pages of two applications, then is cut; the next ones
+      // tell nothing until the run is over.
+      const told = over
+        ? [{ kind: "ended" }]
+        : connections === 1
+          ? [
+              { kind: "page", application: "web", generation: 1, event: { type: 3 } },
+              ...document("web", 1024),
+              { kind: "page", application: "web", generation: 1, event: { type: 3, data: {} } },
+              ...document("admin"),
+            ]
+          : [];
+      return { contentType: "text/event-stream", body: `: screen\n\n${told.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
+    };
+    const [view] = await app().measure(
+      ["src/agent/agent-view.tsx"],
+      async (page) => {
+        await page.goto(`http://console.test/#/agent/sessions/${SESSION_ID}`);
+        await page.getByRole("link", { name: "Voir le navigateur" }).click();
+        await page.getByRole("dialog", { name: "Navigateur de l’agent" }).waitFor();
+        await page.getByRole("status").filter({ hasText: "Page de admin" }).waitFor();
+        await page.getByRole("status").filter({ hasText: "Connexion perdue, reprise…" }).first().waitFor();
+        over = true;
+        await page.getByRole("status").filter({ hasText: "La session est terminée : plus rien à suivre." }).waitFor();
+        await page.setViewportSize({ width: 600, height: 800 });
+        await page.getByRole("link", { name: "Fermer" }).click();
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+      },
+      screened,
+    );
+    assert.deepEqual(view!.uncovered, []);
+  });
+
   it("runs every line of the button that copies the branch of a session or the link of a trace, which says when the browser refuses", async () => {
     const instance = new PlayedInstance();
     instance.complete();

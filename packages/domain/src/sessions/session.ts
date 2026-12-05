@@ -86,6 +86,8 @@ export interface SessionOpening {
   readonly interactive?: true;
   /** The identifier of a navigation the person recorded, to start from: the agents take it as the preamble of the tests and as context. */
   readonly recording?: string;
+  /** The number of the step of that recording the person points at, which what they ask is about; the navigation whole when left out. */
+  readonly step?: number;
   /**
    * A browser of the instance the person asks from: the agents are shown its page, and the element designated on it,
    * by its node in the generation the person saw, when one is. The session works in its environment unless another is named.

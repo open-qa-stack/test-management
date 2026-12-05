@@ -147,6 +147,15 @@
     "interactiveHint": "Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place."
   },
   "session": {
+    "screen": {
+      "open": "Voir le navigateur",
+      "title": "Navigateur de l’agent",
+      "close": "Fermer",
+      "application": "Page de {{application}}",
+      "page": "L’agent n’a pas encore ouvert de page.",
+      "ended": "La session est terminée : plus rien à suivre.",
+      "reconnecting": "Connexion perdue, reprise…"
+    },
     "stopAsked": "arrêt demandé…",
     "stop": "Arrêter la session",
     "reconnecting": "connexion au flux interrompue, nouvelle tentative…",
@@ -2184,7 +2193,9 @@
         "request": "Consigne",
         "placeholder": "Par exemple : fais-en un test de non-régression ; varie les montants ; fais-en un parcours entre les deux applications.",
         "submit": "Lancer",
-        "starting": "Lancement…"
+        "starting": "Lancement…",
+        "step": "Étape visée",
+        "whole": "Toute la navigation"
       }
     },
     "live": {

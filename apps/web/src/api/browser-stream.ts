@@ -1,20 +1,23 @@
-import type { BrowsingEvent } from "@open-qa-stack/domain/sessions";
+import type { AgentScreenEvent, BrowsingEvent } from "@open-qa-stack/domain/sessions";
 import { API_BASE } from "./api-client.ts";
 import { LONGEST_RETRY_MS, RETRY_MS, type StreamState } from "./event-stream.ts";
 
-/** What the stream of a browser of the instance tells whoever follows it. */
-export interface BrowserStreamListener {
-  /** An event arrived: what rrweb recorded of the page, where it moved, a step recorded, or its closing. */
-  readonly event: (event: BrowsingEvent) => void;
+/** What a stream of pages tells whoever follows it. */
+export interface LiveStreamListener<Event> {
+  /** An event arrived. */
+  readonly event: (event: Event) => void;
   /** The stream changed state. */
   readonly state: (state: StreamState) => void;
 }
 
-/** The event a frame of the stream carries; none for a frame that is not JSON, or not an event of a browser. */
-function eventOf(data: string): BrowsingEvent | undefined {
+/** What the stream of a browser of the instance tells: what rrweb recorded of the page, where it moved, a step recorded, or its closing. */
+export type BrowserStreamListener = LiveStreamListener<BrowsingEvent>;
+
+/** The event a frame of the stream carries; none for a frame that is not JSON, or not an event of a kind. */
+function eventOf<Event extends { readonly kind: string }>(data: string): Event | undefined {
   try {
-    const frame = JSON.parse(data) as Partial<BrowsingEvent> | null;
-    return typeof frame?.kind === "string" ? (frame as BrowsingEvent) : undefined;
+    const frame = JSON.parse(data) as Partial<Event> | null;
+    return typeof frame?.kind === "string" ? (frame as Event) : undefined;
   } catch {
     return undefined;
   }
@@ -33,7 +36,33 @@ function eventOf(data: string): BrowsingEvent | undefined {
  * @returns What stops following the browser.
  */
 export function followBrowser(id: string, listener: BrowserStreamListener): () => void {
-  const address = `${API_BASE}/browsers/${encodeURIComponent(id)}/events`;
+  return followLive(`${API_BASE}/browsers/${encodeURIComponent(id)}/events`, "closed", listener);
+}
+
+/**
+ * Follows the pages the agents of a session drive until its run ends.
+ *
+ * @param id - The identifier of the session.
+ * @param listener - What to tell: what rrweb recorded of the page of each application, then the end of the run.
+ * @returns What stops following the pages.
+ */
+export function followAgentScreen(id: string, listener: LiveStreamListener<AgentScreenEvent>): () => void {
+  return followLive(`${API_BASE}/sessions/${encodeURIComponent(id)}/screen`, "ended", listener);
+}
+
+/**
+ * Follows a stream of pages until the event that ends it.
+ *
+ * @remarks
+ * The stream connects again by itself after a cut, waiting longer each time nothing came: the instance records the pages
+ * whole again for each new connection, so that nothing is lost but the changes made meanwhile, which those pages hold.
+ *
+ * @param address - The address of the stream.
+ * @param last - The kind of the event that ends it.
+ * @param listener - What to tell.
+ * @returns What stops following.
+ */
+function followLive<Event extends { readonly kind: string }>(address: string, last: Event["kind"], listener: LiveStreamListener<Event>): () => void {
   let source: EventSource;
   let cuts = 0;
   let retry: number | undefined;
@@ -54,10 +83,10 @@ export function followBrowser(id: string, listener: BrowserStreamListener): () =
       cuts += 1;
     };
     source.onmessage = (message: MessageEvent<string>) => {
-      const event = eventOf(message.data);
+      const event = eventOf<Event>(message.data);
       if (event === undefined) return;
       listener.event(event);
-      if (event.kind !== "closed") return;
+      if (event.kind !== last) return;
       stop();
       listener.state("ended");
     };

@@ -147,6 +147,15 @@
     "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place."
   },
   "session": {
+    "screen": {
+      "open": "Watch the browser",
+      "title": "The agent’s browser",
+      "close": "Close",
+      "application": "Page of {{application}}",
+      "page": "The agent has not opened a page yet.",
+      "ended": "The session has ended: nothing left to follow.",
+      "reconnecting": "Connection lost, resuming…"
+    },
     "stopAsked": "stop asked…",
     "stop": "Stop the session",
     "reconnecting": "connection to the stream lost, trying again…",
@@ -2184,7 +2193,9 @@
         "request": "Instruction",
         "placeholder": "For instance: make it a regression test; vary the amounts; make it a journey across both applications.",
         "submit": "Start",
-        "starting": "Starting…"
+        "starting": "Starting…",
+        "step": "Step pointed at",
+        "whole": "The whole navigation"
       }
     },
     "live": {

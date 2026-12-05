@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import type { Application } from "@open-qa-stack/domain";
 import { REFUSED } from "../src/browser/page-log.ts";
 import { browserTools } from "../src/index.ts";
-import { ENV, site, elsewhere, api, screenshots, downPort, applications, withTools, page, reject } from "./browser-tools-support.ts";
+import { ENV, site, elsewhere, api, screenshots, downPort, applications, withTools, page, reject, eventually } from "./browser-tools-support.ts";
 
 describe("criterion 1 — a session gets the browser tools of each declared application, opened on its user interface", () => {
   it("names ten tools per application with a user interface in the environment, and none for the others", () => {
@@ -14,6 +14,37 @@ describe("criterion 1 — a session gets the browser tools of each declared appl
       [...actions.map((a) => `shop_${a}`), ...actions.map((a) => `back_office_${a}`)],
     );
     assert.deepEqual(browserTools(applications(), { environment: "staging", env: ENV, screenshotsDir: screenshots }).tools, []);
+  });
+
+  it("shows a watcher what rrweb records of each page the agent drives, and records it whole again when asked", async () => {
+    const told: [string, number, number][] = [];
+    const opened = new Map<string, () => Promise<void>>();
+    const watch = {
+      opened: (application: string, recordAgain: () => Promise<void>) => void opened.set(application, recordAgain),
+      told: (application: string, event: unknown, generation: number) => void told.push([application, (event as { type: number }).type, generation]),
+    };
+    await withTools(
+      async (tool) => {
+        await page(tool);
+        // A document whole starts with its address (4), then the document itself (2).
+        await eventually(
+          async () => told,
+          (events) => events.some(([, type]) => type === 2),
+        );
+        assert.deepEqual(told.slice(0, 2), [
+          ["shop", 4, 1],
+          ["shop", 2, 1],
+        ]);
+        assert.deepEqual([...opened.keys()], ["shop"]);
+        await opened.get("shop")!();
+        await eventually(
+          async () => told,
+          (events) => events.some(([, , generation]) => generation === 2),
+        );
+        assert.ok(told.some(([application, type, generation]) => application === "shop" && type === 4 && generation === 2));
+      },
+      { watch },
+    );
   });
 
   it("opens each application on its own user interface, in its own context", async () => {

@@ -146,6 +146,7 @@ export default defineConfig({
         "**/src/browser/browser-page.tsx",
         "**/src/browser/live-page.tsx",
         "**/src/browser/live-view.tsx",
+        "**/src/agent/agent-view.tsx",
         "**/src/browser/use-forbidden.ts",
         "**/src/browser/use-browsable.ts",
         "**/src/source-code/search-worker.ts",

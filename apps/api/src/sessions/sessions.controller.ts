@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, Headers, HttpCode, HttpStatus, Param, Po
 import { HttpAdapterHost } from "@nestjs/core";
 import { endWith, interval, map, merge, type Observable, startWith, takeWhile } from "rxjs";
 import { Sessions } from "@open-qa-stack/engine";
+import { AgentScreenStreams } from "./agent-screen-streams.ts";
 import { eventIdOf } from "./event-id.ts";
 import { EventStreams } from "./event-streams.ts";
 import { SessionMessagePipe } from "./session-message.pipe.ts";
@@ -11,7 +12,7 @@ import type { MessageEvent } from "@nestjs/common";
 import type { MessageReceipt, Session, SessionList, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
 
 /**
- * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `POST /sessions`, `POST /sessions/:id/messages`,
+ * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `GET /sessions/:id/screen`, `POST /sessions`, `POST /sessions/:id/messages`,
  * `POST /sessions/:id/resumption` and `POST /sessions/:id/interruption`: each route is one operation on the
  * sessions, said in HTTP.
  */
@@ -21,12 +22,14 @@ export class SessionsController {
   readonly #streams: EventStreams;
   readonly #pace: StreamPace;
   readonly #adapterHost: HttpAdapterHost;
+  readonly #screens: AgentScreenStreams;
 
-  constructor(sessions: Sessions, streams: EventStreams, pace: StreamPace, adapterHost: HttpAdapterHost) {
+  constructor(sessions: Sessions, streams: EventStreams, pace: StreamPace, adapterHost: HttpAdapterHost, screens: AgentScreenStreams) {
     this.#sessions = sessions;
     this.#streams = streams;
     this.#pace = pace;
     this.#adapterHost = adapterHost;
+    this.#screens = screens;
   }
 
   /** @returns Every session, the latest first, which no cache may keep: sessions change while they run. */
@@ -65,6 +68,24 @@ export class SessionsController {
     const messages = events.pipe(
       map((event): MessageEvent => ({ id: String(event.id), data: event })),
       startWith<MessageEvent>({ id: String(known), retry: this.#pace.retryMs }),
+      endWith(undefined),
+    );
+    const heartbeats = interval(this.#pace.heartbeatMs).pipe(map((): MessageEvent => ({ comment: "heartbeat" })));
+    return merge(messages, heartbeats).pipe(takeWhile((message): message is MessageEvent => message !== undefined));
+  }
+
+  /**
+   * Streams the pages the agents of a session drive as server-sent events, while its run goes on in the instance: each
+   * event is an object of a kind — page, what rrweb records of the page of an application, or ended. A comment is
+   * sent at each heartbeat. The stream ends with the run, at once for a session that ended.
+   *
+   * @param id - The identifier of the session.
+   * @returns The messages of the stream; an unknown session is answered with `404`.
+   */
+  @Sse(":id/screen")
+  async screen(@Param("id") id: string): Promise<Observable<MessageEvent>> {
+    const messages = (await this.#screens.of(id)).pipe(
+      map((event): MessageEvent => ({ data: event })),
       endWith(undefined),
     );
     const heartbeats = interval(this.#pace.heartbeatMs).pipe(map((): MessageEvent => ({ comment: "heartbeat" })));

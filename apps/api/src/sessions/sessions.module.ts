@@ -17,6 +17,7 @@ import { BrowsersModule } from "../browsers/browsers.module.ts";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
+import { AgentScreenStreams } from "./agent-screen-streams.ts";
 import { EventStreams } from "./event-streams.ts";
 import { LaunchesController } from "./launches.controller.ts";
 import { ProjectController } from "./project.controller.ts";
@@ -36,6 +37,7 @@ import { StreamPace } from "./stream-pace.ts";
   imports: [BrowsersModule, DatabaseModule, RepositoryConfigurationModule],
   controllers: [LaunchesController, ProjectController, RemapController, SessionsController],
   providers: [
+    AgentScreenStreams,
     EventStreams,
     RunEnvironment,
     SessionsLifecycle,
