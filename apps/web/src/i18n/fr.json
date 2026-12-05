@@ -1220,6 +1220,17 @@
     "added": "Code ajouté",
     "sound": "Joué avec succès et relu",
     "update": "Mise à jour proposée",
+    "block": "bloc",
+    "blockTests_one": "{{count}} test concerné",
+    "blockTests_other": "{{count}} tests concernés",
+    "blockFile": "Bloc modifié : {{names}}, dans {{path}}",
+    "blockFileTests_one": "{{count}} test le suit",
+    "blockFileTests_other": "{{count}} tests le suivent",
+    "replay": {
+      "title": "Effet rejoué",
+      "lead_one": "{{count}} test qui utilise le bloc, rejoué sans agent :",
+      "lead_other": "{{count}} tests qui utilisent le bloc, rejoués sans agent :"
+    },
     "before": "avant"
   },
   "defects": {

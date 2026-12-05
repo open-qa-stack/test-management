@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, it } from "vitest";
-import type { Knowledge, PlannedScenario, TestCheck, TestRunner, ToolDefinition } from "@open-qa-stack/domain";
+import type { Block, Knowledge, PlannedScenario, TestCheck, TestRunner, ToolDefinition } from "@open-qa-stack/domain";
 import { Journal } from "../src/common/journal.ts";
 import { ScreenWatch } from "../src/designer/screen-watch.ts";
 import { skeleton } from "../src/designer/scenario-sheet.ts";
@@ -470,6 +470,38 @@ export function openEntries(page: { goto(url: string): Promise<void> }): Promise
     assert.deepEqual(
       proposals.blocks.map((block) => block.name),
       ["openEntries"],
+    );
+    rmSync(own, { recursive: true, force: true });
+  });
+
+  it("may be changed in a file the test a scenario repairs imports, whose blocks then take the place of theirs", async () => {
+    const own = mkdtempSync(join(tmpdir(), "oqas-changed-"));
+    mkdirSync(join(own, "apps/ledger/blocks"), { recursive: true });
+    writeFileSync(join(own, "apps/ledger/blocks/entries.ts"), ENTRIES);
+    const block: Block = {
+      application: "ledger",
+      name: "openEntries",
+      title: "Open the entries",
+      signature: "(page: { goto(url: string): Promise<void>; }) => Promise<void>",
+      inputs: [],
+      path: "apps/ledger/blocks/entries.ts",
+      code: ENTRIES,
+      usedBy: { tests: [], journeys: [] },
+    };
+    const repaired = { path: "apps/ledger/tests/ledger/listing/open-ledger.spec.ts", content: withTags(written, first, ID) };
+    const proposals = new TestProposals({ ...rules(passing), repositoryRoot: own, blocks: [block], repairs: new Map([[first.id, repaired]]) }, new Journal(), {
+      scenarios: [first],
+    });
+    proposals.begin(BLIND);
+    await proposals.trialTool().execute({ content: repaired.content });
+    const renamed = { ...entries, content: ENTRIES.replace('"Open the entries"', '"Open the list of the entries"') };
+    assert.match(String(await proposals.trialTool().execute({ content: `${repaired.content}// fixed\n`, blocks: [renamed] })), /^Run of the file: passed\./);
+    await proposals.tool().execute({});
+    assert.deepEqual(proposals.accepted[0]!.createdBlocks ?? [], []);
+    await proposals.flushBlocks();
+    assert.deepEqual(
+      proposals.blocks.map((known) => known.title),
+      ["Open the list of the entries"],
     );
     rmSync(own, { recursive: true, force: true });
   });

@@ -133,7 +133,13 @@ function Row({
   readonly rank: number;
   readonly shown: boolean;
 }): ReactNode {
-  const detail = [test.domain, levelName(test.level), ...(test.status === "in_correction" ? [t("review.status.in_correction")] : [])].join(" · ");
+  const followers = (test.blocks ?? []).reduce((sum, { tests }) => sum + tests, 0);
+  const detail = [
+    test.domain,
+    levelName(test.level),
+    ...(test.blocks === undefined ? [] : [`${t("review.block")} · ${t("review.blockTests", { count: followers })}`]),
+    ...(test.status === "in_correction" ? [t("review.status.in_correction")] : []),
+  ].join(" · ");
   const sound = test.verdict === "passed" && test.reviewed;
   return (
     <a className={shown ? "row review-row on" : "row review-row"} href={reviewHref({ ...place, id: test.id })} aria-current={shown ? "true" : undefined}>

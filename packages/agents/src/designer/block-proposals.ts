@@ -28,6 +28,20 @@ export interface BlockFiles {
 /** What the gates check in the text of a file of blocks, as in that of a test: secrets, addresses, variables, imports. */
 export type BlockTextCheck = (path: string, content: string) => Promise<string[]>;
 
+/**
+ * The blocks a test imports.
+ *
+ * @param testPath - Its path, relative to the root of the repository.
+ * @param test - Its text.
+ * @param blocks - The blocks it may import.
+ * @returns Those it imports; none when its text does not parse.
+ */
+export async function blocksImported(testPath: string, test: string, blocks: readonly Block[]): Promise<Block[]> {
+  const syntax = await moduleSyntax(test);
+  const specifiers = syntax.ok ? syntax.imports.flatMap((imported) => imported.module ?? []) : [];
+  return importedBlocks(testPath, specifiers, blocks);
+}
+
 /** The name of a file of blocks: a slug, then `.ts`. */
 const BLOCK_FILE = /^[a-z0-9][a-z0-9-]*\.ts$/;
 
@@ -35,6 +49,8 @@ const BLOCK_FILE = /^[a-z0-9][a-z0-9-]*\.ts$/;
 interface ProposedRun {
   readonly files: ReadonlyMap<string, string>;
   readonly blocks: readonly Block[];
+  /** The blocks of the files of the repository the run changed, which take the place of theirs. */
+  readonly changed: readonly Block[];
   readonly reasons: ReadonlyMap<string, string>;
 }
 
@@ -49,6 +65,10 @@ interface ProposedRun {
  * scenario closed with a test are those of the run of the text kept; the others are put back as they were. Those kept join
  * the catalogue the next scenarios are told of. Each block created is given its identifier, the tag `@oqas-id <uuid>` of
  * its documentation comment, before its file is written.
+ *
+ * A test that repairs one the repository has may also change a file of blocks that test imports: what fails may be in a
+ * block, which every test that uses it then follows. Its blocks take the place of those of the file in the catalogue; a
+ * block of it without an identifier is given one, as a block created is.
  */
 export class BlockProposals {
   readonly #root: string;
@@ -59,6 +79,8 @@ export class BlockProposals {
   readonly #newId: () => string;
   /** The blocks the scenarios closed kept, with why each was created. */
   readonly #kept: (Block & { readonly reason: string })[] = [];
+  /** The blocks of the files of the repository the scenarios closed changed, by the path of their file. */
+  readonly #changed = new Map<string, readonly Block[]>();
   /** The files the scenario open has written, by their paths. */
   readonly #open = new Set<string>();
   /** The files and blocks of each run of the scenario open, by the text of its test. */
@@ -85,7 +107,13 @@ export class BlockProposals {
 
   /** The blocks a test may import: those of the repository, then those the scenarios closed created. */
   public get catalog(): Block[] {
-    return [...this.#base, ...this.#kept.map(({ reason: _reason, ...block }) => block)];
+    const base = this.#base.filter((block) => !this.#changed.has(block.path));
+    return [...base, ...[...this.#changed.values()].flat(), ...this.#kept.map(({ reason: _reason, ...block }) => block)];
+  }
+
+  /** The paths of the files of blocks of the repository the scenarios closed changed. */
+  public get changed(): string[] {
+    return [...this.#changed.keys()];
   }
 
   /**
@@ -96,12 +124,19 @@ export class BlockProposals {
    * @param testPath - The path of its test, relative to the root of the repository.
    * @param test - The text of its test.
    * @param proposed - The files of blocks, none when the test creates none.
+   * @param changeable - The paths of the files of blocks of the repository the test may change: those the test it repairs imports.
    * @returns Every reason the files are refused for; none when they may run with the test, which they are then written for.
    */
-  public async propose(applications: readonly string[], testPath: string, test: string, proposed: readonly ProposedBlock[]): Promise<Refusal[]> {
+  public async propose(
+    applications: readonly string[],
+    testPath: string,
+    test: string,
+    proposed: readonly ProposedBlock[],
+    changeable: readonly string[] = [],
+  ): Promise<Refusal[]> {
     await this.flush();
     const pathOf = ({ application, file }: ProposedBlock) => posix.join(this.#layout.appsDir, application, this.#layout.blocksDir, file);
-    const placed = await this.placed(applications, proposed, pathOf);
+    const placed = await this.placed(applications, proposed, pathOf, changeable);
     if (placed.length > 0) return placed;
     // Each block created bears its identifier, which keeps its state when its title, its name or its file change.
     const given = new Map(
@@ -116,8 +151,13 @@ export class BlockProposals {
     }
     const { files, importers } = await blockSources(this.#root, this.#layout);
     const { items, anomalies } = blockCatalog(files, importers);
-    const created = items.filter((block) => given.has(block.path));
-    const refusals = [...this.anomalies(given, files, anomalies), ...this.homonyms(created, items), ...(await this.unused(given, created, testPath, test))];
+    const created = items.filter((block) => given.has(block.path) && !changeable.includes(block.path));
+    const changed = items.filter((block) => given.has(block.path) && changeable.includes(block.path));
+    const refusals = [
+      ...this.anomalies(given, files, anomalies),
+      ...this.homonyms([...created, ...changed], items),
+      ...(await this.unused(given, created, testPath, test)),
+    ];
     if (refusals.length > 0) {
       for (const path of this.#open) await this.#files.restore(path);
       this.#open.clear();
@@ -126,6 +166,7 @@ export class BlockProposals {
     this.#runs.set(test, {
       files: new Map([...given].map(([path, block]) => [path, block.content])),
       blocks: created,
+      changed,
       reasons: new Map([...given].map(([path, block]) => [path, block.reason])),
     });
     return [];
@@ -146,6 +187,11 @@ export class BlockProposals {
     this.#runs.clear();
     const created = (run?.blocks ?? []).map((block) => ({ ...block, reason: run!.reasons.get(block.path)! }));
     this.#kept.push(...created);
+    for (const path of new Set((run?.changed ?? []).map((block) => block.path)))
+      this.#changed.set(
+        path,
+        run!.changed.filter((block) => block.path === path),
+      );
     return created.map(({ application, name, title, path, reason }) => ({ application, name, title, path, reason }));
   }
 
@@ -158,7 +204,12 @@ export class BlockProposals {
   }
 
   /** What is refused before a file is written: a file out of place, of another name, already there, or whose text the gates refuse. */
-  private async placed(applications: readonly string[], proposed: readonly ProposedBlock[], pathOf: (block: ProposedBlock) => string): Promise<Refusal[]> {
+  private async placed(
+    applications: readonly string[],
+    proposed: readonly ProposedBlock[],
+    pathOf: (block: ProposedBlock) => string,
+    changeable: readonly string[],
+  ): Promise<Refusal[]> {
     const refusals: Refusal[] = [];
     const seen = new Set<string>();
     for (const block of proposed) {
@@ -174,10 +225,10 @@ export class BlockProposals {
           message: `${JSON.stringify(block.file)} is no name of a block file: give a name of lower-case letters, digits and dashes, then .ts, such as quote.ts.`,
         });
       else if (seen.has(path)) refusals.push({ code: "BLOCK-PLACE", message: `${path} is given twice: give each block file once, with all its blocks.` });
-      else if (!this.#open.has(path) && existsSync(join(this.#root, path)))
+      else if (!this.#open.has(path) && !changeable.includes(path) && existsSync(join(this.#root, path)))
         refusals.push({
           code: "BLOCK-FILE",
-          message: `${path} already exists in the test repository, and a design never changes a block file it did not create. Import its blocks, or put the new ones in a file of another name.`,
+          message: `${path} already exists in the test repository, and a design never changes a block file it did not create, but one the test it repairs imports. Import its blocks, or put the new ones in a file of another name.`,
         });
       else refusals.push(...(await this.#check(path, block.content)).map((message) => ({ code: "BLOCK-CODE", message: `${path}: ${message}` })));
       seen.add(path);
@@ -247,9 +298,7 @@ export class BlockProposals {
 
   /** The files given whose blocks the test does not import. */
   private async unused(given: ReadonlyMap<string, ProposedBlock>, created: readonly Block[], testPath: string, test: string): Promise<Refusal[]> {
-    const syntax = await moduleSyntax(test);
-    const specifiers = syntax.ok ? syntax.imports.flatMap((imported) => imported.module ?? []) : [];
-    const imported = new Set(importedBlocks(testPath, specifiers, created).map((block) => block.path));
+    const imported = new Set((await blocksImported(testPath, test, created)).map((block) => block.path));
     return [...given.keys()]
       .filter((path) => created.some((block) => block.path === path) && !imported.has(path))
       .map((path) => ({

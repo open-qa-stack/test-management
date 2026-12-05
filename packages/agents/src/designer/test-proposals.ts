@@ -32,7 +32,7 @@ import { journalRefusals, maskedRefusals, refusalText, repeatedText, type Refusa
 import { GUIDED_REFUSALS, MAX_REFUSALS, RefusalStreak } from "./refusal-streak.ts";
 import { apiTestErrors } from "./api-test-gates.ts";
 import { JOURNEY_LEVELS } from "./journey-levels.ts";
-import { BlockProposals, type BlockFiles, type ProposedBlock } from "./block-proposals.ts";
+import { BlockProposals, blocksImported, type BlockFiles, type ProposedBlock } from "./block-proposals.ts";
 import { WrittenFiles } from "./written-files.ts";
 import { scenarioErrors } from "./scenario-gates.ts";
 import { scenarioSheet, skeleton } from "./scenario-sheet.ts";
@@ -253,6 +253,11 @@ export class TestProposals {
     return this.created.catalog;
   }
 
+  /** The paths of the files of blocks of the repository the tests kept changed. */
+  public get changedBlocks(): string[] {
+    return this.created.changed;
+  }
+
   /** Writes the blocks the tests kept created, and puts back the files of those they did not keep. */
   public async flushBlocks(): Promise<void> {
     await this.created.flush();
@@ -350,7 +355,7 @@ export class TestProposals {
           blocks: {
             type: "array",
             description:
-              'The block files the test creates, given again with each run: for a business action of an application the scenario acts on that no block of the sheet does. Each exported function is a block whose body returns its step, await test.step("<what it does>", async () => { … }), of a name and a title no other block has; the test imports it.',
+              'The block files the test creates, given again with each run: for a business action of an application the scenario acts on that no block of the sheet does. Each exported function is a block whose body returns its step, await test.step("<what it does>", async () => { … }), of a name and a title no other block has; the test imports it. A test that repairs one the repository has may also give again, changed, a block file that test imports, under its name: every test that uses its blocks follows.',
             items: {
               type: "object",
               properties: {
@@ -460,6 +465,11 @@ export class TestProposals {
     return screens.watches(application) ? screens.looks(application) + reads.looks() : reads.calls();
   }
 
+  /** The paths of the files of blocks the test a scenario repairs imports, as the repository has it. */
+  private async importedBlockFiles({ path, content }: RepairedTest): Promise<string[]> {
+    return [...new Set((await blocksImported(path, content, this.created.catalog)).map((block) => block.path))];
+  }
+
   /** Checks the test of the scenario open, runs it, and tells the agent what the run gave. */
   private async tryTest(submitted: string, blocks: readonly ProposedBlock[]): Promise<string | { error: string }> {
     const open = this.open();
@@ -475,7 +485,8 @@ export class TestProposals {
     if (repair.length > 0) return this.refuse(what, repair);
     const refusals = await this.checked(scenario, path, content);
     if (refusals.length > 0) return this.refuse(what, refusals);
-    const created = await this.created.propose([scenario.application, ...(scenario.applications ?? [])], path, content, blocks);
+    const changeable = repaired === undefined ? [] : await this.importedBlockFiles(repaired);
+    const created = await this.created.propose([scenario.application, ...(scenario.applications ?? [])], path, content, blocks, changeable);
     if (created.length > 0) return this.refuse(what, created);
     const looks = this.looks(scenarioScope(scenario));
     const proposed = { path, content, ...(repaired === undefined ? {} : { replaces: true as const }) };
@@ -1087,7 +1098,7 @@ function findingText(finding: TestFinding): string {
 }
 
 /** The verdict of a file: `passed` when each of its tests passed, the first other verdict otherwise, and `not_run` without any test. */
-function verdictOf(trial: TestTrial): Verdict {
+export function verdictOf(trial: TestTrial): Verdict {
   return trial.tests.find((test) => test.verdict !== "passed")?.verdict ?? (trial.tests.length === 0 ? "not_run" : "passed");
 }
 

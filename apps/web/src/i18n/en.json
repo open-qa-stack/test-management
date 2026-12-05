@@ -1220,6 +1220,17 @@
     "added": "Code added",
     "sound": "Run successfully and reviewed",
     "update": "Update proposed",
+    "block": "block",
+    "blockTests_one": "{{count}} test concerned",
+    "blockTests_other": "{{count}} tests concerned",
+    "blockFile": "Block changed: {{names}}, in {{path}}",
+    "blockFileTests_one": "{{count}} test follows it",
+    "blockFileTests_other": "{{count}} tests follow it",
+    "replay": {
+      "title": "Effect replayed",
+      "lead_one": "{{count}} test that uses the block, run again with no agent:",
+      "lead_other": "{{count}} tests that use the block, run again with no agent:"
+    },
     "before": "before"
   },
   "defects": {

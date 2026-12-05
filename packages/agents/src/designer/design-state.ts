@@ -131,6 +131,14 @@ export interface DesignedTest {
   readonly closedBy?: string;
 }
 
+/** How the tests that use the blocks a design changed went when they ran again, with no agent, once it was over. */
+export interface BlockReplay {
+  /** The paths of the files of blocks the design changed. */
+  readonly blocks: readonly string[];
+  /** Each test that uses their blocks, files of tests then of journeys, each once, with its verdict and the step it failed at. */
+  readonly tests: readonly { readonly path: string; readonly verdict: Verdict; readonly failedStep?: string }[];
+}
+
 /** The state of a design, written next to the tests on their branch. */
 export interface DesignState {
   readonly formatVersion: 4;
@@ -152,4 +160,6 @@ export interface DesignState {
   readonly run: KnowledgeBaseRun;
   /** The test of each scenario closed, in the order of the plan. */
   readonly tests: readonly DesignedTest[];
+  /** How the tests that use the blocks the design changed went when they ran again; none when it changed none. */
+  readonly blockReplay?: BlockReplay;
 }

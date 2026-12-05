@@ -165,6 +165,37 @@ describe("the review of the tests the agents wrote", () => {
     assert.doesNotMatch(textOf(screen("#/review", { value: queue }, { value: PROPOSAL })), /Mise à jour proposée| avant /);
   });
 
+  it("tells an update that changes a block, with how many tests follow it, in the list and on its card, which opens the block", () => {
+    const blocks = [
+      { path: "apps/policy-management/blocks/quotes.ts", application: "policy-management", names: ["openQuote", "answerQuote"], tests: 3 },
+      { path: "apps/policy-management/blocks/policies.ts", application: "policy-management", names: ["openPolicy"], tests: 1 },
+    ];
+    const update = { ...QUOTE, update: true as const, blocks };
+    const queue = { tests: [update, POLICY], counts: { inReview: 2, setAside: 0, updates: 1 } };
+    const html = screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, blocks } });
+    const text = textOf(html);
+    assert.match(text, / bloc · 4 tests concernés /);
+    assert.match(text, / Écrit par l’agent Mise à jour proposée bloc /);
+    assert.match(
+      text,
+      /Bloc modifié : openQuote, answerQuote, dans apps\/policy-management\/blocks\/quotes\.ts · 3 tests le suivent Bloc modifié : openPolicy, dans apps\/policy-management\/blocks\/policies\.ts · 1 test le suit /,
+    );
+    assert.ok(linksOf(html).includes("#/blocks?file=apps%2Fpolicy-management%2Fblocks%2Fquotes.ts&block=openQuote"));
+    // The tests that use the blocks ran again: the counts, then each test, a failure first.
+    const replayed = [
+      { path: "apps/policy-management/tests/a.spec.ts", verdict: "passed" as const },
+      { path: "apps/policy-management/tests/b.spec.ts", verdict: "failed" as const, failedStep: "2. Answer the quote" },
+      { path: "journeys/quote-to-policy.spec.ts", verdict: "passed" as const },
+      { path: "apps/policy-management/tests/c.spec.ts", verdict: "skipped" as const },
+    ];
+    assert.match(
+      textOf(screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, blocks, replayed } })),
+      / Effet rejoué 4 tests qui utilisent le bloc, rejoués sans agent : 1 échoué · 1 ignoré · 2 réussis Échoué apps\/policy-management\/tests\/b\.spec\.ts — 2\. Answer the quote Ignoré apps\/policy-management\/tests\/c\.spec\.ts Réussi apps\/policy-management\/tests\/a\.spec\.ts Réussi journeys\/quote-to-policy\.spec\.ts Ce que le test vérifie/,
+    );
+    assert.doesNotMatch(text, /Effet rejoué/);
+    assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Bloc modifié| bloc ·/);
+  });
+
   it("tells a visual test, and a test no agent reviewed, which has no remark", () => {
     const { brief: _, ...withoutBrief }: TestProposal = { ...PROPOSAL, ...POLICY, remarks: [] };
     const text = textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, { value: withoutBrief }));

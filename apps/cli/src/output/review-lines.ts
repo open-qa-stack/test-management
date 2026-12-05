@@ -6,7 +6,8 @@ const STATUSES = { in_review: "to review", in_correction: "in correction", valid
 /** @returns The line of a test of the queue: its identifier, its status, its title, then where it comes from and how it went. */
 export function reviewLine(test: ReviewedTest): string {
   const reviewed = test.reviewed ? `reviewed, ${test.remarkCount} ${test.remarkCount === 1 ? "remark" : "remarks"}` : "not reviewed";
-  return `${test.id}  ${STATUSES[test.status]}${test.update === true ? ", update" : ""}  ${test.title}  (${test.application} › ${test.domain}, ${test.level}; ${test.verdict} after ${test.runs} ${test.runs === 1 ? "run" : "runs"}; ${reviewed})`;
+  const update = test.update !== true ? "" : test.blocks === undefined ? ", update" : ", update of blocks";
+  return `${test.id}  ${STATUSES[test.status]}${update}  ${test.title}  (${test.application} › ${test.domain}, ${test.level}; ${test.verdict} after ${test.runs} ${test.runs === 1 ? "run" : "runs"}; ${reviewed})`;
 }
 
 /** @returns The lines of a test to review: its line, why it was written, what it does and verifies, the remarks on it, and its files. */
@@ -27,5 +28,9 @@ export function proposalLines(proposal: TestProposal): string[] {
     ...(proposal.before === undefined
       ? []
       : [`It rewrites ${proposal.path}, which had ${proposal.before.trimEnd().split("\n").length} lines when its design started.`]),
+    ...(proposal.blocks ?? []).map(
+      ({ path, names, tests }) => `It changes the blocks ${names.join(", ")} of ${path}: ${tests} ${tests === 1 ? "test follows" : "tests follow"} them.`,
+    ),
+    ...(proposal.replayed ?? []).map(({ path, verdict, failedStep }) => `Run again: ${path} ${verdict}${failedStep === undefined ? "" : ` at ${failedStep}`}`),
   ];
 }

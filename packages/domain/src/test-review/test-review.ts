@@ -1,3 +1,4 @@
+import type { UpdatedBlocks } from "./updated-blocks.ts";
 import type { ScenarioKind, ScenarioLevel } from "../test/test-plan.ts";
 import type { Verdict } from "../test/verdict.ts";
 
@@ -72,6 +73,8 @@ export interface ReviewedTest {
   readonly version: number;
   /** Whether it rewrites a test the repository had when its design started, such as one the application changed under: validated, it takes its place. */
   readonly update?: true;
+  /** For an update, the files of blocks it changes, each with how many tests follow it; none when it changes none. */
+  readonly blocks?: readonly UpdatedBlocks[];
 }
 
 /** A remark of an agent that reviewed a test: on its coherence with its scenario, or on its code. */
@@ -95,6 +98,15 @@ export interface ProposedFile {
   readonly added: number;
 }
 
+/** A test that uses a block an update changed, as it went when it ran again, with no agent, once the design was over. */
+export interface ReplayedTest {
+  /** Its path, relative to the root of the test repository. */
+  readonly path: string;
+  readonly verdict: Verdict;
+  /** The step it failed at, when it failed at one. */
+  readonly failedStep?: string;
+}
+
 /** A test the agents wrote, with what a person reads to decide of it. */
 export interface TestProposal extends ReviewedTest {
   /** What the person asked of the design, in their words, when they asked something. */
@@ -112,6 +124,8 @@ export interface TestProposal extends ReviewedTest {
   readonly files: readonly ProposedFile[];
   /** For an update, the text of its file when its design started, which it rewrites. */
   readonly before?: string;
+  /** For an update that changes blocks, each test that uses them as it went when it ran again: the effect of the change. */
+  readonly replayed?: readonly ReplayedTest[];
   /** What the person decided, once they did. */
   readonly decision?: TestDecision;
 }

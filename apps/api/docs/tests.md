@@ -245,6 +245,8 @@ The tests the agents wrote wait for a person to decide of them. The queue of the
 
 `<id>` is the identifier of a test, the UUID of its tag. Both answers are given with `cache-control: no-store`.
 
+A test that rewrites one the repository had is an update, `update: true`. An update whose design changed files of blocks — what failed was in a block the test imports, which every test that uses it then follows — gives each in `blocks`: its `path`, its `application`, the `names` of its blocks, and how many files of tests and of journeys use them, `tests`, read in the [catalogue of the blocks](blocks.md). An update that changes no block has none. Once a design that changed blocks is over, every test that uses them runs again, with no agent: the proposal gives each in `replayed`, its `path`, its `verdict` and the `failedStep` it failed at, the effect a person reads before accepting the change.
+
 Each test to review is given with its `version`: 0 while nothing is decided of it, 1 once a first decision is, one more for each after; a test put back in review is at 0 again. A decision, a correction and a return to review may give the version they were made from — `"version"` in the body, or `?version=` for `DELETE` — and are then refused with `stale_version`, and nothing applied, when another decision replaced it since: two decisions sent at once from the same version, from two tabs or from the console and the command line, keep the first. Without a version, a decision is made from whatever stands.
 
 ## Problems
