@@ -1,0 +1,179 @@
+/* The screen of a journey: its facts, its chain beside what it passes on and the applications it crosses. */
+.journey-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.journey-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.journey-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.journey-chain {
+  padding: var(--space-4);
+}
+
+.journey-chain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.journey-chain-head h2 {
+  margin: 0;
+  font-size: var(--type-body);
+}
+
+.journey-chain-head .btn {
+  margin-left: auto;
+}
+
+/* The chain reads as a list: a line joins each step to the next one, a relay sits on it. */
+.journey-links {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-links > li + li {
+  position: relative;
+  margin-top: var(--space-4);
+}
+
+.journey-links > li + li::before {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  left: calc(var(--space-4) + var(--space-3));
+  height: var(--space-4);
+  border-left: var(--hairline) solid var(--line);
+  content: "";
+}
+
+.journey-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.journey-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-6);
+  min-height: var(--space-6);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+}
+
+.journey-block-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.journey-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.journey-block-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: inherit;
+}
+
+.journey-flows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.journey-flows .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.journey-output {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.journey-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.journey-relay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: calc(var(--space-4) + var(--space-6));
+}
+
+.journey-relay > .small {
+  flex: 1 1 12rem;
+}
+
+.journey-data .mono {
+  overflow-wrap: anywhere;
+}
+
+.journey-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--inset);
+  border-left: var(--space-1) solid var(--primary);
+}
+
+/* On a phone, a block keeps the whole width: its state goes under what it is given. */
+@media (max-width: 639px) {
+  .journey-block {
+    flex-wrap: wrap;
+  }
+
+  .journey-block-body {
+    flex: 1 1 calc(100% - var(--space-6) - var(--space-3));
+  }
+
+  .journey-block .journey-state {
+    margin-left: calc(var(--space-6) + var(--space-3));
+  }
+
+  .journey-chain-head .btn {
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 960px) {
+  .journey-split {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+}

@@ -24,6 +24,7 @@ import { TestsPage } from "./tests/tests-page.tsx";
 import { ReviewPage } from "./review/review-page.tsx";
 import { DefectsPage } from "./defects/defects-page.tsx";
 import { BlocksPage } from "./blocks/blocks-page.tsx";
+import { JourneyPage } from "./journeys/journey-page.tsx";
 import { BrowserPage } from "./browser/browser-page.tsx";
 import { MemoryPage } from "./memory/memory-page.tsx";
 import { MorePage } from "./shell/more-page.tsx";
@@ -93,6 +94,7 @@ type Shown =
   | { readonly screen: "result"; readonly id: string; readonly path: string; readonly step?: number }
   | { readonly screen: "trace"; readonly id: string; readonly path: string }
   | { readonly screen: "test"; readonly path: string }
+  | { readonly screen: "journey"; readonly path: string }
   | { readonly screen: "session"; readonly live: LiveSession }
   | { readonly screen: "opening"; readonly id: string };
 
@@ -178,6 +180,8 @@ function shownOf({ route, live, missing = false }: ConsoleProps): Shown {
   if (route.path.length === 1 && route.path[0] === "review") return { screen: "review" };
   if (route.path.length === 1 && route.path[0] === "defects") return { screen: "defects" };
   if (route.path.length === 1 && route.path[0] === "blocks") return { screen: "blocks" };
+  const journey = route.query["path"];
+  if (route.path.length === 2 && route.path[0] === "blocks" && route.path[1] === "journey" && given(journey)) return { screen: "journey", path: journey };
   if (route.path.length === 1 && route.path[0] === "browser") return { screen: "browser" };
   if (route.path.length === 1 && route.path[0] === "memory") return { screen: "memory" };
   if (route.path.length === 1 && route.path[0] === "more") return { screen: "more" };
@@ -250,6 +254,8 @@ function Screen(props: ConsoleProps): ReactNode {
       return <MemoryPage project={name} route={route} />;
     case "more":
       return <MorePage project={name} />;
+    case "journey":
+      return <JourneyPage key={shown.path} project={name} path={shown.path} />;
     case "test":
       return <TestPage key={shown.path} project={name} path={shown.path} route={route} />;
     case "campaigns":

@@ -130,6 +130,7 @@ export default defineConfig({
         "**/src/review/review-correct.tsx",
         "**/src/defects/defects-page.tsx",
         "**/src/blocks/blocks-page.tsx",
+        "**/src/journeys/journey-page.tsx",
         "**/src/memory/memory-page.tsx",
         "**/src/executions/executions-page.tsx",
         "**/src/executions/execution-page.tsx",

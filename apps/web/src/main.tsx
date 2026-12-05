@@ -12,6 +12,7 @@ import "./configuration/configuration.css";
 import "./knowledge/knowledge.css";
 import "./discovery/discovery.css";
 import "./tests/tests.css";
+import "./journeys/journeys.css";
 import "./review/review.css";
 import "./defects/defects.css";
 import "./blocks/blocks.css";

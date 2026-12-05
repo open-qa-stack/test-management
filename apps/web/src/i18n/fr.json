@@ -77,7 +77,8 @@
       "memory": "Mémoire",
       "more": "Plus",
       "browser": "Navigateur",
-      "blocks": "Blocs"
+      "blocks": "Blocs",
+      "journey": "Parcours"
     },
     "opening": {
       "title": "Lecture de la session",
@@ -2383,6 +2384,67 @@
       "others_one": "voir l’autre",
       "others_other": "voir les {{count}} autres",
       "warning": "Modifier ce bloc relance {{tests}} test(s) et {{journeys}} parcours. La correction passe par une demande de fusion, comme un test."
+    }
+  },
+  "journey": {
+    "reading": "Lecture du parcours",
+    "readingNote": "Il apparaît dès que l’instance a répondu.",
+    "retry": "Réessayer",
+    "verdict": {
+      "passed": "réussi",
+      "failed": "échoué",
+      "blocked": "bloqué",
+      "not_run": "non joué"
+    },
+    "across_one": "transverse · {{count}} application",
+    "across_other": "transverse · {{count}} applications",
+    "never": "jamais joué",
+    "lastRun": "dernier run le {{when}}",
+    "history": "Historique",
+    "run": "Exécuter",
+    "runNote": "Lance le parcours tel qu’il est, sans agent, sur l’environnement choisi",
+    "chain": {
+      "title": "Enchaînement",
+      "blocks_one": "{{count}} bloc",
+      "blocks_other": "{{count}} blocs",
+      "applications_one": "{{count}} application",
+      "applications_other": "{{count}} applications",
+      "run": "exécuté comme un seul test Playwright"
+    },
+    "ask": "Demander à l’agent",
+    "askRequest": "À propos du parcours {{path}} : ",
+    "fromBlock": "bloc {{number}}",
+    "state": {
+      "passed": "réussi",
+      "failed": "échoué",
+      "not_run": "non joué",
+      "none": "jamais joué"
+    },
+    "relay": "Relais vérifié",
+    "empty": "Ce parcours n’appelle aucun bloc.",
+    "unreadable": "Ce parcours ne peut pas être lu",
+    "unreadableNote": "Une erreur de syntaxe empêche de lire son code : aucun enchaînement n’est inventé.",
+    "data": {
+      "title": "Données qui circulent",
+      "dataset": "jeu de données",
+      "producer": "produit par le bloc {{number}}",
+      "readers_one": "lu par le bloc {{list}}",
+      "readers_other": "lu par les blocs {{list}}",
+      "none": "Aucune donnée ne passe d’un bloc à un autre.",
+      "note": "Une sortie de bloc est la seule façon de passer une donnée au suivant ; rien n’est codé en dur."
+    },
+    "applications": {
+      "title": "Applications traversées",
+      "noAddress": "aucune adresse",
+      "checking": "vérification…",
+      "reachable": "joignable",
+      "unreachable": "injoignable",
+      "checkedAt": "vérifié à {{time}}",
+      "note": "Si une application est indisponible, le parcours est bloqué, pas en échec : ce n’est pas une anomalie du parcours."
+    },
+    "alert": {
+      "title": "Un parcours ne revérifie pas chaque application.",
+      "body": "Les règles de chaque application ont leurs propres tests ; ici, on vérifie les relais entre applications."
     }
   }
 }
