@@ -1,3 +1,4 @@
+import { textCode, type TextMatch } from "./locator-element.ts";
 import type { BrowsedPage, PressedKey, RecordedStep } from "./shared-browser.ts";
 
 /**
@@ -16,10 +17,16 @@ export type StepAction =
   | { readonly kind: "back" | "forward" | "reload" };
 
 /**
- * What an element shows, which a step expects: the value a field holds, its text whole, a text it holds, how many
- * elements the locator finds, or itself, when it holds no text.
+ * What an element shows, which a step expects: the value a field holds, its text whole, a text it holds — each a text
+ * or a pattern, a text matched in its case or not —, how many elements the locator finds, or itself, when it holds no
+ * text.
  */
-export type Shown = { readonly value: string } | { readonly text: string } | { readonly contains: string } | { readonly count: number } | undefined;
+export type Shown =
+  | { readonly value: TextMatch }
+  | { readonly text: TextMatch; readonly ignoreCase?: true }
+  | { readonly contains: TextMatch; readonly ignoreCase?: true }
+  | { readonly count: number }
+  | undefined;
 
 /** The longest text a step expects whole: a longer one is expected to be held at its start, unless the step expects it not shown. */
 export const MAX_EXPECTED_TEXT = 200;
@@ -88,17 +95,21 @@ export function stepOf(action: StepAction, page: BrowsedPage, at: string, uiUrl:
  */
 function expected(locator: string | undefined, shown: Shown, not: boolean): Pick<RecordedStep, "locator" | "value" | "code"> {
   if (locator === undefined) return { code: `// ${NO_LOCATOR}.` };
-  const quote = (text: string) => JSON.stringify(text);
   const expect = (call: string) => ({ locator, code: `await expect(${locator}).${not ? "not." : ""}${call};` });
   if (shown === undefined) return not ? { locator, code: `await expect(${locator}).toBeHidden();` } : expect("toBeVisible()");
-  if ("value" in shown) return { value: shown.value, ...expect(`toHaveValue(${quote(shown.value)})`) };
   if ("count" in shown) return { value: String(shown.count), ...expect(`toHaveCount(${shown.count})`) };
+  if ("value" in shown) return { value: valueOf(shown.value), ...expect(`toHaveValue(${textCode(shown.value)})`) };
   const whole = "text" in shown;
   const text = whole ? shown.text : shown.contains;
-  // A text expected not shown is kept whole: not holding its start would say more than the test did.
-  const kept = not ? text : text.slice(0, MAX_EXPECTED_TEXT);
-  return { value: kept, ...expect(whole && kept === text ? `toHaveText(${quote(kept)})` : `toContainText(${quote(kept)})`) };
+  const caseless = shown.ignoreCase === true ? ", { ignoreCase: true }" : "";
+  // A pattern is kept whole, as is a text expected not shown: not holding its start would say more than the test did.
+  const kept = not || typeof text !== "string" ? text : text.slice(0, MAX_EXPECTED_TEXT);
+  const call = whole && kept === text ? "toHaveText" : "toContainText";
+  return { value: valueOf(kept), ...expect(`${call}(${textCode(kept)}${caseless})`) };
 }
+
+/** The value a step keeps of a text matched: the text, or the pattern as JavaScript writes it. */
+const valueOf = (text: TextMatch) => (typeof text === "string" ? text : textCode(text));
 
 /** The address a test opens: its path for one of the user interface, which the base URL of the test completes; else itself. */
 function testAddress(url: string, uiUrl: string): string {

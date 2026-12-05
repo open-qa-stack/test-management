@@ -217,6 +217,19 @@ describe("a page a person drives from the console", () => {
     );
     await page.replay({ kind: "expect", element: { text: "Plain", filters: [{ visible: true }] }, shows: { count: 2 } }, valueOf);
     await page.replay({ kind: "expect", element: { css: "div", filters: [{ visible: false }] }, shows: { count: 0 } }, valueOf);
+    // A text whatever its case, and a pattern found anywhere in what the element shows.
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "ASK", ignoreCase: true } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { contains: "sk", ignoreCase: true } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: { pattern: "^a", flags: "i" } } }, valueOf);
+    await page.replay({ kind: "expect", element: { label: "City" }, shows: { value: { pattern: "!$", flags: "" } } }, valueOf);
+    await assert.rejects(
+      page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "asked", ignoreCase: true } }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects "asked" whatever its case.',
+    );
+    await assert.rejects(
+      page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: { pattern: "k$", flags: "" } }, not: true }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects anything but /k$/.',
+    );
     // Or that it does not: an element hidden, a text it does not show, so many elements or any other number.
     const PLAIN = { text: "Plain" };
     await page.replay({ kind: "expect", element: { text: "Nowhere" }, not: true }, valueOf);

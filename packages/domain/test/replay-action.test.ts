@@ -58,6 +58,16 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(expecting(`await expect(${CITY}).not.toHaveValue("Lyon");`, "Lyon")).toMatchObject({ shows: { value: "Lyon" }, not: true });
     expect(expecting(`await expect(${CITY}).not.toContainText("Ly");`, "Ly")).toMatchObject({ shows: { contains: "Ly" }, not: true });
     expect(expecting(`await expect(${CITY}).not.toHaveCount(0);`, "0")).toMatchObject({ shows: { count: 0 }, not: true });
+    // A text whatever its case, and a pattern.
+    expect(expecting(`await expect(${CITY}).toHaveText("lyon", { ignoreCase: true });`, "lyon")).toMatchObject({ shows: { text: "lyon", ignoreCase: true } });
+    expect(expecting(`await expect(${CITY}).not.toContainText("ly", { ignoreCase: true });`, "ly")).toMatchObject({
+      shows: { contains: "ly", ignoreCase: true },
+      not: true,
+    });
+    expect(expecting(`await expect(${CITY}).toHaveText(/^ly\\/on$/i);`, "/^ly\\/on$/i")).toMatchObject({
+      shows: { text: { pattern: "^ly\\/on$", flags: "i" } },
+    });
+    expect(expecting(`await expect(${CITY}).toHaveValue(/\\d+/);`, "/\\d+/")).toMatchObject({ shows: { value: { pattern: "\\d+", flags: "" } } });
   });
 
   it("types, presses and moves in the history", () => {
