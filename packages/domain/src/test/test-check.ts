@@ -6,6 +6,8 @@ export interface ProposedTest {
   readonly content: string;
   /** Whether the file is a test of the repository this one repairs: it is replaced for the time of the run, then put back. */
   readonly replaces?: true;
+  /** Files given with the test that the repository does not hold yet, such as the blocks it creates: it is read beside them. */
+  readonly companions?: readonly { readonly path: string; readonly content: string }[];
 }
 
 /** Where a finding points in a proposed test, both counted from 1. */

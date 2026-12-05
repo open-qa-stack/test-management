@@ -123,6 +123,16 @@ export class BlockProposals {
     return blocksImported(testPath, test, [...this.catalog, ...(run?.blocks ?? []), ...(run?.changed ?? [])]);
   }
 
+  /**
+   * Where a file of blocks given with a test goes.
+   *
+   * @param block - The file, with the application whose blocks folder it goes to.
+   * @returns Its path, relative to the root of the repository.
+   */
+  public pathOf({ application, file }: Pick<ProposedBlock, "application" | "file">): string {
+    return posix.join(this.#layout.appsDir, application, this.#layout.blocksDir, file);
+  }
+
   /** The paths of the files of blocks of the repository the scenarios closed changed. */
   public get changed(): string[] {
     return [...this.#changed.keys()];
@@ -147,7 +157,7 @@ export class BlockProposals {
     changeable: readonly string[] = [],
   ): Promise<Refusal[]> {
     await this.flush();
-    const pathOf = ({ application, file }: ProposedBlock) => posix.join(this.#layout.appsDir, application, this.#layout.blocksDir, file);
+    const pathOf = (block: ProposedBlock) => this.pathOf(block);
     const placed = await this.placed(applications, proposed, pathOf, changeable);
     if (placed.length > 0) return placed;
     // Each block created bears its identifier, which keeps its state when its title, its name or its file change.

@@ -11,6 +11,7 @@ import {
   type ForbiddenArea,
   type Block,
   type PlannedScenario,
+  type ProposedTest,
   type TestCheck,
   type TestFinding,
   type TestPlan,
@@ -489,7 +490,9 @@ export class TestProposals {
     if (asIs.length > 0) return this.refuse(what, asIs);
     const repair = this.repairErrors(cursor, scenario, content);
     if (repair.length > 0) return this.refuse(what, repair);
-    const refusals = await this.checked(scenario, path, content);
+    // The blocks the test creates are read with it, though they are written only once it passed its gates.
+    const companions = blocks.map((block) => ({ path: this.created.pathOf(block), content: block.content }));
+    const refusals = await this.checked(scenario, path, content, companions);
     if (refusals.length > 0) return this.refuse(what, refusals);
     const changeable = repaired === undefined ? [] : await this.importedBlockFiles(repaired);
     const created = await this.created.propose([scenario.application, ...(scenario.applications ?? [])], path, content, blocks, changeable);
@@ -969,8 +972,8 @@ export class TestProposals {
     return this.rules.journeysDir !== undefined && JOURNEY_LEVELS.has(scenario.level) && scenario.kind !== "api";
   }
 
-  /** What the gates refuse in the text of a test, by tier: the first tier that refuses gives all its reasons. */
-  private async checked(scenario: PlannedScenario, path: string, content: string): Promise<Refusal[]> {
+  /** What the gates refuse in the text of a test, read beside the files it is given with, by tier: the first tier that refuses gives all its reasons. */
+  private async checked(scenario: PlannedScenario, path: string, content: string, companions: NonNullable<ProposedTest["companions"]>): Promise<Refusal[]> {
     const { repositoryRoot, addresses, variables, secrets, check } = this.rules;
     const { screens } = this.session!;
     const fixtures = fixturesFor(path, this.rules.fixtures);
@@ -1004,7 +1007,7 @@ export class TestProposals {
     const api = scenario.kind === "api" ? apiTestErrors(outline, content, scenario) : [];
     const planned = [...scenarioErrors(outline, scenario, help), ...located, ...api];
     if (planned.length > 0) return planned;
-    return check === undefined ? [] : coded("TEST-CHECK", (await check.check({ path, content })).map(findingText));
+    return check === undefined ? [] : coded("TEST-CHECK", (await check.check({ path, content, companions })).map(findingText));
   }
 
   /** The refusal of locators no screen showed: them, and the closest elements the agent saw, which are what the gate would accept. */
