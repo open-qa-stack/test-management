@@ -170,6 +170,14 @@ export function EnvironmentFields({ at, environment, name }: { readonly at: stri
           options={choices(["read-only", "read-write"], (value) => t(`configuration.application.explorations.${value}`))}
           none={t("configuration.application.explorationDefault")}
         />
+        <ChoiceField
+          pointer={`${at}/leftData`}
+          label={t("configuration.application.leftData")}
+          hint={t("configuration.application.leftDataHint")}
+          value={environment.leftData}
+          options={choices(["allowed", "preferably-restored", "restored"], (value) => t(`configuration.application.leftDatas.${value}`))}
+          none={t("configuration.application.leftDataDefault")}
+        />
       </div>
       <p className="config-note warn">{t("configuration.application.notProduction")}</p>
       <AdvancedFields pointers={[`${at}/allow`, `${at}/resetCommand`, `${at}/resetInstructions`]}>

@@ -48,6 +48,12 @@ export interface Environment {
   uiUrl?: string;
   /** What the agent that explores the user interface may do: change no data, `read-only` when absent, or submit the forms that create or change some. */
   exploration?: "read-only" | "read-write";
+  /**
+   * What the tests may leave of the data they write there, when no command resets them: `allowed`, anything;
+   * `preferably-restored`, the default, what they can put back is put back, else they write on data of their own;
+   * `restored`, nothing: each scenario that writes puts back all it changed, its own data too.
+   */
+  leftData?: LeftData;
   /** What the agents may do there, each allowed when left out: write tests, run them. */
   allow?: EnvironmentAllowance;
   /** The command that resets the data of the application there before each run of the tests, in place of that of the application. */
@@ -56,6 +62,9 @@ export interface Environment {
   resetInstructions?: string;
   apis?: NamedApi[];
 }
+
+/** What the tests may leave of the data they write in an environment. */
+export type LeftData = "allowed" | "preferably-restored" | "restored";
 
 /** What the agents may do in an environment, each allowed when left out. */
 export interface EnvironmentAllowance {

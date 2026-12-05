@@ -187,6 +187,8 @@ export interface PlanRules {
    * writes only on them need not put back what it changes, nor start from what the exploration left.
    */
   readonly reset?: readonly string[];
+  /** The applications whose data the person asks the tests to leave as they found them: a scenario that writes on one has a step that restores. */
+  readonly restored?: readonly string[];
   /** What the cartography of the interfaces noted a user does on the screens: what the scenarios that go through a screen leave of it is asked about. */
   readonly features?: readonly MappedFeature[];
   /**
@@ -496,7 +498,7 @@ export class PlanProposal {
             type: "array",
             maxItems: 40,
             description:
-              "What the brief asks that no scenario covers — a business rule, an information, a behaviour — because the application does not let a test do it, such as an action no screen offers, or because the plan has no room for it: say it here rather than plan another test in its place without a word. Leave it out when the plan covers the brief. A plan may hold no scenario at all when it says here why no test can do what the brief asks.",
+              "What the brief asks that no scenario covers — a business rule, an information, a behaviour — because the application does not let a test do it, such as an action no screen offers — not because a scenario writes, while the application lets it create the data it starts from — or because the plan has no room for it: say it here rather than plan another test in its place without a word. Leave it out when the plan covers the brief. A plan may hold no scenario at all when it says here why no test can do what the brief asks.",
             items: {
               type: "object",
               properties: {
@@ -1414,7 +1416,7 @@ export class PlanProposal {
    * application whose requests cannot be read, on an element whose name says it does.
    */
   private effectErrors(scenario: SubmittedScenario): Refusal[] {
-    if (scenario.effect === "write") return this.resetBefore(scenario) ? [] : this.replayErrors(scenario);
+    if (scenario.effect === "write") return this.resetBefore(scenario) ? [] : [...this.leftErrors(scenario), ...this.replayErrors(scenario)];
     if (scenario.steps.some((step) => step.restores === true))
       return [
         {
@@ -1612,6 +1614,18 @@ export class PlanProposal {
       });
     }
     return refusals;
+  }
+
+  /** What the gates refuse in a scenario that writes on an application whose data the person asks to be left as found: no step restores. */
+  private leftErrors(scenario: SubmittedScenario): Refusal[] {
+    const kept = (this.rules.restored ?? []).filter((application) => application === scenario.application || scenario.applications?.includes(application));
+    if (kept.length === 0 || scenario.steps.some((step) => step.restores === true)) return [];
+    return [
+      {
+        code: "PLAN-RESTORE",
+        message: `scenario ${scenario.id} writes on ${kept.join(", ")}, where the person asks that the tests leave nothing: add a last step that restores, which puts back all the scenario changed, the data it created too.`,
+      },
+    ];
   }
 
   /**

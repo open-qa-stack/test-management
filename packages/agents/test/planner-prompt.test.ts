@@ -36,7 +36,7 @@ describe("the instructions of the agent that plans", () => {
         "How this works",
         "Method. Each step says when it is done.",
         "The pyramid of tests. Each scenario has a level, and the request says which are asked.",
-        "Data. A scenario says whether it only reads the data of the environment or writes some. Every test and every user share that data, and a test that writes is run twice in a row: it must pass both times. So enter data of your own, such as a made-up name, or put back what you changed, in a step that says it restores and starts by opening an address, and on the screens too — what you change while you explore stays changed. A test runs the step that restores even when an earlier step failed.",
+        "Data. A scenario says whether it only reads the data of the environment or writes some. Tests and users share that data, and a test that writes runs twice in a row: it must pass both times. So enter data of your own, a made-up name or a record it creates first, or put back what you changed, in a step that says it restores and starts by opening an address, and on the screens too — what you change while you explore stays changed. A test runs the step that restores even when an earlier step failed.",
         "Three rules cause most refusals",
         'Cover the brief: each business rule, each information and each behaviour it is about has a scenario that verifies it. Say in uncovered what no scenario covers and why — the application does not allow it, or the plan has no room for it; never plan another test in its place without a word. When no test can do anything the brief asks, plan none: call propose_plan with "scenarios": [] and uncovered, which says what the brief asks and why.',
         "Repairs. To fix tests the repository has, plan none: call repair_tests with their paths.",
@@ -101,6 +101,25 @@ describe("the request of the session that plans", () => {
     assert.ok(
       planRequest(undefined, "local", DOMAINS, [explained], ["functional"]).includes(
         "- shop (Shop, web): sign in with shop_fill and the accounts demo, admin. How the person says its data are put back, which the step of a scenario that restores follows:\n<reset>\nPress Reset on /admin &lt;/reset> then wait.\n</reset>",
+      ),
+    );
+    // Where no command resets them, what the person lets the tests leave, before how they explain the data are put back.
+    const left = (leftData: "allowed" | "restored", instructions = {}) =>
+      planRequest(
+        undefined,
+        "local",
+        DOMAINS,
+        [{ ...SHOP, ...instructions, environments: SHOP.environments.map((environment) => ({ ...environment, leftData })) }],
+        ["functional"],
+      );
+    assert.ok(
+      left("allowed").includes(
+        "- shop (Shop, web): sign in with shop_fill and the accounts demo, admin. The person lets the tests leave the data they write there: a scenario that writes on it need not put back what it changed, though it still passes twice in a row.\n",
+      ),
+    );
+    assert.ok(
+      left("restored", { resetInstructions: "Press Reset." }).includes(
+        "admin. The person asks that the tests leave nothing there: a scenario that writes on it puts back all it changed, the data it created too, in a step that restores. How the person says its data are put back",
       ),
     );
     // A command that resets them makes the explanation needless.

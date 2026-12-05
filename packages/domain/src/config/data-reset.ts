@@ -1,4 +1,4 @@
-import type { Application } from "./types.ts";
+import type { Application, LeftData } from "./types.ts";
 
 /** Longest explanation of how the data of an application are put back. */
 export const MAX_RESET_INSTRUCTIONS = 2000;
@@ -25,6 +25,28 @@ export function resetCommandOf(application: Application, environment: string): s
  */
 export function resetApplications(applications: readonly Application[], environment: string): string[] {
   return applications.filter((application) => resetCommandOf(application, environment) !== undefined).map((application) => application.id);
+}
+
+/**
+ * What the tests may leave of the data they write on an application in an environment.
+ *
+ * @param application - The application.
+ * @param environment - The name of the environment the tests run against.
+ * @returns The level the environment sets; `preferably-restored` when it sets none.
+ */
+export function leftDataOf(application: Application, environment: string): LeftData {
+  return application.environments.find((candidate) => candidate.name === environment)?.leftData ?? "preferably-restored";
+}
+
+/**
+ * The applications whose data the person asks the tests to leave as they found them in an environment.
+ *
+ * @param applications - The applications.
+ * @param environment - The name of the environment the tests run against.
+ * @returns The identifiers of those whose environment says `restored`.
+ */
+export function restoredApplications(applications: readonly Application[], environment: string): string[] {
+  return applications.filter((application) => leftDataOf(application, environment) === "restored").map((application) => application.id);
 }
 
 /**

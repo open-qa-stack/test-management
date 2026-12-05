@@ -1,4 +1,4 @@
-import { resetCommandOf, resetInstructionsOf, withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
+import { leftDataOf, resetCommandOf, resetInstructionsOf, withoutClosing, type Application, type ScenarioLevel } from "@open-qa-stack/domain";
 import { TESTS_LIST_TOOL } from "./existing-tests.ts";
 import { scopedToolName } from "@open-qa-stack/tools";
 import { DOMAIN_TOOL, LIST_TOOL, READ_TOOL } from "./knowledge-map.ts";
@@ -32,7 +32,7 @@ The pyramid of tests. Each scenario has a level, and the request says which are 
 - end-to-end: the same through three applications or more.
 Plan at each level asked what the brief calls for: many small functional scenarios, and a business one for each journey.
 
-Data. A scenario says whether it only reads the data of the environment or writes some. Every test and every user share that data, and a test that writes is run twice in a row: it must pass both times. So enter data of your own, such as a made-up name, or put back what you changed, in a step that says it restores and starts by opening an address, and on the screens too — what you change while you explore stays changed. A test runs the step that restores even when an earlier step failed.
+Data. A scenario says whether it only reads the data of the environment or writes some. Tests and users share that data, and a test that writes runs twice in a row: it must pass both times. So enter data of your own, a made-up name or a record it creates first, or put back what you changed, in a step that says it restores and starts by opening an address, and on the screens too — what you change while you explore stays changed. A test runs the step that restores even when an earlier step failed.
 
 Three rules cause most refusals
 - Every value a step types is in the data of its scenario, with the source that showed it, or "made-up" for a value you invent.
@@ -169,17 +169,27 @@ export function planRequest(
   ].join("\n\n");
 }
 
+/** What the person lets the tests leave of the data they write, said to the planner, by level; the default level says nothing more than the rule on data. */
+const LEFT_DATA = {
+  allowed:
+    " The person lets the tests leave the data they write there: a scenario that writes on it need not put back what it changed, though it still passes twice in a row.",
+  "preferably-restored": "",
+  restored:
+    " The person asks that the tests leave nothing there: a scenario that writes on it puts back all it changed, the data it created too, in a step that restores.",
+} as const;
+
 /**
  * What a test that writes on an application may do of its data: leave what it changed, where they are reset before
- * each run of the tests; or else put them back as the person explains, when they do.
+ * each run of the tests; or else what the person lets it leave, and put them back as the person explains, when they do.
  */
 function resetting(application: Application, environment: string): string {
   if (resetCommandOf(application, environment) !== undefined)
     return " Its data are reset before each run of the tests: a scenario that writes only on it may leave what it changed, and starts from data as the reset leaves them.";
+  const left = LEFT_DATA[leftDataOf(application, environment)];
   const explained = resetInstructionsOf(application, environment);
   return explained === undefined
-    ? ""
-    : ` How the person says its data are put back, which the step of a scenario that restores follows:\n<reset>\n${withoutClosing(explained, "reset")}\n</reset>`;
+    ? left
+    : `${left} How the person says its data are put back, which the step of a scenario that restores follows:\n<reset>\n${withoutClosing(explained, "reset")}\n</reset>`;
 }
 
 /** How the agent signs in to an application while it explores: with its fill tool and the name of an account, never a credential. */

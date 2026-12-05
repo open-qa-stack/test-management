@@ -19,6 +19,7 @@ const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     name: "configuration.application.name",
     uiUrl: "configuration.application.uiUrl",
     exploration: "configuration.application.exploration",
+    leftData: "configuration.application.leftData",
     resetCommand: "configuration.application.resetCommand",
     resetInstructions: "configuration.application.resetInstructions",
   },
