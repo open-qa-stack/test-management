@@ -66,6 +66,7 @@ export const NAVIGATION: readonly NavigationGroup[] = [
       { icon: "discovery", key: "discovery", path: "/discovery" },
       { icon: "review", key: "review", path: "/review" },
       { icon: "tests", key: "tests", path: "/tests" },
+      { icon: "block", key: "blocks", path: "/blocks" },
     ],
   },
   {

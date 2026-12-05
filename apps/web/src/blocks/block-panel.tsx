@@ -1,0 +1,82 @@
+import type { ReactNode } from "react";
+import type { Block } from "@open-qa-stack/domain/sessions";
+import { applicationName } from "../applications/application-names.ts";
+import { t } from "../i18n/i18n.ts";
+import { testHref } from "../tests/tests-paths.ts";
+import { SidePanel } from "../ui/side-panel.tsx";
+
+/** How many of the tests and the journeys that use a block the panel lists before folding the others. */
+export const FIRST_USES = 3;
+
+/** The tests and the journeys that use a block: the first ones, then the others folded. */
+function Uses({ block }: { readonly block: Block }): ReactNode {
+  const uses = [...block.usedBy.tests.map((path) => ({ path, test: true })), ...block.usedBy.journeys.map((path) => ({ path, test: false }))];
+  const item = ({ path, test }: (typeof uses)[number]): ReactNode => (
+    <li key={path} className="mono small">
+      {test ? <a href={testHref(path)}>{path}</a> : path}
+    </li>
+  );
+  const others = uses.slice(FIRST_USES);
+  return (
+    <section className="block-part">
+      <h3>{t("blocks.panel.usedBy", { tests: block.usedBy.tests.length, journeys: block.usedBy.journeys.length })}</h3>
+      {uses.length === 0 ? <p className="small muted">{t("blocks.panel.unused")}</p> : <ul className="block-uses">{uses.slice(0, FIRST_USES).map(item)}</ul>}
+      {others.length > 0 && (
+        <details className="block-others">
+          <summary className="small">{t("blocks.panel.others", { count: others.length })}</summary>
+          <ul className="block-uses">{others.map(item)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/**
+ * A block in a panel at the right of the table: its title and its application, where it is written, what it does,
+ * what it takes and gives back, how a test calls it, the tests and the journeys that use it, and how many of them a
+ * change of it runs again. Its code is read in the editor of the person, where a change of it is made and reviewed as a
+ * test is.
+ *
+ * @param props - The block, and the link that closes the panel.
+ * @returns The panel.
+ */
+export function BlockPanel({ block, close }: { readonly block: Block; readonly close: string }): ReactNode {
+  const runs = block.usedBy.tests.length + block.usedBy.journeys.length;
+  return (
+    <SidePanel id="block-panel-title" title={block.title} close={close}>
+      <p className="small muted">{t("blocks.panel.where", { application: applicationName(block.application), path: block.path })}</p>
+      {block.description !== undefined && <p>{block.description}</p>}
+      <section className="block-part">
+        <h3>{t("blocks.panel.inputs")}</h3>
+        {block.inputs.length === 0 ? (
+          <p className="small muted">{t("blocks.panel.noInput")}</p>
+        ) : (
+          <ul className="block-inputs">
+            {block.inputs.map(({ name, type }) => (
+              <li key={name} className="mono small">
+                <b>{name}</b>: {type}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="block-part">
+        <h3>{t("blocks.panel.output")}</h3>
+        <p className={block.output === undefined ? "small muted" : "mono small"}>{block.output ?? t("blocks.panel.noOutput")}</p>
+      </section>
+      <section className="block-part">
+        <h3>{t("blocks.panel.call")}</h3>
+        <p className="mono small block-signature">
+          {block.name}
+          {block.signature}
+        </p>
+      </section>
+      <Uses block={block} />
+      {runs > 0 && (
+        <p className="block-warning small" role="note">
+          {t("blocks.panel.warning", { tests: block.usedBy.tests.length, journeys: block.usedBy.journeys.length })}
+        </p>
+      )}
+    </SidePanel>
+  );
+}

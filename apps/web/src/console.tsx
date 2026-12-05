@@ -23,6 +23,7 @@ import { TestPage } from "./tests/test-page.tsx";
 import { TestsPage } from "./tests/tests-page.tsx";
 import { ReviewPage } from "./review/review-page.tsx";
 import { DefectsPage } from "./defects/defects-page.tsx";
+import { BlocksPage } from "./blocks/blocks-page.tsx";
 import { BrowserPage } from "./browser/browser-page.tsx";
 import { MemoryPage } from "./memory/memory-page.tsx";
 import { MorePage } from "./shell/more-page.tsx";
@@ -77,6 +78,7 @@ type Shown =
         | "tests"
         | "review"
         | "defects"
+        | "blocks"
         | "browser"
         | "memory"
         | "more"
@@ -175,6 +177,7 @@ function shownOf({ route, live, missing = false }: ConsoleProps): Shown {
   if (route.path.length === 1 && route.path[0] === "tests") return { screen: "tests" };
   if (route.path.length === 1 && route.path[0] === "review") return { screen: "review" };
   if (route.path.length === 1 && route.path[0] === "defects") return { screen: "defects" };
+  if (route.path.length === 1 && route.path[0] === "blocks") return { screen: "blocks" };
   if (route.path.length === 1 && route.path[0] === "browser") return { screen: "browser" };
   if (route.path.length === 1 && route.path[0] === "memory") return { screen: "memory" };
   if (route.path.length === 1 && route.path[0] === "more") return { screen: "more" };
@@ -239,6 +242,8 @@ function Screen(props: ConsoleProps): ReactNode {
       return <ReviewPage project={name} route={route} />;
     case "defects":
       return <DefectsPage project={name} route={route} />;
+    case "blocks":
+      return <BlocksPage project={name} route={route} />;
     case "browser":
       return <BrowserPage project={name} route={route} />;
     case "memory":

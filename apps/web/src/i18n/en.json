@@ -30,7 +30,8 @@
       "configuration": "Configuration",
       "applications": "Applications",
       "memory": "Memory",
-      "browser": "Browser"
+      "browser": "Browser",
+      "blocks": "Blocks"
     },
     "summaries": {
       "domains_zero": "No domain mapped",
@@ -75,7 +76,8 @@
       "defects": "Defects",
       "memory": "Memory",
       "more": "More",
-      "browser": "Browser"
+      "browser": "Browser",
+      "blocks": "Blocks"
     },
     "opening": {
       "title": "Reading the session",
@@ -2326,6 +2328,55 @@
       "placeholder": "For instance: why is this button grey? Test this form; vary the amounts of this field.",
       "submit": "Start",
       "starting": "Starting…"
+    }
+  },
+  "blocks": {
+    "title": "Blocks",
+    "lead": "Reusable business actions: the agents look for an existing block before writing one.",
+    "new": "New block",
+    "reading": "Reading the blocks",
+    "readingNote": "They show as soon as the instance answers.",
+    "none": "No block yet",
+    "noneNote": "A block is a function of the blocks folder of an application, apps/<application>/blocks/: the agents write some as they design tests, and a recording becomes one from the browser.",
+    "noMatch": "No block matches",
+    "clear": "Clear the search",
+    "all": "All",
+    "views": "Views of the blocks",
+    "search": "Filter the blocks…",
+    "uses_one": "{{count}} use",
+    "uses_other": "{{count}} uses",
+    "columns": {
+      "block": "Block",
+      "application": "Application",
+      "flow": "Inputs → output",
+      "uses": "Used by",
+      "state": "State"
+    },
+    "state": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "none": "Never run"
+    },
+    "anomalies": {
+      "title": "Kept apart from the catalogue",
+      "not_a_step": "does not return its step, test.step",
+      "duplicate_title": "bears the title of another block",
+      "duplicate_id": "bears the identifier of another block",
+      "imports_test": "imports a file of tests",
+      "unreadable": "cannot be read"
+    },
+    "panel": {
+      "where": "Block of {{application}}, a TypeScript function of {{path}}, shown as a step in every test that uses it.",
+      "inputs": "Inputs",
+      "noInput": "None, besides the page.",
+      "output": "Output",
+      "noOutput": "Nothing: the block returns no value.",
+      "call": "Call in a test",
+      "usedBy": "Used by {{tests}} test(s) · {{journeys}} journey(s)",
+      "unused": "No test nor journey uses it yet.",
+      "others_one": "see the other one",
+      "others_other": "see the {{count}} others",
+      "warning": "Changing this block runs {{tests}} test(s) and {{journeys}} journey(s) again. The fix goes through a merge request, as a test does."
     }
   }
 }

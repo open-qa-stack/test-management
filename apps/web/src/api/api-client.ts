@@ -1,4 +1,5 @@
 import type {
+  BlockCatalog,
   Block,
   Designation,
   Gesture,
@@ -563,6 +564,11 @@ export class ApiClient {
   /** Reads the prompt of each agent as the code writes it, which a prompt of the team may replace. */
   public async agentPrompts(): Promise<readonly AgentPrompt[]> {
     return (await this.#ask<AgentPromptList>("/configuration/agents")).items;
+  }
+
+  /** Reads the catalogue of the blocks of the test repository, each with how it last ended, with what it keeps apart. */
+  public blocks(): Promise<BlockCatalog> {
+    return this.#ask<BlockCatalog>("/blocks");
   }
 
   /** Reads what came of each test the last time an execution ran it and did not skip it. */

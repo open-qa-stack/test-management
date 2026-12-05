@@ -54,11 +54,11 @@ describe("the shell", () => {
     assert.match(html, /<\/aside><main class="shell-page"><p>page<\/p><\/main><nav class="tabs" aria-label="Onglets">.*<\/nav><\/div>$/);
   });
 
-  it("lists the agent, the discovery, the review, the tests, the executions, the campaigns, the defects, the applications, the knowledge, the memory and the configuration as links, then the help of the shortcuts, and the tabs of a phone", () => {
+  it("lists the agent, the discovery, the review, the tests, the blocks, the executions, the campaigns, the defects, the applications, the knowledge, the memory and the configuration as links, then the help of the shortcuts, and the tabs of a phone", () => {
     const html = shell("#/");
     assert.match(
       textOf(html),
-      /Travail Agent Navigateur Référentiel Découverte À relire Tests Exécution Exécutions Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration Raccourcis clavier page Agent À relire Tests Exécutions Plus$/,
+      /Travail Agent Navigateur Référentiel Découverte À relire Tests Blocs Exécution Exécutions Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration Raccourcis clavier page Agent À relire Tests Exécutions Plus$/,
     );
     assert.deepEqual(linksOf(html), [
       "#/agent",
@@ -68,6 +68,7 @@ describe("the shell", () => {
       "#/discovery",
       "#/review",
       "#/tests",
+      "#/blocks",
       "#/executions",
       "#/campaigns",
       "#/defects",
@@ -167,7 +168,7 @@ describe("the shell", () => {
     await inEnglish();
     const text = textOf(shell("#/", { project: projectWith(1), unreachable: true }));
     assert.match(text, /● Offline — the instance no longer answers; the page picks up by itself once it is back ✓ Open QA Stack lakeside-tests/);
-    assert.match(text, /lakeside-tests 1 application · project Work Agent Browser Repository Discovery To review Tests Execution/);
+    assert.match(text, /lakeside-tests 1 application · project Work Agent Browser Repository Discovery To review Tests Blocks Execution/);
     assert.match(text, /Keyboard shortcuts page Agent To review Tests Executions More$/);
   });
 });
@@ -197,9 +198,19 @@ describe("the screen of the other entries", () => {
     // Before the instance told anything, no entry says where it stands.
     assert.equal(
       textOf(html),
-      "Plus lakeside-tests Travail Navigateur Référentiel Découverte Exécution Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration",
+      "Plus lakeside-tests Travail Navigateur Référentiel Découverte Blocs Exécution Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration",
     );
-    assert.deepEqual(linksOf(html), ["#/browser", "#/discovery", "#/campaigns", "#/defects", "#/applications", "#/knowledge", "#/memory", "#/configuration"]);
+    assert.deepEqual(linksOf(html), [
+      "#/browser",
+      "#/discovery",
+      "#/blocks",
+      "#/campaigns",
+      "#/defects",
+      "#/applications",
+      "#/knowledge",
+      "#/memory",
+      "#/configuration",
+    ]);
     assert.match(
       html,
       /<section class="more-group" aria-labelledby="more-repository"><h2 id="more-repository" class="grp">Référentiel<\/h2><div class="more-list"><a class="more-link" href="#\/discovery">/,
@@ -210,7 +221,7 @@ describe("the screen of the other entries", () => {
     const told = (facts: Parameters<typeof MoreScreen>[0]["facts"]) => textOf(render(createElement(MoreScreen, { project: "lakeside-tests", facts })));
     assert.equal(
       told({ domains: 11, plannedCampaigns: 0, openDefects: 0, applications: 4, sources: 19 }),
-      "Plus lakeside-tests · 4 applications Travail Navigateur Référentiel Découverte 11 domaines cartographiés Exécution Campagnes Aucune campagne planifiée Anomalies Aucune anomalie ouverte Projet Applications 4 applications Connaissances 19 sources Mémoire Configuration",
+      "Plus lakeside-tests · 4 applications Travail Navigateur Référentiel Découverte 11 domaines cartographiés Blocs Exécution Campagnes Aucune campagne planifiée Anomalies Aucune anomalie ouverte Projet Applications 4 applications Connaissances 19 sources Mémoire Configuration",
     );
     assert.match(
       told({ domains: 1, plannedCampaigns: 1, openDefects: 1, applications: 1, sources: 1 }),
@@ -223,7 +234,7 @@ describe("the screen of the other entries", () => {
     // What the instance did not tell leaves its entry without a sentence.
     assert.match(
       told({ openDefects: 2 }),
-      /^Plus lakeside-tests Travail Navigateur Référentiel Découverte Exécution Campagnes Anomalies 2 anomalies ouvertes Projet/,
+      /^Plus lakeside-tests Travail Navigateur Référentiel Découverte Blocs Exécution Campagnes Anomalies 2 anomalies ouvertes Projet/,
     );
   });
 });

@@ -30,7 +30,8 @@
       "configuration": "Configuration",
       "applications": "Applications",
       "memory": "Mémoire",
-      "browser": "Navigateur"
+      "browser": "Navigateur",
+      "blocks": "Blocs"
     },
     "summaries": {
       "domains_zero": "Aucun domaine cartographié",
@@ -75,7 +76,8 @@
       "defects": "Anomalies",
       "memory": "Mémoire",
       "more": "Plus",
-      "browser": "Navigateur"
+      "browser": "Navigateur",
+      "blocks": "Blocs"
     },
     "opening": {
       "title": "Lecture de la session",
@@ -2326,6 +2328,55 @@
       "placeholder": "Par exemple : pourquoi ce bouton est-il grisé ? Teste ce formulaire ; varie les montants de ce champ.",
       "submit": "Lancer",
       "starting": "Lancement…"
+    }
+  },
+  "blocks": {
+    "title": "Blocs",
+    "lead": "Actions métier réutilisables : les agents cherchent un bloc existant avant d’en écrire un.",
+    "new": "Nouveau bloc",
+    "reading": "Lecture des blocs",
+    "readingNote": "Ils apparaissent dès que l’instance a répondu.",
+    "none": "Aucun bloc pour l’instant",
+    "noneNote": "Un bloc est une fonction du dossier blocks d’une application, apps/<application>/blocks/ : les agents en écrivent en concevant les tests, et un enregistrement en devient un depuis le navigateur.",
+    "noMatch": "Aucun bloc ne correspond",
+    "clear": "Effacer la recherche",
+    "all": "Tous",
+    "views": "Vues des blocs",
+    "search": "Filtrer les blocs…",
+    "uses_one": "{{count}} usage",
+    "uses_other": "{{count}} usages",
+    "columns": {
+      "block": "Bloc",
+      "application": "Application",
+      "flow": "Entrées → sortie",
+      "uses": "Utilisé par",
+      "state": "État"
+    },
+    "state": {
+      "passed": "Réussi",
+      "failed": "Échoué",
+      "none": "Jamais exécuté"
+    },
+    "anomalies": {
+      "title": "Tenus à l’écart du catalogue",
+      "not_a_step": "ne renvoie pas son étape, test.step",
+      "duplicate_title": "porte le titre d’un autre bloc",
+      "duplicate_id": "porte l’identifiant d’un autre bloc",
+      "imports_test": "importe un fichier de tests",
+      "unreadable": "ne peut pas être lu"
+    },
+    "panel": {
+      "where": "Bloc de {{application}}, une fonction TypeScript de {{path}}, visible comme une étape dans chaque test qui l’utilise.",
+      "inputs": "Entrées",
+      "noInput": "Aucune, en dehors de la page.",
+      "output": "Sortie",
+      "noOutput": "Rien : le bloc ne renvoie pas de valeur.",
+      "call": "Appel dans un test",
+      "usedBy": "Utilisé par {{tests}} test(s) · {{journeys}} parcours",
+      "unused": "Aucun test ni parcours ne l’utilise encore.",
+      "others_one": "voir l’autre",
+      "others_other": "voir les {{count}} autres",
+      "warning": "Modifier ce bloc relance {{tests}} test(s) et {{journeys}} parcours. La correction passe par une demande de fusion, comme un test."
     }
   }
 }
