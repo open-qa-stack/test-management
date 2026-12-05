@@ -104,8 +104,7 @@ describe("the screen of a recording", () => {
 
   it("starts a session from it with what the person asks, and says it starts, or why the instance refused", () => {
     const started: string[] = [];
-    const screen = (controls: StartControls) =>
-      createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, controls });
+    const screen = (controls: StartControls) => createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, controls });
     assert.match(textOf(render(screen({ start: () => undefined, pending: true }))), /Lancement…/);
     assert.match(textOf(render(screen({ start: () => undefined, refusal: "No such recording." }))), /Lancer No such recording\./);
     // Steps are drawn by a component with a state: the form is read on a recording without them.
