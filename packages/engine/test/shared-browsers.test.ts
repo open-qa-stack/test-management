@@ -530,6 +530,21 @@ describe("a run of a test kept as a recording", () => {
     });
     assert.deepEqual(recordings.kept, [recording]);
     assert.deepEqual([...(await browsers.trace("id-1"))], [7]);
+    // A credential of a test account the run typed is typed from its variable; one not set is no credential.
+    const EMAIL = { kind: "label", body: "Email", options: {} };
+    const signedIn = await browsersOf({ SHOP_USER: "max", SHOP_PASSWORD: "" }, true, [
+      done("goto", UI, 1),
+      done("fill", UI, 2, { locator: EMAIL, params: { value: "max" } }),
+      done("fill", UI, 3, { locator: EMAIL, params: { value: "" } }),
+    ]).recordRun(Uint8Array.of(9));
+    assert.deepEqual(
+      signedIn.steps.map(({ code }) => code),
+      [
+        'await page.goto("/");',
+        'await page.getByLabel("Email", { exact: true }).fill(process.env.SHOP_USER!);',
+        'await page.getByLabel("Email", { exact: true }).fill("");',
+      ],
+    );
     // The page of another application is kept of that application.
     const desk = await browsersOf(undefined, true, [done("goto", "http://localhost:3001/desk", 1)]).recordRun(Uint8Array.of(8));
     assert.deepEqual([desk.application, desk.environment], ["desk", "local"]);

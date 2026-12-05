@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  type Account,
   BrowsingRefusedError,
   DEFAULT_REPOSITORY,
   UnknownBrowserError,
@@ -309,8 +310,8 @@ export class SharedBrowsers {
       const actions = await this.#options.readTrace(file).catch(() => {
         throw new BrowsingRefusedError("The trace of the run cannot be read: run the test again, then start from its new execution.");
       });
-      const { application, environment, uiUrl } = await this.#shownAt(actions);
-      const steps = tracedSteps(actions, uiUrl);
+      const { application, environment, uiUrl, accounts } = await this.#shownAt(actions);
+      const steps = tracedSteps(actions, uiUrl, await this.#credentialsOf(accounts));
       if (steps.length === 0)
         throw new BrowsingRefusedError("The run did nothing on its page that a recording keeps: record the navigation on a browser instead.");
       const recording: Recording = { id, application, environment, startedAt: steps[0]!.at, stoppedAt: steps.at(-1)!.at, steps };
@@ -428,14 +429,15 @@ export class SharedBrowsers {
     return environment.uiUrl;
   }
 
-  /** The application and the environment whose user interface the first page of a run opened, with its address. */
-  async #shownAt(actions: readonly TracedAction[]): Promise<{ application: string; environment: string; uiUrl: string }> {
+  /** The application and the environment whose user interface the first page of a run opened, with its address and the test accounts of the application. */
+  async #shownAt(actions: readonly TracedAction[]): Promise<{ application: string; environment: string; uiUrl: string; accounts: readonly Account[] }> {
     const url = actions[0]?.url;
     const origin = url === undefined || !URL.canParse(url) ? undefined : new URL(url).origin;
     const revision = await this.#options.configuration.inForce();
     for (const application of revision?.document.applications ?? [])
       for (const { name, uiUrl } of application.environments)
-        if (uiUrl !== undefined && origin !== undefined && new URL(uiUrl).origin === origin) return { application: application.id, environment: name, uiUrl };
+        if (uiUrl !== undefined && origin !== undefined && new URL(uiUrl).origin === origin)
+          return { application: application.id, environment: name, uiUrl, accounts: application.authentication.accounts ?? [] };
     throw new BrowsingRefusedError(
       `No application of the configuration in force shows ${origin ?? "the page of the run"}: give its environment the address of its user interface, then start again.`,
     );
@@ -454,6 +456,13 @@ export class SharedBrowsers {
     const value = (await this.#options.env.current())[variable] ?? "";
     if (value === "") throw new BrowsingRefusedError(`The variable ${variable} is not set: give it its value in the settings, then try again.`);
     return { variable, value };
+  }
+
+  /** The credentials of test accounts that are set, each with the variable that holds it. */
+  async #credentialsOf(accounts: readonly Account[]): Promise<Map<string, string>> {
+    const env = await this.#options.env.current();
+    const variables = accounts.flatMap(({ usernameEnv, passwordEnv }) => [usernameEnv, passwordEnv]);
+    return new Map(variables.flatMap((variable) => (env[variable] ? [[env[variable], variable] as const] : [])));
   }
 
   /** Where the trace of a recording is written, its folder made first when asked. */
