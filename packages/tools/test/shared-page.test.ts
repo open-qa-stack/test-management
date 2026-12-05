@@ -174,6 +174,39 @@ describe("a page a person drives from the console", () => {
     await page.close();
   });
 
+  it("replays the steps of a recording by their locators, the values read as given, and says why one cannot be done", async () => {
+    const valueOf = (given: { value: string } | { variable: string }) => ("value" in given ? given.value : `<${given.variable}>`);
+    await page.replay({ kind: "fill", element: { label: "City" }, value: { variable: "CITY" } }, valueOf);
+    await page.replay({ kind: "click", element: { role: "button", name: "Ask" } }, valueOf);
+    assert.equal(await page.snapshot().then((tree) => tree.includes("Asked for <CITY>")), true);
+    await page.replay({ kind: "select", element: { label: "Kind" }, value: "car" }, valueOf);
+    await page.replay({ kind: "click", element: { label: "City" } }, valueOf);
+    await page.replay({ kind: "press", key: "End" }, valueOf);
+    await page.replay({ kind: "type", text: { value: "!" } }, valueOf);
+    assert.equal(await page.snapshot().then((tree) => tree.includes("<CITY>!")), true);
+    // What a step expects an element to show is checked: its value, its text whole or in part, or that it is visible.
+    await page.replay({ kind: "expect", element: { label: "City" }, shows: { value: "<CITY>!" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Ask" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { contains: "As" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" } }, valueOf);
+    await assert.rejects(
+      page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Asked" } }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects "Asked".',
+    );
+    assert.equal((await page.replay({ kind: "goto", url: "/second" }, valueOf)).url, `${site.origin}/second`);
+    assert.equal((await page.replay({ kind: "back" }, valueOf)).url, `${site.origin}/`);
+    await assert.rejects(page.replay({ kind: "goto", url: "mailto:someone@example.com" }, valueOf), /is no address of a page/);
+    await assert.rejects(
+      page.replay({ kind: "click", element: { role: "button", name: "Gone" } }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message.startsWith("The step could not be replayed: "),
+    );
+    const unset = () => {
+      throw new BrowsingRefusedError("The variable CITY is not set.");
+    };
+    await assert.rejects(page.replay({ kind: "type", text: { variable: "CITY" } }, unset), { message: "The variable CITY is not set." });
+    await page.close();
+  });
+
   it("keeps the Playwright trace between its start and its stop", async () => {
     const path = join(workspace, "trace.zip");
     await page.startTrace();

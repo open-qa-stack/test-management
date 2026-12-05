@@ -2203,6 +2203,10 @@
         "step": "Step pointed at",
         "whole": "The whole navigation"
       },
+      "replay": {
+        "action": "Replay",
+        "opening": "Opening a browser…"
+      },
       "block": {
         "title": "Make a block",
         "hint": "The block joins the test repository, where the tests and the agents reuse it: the steps to vary become its parameters, the secrets are read from their variable.",
@@ -2251,7 +2255,12 @@
         "ask": "Click the element or the area your request is about.",
         "expect": "Click the element whose value or text is expected: the recording checks it."
       },
-      "expect": "Expect a value"
+      "expect": "Expect a value",
+      "replay": {
+        "pending": "Replaying the recording…",
+        "done": "Recording replayed to the end: {{of}} steps.",
+        "failed": "Replay stopped at step {{step}} of {{of}}: {{reason}}"
+      }
     },
     "forbidden": {
       "title": "Forbidden to the agents",

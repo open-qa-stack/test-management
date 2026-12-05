@@ -96,6 +96,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.recordings": { client: "recordings" },
   "SharedBrowsers.recording": { client: "recording" },
   "SharedBrowsers.markStep": { client: "markStep" },
+  "SharedBrowsers.replay": { client: "replay" },
   "SharedBrowsers.cutStep": { client: "cutStep" },
   "RecordingBlocks.make": { client: "makeBlock" },
   "SharedBrowsers.trace": { address: "/recordings/", in: "src/browser/browser-paths.ts" },

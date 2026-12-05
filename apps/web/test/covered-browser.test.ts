@@ -117,6 +117,7 @@ describe("the screens of the browser are covered in full", () => {
     let saveRefusal: string | undefined;
     const openings: unknown[] = [];
     const marks: unknown[] = [];
+    const replays: unknown[] = [];
     let cuts = 0;
     const titles: string[] = [];
     const api: Api = (request) => {
@@ -178,6 +179,12 @@ describe("the screens of the browser are covered in full", () => {
         gestures.push(gesture);
         if (gesture.kind === "forward") return refused("There is no page forward.");
         return answer(BROWSER);
+      }
+      if (request.path === "/api/browsers/b-1/replay") {
+        replays.push(JSON.parse(request.body!));
+        // The first replay is refused, and the next goes to the end.
+        if (replays.length === 1) return refused("The recording is of shop, and this browser shows api.");
+        return answer({ browser: BROWSER, replayed: 3, of: 3 });
       }
       if (request.path === "/api/browsers/b-1/recording") return answer(request.method === "POST" ? BROWSER : RECORDING);
       if (request.path === "/api/browsers/b-1") {
@@ -265,6 +272,18 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByText("Secret · SHOP_CITY").waitFor();
         assert.deepEqual(marks, [{ kind: "varied" }, { kind: "varied" }, "DELETE", { kind: "secret", variable: "SHOP_CITY" }]);
 
+        // The person replays the recording on a browser of its application: a refusal to open one or to replay says why.
+        refusal = "No user interface in local.";
+        await page.getByRole("button", { name: "Rejouer" }).click();
+        await page.getByText("No user interface in local.").waitFor();
+        await page.getByRole("button", { name: "Rejouer" }).click();
+        await page.getByText("The recording is of shop, and this browser shows api.").waitFor();
+        await page.goto("http://console.test/#/browser?recording=r-1");
+        await page.getByRole("button", { name: "Rejouer" }).click();
+        await page.getByText("Enregistrement rejoué jusqu’au bout : 3 étapes.").waitFor();
+        assert.match(page.url(), /#\/browser\?id=b-1$/);
+        assert.deepEqual(replays, [{ recording: "r-1" }, { recording: "r-1" }]);
+        await page.goto("http://console.test/#/browser?recording=r-1");
         // The person cuts a step out, which a refusal may stop: the next ones move up a number.
         await page.getByRole("button", { name: "Retirer l’étape 2" }).click();
         await page.getByText("The recording has no step 2.").waitFor();

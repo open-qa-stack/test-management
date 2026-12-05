@@ -9,9 +9,12 @@ import {
   UnknownRecordingError,
   type BrowsedPage,
   type BrowsingEvent,
+  type Given,
   type OqasConfig,
   type Recording,
   type RecordingStorePort,
+  type RecordedStep,
+  type ReplayAction,
 } from "@open-qa-stack/domain";
 import type { SharedPageListener, SharedPages } from "@open-qa-stack/tools";
 import { SharedBrowsers } from "../src/index.ts";
@@ -70,6 +73,13 @@ function fakePage(listener: SharedPageListener) {
       return acted();
     },
     history: async (move: string) => (asked.push(move), acted()),
+    replay: async (action: ReplayAction, valueOf: (given: Given) => string) => {
+      if (action.kind === "press") throw new Error("The browser crashed.");
+      if (action.kind === "click" && "name" in action.element && action.element.name === "Gone")
+        throw new BrowsingRefusedError("The step could not be replayed: no such element.");
+      asked.push(`replay ${action.kind}${action.kind === "fill" ? ` ${valueOf(action.value)}` : ""}`);
+      return where;
+    },
     designate: async (generation: number, node: number) => (
       asked.push(`designate ${generation}/${node}`),
       { page: where, element: { role: "button", name: "Ask" }, code: ASK }
@@ -346,6 +356,54 @@ describe("the browsers of the instance a person drives", () => {
     assert.deepEqual(await browsers.recording(recording), marked);
     await assert.rejects(browsers.markStep(recording, 1, { kind: "varied" }), BrowsingRefusedError);
     await assert.rejects(browsers.markStep("nope", 1), UnknownRecordingError);
+  });
+
+  it("replay a recording on a browser of its application, step by step, until one cannot be done, and say why", async () => {
+    const browsers = browsersOf({ SHOP_PASSWORD: "p@ss" });
+    const { id } = await browsers.open("shop", "local");
+    const { id: other } = await browsers.open("desk", "local");
+    const told: BrowsingEvent[] = [];
+    await browsers.follow(id, (event) => told.push(event));
+    const step = (number: number, rest: Partial<RecordedStep>): RecordedStep => ({
+      number,
+      kind: "click",
+      at: "",
+      page: { url: UI, title: "Shop" },
+      code: "",
+      ...rest,
+    });
+    const kept = (steps: RecordedStep[]) =>
+      recordings.add({ id: `rec-${steps.length}`, application: "shop", environment: "api-only", startedAt: "", stoppedAt: "", steps });
+    await kept([
+      step(1, { kind: "open", value: "/" }),
+      step(2, { kind: "fill", locator: CITY, value: "Lyon" }),
+      step(3, { kind: "fill", locator: CITY, code: `await ${CITY}.fill(process.env.SHOP_PASSWORD!);` }),
+    ]);
+    assert.deepEqual(await browsers.replay(id, "rec-3"), { browser: browsers.list()[0], replayed: 3, of: 3 });
+    assert.deepEqual(asked.slice(-3), ["replay goto", "replay fill Lyon", "replay fill p@ss"]);
+    assert.equal(told.filter((event) => event.kind === "moved").length, 3);
+    await kept([
+      step(1, { kind: "open", value: "/" }),
+      step(2, { kind: "fill", locator: CITY, mark: { kind: "secret", variable: "SHOP_CITY" } }),
+      step(3, {}),
+      step(4, {}),
+    ]);
+    assert.deepEqual(await browsers.replay(id, "rec-4"), {
+      browser: browsers.list()[0],
+      replayed: 1,
+      of: 4,
+      failure: { step: 2, reason: "The variable SHOP_CITY is not set: give it its value in the settings, then replay." },
+    });
+    await kept([step(1, {}), step(2, { locator: 'page.getByRole("button", { name: "Gone" })' })]);
+    assert.deepEqual((await browsers.replay(id, "rec-2")).failure, {
+      step: 1,
+      reason: "Step 1 acts on an element no locator tells apart: cut it out of the recording, or record it again.",
+    });
+    await kept([step(1, { kind: "press", value: "Enter" })]);
+    await assert.rejects(browsers.replay(id, "rec-1"), /crashed/);
+    await assert.rejects(browsers.replay(other, "rec-3"), /The recording is of shop, and this browser shows desk: open a browser on shop to replay it\./);
+    await assert.rejects(browsers.replay(id, "nope"), UnknownRecordingError);
+    await assert.rejects(browsers.replay("nope", "rec-3"), UnknownBrowserError);
   });
 
   it("cut a step out of a recording kept, the next ones moving up a number, and refuse its only step", async () => {

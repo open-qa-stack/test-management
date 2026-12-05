@@ -8,12 +8,15 @@ import {
   UnknownRecordingError,
   type BrowserContext,
   markedSteps,
+  replayActionOf,
   cutSteps,
   type ConfigurationQueries,
   type DesignatedNode,
   type Designation,
   type Gesture,
+  type Given,
   type Recording,
+  type Replay,
   type RecordingStorePort,
   type RecordingSummary,
   type SharedBrowser,
@@ -164,6 +167,40 @@ export class SharedBrowsers {
     }
     session.moved(done.page, this.#at(), action);
     return session.view();
+  }
+
+  /**
+   * Replays a recording on a browser of its application, in any of its environments, step by step, as a test does: by
+   * the locators of the elements, with the values recorded and those of the variables that hold the secrets. The steps
+   * are not added to the recording the browser keeps, if it keeps one.
+   *
+   * @param id - The identifier of the browser.
+   * @param recordingId - The identifier of the recording.
+   * @returns The steps done, until the one that could not be, with why.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link UnknownRecordingError} when
+   * no recording is kept under its own; {@link BrowsingRefusedError} when the recording is of another application.
+   */
+  async replay(id: string, recordingId: string): Promise<Replay> {
+    const session = this.#session(id);
+    const { steps, application } = await this.recording(recordingId);
+    const shown = session.view().application;
+    if (application !== shown)
+      throw new BrowsingRefusedError(`The recording is of ${application}, and this browser shows ${shown}: open a browser on ${application} to replay it.`);
+    const env = await this.#options.env.current();
+    const valueOf = (given: Given) => {
+      if ("value" in given) return given.value;
+      const value = env[given.variable] ?? "";
+      if (value === "") throw new BrowsingRefusedError(`The variable ${given.variable} is not set: give it its value in the settings, then replay.`);
+      return value;
+    };
+    for (const step of steps)
+      try {
+        session.moved(await session.page.replay(replayActionOf(step), valueOf), this.#at(), undefined);
+      } catch (failure) {
+        if (!(failure instanceof BrowsingRefusedError)) throw failure;
+        return { browser: session.view(), replayed: step.number - 1, of: steps.length, failure: { step: step.number, reason: failure.message } };
+      }
+    return { browser: session.view(), replayed: steps.length, of: steps.length };
   }
 
   /**
