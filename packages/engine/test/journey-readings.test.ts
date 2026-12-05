@@ -34,7 +34,16 @@ const CATALOG: BlockCatalog = {
     {
       path: PATH,
       chain: [
-        { kind: "block", number: 1, application: "shop", name: "addToCart", title: "Add to the cart", inputs: [], outputs: [] },
+        {
+          kind: "block",
+          number: 1,
+          application: "shop",
+          name: "addToCart",
+          title: "Add to the cart",
+          path: "apps/shop/blocks/cart.ts",
+          inputs: [],
+          outputs: [],
+        },
         { kind: "relay", from: "shop", to: "desk", after: 1 },
       ],
       applications: ["shop", "desk", "bank"],

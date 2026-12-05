@@ -90,7 +90,7 @@ test("Quote to policy", async ({ page, desk }) => {
   "path": "journeys/customer-self-service/quotes/quote-to-policy.spec.ts",
   "chain": [
     {
-      "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote",
+      "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote", "path": "apps/customer-self-service/blocks/quote.ts",
       "inputs": [
         { "name": "type", "source": { "value": "\"car\"" } },
         { "name": "deductible", "source": { "data": "customers.max.deductible" } }
@@ -99,7 +99,7 @@ test("Quote to policy", async ({ page, desk }) => {
     },
     { "kind": "relay", "from": "customer-self-service", "to": "policy-management", "after": 1 },
     {
-      "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote",
+      "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote", "path": "apps/policy-management/blocks/policies.ts",
       "inputs": [{ "name": "quoteId", "source": { "block": 1, "data": "quoteId" } }],
       "outputs": []
     }
@@ -112,7 +112,7 @@ test("Quote to policy", async ({ page, desk }) => {
 }
 ```
 
-- `chain` holds the blocks, numbered from 1 in the order of the calls, and the relays. A call is that of a block when it calls, by the name it is exported under, a block of the file it imports it by name from; the others are left out. A relay is a step titled `Relay from <application> to <application>`, after the block before it in the code (`after`, 0 before the first).
+- `chain` holds the blocks, numbered from 1 in the order of the calls, each with the `path` of its file, and the relays. A call is that of a block when it calls, by the name it is exported under, a block of the file it imports it by name from; the others are left out. A relay is a step titled `Relay from <application> to <application>`, after the block before it in the code (`after`, 0 before the first).
 - Each input of a block says where its value comes from: `block` and `data`, what a block before gave back and the name it is bound to; `data` alone, an object of the data of the test, by the code that names it; `value`, a value written in place. An argument is matched with the parameter at its place: one the block acts with, such as the page, gives no input; an object written in place gives an input by property.
 - `outputs` are the names what a block gives back is bound to: a variable, or each one an object pattern destructures.
 - `applications` are those the journey goes through, in the order it first reaches them, by its blocks and its relays.
@@ -131,9 +131,9 @@ The journey of the path, as the catalogue holds it, with what its latest passage
 {
   "path": "journeys/customer-self-service/quotes/quote-to-policy.spec.ts",
   "chain": [
-    { "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote", "inputs": [], "outputs": ["quoteId"], "passage": { "state": "passed", "duration": 1840 } },
+    { "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote", "path": "apps/customer-self-service/blocks/quote.ts", "inputs": [], "outputs": ["quoteId"], "passage": { "state": "passed", "duration": 1840 } },
     { "kind": "relay", "from": "customer-self-service", "to": "policy-management", "after": 1, "passage": { "state": "failed", "duration": 30000 } },
-    { "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote", "inputs": [], "outputs": [], "passage": { "state": "not_run" } }
+    { "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote", "path": "apps/policy-management/blocks/policies.ts", "inputs": [], "outputs": [], "passage": { "state": "not_run" } }
   ],
   "passage": { "execution": "0135e6ed-c915-4346-88fb-9f25e6602534", "ranAt": "2026-12-05T10:00:00.000Z", "environment": "local", "status": "unexpected" },
   "applications": [

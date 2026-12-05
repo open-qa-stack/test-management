@@ -40,6 +40,7 @@ const CATALOG: BlockCatalog = {
           application: "shop",
           name: "addToCart",
           title: "Add to the cart",
+          path: "apps/shop/blocks/cart.ts",
           inputs: [{ name: "item", source: { value: '"hat"' } }],
           outputs: ["count"],
         },

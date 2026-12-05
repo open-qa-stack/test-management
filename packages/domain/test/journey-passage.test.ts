@@ -11,6 +11,7 @@ const block = (number: number, application: string, name: string): ChainedBlock 
   application,
   name,
   title: `Title of ${name}`,
+  path: `apps/${application}/blocks/${name}.ts`,
   inputs: [],
   outputs: [],
 });

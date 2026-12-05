@@ -46,6 +46,8 @@ export interface ChainedBlock {
   readonly application: string;
   readonly name: string;
   readonly title: string;
+  /** The path of its file, relative to the root of the test repository. */
+  readonly path: string;
   /** Its inputs the call gives, each with where its value comes from. */
   readonly inputs: readonly { readonly name: string; readonly source: InputSource }[];
   /** The names what it gives back is bound to. */
