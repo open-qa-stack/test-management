@@ -362,6 +362,7 @@ export { relayOf, relayTitle, type RelayLink } from "./blocks/relay-title.ts";
 export {
   PRESSED_KEYS,
   type BrowsedPage,
+  type SharedBrowserReader,
   type BrowserContext,
   type BrowsingEvent,
   type Designation,

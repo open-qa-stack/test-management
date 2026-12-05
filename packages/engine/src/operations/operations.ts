@@ -80,7 +80,7 @@ export const ENGINE_OPERATIONS: MethodsOf = OPERATIONS;
  * - `RepositoryTests.source`: the source of a test is read from it.
  * - `DesignedTests.list` and `DesignedTests.refresh`: the review reads the tests the designs wrote from it; a host reads them again as it starts, as do the end of a session and the resynchronisation.
  * - `Schedules.start` and `Schedules.stop`: the host that launches the tests of the schedules starts and stops them as it starts and stops.
- * - `SharedBrowsers.context`: the sessions read what a browser shows as they open one asked from it.
+ * - `SharedBrowsers.context` and `SharedBrowsers.capture`: the sessions read what a browser shows as they open one asked from it, and their agents read it again.
  */
 export const HOST_METHODS = {
   Sessions: ["start", "stop"],
@@ -92,5 +92,5 @@ export const HOST_METHODS = {
   RepositoryTests: ["list", "refresh", "source"],
   DesignedTests: ["list", "refresh"],
   Schedules: ["start", "stop"],
-  SharedBrowsers: ["closeAll", "context"],
+  SharedBrowsers: ["capture", "closeAll", "context"],
 } as const satisfies MethodsOf;
