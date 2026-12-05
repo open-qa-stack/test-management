@@ -1976,6 +1976,20 @@ describe("the effect of a scenario on the data of the environment", () => {
     assert.equal(typeof (await (await saved()).tool().execute({ scenarios: [told("read", [1, 3])] })), "string");
   });
 
+  it("refuses a scenario that writes on an application the person asks to leave as found, unless a step restores", async () => {
+    const restoring = { action: "Put the order back", actions: [1], restores: true, expects: [{ result: "The orders", shows: ["Orders"], absent: [] }] };
+    const writing = (...last: Scenario["steps"]) => scenario("a", { effect: "write", data: [], steps: [...told("write", [1, 2]).steps, ...last] });
+    const refused = (await (await saved({ restored: ["shop"] })).tool().execute({ scenarios: [writing()] })) as { error: string };
+    assert.match(
+      refused.error,
+      /Refused \(PLAN-RESTORE\): scenario a writes on shop, where the person asks that the tests leave nothing: add a last step that restores, which puts back all the scenario changed, the data it created too\./,
+    );
+    const kept = (await (await saved({ restored: ["shop"] })).tool().execute({ scenarios: [writing(restoring)] })) as string | { error: string };
+    assert.ok(typeof kept === "string" || !kept.error.includes("where the person asks"), JSON.stringify(kept));
+    // Another application left as found asks nothing of it.
+    assert.equal(typeof (await (await saved({ restored: ["desk"] })).tool().execute({ scenarios: [told("write", [1, 2])] })), "string");
+  });
+
   it("refuses a scenario that writes, makes go a text it starts from and never brings it back, and keeps one that puts it back", async () => {
     const step = (action: string, actions: number[], shows: string[], absent: string[] = []) => ({
       action,

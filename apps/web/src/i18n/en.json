@@ -653,6 +653,12 @@
         "read-write": "Read and write: may create or change, never remove"
       },
       "explorationDefault": "Read only (default)",
+      "leftDatas": {
+        "allowed": "No matter: the tests may leave what they write",
+        "preferably-restored": "Preferably: put back what can be, else write on data of their own",
+        "restored": "Leave nothing: every test puts back all it changed"
+      },
+      "leftDataDefault": "Preferably restored (default)",
       "notProduction": "Open QA Stack is not meant for production: the agents write and run tests there, explore the interface and may create data. Choose below, under « Advanced », what is allowed there.",
       "allowDesign": "The agents may write tests on this environment",
       "allowRun": "Tests may run on this environment",
@@ -671,6 +677,8 @@
       "uiUrl": "Address of the interface",
       "exploration": "Exploration of the interface",
       "explorationHint": "What the agent that explores the interface may do with the data of this environment.",
+      "leftData": "Data the tests write",
+      "leftDataHint": "What the tests may leave of the data they write here, when no command resets them.",
       "resetCommand": "Command that resets the data",
       "resetCommandHint": "Run in the test repository before each run of the tests, in each environment that gives none of its own: the tests may then change the data freely. Give it by environment where a shared environment cannot be reset.",
       "environmentResetHint": "Run in the test repository before each run of the tests in this environment, in place of that of the application.",

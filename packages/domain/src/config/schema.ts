@@ -255,6 +255,11 @@ export const configSchema = {
           description:
             "What the agent that explores the user interface may do in this environment: `read-only`, the default, it changes no data; `read-write`, it may submit the forms that create or change data, never those that remove any.",
         },
+        leftData: {
+          enum: ["allowed", "preferably-restored", "restored"],
+          description:
+            "What the tests may leave of the data they write in this environment, when no command resets them: `allowed`, anything; `preferably-restored`, the default, what they can put back is put back, else they write on data of their own, such as a customer they sign up themselves; `restored`, nothing: each scenario that writes puts back all it changed, its own data too.",
+        },
         allow: {
           type: "object",
           additionalProperties: false,

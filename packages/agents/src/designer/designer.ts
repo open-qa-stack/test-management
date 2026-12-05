@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import {
   resetApplications,
+  restoredApplications,
   CONFIG_FILE_NAME,
   GLOBAL_SETUP,
   GLOBAL_SETUP_FILE,
@@ -498,6 +499,7 @@ export class Designer {
           ...(this.options.planned === undefined ? {} : { earlier: earlierScenarios(this.options.planned) }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
           reset: resetApplications(applications, knowledgeBase.environment),
+          restored: restoredApplications(applications, knowledgeBase.environment),
           features: mappedFeatures(
             cards,
             applications.map((application) => application.id),

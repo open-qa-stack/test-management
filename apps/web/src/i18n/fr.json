@@ -653,6 +653,12 @@
         "read-write": "Lecture et écriture : peut créer ou modifier, jamais supprimer"
       },
       "explorationDefault": "Lecture seule (par défaut)",
+      "leftDatas": {
+        "allowed": "Peu importe : les tests peuvent laisser ce qu’ils écrivent",
+        "preferably-restored": "De préférence : remettre en état ce qui peut l’être, sinon écrire sur des données à eux",
+        "restored": "Ne rien laisser : chaque test remet en état tout ce qu’il a changé"
+      },
+      "leftDataDefault": "Remise en état de préférence (par défaut)",
       "notProduction": "Open QA Stack n’est pas fait pour la production : les agents y écrivent et y exécutent des tests, explorent l’interface et peuvent y créer des données. Choisissez ci-dessous, dans « Avancé », ce qui y est permis.",
       "allowDesign": "Les agents peuvent écrire des tests sur cet environnement",
       "allowRun": "Les tests peuvent s’exécuter sur cet environnement",
@@ -671,6 +677,8 @@
       "uiUrl": "Adresse de l’interface",
       "exploration": "Exploration de l’interface",
       "explorationHint": "Ce que l’agent qui explore l’interface peut faire des données de cet environnement.",
+      "leftData": "Données écrites par les tests",
+      "leftDataHint": "Ce que les tests peuvent laisser des données qu’ils écrivent ici, quand aucune commande ne les remet à zéro.",
       "resetCommand": "Commande de remise à zéro des données",
       "resetCommandHint": "Lancée dans le dépôt de tests avant chaque passage des tests, dans chaque environnement qui n’en donne pas : les tests peuvent alors modifier les données librement. Donnez-la par environnement là où un environnement partagé ne peut pas être remis à zéro.",
       "environmentResetHint": "Lancée dans le dépôt de tests avant chaque passage des tests dans cet environnement, à la place de celle de l’application.",
