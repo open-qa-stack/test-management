@@ -92,7 +92,7 @@ export function RecordingScreen({ project, recording, controls, marking }: Recor
       }
     >
       <Ask controls={controls} />
-      <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.mark.hint") })}>
+      <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.marks.hint") })}>
         {marking?.refusal !== undefined && (
           <p className="browser-refusal small" role="alert">
             {marking.refusal}

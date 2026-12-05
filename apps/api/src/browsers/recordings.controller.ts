@@ -12,7 +12,7 @@ function stepNumberOf(step: string): number {
 }
 
 /**
- * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/mark` and
+ * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/marking` and
  * `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the instance, said in HTTP.
  */
 @Controller("recordings")
@@ -38,7 +38,7 @@ export class RecordingsController {
   }
 
   /** @returns The recording once the value of the step is marked: a secret a variable gives, or data the tests vary. */
-  @Put(":id/steps/:number/mark")
+  @Put(":id/steps/:number/marking")
   @Header("Cache-Control", "no-store")
   mark(@Param("id") id: string, @Param("number") number: string, @Body() body: unknown): Promise<Recording> {
     const step = stepNumberOf(number);
@@ -48,7 +48,7 @@ export class RecordingsController {
   }
 
   /** @returns The recording once the mark of the step is taken away. */
-  @Delete(":id/steps/:number/mark")
+  @Delete(":id/steps/:number/marking")
   @Header("Cache-Control", "no-store")
   unmark(@Param("id") id: string, @Param("number") number: string): Promise<Recording> {
     return this.#browsers.markStep(id, stepNumberOf(number));

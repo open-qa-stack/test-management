@@ -2168,7 +2168,7 @@
       "of": "{{application}} · {{environment}}, from {{start}} to {{stop}}",
       "reading": "Reading the recording",
       "back": "Browser",
-      "mark": {
+      "marks": {
         "hint": "Mark the value of a step: to vary, the tests try others; secret, the test reads it from a variable and the recording forgets it.",
         "vary": "Vary",
         "unvary": "Stop varying",

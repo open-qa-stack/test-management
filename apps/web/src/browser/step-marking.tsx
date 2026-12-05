@@ -24,14 +24,14 @@ export interface MarkControls {
 export function StepMarking({ step, controls }: { readonly step: RecordedStep; readonly controls: MarkControls }): ReactNode {
   const { number, kind, value, mark } = step;
   if (kind !== "fill" && kind !== "type" && kind !== "select") return null;
-  if (mark?.kind === "secret") return <Badge tone="ai">{t("browser.recording.mark.secret", { variable: mark.variable })}</Badge>;
+  if (mark?.kind === "secret") return <Badge tone="ai">{t("browser.recording.marks.secret", { variable: mark.variable })}</Badge>;
   const disabled = controls.pending === true;
   if (mark?.kind === "varied")
     return (
       <span className="step-marking">
-        <Badge tone="info">{t("browser.recording.mark.varied")}</Badge>
+        <Badge tone="info">{t("browser.recording.marks.varied")}</Badge>
         <button type="button" className="btn sm" disabled={disabled} onClick={() => controls.mark(number)}>
-          {t("browser.recording.mark.unvary")}
+          {t("browser.recording.marks.unvary")}
         </button>
       </span>
     );
@@ -44,7 +44,7 @@ export function StepMarking({ step, controls }: { readonly step: RecordedStep; r
     <span className="step-marking">
       {value !== undefined && (
         <button type="button" className="btn sm" disabled={disabled} onClick={() => controls.mark(number, { kind: "varied" })}>
-          {t("browser.recording.mark.vary")}
+          {t("browser.recording.marks.vary")}
         </button>
       )}
       {kind !== "select" && (
@@ -53,12 +53,12 @@ export function StepMarking({ step, controls }: { readonly step: RecordedStep; r
             name="variable"
             required
             pattern={VARIABLE}
-            aria-label={t("browser.recording.mark.variable")}
-            title={t("browser.recording.mark.variableHint")}
+            aria-label={t("browser.recording.marks.variable")}
+            title={t("browser.recording.marks.variableHint")}
             placeholder="SHOP_PASSWORD"
           />
           <button type="submit" className="btn sm" disabled={disabled}>
-            {t("browser.recording.mark.makeSecret")}
+            {t("browser.recording.marks.makeSecret")}
           </button>
         </form>
       )}

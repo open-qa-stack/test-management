@@ -2168,7 +2168,7 @@
       "of": "{{application}} · {{environment}}, du {{start}} au {{stop}}",
       "reading": "Lecture de l’enregistrement",
       "back": "Navigateur",
-      "mark": {
+      "marks": {
         "hint": "Marquez la valeur d’une étape : à varier, les tests en essaient d’autres ; secrète, le test la lit d’une variable et l’enregistrement l’oublie.",
         "vary": "À varier",
         "unvary": "Ne plus varier",

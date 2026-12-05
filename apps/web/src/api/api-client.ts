@@ -769,7 +769,7 @@ export class ApiClient {
    * @returns The recording, its steps as they are now kept.
    */
   public markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
-    const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/mark`;
+    const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/marking`;
     return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
   }
 

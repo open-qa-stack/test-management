@@ -163,8 +163,8 @@ describe("the client of the API, for the documents of the knowledge sources", ()
         ["/api/browsers", undefined, undefined],
         ["/api/recordings", undefined, undefined],
         ["/api/recordings/r%201", undefined, undefined],
-        ["/api/recordings/r%201/steps/3/mark", "PUT", '{"kind":"varied"}'],
-        ["/api/recordings/r%201/steps/3/mark", "DELETE", undefined],
+        ["/api/recordings/r%201/steps/3/marking", "PUT", '{"kind":"varied"}'],
+        ["/api/recordings/r%201/steps/3/marking", "DELETE", undefined],
       ],
     );
     const closed = clientOf(() => new Response(null, { status: 204 }));

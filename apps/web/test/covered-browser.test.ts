@@ -113,7 +113,7 @@ describe("the screens of the browser are covered in full", () => {
       if (request.path === "/api/configuration") return answer(CONFIGURATION);
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(TYPED);
-      if (request.path === "/api/recordings/r-1/steps/3/mark") {
+      if (request.path === "/api/recordings/r-1/steps/3/marking") {
         marks.push(request.method === "PUT" ? JSON.parse(request.body!) : request.method);
         if (marks.length === 1) return refused("Step 3 keeps no value to vary: mark it a secret to name its variable.");
         const mark = request.method === "PUT" ? (JSON.parse(request.body!) as StepMark) : undefined;
