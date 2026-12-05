@@ -306,7 +306,7 @@ describe("the thread of a session", () => {
     const events = EVENTS.map((event) => (event.type === "user_message" ? { ...event, context: "The person shows the agents a page." } : event));
     assert.match(
       thread(liveOf(RUNNING, {}, events)),
-      /<span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><details class="request-context"><summary>Ce que voient les agents<\/summary><pre>The person shows the agents a page\.<\/pre><\/details>/,
+      /<span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><details class="request-context"><summary>Contexte transmis aux agents<\/summary><pre>The person shows the agents a page\.<\/pre><\/details>/,
     );
   });
 

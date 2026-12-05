@@ -257,7 +257,7 @@
     "notes_other": "{{count}} notes of the harness",
     "yourMessage": "Your message: ",
     "yourRequest": "Your request: ",
-    "context": "What the agents are shown",
+    "context": "Context passed to the agents",
     "deliveredTo": "delivered to {{name}}",
     "agentsWork": "The agents are working",
     "agentWorks": "{{name}} is working",
