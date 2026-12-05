@@ -121,6 +121,10 @@ describe("the code of the console is covered in full", () => {
         const again = page.waitForResponse((response) => response.url().includes("/api/blocks/journey") && response.status() === 200);
         listed.launches = { last: { ...listed.launches.running!, endedAt: "2026-11-20T10:02:00.000Z", execution: "e1" } };
         await again;
+        // A block is added in a panel over the journey.
+        await page.getByRole("link", { name: "Ajouter un bloc" }).click();
+        await page.getByRole("dialog", { name: "Ajouter un bloc au parcours" }).waitFor();
+        await page.goto(`http://console.test/#/blocks/journey?path=${encodeURIComponent(JOURNEY_PATH)}`);
         // On a phone the chain reads in one column: nothing overflows, every target takes a thumb.
         await page.setViewportSize({ width: 390, height: 844 });
         assert.equal(await overflowOf(page), 0);
@@ -130,6 +134,56 @@ describe("the code of the console is covered in full", () => {
     );
     assert.ok(screen!.lines.length > 0, "the module is in the build");
     assert.deepEqual(screen!.uncovered, []);
+  });
+
+  it("runs every line of the panel that adds a block to a journey in the browser: refused once, then asked of the agents", async () => {
+    const listed = new ListedInstance();
+    const openings: { request: string }[] = [];
+    const api: Api = (request) => {
+      if (request.path === "/api/blocks/journey") return { status: 200, body: JSON.stringify(JOURNEY) };
+      if (request.path === "/api/blocks") return { status: 200, body: JSON.stringify(CATALOG) };
+      if (request.path === "/api/sessions" && request.method === "POST") {
+        openings.push(JSON.parse(request.body!) as { request: string });
+        return openings.length === 1
+          ? { status: 409, body: JSON.stringify({ code: "conflict", detail: "A design runs already." }) }
+          : { status: 200, body: JSON.stringify({ id: "s-add" }) };
+      }
+      return listed.api(request);
+    };
+    const [panel] = await app().measure(
+      ["src/journeys/journey-addition-panel.tsx"],
+      async (page) => {
+        await page.goto(`http://console.test/#/blocks/journey?path=${encodeURIComponent(JOURNEY_PATH)}`);
+        await page.getByRole("link", { name: "Ajouter un bloc" }).click();
+        const dialog = page.getByRole("dialog", { name: "Ajouter un bloc au parcours" });
+        await dialog.getByText("déjà au rang 2").waitFor();
+        // On a phone the panel takes the whole screen: nothing overflows, every target takes a thumb.
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await overflowOf(page), 0);
+        assert.deepEqual(await tooSmallOf(page), []);
+        const submit = dialog.getByRole("button", { name: "Demander l’ajout" });
+        assert.equal(await submit.isDisabled(), true);
+        await dialog.getByRole("searchbox", { name: "Chercher un bloc" }).fill("nothing of the kind");
+        await dialog.getByText("Aucun bloc ne correspond.").waitFor();
+        await dialog.getByRole("searchbox", { name: "Chercher un bloc" }).fill("sign");
+        await dialog.getByRole("radio", { name: /Sign in/ }).check();
+        // The output of block 2 is offered after it, and taken back at the start, where only the test data is.
+        await dialog.getByRole("combobox", { name: /email/ }).selectOption("2:quoteRequestId");
+        await dialog.getByRole("combobox", { name: "Position" }).selectOption("0");
+        await dialog.getByText("Cette source n’existe plus").waitFor();
+        await dialog.getByRole("combobox", { name: /email/ }).selectOption(":customers.max");
+        await dialog.getByRole("textbox", { name: "Vérification après le bloc" }).fill("The customer is signed in");
+        await submit.click();
+        await dialog.getByRole("alert").getByText("A design runs already.").waitFor();
+        await submit.click();
+        await page.waitForURL(/#\/agent\/sessions\/s-add$/);
+        assert.match(openings[1]!.request, /add the block signIn \("Sign in"\) of apps\/customer-self-service\/blocks\/session\.ts, at the start/);
+        assert.match(openings[1]!.request, /email ← the test data customers\.max/);
+      },
+      api,
+    );
+    assert.ok(panel!.lines.length > 0, "the module is in the build");
+    assert.deepEqual(panel!.uncovered, []);
   });
 
   it("runs every line of the screen of the defects in the browser, from the menu, and moves a defect as the person asks", async () => {

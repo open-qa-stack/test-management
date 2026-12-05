@@ -10,7 +10,9 @@ import { hrefTo } from "../routing/route.ts";
 import { TestRelaunch, type RelaunchState } from "../tests/test-relaunch.tsx";
 import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
+import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
+import { JOURNEY_PATH } from "./journey-paths.ts";
 import { journeyEnvironment, journeyVerdict, shownAddresses, type JourneyVerdict, type Reaches } from "./journey-verdict.ts";
 
 /** What runs the journey again, which a static rendering of the screen has none of. */
@@ -120,7 +122,10 @@ function Chain({ chain, applications, path }: { readonly chain: readonly PassedL
           · {t("journey.chain.blocks", { count: blocks })} · {t("journey.chain.applications", { count: applications })} · {t("journey.chain.run")}
         </span>
         <a className="btn sm" href={hrefTo("/agent", { request: t("journey.askRequest", { path }) })}>
-          {t("journey.ask")}
+          <Icon name="agent" size={12} /> {t("journey.ask")}
+        </a>
+        <a className="btn sm" href={hrefTo(JOURNEY_PATH, { path, panel: "add" })}>
+          <Icon name="plus" size={12} /> {t("journey.addBlock")}
         </a>
       </div>
       {chain.length === 0 ? (
@@ -223,7 +228,7 @@ function Facts({ journey, verdict }: { readonly journey: JourneyReading; readonl
  * The screen of a journey across applications: the blocks it chains, as its code calls them, each with what it is given
  * and what it gives back, the relays checked between applications, and how each ended in its latest passage; what it
  * passes on from a block to another; the applications it goes through, with their addresses and whether they answer. It
- * is run again from here; nothing of the chain is edited here: that is asked of the agent.
+ * is run again from here; a block is added to it in a panel, which asks the agents: nothing of the chain is edited here.
  *
  * @param props - The name of the project, the journey, what the console found of its addresses, and what runs it again.
  * @returns The screen.

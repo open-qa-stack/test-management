@@ -381,6 +381,7 @@ export type {
   WrittenExpression,
 } from "./blocks/journey.ts";
 export { journeyChain, type ChainableBlock } from "./blocks/journey-chain.ts";
+export { additionRequest, additionSources, sameSource, type AdditionSource, type JourneyAddition } from "./blocks/journey-addition.ts";
 export { journeyPassage } from "./blocks/journey-passage.ts";
 export { UnknownJourneyError } from "./blocks/unknown-journey-error.ts";
 export {

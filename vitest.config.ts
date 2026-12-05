@@ -131,6 +131,7 @@ export default defineConfig({
         "**/src/defects/defects-page.tsx",
         "**/src/blocks/blocks-page.tsx",
         "**/src/journeys/journey-page.tsx",
+        "**/src/journeys/journey-addition-panel.tsx",
         "**/src/memory/memory-page.tsx",
         "**/src/executions/executions-page.tsx",
         "**/src/executions/execution-page.tsx",
