@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { BrowsingEvent, Designation, Gesture, RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { BrowsingEvent, DesignatedNode, Designation, Gesture, RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { ApiError } from "../api/api-error.ts";
 import type { StreamState } from "../api/event-stream.ts";
 import { api } from "../api/instance-api.ts";
-import { browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
+import { hrefTo } from "../routing/route.ts";
+import { AskPanel } from "./ask-panel.tsx";
+import { askHref, browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
 import { ForbiddenPanel } from "./forbidden-panel.tsx";
 import type { ArmedCredential } from "./gesture-capture.ts";
-import { LiveScreen } from "./live-screen.tsx";
+import { LiveScreen, type Designating } from "./live-screen.tsx";
 import { LiveView } from "./live-view.tsx";
 import { useBrowsable } from "./use-browsable.ts";
 import { useForbidden, type Forbidden } from "./use-forbidden.ts";
@@ -38,11 +40,40 @@ function Forbidding({
   );
 }
 
+/** What a person asks the agents of: the element they designated, by its node and as a test finds it; the page whole otherwise. */
+interface Asked {
+  readonly element: DesignatedNode;
+  readonly designation: Designation;
+}
+
+/** The panel that asks the agents something of the page of a browser, or of the element the person designated on it. */
+function Asking({ id, browser, asked }: { readonly id: string; readonly browser: SharedBrowser; readonly asked: Asked | undefined }): ReactNode {
+  const [starting, setStarting] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
+  const start = (request: string): void => {
+    setStarting({ pending: true });
+    api.open({ request, browser: { id, ...(asked === undefined ? {} : { element: asked.element }) } }).then(
+      (session) => window.location.assign(hrefTo(`/agent/sessions/${session.id}`)),
+      (error: ApiError) => setStarting({ refusal: error.message }),
+    );
+  };
+  return (
+    <AskPanel
+      close={browserHref(id)}
+      page={asked?.designation.page ?? browser.page}
+      designation={asked?.designation}
+      pending={starting.pending === true}
+      refusal={starting.refusal}
+      controls={{ start }}
+    />
+  );
+}
+
 /**
  * The screen of a browser of the instance open, in a browser: it shows its page live, sends what the person does on it,
  * one gesture after the other, and follows the recording under way, whose steps come with the events of the browser.
  *
- * The person may designate an element of the page, then forbid it the agents in the panel of the address `?panel=forbidden`.
+ * The person may designate an element of the page, then forbid it the agents in the panel of the address `?panel=forbidden`,
+ * or ask them something of it, or of the page whole, in the panel `?panel=ask`.
  *
  * @param props - The name of the project, the identifier of the browser, and the panel open.
  * @returns The screen.
@@ -55,8 +86,9 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
   const [armed, setArmed] = useState<ArmedCredential>();
   const [pending, setPending] = useState(0);
   const [refusal, setRefusal] = useState<string>();
-  const [designating, setDesignating] = useState(false);
+  const [designating, setDesignating] = useState<Designating>();
   const [designation, setDesignation] = useState<Designation>();
+  const [asked, setAsked] = useState<Asked>();
   const applications = useBrowsable();
   const forbidden = useForbidden(browser?.application);
   useEffect(() => {
@@ -95,13 +127,18 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
   }, []);
   const designate = useCallback(
     (generation: number, node: number) => {
-      setDesignating(false);
+      setDesignating(undefined);
       ask(api.designate(id, generation, node), (designated) => {
-        setDesignation(designated);
-        window.location.hash = forbiddenHref(id);
+        if (designating === "ask") {
+          setAsked({ element: { generation, node }, designation: designated });
+          window.location.hash = askHref(id);
+        } else {
+          setDesignation(designated);
+          window.location.hash = forbiddenHref(id);
+        }
       });
     },
-    [ask, id],
+    [ask, designating, id],
   );
   const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
   return (
@@ -115,11 +152,18 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
       {...(armed === undefined ? {} : { armed })}
       pending={pending > 0}
       {...(refusal === undefined ? {} : { refusal })}
-      designating={designating}
+      {...(designating === undefined ? {} : { designating })}
       {...(forbidden.areas === undefined ? {} : { forbidden: forbidden.areas.length })}
       {...(browser === undefined
         ? {}
-        : { panel: panel === "forbidden" ? <Forbidding id={id} browser={browser} designation={designation} forbidden={forbidden} /> : undefined })}
+        : {
+            panel:
+              panel === "forbidden" ? (
+                <Forbidding id={id} browser={browser} designation={designation} forbidden={forbidden} />
+              ) : panel === "ask" ? (
+                <Asking id={id} browser={browser} asked={asked} />
+              ) : undefined,
+          })}
       stage={
         browser === undefined ? null : (
           <LiveView
@@ -129,7 +173,7 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
             send={send}
             armed={armed}
             disarm={() => setArmed(undefined)}
-            designating={designating}
+            designating={designating !== undefined}
             designate={designate}
           />
         )
@@ -145,6 +189,11 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
         stop: () => ask(api.stopRecording(id), (kept) => (window.location.hash = recordingHref(kept.id))),
         arm: setArmed,
         designate: setDesignating,
+        askPage: () => {
+          setDesignating(undefined);
+          setAsked(undefined);
+          window.location.hash = askHref(id);
+        },
         close: () => ask(api.closeBrowser(id), () => (window.location.hash = browserHref())),
       }}
     />

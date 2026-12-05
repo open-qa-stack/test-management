@@ -2227,7 +2227,12 @@
       "forbiddenList": "Forbidden",
       "forbiddenCount_one": "{{count}} forbidden",
       "forbiddenCount_other": "{{count}} forbidden",
-      "designating": "Click the element or the zone to forbid the agents."
+      "ask": "Ask the agents",
+      "wholePage": "The whole page",
+      "designating": {
+        "forbid": "Click the element or the area to forbid the agents.",
+        "ask": "Click the element or the area your request is about."
+      }
     },
     "forbidden": {
       "title": "Forbidden to the agents",
@@ -2251,6 +2256,17 @@
       "none": "Nothing is forbidden to the agents in this application.",
       "everyPage": "every page",
       "remove": "Remove"
+    },
+    "ask": {
+      "title": "Ask the agents",
+      "lead": "The agents see the page, the element designated and what the page shows. They open a session you follow, and answer.",
+      "page": "Page:",
+      "designated": "Element designated:",
+      "unlocated": "No locator tells the element designated apart: the agents know it.",
+      "request": "Your request",
+      "placeholder": "For instance: why is this button grey? Test this form; vary the amounts of this field.",
+      "submit": "Start",
+      "starting": "Starting…"
     }
   }
 }

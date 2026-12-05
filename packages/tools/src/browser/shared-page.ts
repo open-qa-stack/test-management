@@ -2,6 +2,7 @@ import type { Browser, BrowserContext, ElementHandle, Page } from "playwright-co
 import { BrowsingRefusedError, type BrowsedPage, type Designation, type PressedKey } from "@open-qa-stack/domain";
 import { PageRecording, type SharedPageListener } from "./page-recorder.ts";
 import { focusedElement, heldValue, recordAgain, recordedNode } from "./page-scripts.ts";
+import { pageSnapshot } from "./page-snapshot.ts";
 import { elementTarget } from "./recommended-target.ts";
 import { targetCode, type Target } from "./target.ts";
 import { shortText } from "./short-text.ts";
@@ -107,6 +108,11 @@ export class SharedPage {
       const { exact: _exact, ...element } = target;
       return { page: await this.where(), element, code: targetCode(target) };
     });
+  }
+
+  /** Tells what the page shows, as an agent reads it: its accessibility tree, with the locator of each element one acts on. */
+  public snapshot(): Promise<string> {
+    return this.#serial(async () => (await pageSnapshot(this.#page)).page);
   }
 
   /** Types a text where the page has its focus. */

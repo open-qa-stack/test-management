@@ -6,8 +6,10 @@ import {
   DEFAULT_REPOSITORY,
   UnknownBrowserError,
   UnknownRecordingError,
+  type BrowserContext,
   markedSteps,
   type ConfigurationQueries,
+  type DesignatedNode,
   type Designation,
   type Gesture,
   type Recording,
@@ -164,6 +166,25 @@ export class SharedBrowsers {
    */
   async designate(id: string, generation: number, node: number): Promise<Designation> {
     return this.#session(id).page.designate(generation, node);
+  }
+
+  /**
+   * Tells what the agents are shown of a browser a person asks them something from: its application, where its page
+   * is, the element the person designated on it, when they did, and what the page shows.
+   *
+   * @param id - The identifier of the browser.
+   * @param element - The element designated, by its node in the generation the person saw; none for the page whole.
+   * @returns The browser, as the agents are shown it.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when
+   * the node is of a page that changed since, or no longer on it.
+   */
+  async context(id: string, element?: DesignatedNode): Promise<BrowserContext> {
+    const session = this.#session(id);
+    const { application, environment } = session.view();
+    const { page, ...designated } = await (element === undefined
+      ? session.page.where().then((where) => ({ page: where }))
+      : session.page.designate(element.generation, element.node));
+    return { application, environment, page, ...(element === undefined ? {} : { designated }), snapshot: await session.page.snapshot() };
   }
 
   /**

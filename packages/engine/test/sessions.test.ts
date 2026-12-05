@@ -3,15 +3,17 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import {
+  browserBrief,
   CONFIG_FILE_NAME,
   DomainRefusedError,
   navigationBrief,
   SessionEndedError,
   SessionStateError,
+  UnknownBrowserError,
   UnknownRecordingError,
   UnknownSessionError,
 } from "@open-qa-stack/domain";
-import type { Recording } from "@open-qa-stack/domain";
+import type { BrowserContext, Recording } from "@open-qa-stack/domain";
 import type { SessionEvent, SessionOpening } from "@open-qa-stack/domain/sessions";
 import { chain, ended, git, idleRound, planned, read } from "@open-qa-stack/testing/test-repository";
 import { afterEach, describe, it } from "vitest";
@@ -199,6 +201,40 @@ describe("a session that is opened", () => {
     // A host that keeps no recording knows none.
     hosted = await Hosted.create([]);
     await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1" }), UnknownRecordingError);
+  });
+
+  it("is asked from a browser of the instance, shown to the agents after the request, in its environment, and is refused one the host has not open", async () => {
+    const shown: BrowserContext = {
+      application: "shop",
+      environment: "nowhere",
+      page: { url: "http://localhost:3000/", title: "Shop" },
+      snapshot: "- heading",
+    };
+    const asked: unknown[] = [];
+    hosted = await Hosted.create([], {
+      host: {
+        browsers: {
+          context: async (id, element) => {
+            asked.push([id, element]);
+            if (id !== "b-1") throw new UnknownBrowserError(id);
+            return shown;
+          },
+        },
+      },
+    });
+    // The environment of the browser, which the test repository does not declare, stops the run at once.
+    const opened = await hosted.sessions.open({ request: REQUEST, browser: { id: "b-1", element: { generation: 2, node: 7 } } });
+    await hosted.ended(opened.id);
+    assert.deepEqual([opened.request, opened.environment], [browserBrief(REQUEST, shown), "nowhere"]);
+    await assert.rejects(hosted.sessions.open({ request: REQUEST, browser: { id: "b-2" } }), UnknownBrowserError);
+    assert.deepEqual(asked, [
+      ["b-1", { generation: 2, node: 7 }],
+      ["b-2", undefined],
+    ]);
+    await hosted.close();
+    // A host that opens no browser knows none.
+    hosted = await Hosted.create([]);
+    await assert.rejects(hosted.sessions.open({ request: REQUEST, browser: { id: "b-1" } }), UnknownBrowserError);
   });
 
   it("is refused when it is kept to a domain a person excluded, and opens when it is kept to others", async () => {
