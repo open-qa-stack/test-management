@@ -71,10 +71,26 @@ Types used below: a *slug* matches `^[a-z0-9]+(-[a-z0-9]+)*$`; a *variable* is t
 | `resetCommand` | non-empty string | no | `"npm run reset-data"` |
 | `resetInstructions` | non-empty string, 2000 characters at most | no | `"The page /admin/reset puts the demo data back with its button Reset."` |
 | `environments` | array of [environments](#environment), at least one | yes | see below |
+| `forbidden` | array of [forbidden areas](#forbidden-area) | no | see below |
 
 `resetCommand` is a shell command that puts the data of the application back to their starting state. Before each run of the tests, the `global-setup.ts` of the test repository runs it there, for the environment the tests run against, unless that environment gives a command of its own: the tests may then change the data freely. A command that fails stops the run before its first test, with what it wrote. Give it by environment where one of them is shared and cannot be reset.
 
 `resetInstructions` explains, in the words of the person, how the data are put back where no command does it: a page, a call of the API, a button. The agent that plans is given it, and a scenario that changes data puts them back as it says, in its step that restores. Where `resetCommand` applies, it is not given: the reset does it.
+
+### Forbidden area
+
+What the people of the project forbid the agents in an application: the pages of a path, an element of every page, or a zone — an element whose elements are all forbidden — of the pages of a path.
+
+| Key | Type | Required | Example |
+|---|---|---|---|
+| `name` | non-empty string | yes | `"The deletion of an account"` |
+| `page` | path from the root of the user interface, `*` for any characters | `page` or `element` | `"/admin/*"` |
+| `element` | one of `role` (with `name`), `label`, `testId` or `text`, and `within` | `page` or `element` | `{ "role": "button", "name": "Delete the account" }` |
+| `environment` | name of an environment of the application | no, every environment by default | `"staging"` |
+
+`page` covers the paths its pattern takes whole, without the query: `/admin/*` covers `/admin/users`, not `/admin`. Without `element`, the pages it covers are forbidden whole; without `page`, the element is forbidden on every page. `element` designates it as a test finds it, as the locators the test charter recommends: by role and accessible name, by label, by test id, or by text, inside the part of the page `within` names (a role, and a part of its name) when it repeats.
+
+The harness holds the agents to them. The browser tools of an agent open no page forbidden, and act on no element of a page forbidden, nor on an element forbidden or inside a zone forbidden: the tool answers what is forbidden and that the agent is to do without it, and nothing is done. A test the designer writes is refused when it opens a page forbidden or uses the locator of an element forbidden: what it does inside a zone is not seen in its code.
 
 ### Account
 

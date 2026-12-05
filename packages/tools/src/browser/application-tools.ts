@@ -1,7 +1,17 @@
 import { join } from "node:path";
 import { destructiveName } from "./destructive-target.ts";
 import type { Locator } from "playwright-core";
-import { ImageToolResult, type Account, type Application, type Environment, type ToolDefinition } from "@open-qa-stack/domain";
+import {
+  forbiddenAreas,
+  forbiddenElements,
+  forbiddenPage,
+  ImageToolResult,
+  type Account,
+  type Application,
+  type Environment,
+  type ForbiddenArea,
+  type ToolDefinition,
+} from "@open-qa-stack/domain";
 import { scopedToolName } from "../common/tool-name.ts";
 import { LOG_CAPACITY, type ApplicationPage, type PageScope, type PageState, type TargetMatch, type Until } from "./application-page.ts";
 import type { BrowserSession } from "./browser-session.ts";
@@ -31,6 +41,9 @@ type FillValue = string | Credential;
 
 /** Where the page is after a tool, and the line of code that does the same in a test. */
 type Done = PageState & { readonly code: string };
+
+/** What a tool answers when it did nothing, and why. */
+type Refused = { readonly error: string };
 
 /** What the browser tools of an application need. */
 export interface ApplicationToolAccess {
@@ -98,13 +111,38 @@ export function applicationTools(application: Application, environment: Environm
     captured.set(path, { area, png, tree });
     return { path, png, tree };
   };
+  const forbidden = forbiddenAreas(application, environment.name);
+  // Said in the description of each tool that acts, so that the agent does not try what is refused.
+  const forbiddenNote =
+    forbidden.length === 0 ? "" : ` The people of the project forbid the agents, and the tool refuses: ${forbidden.map(forbiddenText).join("; ")}.`;
+  /** What the people of the project forbid of an element the agent would act on: the page it is on, or the element or a zone that holds it. */
+  const forbiddenOn = async (page: ApplicationPage, target: Target): Promise<Refused | undefined> => {
+    const path = page.path();
+    const whole = forbiddenPage(forbidden, path);
+    if (whole !== undefined) return refusedBy(whole, `the page ${path}`);
+    const zones = forbiddenElements(forbidden, path);
+    const index =
+      zones.length === 0
+        ? undefined
+        : await page.zoneOf(
+            target,
+            zones.map(({ element }) => element),
+          );
+    return index === undefined ? undefined : refusedBy(zones[index]!, targetCode(zones[index]!.element));
+  };
+  /** Acts on an element unless it is forbidden. */
+  const guarded = async (page: ApplicationPage, target: Target, method: string, action: (element: Locator) => Promise<unknown>): Promise<Done | Refused> =>
+    (await forbiddenOn(page, target)) ?? acted(page, target, method, action);
   return [
     {
       name: name("goto"),
-      description: `Opens an address ${where}, absolute or relative to ${environment.uiUrl}. Other sites are refused. Returns where the page is, and the line of code that does the same in a test.`,
+      description: `Opens an address ${where}, absolute or relative to ${environment.uiUrl}. Other sites are refused. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: { type: "object", properties: { url: { type: "string", minLength: 1 } }, required: ["url"], additionalProperties: false },
       browserAction: true,
-      execute: on(async (page, { url }: { url: string }): Promise<Done> => {
+      execute: on(async (page, { url }: { url: string }): Promise<Done | Refused> => {
+        const address = URL.parse(url, environment.uiUrl);
+        const area = address === null || address.origin !== new URL(environment.uiUrl).origin ? undefined : forbiddenPage(forbidden, address.pathname);
+        if (area !== undefined) return refusedBy(area, `the page ${address!.pathname}`);
         await page.goto(url);
         return { ...(await page.state()), code: `await page.goto(${JSON.stringify(testAddress(url, environment.uiUrl))});` };
       }),
@@ -117,7 +155,7 @@ export function applicationTools(application: Application, environment: Environm
     },
     {
       name: name("click"),
-      description: `Clicks an element of the page ${where}. An element whose name says it removes data, such as Delete, is clicked only with confirm. To check a checkbox or a radio button, use ${name("check")}. Returns where the page is, and the line of code that does the same in a test.`,
+      description: `Clicks an element of the page ${where}. An element whose name says it removes data, such as Delete, is clicked only with confirm. To check a checkbox or a radio button, use ${name("check")}. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: {
         type: "object",
         properties: {
@@ -128,19 +166,19 @@ export function applicationTools(application: Application, environment: Environm
         additionalProperties: false,
       },
       browserAction: true,
-      execute: on(async (page, { target, confirm }: { target: Target; confirm?: boolean }): Promise<Done | { error: string }> => {
+      execute: on(async (page, { target, confirm }: { target: Target; confirm?: boolean }): Promise<Done | Refused> => {
         const removing = destructiveName(target);
         // What an exploration removes is gone for every test and every user of the environment: the agent says it means it.
         if (removing !== undefined && confirm !== true)
           return {
             error: `Nothing was clicked: "${removing}" may remove data of the application, which every test and every user of the environment share. If the brief asks for this removal, call again with "confirm": true. If you only need to know what it does, read the source, or plan a test that stops before the removal, such as one that cancels its confirmation.`,
           };
-        return acted(page, target, "click()", (element) => element.click());
+        return guarded(page, target, "click()", (element) => element.click());
       }),
     },
     {
       name: name("fill"),
-      description: `Fills a field of the page ${where}. To type a test account's credential, give { "account": <name>, "field": "username" | "password" } as the value. Accounts: ${accountNames(application)}. Returns where the page is, and the line of code that does the same in a test.`,
+      description: `Fills a field of the page ${where}. To type a test account's credential, give { "account": <name>, "field": "username" | "password" } as the value. Accounts: ${accountNames(application)}. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: {
         type: "object",
         properties: {
@@ -162,16 +200,16 @@ export function applicationTools(application: Application, environment: Environm
       },
       browserAction: true,
       execute: on((page, { target, value }: { target: Target; value: FillValue }) => {
-        if (typeof value === "string") return acted(page, target, `fill(${JSON.stringify(value)})`, (element) => element.fill(value));
+        if (typeof value === "string") return guarded(page, target, `fill(${JSON.stringify(value)})`, (element) => element.fill(value));
         const variable = credentialVariable(application, value);
         const text = access.env[variable];
         if (text === undefined || text === "") throw new Error(`Environment variable ${variable} is not set.`);
-        return acted(page, target, `fill(process.env.${variable}!)`, (element) => element.fill(text));
+        return guarded(page, target, `fill(process.env.${variable}!)`, (element) => element.fill(text));
       }),
     },
     {
       name: name("select_option"),
-      description: `Chooses an option, by its label or value, in a list of the page ${where}. Returns where the page is, and the line of code that does the same in a test.`,
+      description: `Chooses an option, by its label or value, in a list of the page ${where}. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: {
         type: "object",
         properties: { target: TARGET_SCHEMA, option: { type: "string" } },
@@ -180,12 +218,12 @@ export function applicationTools(application: Application, environment: Environm
       },
       browserAction: true,
       execute: on((page, { target, option }: { target: Target; option: string }) =>
-        acted(page, target, `selectOption(${JSON.stringify(option)})`, (element) => element.selectOption(option)),
+        guarded(page, target, `selectOption(${JSON.stringify(option)})`, (element) => element.selectOption(option)),
       ),
     },
     {
       name: name("check"),
-      description: `Checks or unchecks a checkbox or radio button of the page ${where}. Returns where the page is, and the line of code that does the same in a test.`,
+      description: `Checks or unchecks a checkbox or radio button of the page ${where}. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: {
         type: "object",
         properties: { target: TARGET_SCHEMA, checked: { type: "boolean" } },
@@ -194,7 +232,7 @@ export function applicationTools(application: Application, environment: Environm
       },
       browserAction: true,
       execute: on((page, { target, checked }: { target: Target; checked: boolean }) =>
-        acted(page, target, checked ? "check()" : "uncheck()", (element) => element.setChecked(checked)),
+        guarded(page, target, checked ? "check()" : "uncheck()", (element) => element.setChecked(checked)),
       ),
     },
     {
@@ -322,6 +360,19 @@ export async function applicationMatches(
   const matches: TargetMatch[] = [];
   for (const target of targets) matches.push(await page.matches(target));
   return matches;
+}
+
+/** An area forbidden, as a description of a tool says it: its name, its pages and its element. */
+function forbiddenText(area: ForbiddenArea): string {
+  const where = [area.page === undefined ? undefined : `pages ${area.page}`, area.element === undefined ? undefined : targetCode(area.element)];
+  return `"${area.name}" (${where.filter((part) => part !== undefined).join(", ")})`;
+}
+
+/** What a tool answers for what the people of the project forbid the agents: nothing was done, and the agent does without it. */
+function refusedBy(area: ForbiddenArea, what: string): Refused {
+  return {
+    error: `Nothing was done: the people of the project forbid the agents "${area.name}", ${what}. Do not look for another way to it: carry on without it, and if the task cannot be done without it, say so in your result.`,
+  };
 }
 
 /** Acts on an element, then says where the page is, and how a test does the same: the call of `method` on the locator of the target. */

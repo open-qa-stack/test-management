@@ -183,6 +183,32 @@ export class ApplicationPage {
     return { code: targetCode(target), count, visible: count === 1 && (await found.isVisible()) };
   }
 
+  /** @returns The path of the page, from the root of its site, without its query. */
+  public path(): string {
+    return new URL(this.page.url()).pathname;
+  }
+
+  /**
+   * Tells which of some zones holds an element the page shows now, or is that element.
+   *
+   * @param target - The element.
+   * @param zones - The zones, each designated as an element is.
+   * @returns The index of the first zone that holds one of the elements the target designates; none when no zone
+   * does, or when the page shows no such element yet.
+   */
+  public async zoneOf(target: Target, zones: readonly Target[]): Promise<number | undefined> {
+    const elements = await locate(this.page, target).elementHandles();
+    try {
+      for (const [index, zone] of zones.entries()) {
+        const holds = await locate(this.page, zone).evaluateAll(holdsOne, elements);
+        if (holds) return index;
+      }
+      return undefined;
+    } finally {
+      await Promise.all(elements.map((element) => element.dispose()));
+    }
+  }
+
   /**
    * Acts on one element, once Playwright finds it ready.
    *
@@ -371,4 +397,15 @@ async function frameText(frame: Frame): Promise<string> {
   const fields = await frame.locator(SHOWN_FIELDS).all();
   const values = await Promise.all(fields.map((field) => field.inputValue()));
   return [await frame.locator(":root").evaluate(renderedText), ...values].join("\n");
+}
+
+/** What `holdsOne` reads of an element; the package is typed without the DOM library. */
+interface Holder {
+  /** Whether it is a node, or holds it. */
+  contains(other: unknown): boolean;
+}
+
+/** Tells whether one of some elements holds one of others, or is it. Runs in the page. */
+function holdsOne(holders: readonly Holder[], inside: readonly unknown[]): boolean {
+  return inside.some((element) => holders.some((holder) => holder.contains(element)));
 }

@@ -1,4 +1,4 @@
-import type { DomainSetting } from "@open-qa-stack/domain";
+import type { DomainSetting, ForbiddenArea } from "@open-qa-stack/domain";
 import { withTags } from "../src/designer/scenario-tags.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -380,6 +380,8 @@ export interface Setup {
   readonly testLanguage?: Language;
   /** Where the design stands in a batch, when it is a round of one: its round, the scenarios its plan may hold, and those planned before it. */
   readonly batch?: Pick<DesignerOptions, "round" | "maxScenarios" | "planned" | "suiteFailures">;
+  /** What the people of the project forbid the agents in the shop. */
+  readonly forbidden?: ForbiddenArea[];
 }
 
 export interface Run {
@@ -414,10 +416,17 @@ export async function design(script: readonly { status?: number; body: unknown }
       setup.ledgerApi === undefined
         ? spoken
         : { ...spoken, applications: spoken.applications.map((application) => (application.id === "ledger" ? served(application) : application)) };
-    const config: ResolvedConfig =
+    const kept: ResolvedConfig =
       setup.applications === undefined
         ? named
         : { ...named, applications: named.applications.filter((application) => setup.applications!.includes(application.id)) };
+    const config: ResolvedConfig =
+      setup.forbidden === undefined
+        ? kept
+        : {
+            ...kept,
+            applications: kept.applications.map((application) => (application.id === "shop" ? { ...application, forbidden: setup.forbidden! } : application)),
+          };
     const charter = resolveCharter(config.charter);
     assert.ok(charter.ok);
     const designer = new Designer({

@@ -65,7 +65,7 @@ import { PlanProposal } from "./plan-proposal.ts";
 import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-prompt.ts";
 import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
-import { declaredAddresses, declaredSecrets, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
+import { declaredAddresses, declaredSecrets, forbiddenByApplication, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
 import { reusedBlocks } from "./reused-blocks.ts";
 import {
@@ -576,6 +576,7 @@ export class Designer {
           testsDir: config.repository.testsDir,
           ...(journeysRun ? { journeysDir: config.repository.journeysDir } : {}),
           addresses: declaredAddresses(config),
+          forbidden: forbiddenByApplication(config, knowledgeBase.environment),
           variables: runVariables(config),
           keys: firstApiKeys(applications, knowledgeBase.environment),
           secrets: declaredSecrets(config, env),

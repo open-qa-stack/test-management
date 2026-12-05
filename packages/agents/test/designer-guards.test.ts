@@ -67,6 +67,37 @@ describe("criterion 4 — a test that imports anything but the fixtures, a decla
   });
 });
 
+describe("a test that does what the people of the project forbid the agents is not run", () => {
+  it("refuses a test that opens a page forbidden or uses the locator of an element forbidden, saying which", async () => {
+    const runner = new FakeTestRunner();
+    const { outcome, server } = await design(
+      replies([
+        [
+          run(spec("x").replace(`"/orders"`, `"/admin/users"`), "admin"),
+          run(spec("x").replace(`getByRole("heading", { name: "Orders" })`, `getByRole("button", { name: "Delete all" })`), "deletion"),
+        ],
+        ...valid(3),
+      ]),
+      {
+        runner,
+        forbidden: [
+          { name: "The administration", page: "/admin/*" },
+          { name: "The deletion of the orders", page: "/orders", element: { role: "button", name: "Delete all" } },
+        ],
+      },
+    );
+    assert.match(
+      told(server, "admin"),
+      /^Refused \(TEST-FORBIDDEN\): The test opens a page the people of the project forbid the agents, "The administration" \(\/admin\/\*\): write the scenario without it\./,
+    );
+    assert.match(
+      told(server, "deletion"),
+      /Refused \(TEST-FORBIDDEN\): The test uses getByRole\("button", \{ name: "Delete all" \}\), which the people of the project forbid the agents as "The deletion of the orders"/,
+    );
+    assert.equal(outcome.ok, true);
+  });
+});
+
 describe("criterion 5 — a test that does not parse as TypeScript is not run, and the journal holds the parse error", () => {
   it("refuses it with the line and column of the error", async () => {
     const { outcome } = await design(

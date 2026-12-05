@@ -11,7 +11,18 @@ import { STATE_DIR_NAME } from "./file-names.ts";
 import { DEFAULT_LANGUAGE } from "./language.ts";
 import { configSchema } from "./schema.ts";
 import { isStoredDocuments, storedDocumentsPath } from "../knowledge-documents/stored-documents-path.ts";
-import type { Attachment, ConfigError, Knowledge, Model, OqasConfig, ReachableKnowledge, Repository, ResolvedConfig, ValidationResult } from "./types.ts";
+import type {
+  Attachment,
+  ConfigError,
+  DesignatedElement,
+  Knowledge,
+  Model,
+  OqasConfig,
+  ReachableKnowledge,
+  Repository,
+  ResolvedConfig,
+  ValidationResult,
+} from "./types.ts";
 
 /** Environment the configuration is validated against, usually `process.env`. */
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
@@ -223,6 +234,21 @@ function documentErrors(config: OqasConfig): ConfigError[] {
         errors.push(...urlErrors(pointer(apiPath, "baseUrl"), api.baseUrl));
       });
     });
+
+    (app.forbidden ?? []).forEach((area, j) => {
+      const areaPath = pointer(pointer(appPath, "forbidden"), j);
+      if (area.element !== undefined && !isDesignated(area.element))
+        errors.push(
+          error(
+            "structure",
+            pointer(areaPath, "element"),
+            "designated-element",
+            "Designate the element by one of role, label, testId or text; name goes with role alone.",
+          ),
+        );
+      if (area.environment !== undefined && !envNames.has(area.environment))
+        errors.push(error("reference", pointer(areaPath, "environment"), "unknown-reference", "No environment with this name is declared."));
+    });
   });
 
   const knowledgeIds = new Set<string>();
@@ -256,6 +282,12 @@ function documentErrors(config: OqasConfig): ConfigError[] {
   if (config.model.mode === "provider-key") errors.push(...urlErrors("/model/baseUrl", config.model.baseUrl));
   if (config.$schema !== undefined && URL.canParse(config.$schema)) errors.push(...urlErrors("/$schema", config.$schema));
   return errors;
+}
+
+/** Whether an element is designated by one locator alone: role, label, test id or text, the name going with the role. */
+function isDesignated(element: DesignatedElement): boolean {
+  const ways = ["role", "label", "testId", "text"].filter((way) => way in element);
+  return ways.length === 1 && ("name" in element ? ways[0] === "role" : true);
 }
 
 function referenceErrors(config: OqasConfig, path: string, attachment: Attachment): ConfigError[] {

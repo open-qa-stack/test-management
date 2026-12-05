@@ -8,6 +8,7 @@ import { join, posix } from "node:path";
 import {
   API_TESTS_FOLDER,
   type ApiKey,
+  type ForbiddenArea,
   type Block,
   type PlannedScenario,
   type TestCheck,
@@ -38,7 +39,17 @@ import { scenarioSheet, skeleton } from "./scenario-sheet.ts";
 import { snapshotLines, type ScreenWatch } from "./screen-watch.ts";
 import type { SourceWatch } from "./source-watch.ts";
 import { fixturesFor, type FixturesFile } from "./test-fixtures.ts";
-import { addressErrors, fileErrors, heldVariables, importErrors, locatorsOf, secretValueErrors, variableErrors, type DeclaredSecret } from "./spec-rules.ts";
+import {
+  addressErrors,
+  fileErrors,
+  forbiddenErrors,
+  heldVariables,
+  importErrors,
+  locatorsOf,
+  secretValueErrors,
+  variableErrors,
+  type DeclaredSecret,
+} from "./spec-rules.ts";
 
 /** Name of the tool the designer closes a scenario with. */
 export const PROPOSE_TOOL = "propose_test";
@@ -85,6 +96,8 @@ export interface ProposalRules {
   readonly journeysDir?: string;
   /** The addresses no test may hold, as `declaredAddresses` gives them. */
   readonly addresses: readonly string[];
+  /** What the people of the project forbid the agents in the environment, by application, as `forbiddenByApplication` gives it. */
+  readonly forbidden?: Readonly<Record<string, readonly ForbiddenArea[]>>;
   /** The environment variables a run gives the tests, the only ones a test may read, as `runVariables` gives them. */
   readonly variables: readonly string[];
   /** The key the first API of each application asks of every call in the environment, by the identifier of the application: a test of the screens that calls it sends it. */
@@ -950,6 +963,9 @@ export class TestProposals {
     ];
     if (written.length > 0) return written;
     const { outline } = syntax;
+    const forbidden = [scenario.application, ...(scenario.applications ?? [])].flatMap((application) => this.rules.forbidden?.[application] ?? []);
+    const trespassed = coded("TEST-FORBIDDEN", forbiddenErrors(content, outline.locators, forbidden));
+    if (trespassed.length > 0) return trespassed;
     const sheet = skeleton(scenario, this.rules.screenshots, fixtures, this.rules.keys);
     // A locator of the skeleton comes from the plan: the screens of its exploration showed it.
     const given = await locatorsOf(sheet);

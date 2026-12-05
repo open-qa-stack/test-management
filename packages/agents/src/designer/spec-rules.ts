@@ -1,5 +1,16 @@
 import { dirname, relative, resolve, sep } from "node:path";
-import { apiUrlVariable, baseUrlVariable, ENVIRONMENT_VARIABLE, secretVariables, type ResolvedConfig } from "@open-qa-stack/domain";
+import {
+  apiUrlVariable,
+  baseUrlVariable,
+  coversPage,
+  ENVIRONMENT_VARIABLE,
+  forbiddenAreas,
+  forbiddenPage,
+  secretVariables,
+  type DesignatedElement,
+  type ForbiddenArea,
+  type ResolvedConfig,
+} from "@open-qa-stack/domain";
 import { moduleSyntax, secretForms, type ModuleImport, type SpecLocator } from "@open-qa-stack/tools";
 
 /** The only package a generated test may import. */
@@ -172,6 +183,60 @@ export function addressErrors(content: string, addresses: readonly string[]): st
   return addresses
     .filter((address) => content.includes(address))
     .map((address) => `The test holds ${address}, an address of the configuration; reach the application with a path relative to its base URL.`);
+}
+
+/**
+ * What the people of the project forbid the agents in an environment, by application.
+ *
+ * @param config - The resolved configuration.
+ * @param environment - The name of the environment.
+ * @returns The areas of each application that forbids some there.
+ */
+export function forbiddenByApplication(config: ResolvedConfig, environment: string): Record<string, readonly ForbiddenArea[]> {
+  return Object.fromEntries(
+    config.applications.flatMap((application) => {
+      const areas = forbiddenAreas(application, environment);
+      return areas.length === 0 ? [] : [[application.id, areas]];
+    }),
+  );
+}
+
+/**
+ * Refuses a test that does what the people of the project forbid the agents: it opens a page forbidden, or it uses the
+ * locator of an element forbidden, on the pages the area covers that it opens, or anywhere for an area of every page.
+ *
+ * @remarks
+ * It is read in the code of the test: the paths it opens with `goto`, and its locators. What the test does inside a zone
+ * forbidden, by the locator of another element, is not seen.
+ *
+ * @param content - The text of the test.
+ * @param locators - The locators it uses.
+ * @param areas - The areas forbidden in the applications it acts on.
+ * @returns A sentence for each area it breaks.
+ */
+export function forbiddenErrors(content: string, locators: readonly SpecLocator[], areas: readonly ForbiddenArea[]): string[] {
+  const paths = [...content.matchAll(/\.goto\(\s*(["'`])(\/[^"'`?#]*)/g)].map((match) => match[2]!);
+  const pages = [...new Set(paths.flatMap((path) => forbiddenPage(areas, path) ?? []))].map(
+    (area) => `The test opens a page the people of the project forbid the agents, "${area.name}" (${area.page}): write the scenario without it.`,
+  );
+  const elements = areas
+    .filter((area) => area.element !== undefined && (area.page === undefined || paths.some((path) => coversPage(area, path))))
+    .flatMap((area) => {
+      const used = locators.find((locator) => locates(locator, area.element!));
+      return used === undefined
+        ? []
+        : [`The test uses ${used.code}, which the people of the project forbid the agents as "${area.name}": write the scenario without it.`];
+    });
+  return [...pages, ...elements];
+}
+
+/** Whether a locator of a test is that of an element designated, by the same way and the same name, whatever part of the page it is in. */
+function locates(locator: SpecLocator, element: DesignatedElement): boolean {
+  if ("role" in element)
+    return locator.code.startsWith("getByRole(") && locator.role === element.role && (element.name === undefined || locator.text === element.name);
+  const [method, text] =
+    "label" in element ? ["getByLabel(", element.label] : "testId" in element ? ["getByTestId(", element.testId] : ["getByText(", element.text];
+  return locator.code.startsWith(method) && locator.text === text;
 }
 
 /**
