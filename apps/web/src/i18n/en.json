@@ -2196,6 +2196,15 @@
         "starting": "Starting…",
         "step": "Step pointed at",
         "whole": "The whole navigation"
+      },
+      "block": {
+        "title": "Make a block",
+        "hint": "The block joins the test repository, where the tests and the agents reuse it: the steps to vary become its parameters, the secrets are read from their variable.",
+        "name": "Title of the block",
+        "placeholder": "For instance: Request a quote",
+        "submit": "Make the block",
+        "making": "Writing…",
+        "made": "Block “{{title}}” written to {{path}} and committed."
       }
     },
     "live": {

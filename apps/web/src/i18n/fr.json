@@ -2196,6 +2196,15 @@
         "starting": "Lancement…",
         "step": "Étape visée",
         "whole": "Toute la navigation"
+      },
+      "block": {
+        "title": "Faire un bloc",
+        "hint": "Le bloc rejoint le dépôt de tests, où les tests et les agents le réutilisent : les étapes à varier deviennent ses paramètres, les secrets sont lus de leur variable.",
+        "name": "Titre du bloc",
+        "placeholder": "Par exemple : Demander un devis",
+        "submit": "Faire le bloc",
+        "making": "Écriture…",
+        "made": "Bloc « {{title}} » écrit dans {{path}} et commité."
       }
     },
     "live": {

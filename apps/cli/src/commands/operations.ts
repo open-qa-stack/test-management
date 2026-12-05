@@ -6,7 +6,10 @@ import {
   Campaigns,
   Configuration,
   Defects,
+  DesignedTests,
+  type Environment,
   EnvironmentAddresses,
+  type EnvironmentSource,
   Executions,
   FileSecretStore,
   KnowledgeDocuments,
@@ -16,22 +19,20 @@ import {
   liveRuntime,
   ModelConnection,
   PastRuns,
+  RecordingBlocks,
   RepositoryBlocks,
   RepositorySetup,
   RepositorySync,
-  DesignedTests,
   RepositoryTests,
   Schedules,
   Secrets,
   Sessions,
+  type SessionsHost,
   SharedBrowsers,
   START_ADVICE,
   TestReadings,
   TestReviews,
   TestSources,
-  type Environment,
-  type EnvironmentSource,
-  type SessionsHost,
 } from "@open-qa-stack/engine";
 import { DATABASE_URL_VARIABLE, DatabaseUrl, InstanceDatabase, instanceDatabaseUrl } from "@open-qa-stack/store";
 import { UsageError } from "../errors/usage-error.ts";
@@ -56,6 +57,8 @@ export interface Operations {
   readonly blocks: RepositoryBlocks;
   /** The navigations recorded on the browsers of the instance, which the console opens. */
   readonly browsers: SharedBrowsers;
+  /** The blocks made of those navigations. */
+  readonly recordingBlocks: RecordingBlocks;
   /** The resynchronisation of the test repository into the database of the instance. */
   readonly sync: RepositorySync;
   /** The runs of the test repository the instance did not keep yet. */
@@ -183,6 +186,7 @@ export async function openOperations(
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
     blocks,
     browsers: new SharedBrowsers({ repository, configuration: instance.configuration, recordings: instance.recordings, env: secrets }),
+    recordingBlocks: new RecordingBlocks({ repository, configuration: instance.configuration, recordings: instance.recordings, blocks }),
     sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests, designs }),
     pastRuns,
     tests,

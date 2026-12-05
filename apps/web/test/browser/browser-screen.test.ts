@@ -8,6 +8,7 @@ import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forb
 import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
 import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
+import { BlockMaking } from "../../src/browser/block-making.tsx";
 import { StepMarking } from "../../src/browser/step-marking.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
@@ -100,7 +101,7 @@ describe("the screen of a recording", () => {
     const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }));
     assert.match(
       textOf(html),
-      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
+      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
     );
     assert.ok(linksOf(html).includes(recordingTraceSrc("r-1")));
   });
@@ -173,6 +174,39 @@ describe("the marks of the values of the steps of a recording", () => {
       textOf(html),
       /secrète, le test la lit d’une variable .* Step 3 keeps no value\. 1\. Quotes .* 3\. Quotes À varier Rendre secret await page\.keyboard/,
     );
+  });
+});
+
+describe("the block a person makes of a recording", () => {
+  const made: string[] = [];
+  const making = (controls: Omit<Parameters<typeof BlockMaking>[0]["controls"] & object, "make"> = {}) =>
+    createElement(BlockMaking, { controls: { make: (title: string) => void made.push(title), ...controls } });
+
+  it("is asked under a title, says it is written or why it is refused, and waits while it is made", () => {
+    assert.match(textOf(render(createElement(BlockMaking, { controls: undefined }))), /^Faire un bloc .* Titre du bloc Faire le bloc$/);
+    assert.match(render(createElement(BlockMaking, { controls: undefined })), /<button type="submit" class="btn" disabled="">/);
+    assert.match(render(making({ pending: true })), /disabled="">Écriture…<\/button>/);
+    const block = {
+      application: "shop",
+      name: "askAQuote",
+      title: "Ask a quote",
+      signature: "(page: Page) => Promise<void>",
+      inputs: [],
+      path: "apps/shop/blocks/ask-a-quote.ts",
+      usedBy: { tests: [], journeys: [] },
+    };
+    assert.match(
+      render(making({ made: block })),
+      /<p class="small" role="status">Bloc « Ask a quote » écrit dans apps\/shop\/blocks\/ask-a-quote\.ts et commité\.<\/p>/,
+    );
+    assert.match(render(making({ refusal: "No configuration." })), /<p class="browser-refusal small" role="alert">No configuration\.<\/p>/);
+    const [form] = elementsOf(making(), "form");
+    (form!["onSubmit"] as (event: unknown) => void)(submitted("  Ask a quote "));
+    assert.deepEqual(made, ["Ask a quote"]);
+  });
+
+  it("is offered on the screen of a recording", () => {
+    assert.match(textOf(render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }))), /Lancer Faire un bloc/);
   });
 });
 

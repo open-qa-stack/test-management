@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, it } from "vitest";
@@ -75,6 +76,20 @@ describe("oqas recordings", () => {
     assert.deepEqual([refused.code === 0, refused.err.includes("Step 1 gives no value to mark")], [false, true]);
   });
 
+  it("makes a block of a recording in the test repository, and commits it", async () => {
+    terminal = await Terminal.open([]);
+    await terminal.oqas(["recordings"]);
+    const instance = new InstanceDatabase(instanceDatabaseUrl(undefined, terminal.root), { log: () => undefined, warn: () => undefined });
+    await instance.recordings.add(RECORDING);
+    await instance.close();
+    const made = await terminal.oqas(["recordings", "block", "rec-1", "Ask", "a", "quote"]);
+    assert.equal(
+      execFileSync("git", ["log", "-1", "--format=%s"], { cwd: terminal.root, encoding: "utf8" }),
+      'test: add the block "Ask a quote" from a recording\n',
+    );
+    assert.match(made.out, /^The block askAQuote, "Ask a quote", is written to \S+\/blocks\/ask-a-quote\.ts and committed: \(page: Page\) => Promise<void>\n$/);
+  });
+
   it("tells each step with the page it was on and its code, line by line", () => {
     assert.deepEqual(recordingLines({ ...RECORDING, steps: RECORDING.steps.slice(0, 1) }), [
       "rec-1  shop in local  2026-12-05T01:00:00.000Z to 2026-12-05T01:02:00.000Z  1 step",
@@ -90,15 +105,20 @@ describe("oqas recordings", () => {
 });
 
 describe("the arguments of oqas recordings", () => {
-  it("take nothing, show then a recording, trace then a recording and a file, mark then a step and its mark, and nothing of a session", () => {
+  it("take nothing, show then a recording, trace then a recording and a file, mark then a step and its mark, block then a title, and nothing of a session", () => {
     const usage =
-      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; or mark then a recording, the number of a step and secret <VARIABLE>, varied or none.";
+      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; mark then a recording, the number of a step and secret <VARIABLE>, varied or none; or block then a recording and the title of the block.";
     assert.deepEqual(parseArguments(["recordings", "mark", "rec-1", "3", "none"]), {
       ok: true,
       arguments: { command: { name: "recordings", action: "mark", id: "rec-1", number: 3 }, follow: false, output: "text" },
     });
+    assert.deepEqual(parseArguments(["recordings", "block", "rec-1", "Ask", "a", "quote"]), {
+      ok: true,
+      arguments: { command: { name: "recordings", action: "block", id: "rec-1", title: "Ask a quote" }, follow: false, output: "text" },
+    });
     for (const words of [
       ["show"],
+      ["block", "rec-1"],
       ["trace", "rec-1"],
       ["play", "rec-1"],
       ["mark", "rec-1", "0", "varied"],

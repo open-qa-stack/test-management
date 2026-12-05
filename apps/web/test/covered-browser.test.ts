@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { BrowsingEvent, Gesture, Recording, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
+import type { Block, BrowsingEvent, Gesture, Recording, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
 import type { Api, ApiAnswer } from "./built-console.ts";
 import { BROWSER, IDLE, RECORDING } from "./browser/browser-fixture.ts";
 import { builtConsole } from "./in-browser.ts";
@@ -90,6 +90,17 @@ function stream(events: readonly BrowsingEvent[]): ApiAnswer {
   return { contentType: "text/event-stream", body: `: events\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
 }
 
+/** The block a recording makes, as the catalogue gives it. */
+const BLOCK: Block = {
+  application: "shop",
+  name: "demanderUnDevis",
+  title: "Demander un devis",
+  signature: "(page: Page) => Promise<void>",
+  inputs: [],
+  path: "apps/shop/blocks/demander-un-devis.ts",
+  usedBy: { tests: [], journeys: [] },
+};
+
 /** A refusal of the browser, with why. */
 function refused(detail: string): ApiAnswer {
   return { status: 422, body: JSON.stringify({ code: "browsing_refused", detail }) };
@@ -106,6 +117,7 @@ describe("the screens of the browser are covered in full", () => {
     let saveRefusal: string | undefined;
     const openings: unknown[] = [];
     const marks: unknown[] = [];
+    const titles: string[] = [];
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
       if (request.path === "/api/sessions" && request.method === "POST") {
@@ -133,6 +145,11 @@ describe("the screens of the browser are covered in full", () => {
         return answer({ page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' });
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(TYPED);
+      if (request.path === "/api/recordings/r-1/block") {
+        titles.push((JSON.parse(request.body!) as { title: string }).title);
+        if (titles.length === 1) return refused("The block askQuote of apps/shop/blocks/quote.ts already has that name or that title.");
+        return answer({ ...BLOCK, title: titles.at(-1) });
+      }
       if (request.path === "/api/recordings/r-1/steps/3/marking") {
         marks.push(request.method === "PUT" ? JSON.parse(request.body!) : request.method);
         if (marks.length === 1) return refused("Step 3 keeps no value to vary: mark it a secret to name its variable.");
@@ -241,6 +258,14 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Rendre secret" }).click();
         await page.getByText("Secret · SHOP_CITY").waitFor();
         assert.deepEqual(marks, [{ kind: "varied" }, { kind: "varied" }, "DELETE", { kind: "secret", variable: "SHOP_CITY" }]);
+
+        // The person makes a block of the recording: a refusal says why, a block made says where it is written.
+        await page.getByLabel("Titre du bloc").fill("Demander un devis");
+        await page.getByRole("button", { name: "Faire le bloc" }).click();
+        await page.getByText("already has that name or that title").waitFor();
+        await page.getByRole("button", { name: "Faire le bloc" }).click();
+        await page.getByText("Bloc « Demander un devis » écrit dans apps/shop/blocks/demander-un-devis.ts et commité.").waitFor();
+        assert.deepEqual(titles, ["Demander un devis", "Demander un devis"]);
 
         // From the recording, the person asks the agents something: a refusal says why, an opening leads to the session.
         await page.getByLabel("Consigne").fill("Fais-en un test de non-régression.");

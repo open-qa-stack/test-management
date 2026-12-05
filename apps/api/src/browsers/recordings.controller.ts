@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, Param, Put, StreamableFile } from "@nestjs/common";
-import { SharedBrowsers } from "@open-qa-stack/engine";
-import { stepMarkOf, type Recording, type RecordingSummary } from "@open-qa-stack/domain/sessions";
+import { BadRequestException, Body, Controller, Delete, Get, Header, Param, Post, Put, StreamableFile } from "@nestjs/common";
+import { RecordingBlocks, SharedBrowsers } from "@open-qa-stack/engine";
+import { isRecord } from "@open-qa-stack/domain";
+import { stepMarkOf, type Block, type Recording, type RecordingSummary } from "@open-qa-stack/domain/sessions";
 
 /** Why a mark is refused. */
 const MARK = 'A mark is { "kind": "varied" }, or { "kind": "secret", "variable": … } with a variable written in capitals, digits and _, from a capital.';
@@ -12,15 +13,18 @@ function stepNumberOf(step: string): number {
 }
 
 /**
- * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/marking` and
- * `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the instance, said in HTTP.
+ * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/marking`,
+ * `POST /recordings/:id/block` and `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the
+ * instance, said in HTTP.
  */
 @Controller("recordings")
 export class RecordingsController {
   readonly #browsers: SharedBrowsers;
+  readonly #blocks: RecordingBlocks;
 
-  constructor(browsers: SharedBrowsers) {
+  constructor(browsers: SharedBrowsers, blocks: RecordingBlocks) {
     this.#browsers = browsers;
+    this.#blocks = blocks;
   }
 
   /** @returns The recordings kept, the latest started first, without their steps, which no cache may keep. */
@@ -52,6 +56,15 @@ export class RecordingsController {
   @Header("Cache-Control", "no-store")
   unmark(@Param("id") id: string, @Param("number") number: string): Promise<Recording> {
     return this.#browsers.markStep(id, stepNumberOf(number));
+  }
+
+  /** @returns The block made of the recording, written to the test repository and committed, as the catalogue gives it. */
+  @Post(":id/block")
+  @Header("Cache-Control", "no-store")
+  block(@Param("id") id: string, @Body() body: unknown): Promise<Block> {
+    const title = isRecord(body) ? body["title"] : undefined;
+    if (typeof title !== "string") throw new BadRequestException('A block is asked as { "title": … }, the title of its step.');
+    return this.#blocks.make(id, title);
   }
 
   /** @returns The Playwright trace of the recording, as an archive the trace viewer of Playwright opens. */
