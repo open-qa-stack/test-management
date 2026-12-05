@@ -55,7 +55,7 @@ describe("the turns of a thread", () => {
     ]);
     const turns = turnsOf(shown);
     assert.deepEqual(turns.map(summaryOf), ["card 0", "notes 1", "card 2", "request 3", "brief 4", "agent:planner 5,6,7", "card 8", "agent:writer 9"]);
-    assert.deepEqual(turns[3], { kind: "request", shown: shown[3] });
+    assert.deepEqual(turns[3], { kind: "request", shown: shown[3], context: undefined });
     assert.deepEqual(turns[5], { kind: "agent", agent: "planner", items: shown.slice(5, 8) });
   });
 
@@ -96,6 +96,16 @@ describe("the turns of a thread", () => {
     assert.deepEqual(turnsOf(shownOf([asked, asked, brief, brief])).map(summaryOf), ["request 0", "request 1", "brief 2", "brief 3"]);
   });
 
+  it("keep apart from the request what the agents were shown with it, and nothing for a tool the person used", () => {
+    const asked: Step = { kind: "say", from: "user", at: "09:00:00", text: "tester", context: "The page is /login." };
+    const used: Step = { kind: "tool", from: "user", at: "09:00:01", tool: "open", title: "Opened the page" };
+    const shown = shownOf([asked, used]);
+    assert.deepEqual(turnsOf(shown), [
+      { kind: "request", shown: shown[0], context: "The page is /login." },
+      { kind: "request", shown: shown[1], context: undefined },
+    ]);
+  });
+
   it("give a message the person sent during the session a turn of its own, waiting for an agent until a delivery names it", () => {
     const asked: Step = { kind: "say", from: "user", at: "09:00:00", text: "tester" };
     const first: Step = { kind: "say", from: "user", at: "09:00:04", text: "sans le profil", number: 1 };
@@ -104,7 +114,7 @@ describe("the turns of a thread", () => {
     const shown = shownOf([asked, first, second, ANSWER, delivery]);
     assert.deepEqual(turnsOf(shown.slice(0, 4)).map(summaryOf), ["request 0", "message 1", "message 2", "agent:writer 3"]);
     assert.deepEqual(turnsOf(shown), [
-      { kind: "request", shown: shown[0] },
+      { kind: "request", shown: shown[0], context: undefined },
       { kind: "message", shown: shown[1] },
       { kind: "message", shown: shown[2], deliveredTo: "writer" },
       { kind: "agent", agent: "writer", items: [shown[3]] },
