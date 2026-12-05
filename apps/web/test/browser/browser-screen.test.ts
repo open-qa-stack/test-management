@@ -5,7 +5,7 @@ import type { OqasConfig, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import { browsableApplications, browserHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { LiveScreen, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
-import { RecordingScreen, type RecordingScreenProps } from "../../src/browser/recording-screen.tsx";
+import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
 
@@ -104,7 +104,7 @@ describe("the screen of a recording", () => {
 
   it("starts a session from it with what the person asks, and says it starts, or why the instance refused", () => {
     const started: string[] = [];
-    const screen = (controls: RecordingScreenProps["controls"]) =>
+    const screen = (controls: StartControls) =>
       createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, controls });
     assert.match(textOf(render(screen({ start: () => undefined, pending: true }))), /Lancement…/);
     assert.match(textOf(render(screen({ start: () => undefined, refusal: "No such recording." }))), /Lancer No such recording\./);
