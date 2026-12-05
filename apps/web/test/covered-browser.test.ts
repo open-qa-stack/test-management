@@ -182,9 +182,10 @@ describe("the screens of the browser are covered in full", () => {
       }
       if (request.path === "/api/browsers/b-1/replay") {
         replays.push(JSON.parse(request.body!));
-        // The first replay is refused, and the next goes to the end.
+        // The first replay is refused, the next goes to the end, and the last stops at a step.
         if (replays.length === 1) return refused("The recording is of shop, and this browser shows api.");
-        return answer({ browser: BROWSER, replayed: 3, of: 3 });
+        if (replays.length === 2) return answer({ browser: BROWSER, replayed: 3, of: 3 });
+        return answer({ browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No element matches." } });
       }
       if (request.path === "/api/browsers/b-1/recording") return answer(request.method === "POST" ? BROWSER : RECORDING);
       if (request.path === "/api/browsers/b-1") {
@@ -283,6 +284,16 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByText("Enregistrement rejoué jusqu’au bout : 3 étapes.").waitFor();
         assert.match(page.url(), /#\/browser\?id=b-1$/);
         assert.deepEqual(replays, [{ recording: "r-1" }, { recording: "r-1" }]);
+        // A replay that stops at a step leads to the recording, where the agents are asked for a test of that step.
+        await page.goto("http://console.test/#/browser?recording=r-1");
+        await page.getByRole("button", { name: "Rejouer" }).click();
+        await page.getByRole("link", { name: "Demander aux agents un test de cette étape" }).click();
+        await page.waitForURL(/#\/browser\?recording=r-1&step=2&stopped=/);
+        assert.match(
+          await page.getByPlaceholder(/Par exemple : fais-en un test/).inputValue(),
+          /^Le rejeu de cet enregistrement s’arrête à l’étape 2 : No element matches\./,
+        );
+        assert.equal(await page.getByLabel("Étape visée").inputValue(), "2");
         await page.goto("http://console.test/#/browser?recording=r-1");
         // The person cuts a step out, which a refusal may stop: the next ones move up a number.
         await page.getByRole("button", { name: "Retirer l’étape 2" }).click();

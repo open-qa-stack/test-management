@@ -55,14 +55,21 @@ export function replayHref(id: string, recording: string): string {
   return hrefTo(BROWSER_PATH, { id, replay: recording });
 }
 
+/** Where the replay of a recording stopped: its step, and why. */
+export interface ReplayStop {
+  readonly step: number;
+  readonly reason: string;
+}
+
 /**
- * The link to a recording, with its steps.
+ * The link to a recording, with its steps; when its replay stopped, with the request to the agents about that step.
  *
  * @param id - The identifier of the recording.
+ * @param stop - Where its replay stopped, when it did.
  * @returns The fragment to put in an `href`.
  */
-export function recordingHref(id: string): string {
-  return hrefTo(BROWSER_PATH, { recording: id });
+export function recordingHref(id: string, stop?: ReplayStop): string {
+  return hrefTo(BROWSER_PATH, stop === undefined ? { recording: id } : { recording: id, step: String(stop.step), stopped: stop.reason });
 }
 
 /**
