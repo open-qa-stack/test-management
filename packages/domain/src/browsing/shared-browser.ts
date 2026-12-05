@@ -100,6 +100,14 @@ export interface BrowserContext {
   readonly snapshot: string;
 }
 
+/** Reads, as it is now, the browser of the instance a session was asked from. */
+export interface SharedBrowserReader {
+  /** What the agents are shown of the browser: its application, where its page is, and what it shows. */
+  context(): Promise<BrowserContext>;
+  /** A screenshot of what its page shows, a PNG image, the fields of passwords masked. */
+  capture(): Promise<Uint8Array>;
+}
+
 /** What a step of a recording does. */
 export type StepKind = "open" | "goto" | "click" | "fill" | "select" | "type" | "press" | "expect" | "back" | "forward" | "reload";
 

@@ -30,7 +30,7 @@ import {
   type TestVerdict,
   type TraceLine,
   testFolders,
-  type BrowserContext,
+  type SharedBrowserReader,
 } from "@open-qa-stack/domain";
 import {
   Cartographer,
@@ -100,7 +100,7 @@ export interface RunOptions {
   /** Where the memories of the agents are kept, which they recall and add to. */
   readonly memory: MemoryStorePort;
   /** Reads the browser of the instance the session was asked from, as it is now; none for a session asked otherwise. */
-  readonly sharedBrowser?: () => Promise<BrowserContext>;
+  readonly sharedBrowser?: SharedBrowserReader;
   /** The lessons the people of the project gave the agents, which each is given for its work; none by default. */
   readonly lessons?: readonly Lesson[];
   /** What a person set of the domains of the knowledge, which the design follows; nothing by default. */

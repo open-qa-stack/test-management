@@ -125,6 +125,11 @@ export class SharedPage {
     });
   }
 
+  /** A screenshot of what the page shows, a PNG image, the fields of passwords masked. */
+  public capture(): Promise<Uint8Array> {
+    return this.#serial(() => this.#page.screenshot({ type: "png", mask: [this.#page.locator('input[type="password"]')] }));
+  }
+
   /** Tells what the page shows, as an agent reads it: its accessibility tree, with the locator of each element one acts on. */
   public snapshot(): Promise<string> {
     return this.#serial(async () => (await pageSnapshot(this.#page)).page);

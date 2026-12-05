@@ -225,6 +225,7 @@ describe("a session that is opened", () => {
             if (id !== "b-1") throw new UnknownBrowserError(id);
             return shown;
           },
+          capture: () => Promise.reject(new Error("No screen here.")),
         },
       },
     });

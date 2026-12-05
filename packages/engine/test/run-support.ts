@@ -1,5 +1,5 @@
 import { scriptedServer, type ScriptedServer, KeptMemories } from "@open-qa-stack/testing";
-import type { BrowserContext, Lesson, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
+import type { Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
 import { Configuration, liveRuntime, Run, type RunOptions } from "../src/index.ts";
 import { MemoryJournal } from "./memory-journal.ts";
 import { MemoryRunStore } from "./memory-run-store.ts";
@@ -82,7 +82,7 @@ export async function ran(
     follow?: (line: TraceLine) => void;
     lessons?: readonly Lesson[];
     questionWaitMs?: number;
-    sharedBrowser?: () => Promise<BrowserContext>;
+    sharedBrowser?: SharedBrowserReader;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);

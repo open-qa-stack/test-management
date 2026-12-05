@@ -47,7 +47,7 @@ export interface SessionsHost {
   /** The store of the navigations recorded, which a session may start from; none for a host that keeps none. */
   readonly recordings?: Pick<RecordingStorePort, "get">;
   /** The browsers of the instance a session may be asked from; none for a host that opens none. */
-  readonly browsers?: { context(id: string, element?: DesignatedNode): Promise<BrowserContext> };
+  readonly browsers?: { context(id: string, element?: DesignatedNode): Promise<BrowserContext>; capture(id: string): Promise<Uint8Array> };
   /**
    * Absolute path of the test repository the sessions run in, a folder that holds `oqas.json`; `undefined` for
    * a host that has none, which serves what the store keeps and opens no session.

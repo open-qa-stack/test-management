@@ -147,7 +147,7 @@ A plan relies on what the agent read. The tools of the knowledge sources return 
 
 ## The browser the person showed
 
-A session asked from a browser of the instance gives the agent that plans and the agent that writes `read_shared_browser`: it reads that browser again, as it is now — its application, its environment, the address and the title of its page, and what the page shows, as its accessibility tree with the locator of each element one acts on — since the person may have moved on after the request. A browser closed since is answered with an error that says to work from what the request tells of it.
+A session asked from a browser of the instance gives the agent that plans and the agent that writes `read_shared_browser`: it reads that browser again, as it is now — its application, its environment, the address and the title of its page, and what the page shows, as its accessibility tree with the locator of each element one acts on, and a screenshot of the page, its passwords masked, for a model that reads images — since the person may have moved on after the request. A screenshot that cannot be taken leaves the text alone, with why. A browser closed since is answered with an error that says to work from what the request tells of it.
 
 ## Questions
 
