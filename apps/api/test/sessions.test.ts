@@ -188,6 +188,12 @@ describe("a request to open a session", () => {
     assert.deepEqual(sessionOpeningOf({ request: "cover", interactive: false }), { request: "cover" });
     const refusal = refusalOf(() => sessionOpeningOf({ request: "cover", interactive: "yes" }));
     assert.deepEqual([refusal.failure, refusal.message], ["invalid_request", "interactive must be true or false when it is given."]);
+    assert.deepEqual(sessionOpeningOf({ request: "cover", recording: "r-1" }), { request: "cover", recording: "r-1" });
+    const unnamed = refusalOf(() => sessionOpeningOf({ request: "cover", recording: 1 }));
+    assert.deepEqual(
+      [unnamed.failure, unnamed.message],
+      ["invalid_request", "recording must be the identifier of a recording, as GET /recordings lists them, when it is given."],
+    );
   });
 
   it("is read by the pipe of the route as it is by itself", () => {

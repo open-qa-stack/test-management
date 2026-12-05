@@ -7,8 +7,10 @@ import {
   DomainRefusedError,
   LaunchRefusedError,
   changedUnder,
+  navigationBrief,
   resolvedConfig,
   updateRequest,
+  UnknownRecordingError,
   UnknownSessionError,
   type KnowledgeRemap,
   type LaunchRequest,
@@ -315,6 +317,8 @@ export class Sessions {
    * @returns The session: `running` when it started at once, `queued` when it waits.
    * @throws {@link NoRepositoryError} when the host has no test repository to run it in.
    * @throws `DomainRefusedError` when it is kept to a domain that is excluded.
+   * @throws `UnknownRecordingError` when it starts from a navigation recorded that the host does not keep: one that
+   * does is told to the agents after the request, as `navigationBrief` writes it.
    * @throws What the store raises when it cannot take the session.
    */
   async open(opening: SessionOpening): Promise<Session> {
@@ -324,7 +328,11 @@ export class Sessions {
       throw new DomainRefusedError(
         `The session is kept to what is excluded, ${excluded.map(({ id }) => id).join(", ")}: take it back in the discovery, or leave it out.`,
       );
-    return this.#line((store) => store.ask(opening, this.#identity));
+    const { recording: id, ...opened } = opening;
+    if (id === undefined) return this.#line((store) => store.ask(opened, this.#identity));
+    const recording = await this.#host.recordings?.get(id);
+    if (recording === undefined) throw new UnknownRecordingError(id);
+    return this.#line((store) => store.ask({ ...opened, request: navigationBrief(opening.request, recording) }, this.#identity));
   }
 
   /**

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
-import type { Route } from "../routing/route.ts";
+import { hrefTo, type Route } from "../routing/route.ts";
 import { browserHref } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
@@ -28,7 +28,16 @@ function HomePage({ project }: { readonly project: string }): ReactNode {
 /** The screen of a recording, in a browser. */
 function RecordingPage({ project, id }: { readonly project: string; readonly id: string }): ReactNode {
   const recording = usePolled(() => api.recording(id), `recording:${id}`);
-  return <RecordingScreen project={project} recording={recording} />;
+  const [starting, setStarting] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
+  // The form is drawn once the recording is told: the session works in its environment.
+  const start = (request: string): void => {
+    setStarting({ pending: true });
+    api.open({ request, environment: recording.value!.environment, recording: id }).then(
+      (session) => window.location.assign(hrefTo(`/agent/sessions/${session.id}`)),
+      (error: ApiError) => setStarting({ refusal: error.message }),
+    );
+  };
+  return <RecordingScreen project={project} recording={recording} controls={{ start, ...starting }} />;
 }
 
 /**

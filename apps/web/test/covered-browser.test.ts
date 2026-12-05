@@ -91,8 +91,15 @@ describe("the screens of the browser are covered in full", () => {
     let refusal: string | undefined = "The user interface at http://localhost:3000/ cannot be loaded.";
     let listing: ApiAnswer | undefined;
     const gestures: Gesture[] = [];
+    const openings: unknown[] = [];
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
+      if (request.path === "/api/sessions" && request.method === "POST") {
+        openings.push(JSON.parse(request.body!));
+        return openings.length === 1
+          ? { status: 404, body: JSON.stringify({ code: "unknown_recording", detail: "No such recording." }) }
+          : answer({ id: "s-1" });
+      }
       if (request.path === "/api/configuration") return answer(CONFIGURATION);
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(RECORDING);
@@ -175,6 +182,14 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Arrêter l’enregistrement" }).click();
         await page.waitForURL(/#\/browser\?recording=r-1$/);
         await page.getByText("Enregistrement").first().waitFor();
+
+        // From the recording, the person asks the agents something: a refusal says why, an opening leads to the session.
+        await page.getByLabel("Consigne").fill("Fais-en un test de non-régression.");
+        await page.getByRole("button", { name: "Lancer" }).click();
+        await page.getByText("No such recording.").waitFor();
+        await page.getByRole("button", { name: "Lancer" }).click();
+        await page.waitForURL(/#\/agent\/sessions\/s-1$/);
+        assert.deepEqual(openings[1], { request: "Fais-en un test de non-régression.", environment: "local", recording: "r-1" });
 
         // Back on the browser, which the person closes; then one closed elsewhere.
         events = PAGE;

@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { CONFIG_FILE_NAME, DomainRefusedError, SessionEndedError, SessionStateError, UnknownSessionError } from "@open-qa-stack/domain";
+import {
+  CONFIG_FILE_NAME,
+  DomainRefusedError,
+  navigationBrief,
+  SessionEndedError,
+  SessionStateError,
+  UnknownRecordingError,
+  UnknownSessionError,
+} from "@open-qa-stack/domain";
+import type { Recording } from "@open-qa-stack/domain";
 import type { SessionEvent, SessionOpening } from "@open-qa-stack/domain/sessions";
 import { chain, ended, git, idleRound, planned, read } from "@open-qa-stack/testing/test-repository";
 import { afterEach, describe, it } from "vitest";
@@ -155,6 +164,29 @@ describe("a session that is opened", () => {
     const left = await hosted.sessions.open({ request: REQUEST, environment: "local" });
     assert.equal("interactive" in left, false);
     await hosted.ended(left.id);
+  });
+
+  it("starts from a navigation recorded, told to the agents after the request, and is refused one the host does not keep", async () => {
+    const recording: Recording = {
+      id: "r-1",
+      application: "shop",
+      environment: "local",
+      startedAt: "2026-12-05T01:01:00.000Z",
+      stoppedAt: "2026-12-05T01:02:00.000Z",
+      steps: [
+        { number: 1, kind: "open", at: "2026-12-05T01:01:00.000Z", page: { url: "http://localhost:3000/", title: "Shop" }, code: 'await page.goto("/");' },
+      ],
+    };
+    hosted = await Hosted.create([], { host: { recordings: { get: async (id) => (id === recording.id ? recording : undefined) } } });
+    const opened = await hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1" });
+    await hosted.ended(opened.id);
+    assert.equal(opened.request, navigationBrief(REQUEST, recording));
+    assert.deepEqual((await hosted.events(opened.id))[0], { id: 1, at: opened.openedAt, type: "user_message", text: navigationBrief(REQUEST, recording) });
+    await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-2" }), UnknownRecordingError);
+    await hosted.close();
+    // A host that keeps no recording knows none.
+    hosted = await Hosted.create([]);
+    await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1" }), UnknownRecordingError);
   });
 
   it("is refused when it is kept to a domain a person excluded, and opens when it is kept to others", async () => {
