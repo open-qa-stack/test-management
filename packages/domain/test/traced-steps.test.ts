@@ -186,6 +186,28 @@ describe("the steps of a recording a traced run makes", () => {
     );
   });
 
+  it("expect a text whatever its case, and a text or a value by a pattern, which ignores the case by its flag", () => {
+    const expected = (expression: string, text: Record<string, unknown>) => done("expect", { locator: SAVE, params: { expression, expectedText: [text] } });
+    assert.deepEqual(
+      lines([
+        expected("to.have.text", { string: "save", ignoreCase: true }),
+        expected("to.have.text", { string: "sa", matchSubstring: true, ignoreCase: true }),
+        expected("to.have.text", { regexSource: "^Sa\\/ve$", regexFlags: "m" }),
+        expected("to.have.text", { regexSource: "av", matchSubstring: true, ignoreCase: true }),
+        expected("to.have.text", { regexSource: "av", regexFlags: "i", ignoreCase: true }),
+        expected("to.have.value", { regexSource: "^1+$" }),
+      ]),
+      [
+        `expect await expect(${SAVE_CODE}).toHaveText("save", { ignoreCase: true });`,
+        `expect await expect(${SAVE_CODE}).toContainText("sa", { ignoreCase: true });`,
+        `expect await expect(${SAVE_CODE}).toHaveText(/^Sa\\/ve$/m);`,
+        `expect await expect(${SAVE_CODE}).toContainText(/av/i);`,
+        `expect await expect(${SAVE_CODE}).toHaveText(/av/i);`,
+        `expect await expect(${SAVE_CODE}).toHaveValue(/^1+$/);`,
+      ],
+    );
+  });
+
   it("keep no value of a field whose label or name says a secret, nor of a value that is no text", () => {
     const password = done("fill", { locator: { kind: "label", body: "Password", options: {} }, params: { value: "p@ss" } });
     const token = done("fill", { locator: role("textbox", "API token"), params: { value: "t0k" } });
@@ -271,11 +293,11 @@ describe("the steps of a recording a traced run makes", () => {
       lines([
         done("click", { locator: SAVE }),
         done("expect", { locator: SAVE, params: { expression: "to.have.count" } }),
-        done("expect", { locator: SAVE, params: { expression: "to.have.text", expectedText: [{ string: "save", ignoreCase: true }] } }),
         done("expect", { locator: SAVE, params: { expression: "to.be.checked" } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.text" } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.text", expectedText: "Save" } }),
-        done("expect", { locator: SAVE, params: { expression: "to.have.value", expectedText: [{ regexSource: "1+" }] } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.value", expectedText: [{ regexSource: 1 }] } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.value", expectedText: [{ regexSource: "1+", regexFlags: 1 }] } }),
         done("selectOption", { locator: SAVE, params: {} }),
         done("selectOption", { locator: SAVE, params: { options: [{ index: 2 }] } }),
         done("press", { params: { key: "F13" } }),

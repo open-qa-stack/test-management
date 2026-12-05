@@ -38,9 +38,9 @@ export type LocatedElement = HeldElement & {
 };
 
 /** A string as JSON writes it. */
-const QUOTED = String.raw`"(?:[^"\\]|\\.)*"`;
+export const QUOTED = String.raw`"(?:[^"\\]|\\.)*"`;
 /** A regular expression as JavaScript writes it, its source then its flags. */
-const PATTERN = String.raw`/((?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)/([dgimsuvy]*)`;
+export const PATTERN = String.raw`/((?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)/([dgimsuvy]*)`;
 
 /** An element, each by how it is found, at the place it is read from. */
 const ELEMENTS: readonly [RegExp, (found: readonly string[]) => FoundElement][] = [
@@ -71,9 +71,23 @@ const read = (quoted: string) => JSON.parse(quoted) as string;
 /** An element by its role, and its name when it has one. */
 const named = (role: string, name: string | undefined) => ({ role: read(role), ...(name === undefined ? {} : { name: read(name) }) });
 
-/** The text of a filter: a text, or a pattern. */
-const textOf = (text: string | undefined, [pattern, flags]: readonly (string | undefined)[]): TextMatch =>
+/**
+ * A text matched, read back from its code: a quoted text, or a pattern.
+ *
+ * @param text - The text as JSON writes it; none for a pattern.
+ * @param pattern - The source and the flags of the pattern, as {@link PATTERN} finds them.
+ * @returns The text, or the pattern.
+ */
+export const textOf = (text: string | undefined, [pattern, flags]: readonly (string | undefined)[]): TextMatch =>
   text === undefined ? { pattern: pattern!, flags: flags! } : read(text);
+
+/**
+ * The code of a text matched: quoted, or a pattern as JavaScript writes it.
+ *
+ * @param text - The text, or the pattern.
+ * @returns Its code, such as `"Lyon"` or `/lyon/i`.
+ */
+export const textCode = (text: TextMatch): string => (typeof text === "string" ? JSON.stringify(text) : `/${text.pattern}/${text.flags}`);
 
 /** A cursor on the code of a locator, which reads it a part after the other. */
 class LocatorReader {

@@ -389,6 +389,7 @@ export { withStep } from "./browsing/recorded-steps.ts";
 export { MAX_EXPECTED_TEXT, stepOf, type Shown, type StepAction } from "./browsing/step-code.ts";
 export {
   locatorElement,
+  textCode,
   type FoundElement,
   type HeldElement,
   type LocatedElement,

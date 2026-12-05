@@ -70,6 +70,22 @@ describe("the step a gesture makes", () => {
         ["3", `await expect(${ASK}).toHaveCount(3);`],
       ],
     );
+    // A text whatever its case, and a pattern, kept whole however long.
+    const pattern = { pattern: long, flags: "i" };
+    assert.deepEqual(
+      [
+        expect({ text: "quote", ignoreCase: true }),
+        expect({ contains: long, ignoreCase: true }),
+        expect({ text: pattern }),
+        expect({ value: { pattern: "^1", flags: "" } }),
+      ].map(({ value, code }) => [value, code]),
+      [
+        ["quote", `await expect(${ASK}).toHaveText("quote", { ignoreCase: true });`],
+        ["x".repeat(MAX_EXPECTED_TEXT), `await expect(${ASK}).toContainText("${"x".repeat(MAX_EXPECTED_TEXT)}", { ignoreCase: true });`],
+        [`/${long}/i`, `await expect(${ASK}).toHaveText(/${long}/i);`],
+        ["/^1/", `await expect(${ASK}).toHaveValue(/^1/);`],
+      ],
+    );
     const not = (shown: Extract<StepAction, { kind: "expect" }>["shown"]) => stepOf({ kind: "expect", locator: ASK, shown, not: true }, PAGE, AT, UI).code;
     assert.deepEqual(
       [not(undefined), not({ text: long }), not({ count: 0 })],

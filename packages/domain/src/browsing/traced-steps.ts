@@ -1,7 +1,7 @@
 import { baseUrlVariable } from "../config/base-url-variable.ts";
 import { tabVariable } from "../test-repository/tab-variable.ts";
 import { PRESSED_KEYS, type PressedKey, type RecordedStep } from "./shared-browser.ts";
-import type { TextMatch } from "./locator-element.ts";
+import { textCode, type TextMatch } from "./locator-element.ts";
 import { stepOf, type StepAction } from "./step-code.ts";
 
 /** A locator as the trace of a run names it, a part after the other: its kind, what it looks for, and how. */
@@ -46,9 +46,6 @@ const SECRET = /pass|secret|token|mot de passe/i;
 
 /** A string as a recording writes it. */
 const quote = (text: string) => JSON.stringify(text);
-
-/** A text as a recording writes it: quoted, or a pattern as JavaScript writes it. */
-const textCode = (text: TextMatch) => (typeof text === "string" ? quote(text) : `/${text.pattern}/${text.flags}`);
 
 /** The text a locator looks for, for a text: none for a pattern. */
 const textOf = (text: TextMatch | undefined) => (typeof text === "string" ? text : "");
@@ -148,11 +145,19 @@ export function tracedLocatorCode(locator: TracedLocator): string | undefined {
   return parts.includes(undefined) ? undefined : `page.${parts.join(".")}`;
 }
 
-/** The text an expectation of a trace gives, its first, and whether it is held or whole; none for a pattern, or a text matched whatever its case. */
-function expectedText(params: TracedAction["params"]): { readonly text: string; readonly held: boolean } | undefined {
+/**
+ * The text an expectation of a trace gives, its first: a text, held or whole and matched in its case or not, or a
+ * pattern, which says itself whether it ignores the case; none for another.
+ */
+function expectedText(params: TracedAction["params"]): { readonly text: TextMatch; readonly held: boolean; readonly ignoreCase: boolean } | undefined {
   const [first] = Array.isArray(params["expectedText"]) ? (params["expectedText"] as unknown[]) : [];
-  const { string: text, matchSubstring, ignoreCase } = (first ?? {}) as { string?: unknown; matchSubstring?: unknown; ignoreCase?: unknown };
-  return typeof text === "string" && ignoreCase !== true ? { text, held: matchSubstring === true } : undefined;
+  const { string: text, regexSource, regexFlags = "", matchSubstring, ignoreCase } = (first ?? {}) as Record<string, unknown>;
+  const held = matchSubstring === true;
+  if (typeof text === "string") return { text, held, ignoreCase: ignoreCase === true };
+  if (typeof regexSource !== "string" || typeof regexFlags !== "string") return undefined;
+  // A pattern told to ignore the case does so by its flag.
+  const flags = ignoreCase === true && !regexFlags.includes("i") ? `${regexFlags}i` : regexFlags;
+  return { text: { pattern: regexSource, flags }, held, ignoreCase: false };
 }
 
 /** The option a traced choice gives, its first: by its value or label. */
@@ -175,8 +180,11 @@ function expectation(action: TracedAction, locator: string | undefined): StepAct
       return { kind: "expect", ...on, shown: undefined, not };
     case "to.be.hidden":
       return { kind: "expect", ...on, shown: undefined, not: !not };
-    case "to.have.text":
-      return expected === undefined ? undefined : { kind: "expect", ...on, shown: expected.held ? { contains: expected.text } : { text: expected.text }, not };
+    case "to.have.text": {
+      if (expected === undefined) return undefined;
+      const caseless = expected.ignoreCase ? { ignoreCase: true as const } : {};
+      return { kind: "expect", ...on, shown: expected.held ? { contains: expected.text, ...caseless } : { text: expected.text, ...caseless }, not };
+    }
     case "to.have.value":
       return expected === undefined ? undefined : { kind: "expect", ...on, shown: { value: expected.text }, not };
     case "to.have.count":

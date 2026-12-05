@@ -8,6 +8,8 @@ import {
   type ReplayAction,
   type Shown,
   type Shows,
+  type TextMatch,
+  textCode,
 } from "@open-qa-stack/domain";
 import { PageRecording, type SharedPageListener } from "./page-recorder.ts";
 import { focusedElement, heldValue, recordAgain, recordedNode, shownValue } from "./page-scripts.ts";
@@ -336,7 +338,8 @@ async function replayed(
 
 /**
  * Checks that an element is visible, and shows what a step expects of it — or does not, when it is expected not to:
- * an element expected not visible is waited hidden; how many elements a locator finds is waited for.
+ * an element expected not visible is waited hidden; how many elements a locator finds is waited for. A text is matched
+ * in its case unless the step ignores it; a pattern is found anywhere in what the element shows.
  */
 async function expected(element: Locator, shows: Shows | undefined, not: boolean): Promise<void> {
   if (shows !== undefined && "count" in shows) return counted(element, shows.count, not);
@@ -345,10 +348,18 @@ async function expected(element: Locator, shows: Shows | undefined, not: boolean
   const value = await element.evaluate(shownValue);
   const shown = value ?? (await element.innerText()).replaceAll(/\s+/g, " ").trim();
   const wanted = "value" in shows ? shows.value : "text" in shows ? shows.text : shows.contains;
-  if (("contains" in shows ? shown.includes(wanted) : shown === wanted) !== not) return;
+  const caseless = "ignoreCase" in shows;
+  if (matches(shown, wanted, "contains" in shows, caseless) !== not) return;
   throw new BrowsingRefusedError(
-    `The element shows ${JSON.stringify(shown)}, where the recording expects ${not ? "anything but " : ""}${JSON.stringify(wanted)}.`,
+    `The element shows ${JSON.stringify(shown)}, where the recording expects ${not ? "anything but " : ""}${textCode(wanted)}${caseless ? " whatever its case" : ""}.`,
   );
+}
+
+/** Whether what an element shows matches a text, held or whole and in its case or not, or a pattern. */
+function matches(shown: string, wanted: TextMatch, held: boolean, caseless: boolean): boolean {
+  if (typeof wanted !== "string") return new RegExp(wanted.pattern, wanted.flags).test(shown);
+  const [text, expected] = caseless ? [shown.toLowerCase(), wanted.toLowerCase()] : [shown, wanted];
+  return held ? text.includes(expected) : text === expected;
 }
 
 /** Waits for a locator to find so many elements, or checks that it does not. */

@@ -1,7 +1,8 @@
 import { BrowsingRefusedError } from "./browsing-errors.ts";
 import { tabVariable } from "../test-repository/tab-variable.ts";
-import { locatorElement, type LocatedElement } from "./locator-element.ts";
+import { locatorElement, PATTERN, QUOTED, textOf, type LocatedElement } from "./locator-element.ts";
 import type { PressedKey, RecordedStep } from "./shared-browser.ts";
+import type { Shown } from "./step-code.ts";
 
 /**
  * What a browser does to replay a step of a recording: open an address, act on an element by its locator, type or
@@ -19,13 +20,19 @@ export type ReplayAction =
   | { readonly kind: "back" | "forward" | "reload" };
 
 /**
- * What an element is expected to show: the value of a field, its text whole, a text it holds, or how many elements its
- * locator finds; it is only expected visible otherwise — or hidden, when it is expected not to be.
+ * What an element is expected to show: the value of a field, its text whole, a text it holds — each a text or a
+ * pattern, a text matched in its case or not —, or how many elements its locator finds; it is only expected visible
+ * otherwise — or hidden, when it is expected not to be.
  */
-export type Shows = { readonly value: string } | { readonly text: string } | { readonly contains: string } | { readonly count: number };
+export type Shows = NonNullable<Shown>;
 
-/** The check of the line of a step that expects what an element shows, after its locator, and whether it is expected not to. */
-const CHECK = /^(not\.)?(toBeVisible|toBeHidden|toHaveValue|toHaveText|toContainText|toHaveCount)\(/;
+/**
+ * The check of the line of a step that expects what an element shows, after its locator: whether it is expected not to,
+ * the check, what it expects — a text, a pattern or a number — and whether the case of a text is ignored.
+ */
+const CHECK = new RegExp(
+  String.raw`^(not\.)?(toBeVisible|toBeHidden|toHaveValue|toHaveText|toContainText|toHaveCount)\((?:(${QUOTED})|${PATTERN}|(\d+))?(, \{ ignoreCase: true \})?\)`,
+);
 
 /** A value a step gives: as it was recorded, or read from the variable that holds it. */
 export type Given = { readonly value: string } | { readonly variable: string };
@@ -83,19 +90,20 @@ function givenOf(step: RecordedStep): Given {
 
 /** What a step that expects what an element shows checks, as its line says it after its locator. */
 function showsOf(step: RecordedStep): { readonly shows?: Shows; readonly not?: boolean } {
-  const [, not, check] = CHECK.exec(step.code.slice(`await expect(${step.locator}).`.length)) ?? [];
-  const value = step.value!;
+  const [, not, check, text, pattern, flags, count, caseless] = CHECK.exec(step.code.slice(`await expect(${step.locator}).`.length)) ?? [];
+  const wanted = () => textOf(text, [pattern, flags]);
+  const ignoreCase = caseless === undefined ? {} : { ignoreCase: true as const };
   switch (check) {
     case "toBeHidden":
       return { not: true };
     case "toHaveValue":
-      return { shows: { value }, ...negated(not) };
+      return { shows: { value: wanted() }, ...negated(not) };
     case "toHaveText":
-      return { shows: { text: value }, ...negated(not) };
+      return { shows: { text: wanted(), ...ignoreCase }, ...negated(not) };
     case "toContainText":
-      return { shows: { contains: value }, ...negated(not) };
+      return { shows: { contains: wanted(), ...ignoreCase }, ...negated(not) };
     case "toHaveCount":
-      return { shows: { count: Number(value) }, ...negated(not) };
+      return { shows: { count: Number(count) }, ...negated(not) };
     default:
       return {};
   }
