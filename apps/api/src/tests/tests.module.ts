@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { Configuration, RepositoryTests, TestReadings, TestSources } from "@open-qa-stack/engine";
 import { ConfigurationStore, ExecutionStore, TestCatalogStore, TestStore } from "@open-qa-stack/store";
 import { ApiConfiguration } from "../config/api-configuration.ts";
+import { BrowsersModule } from "../browsers/browsers.module.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { ExecutionsModule } from "../executions/executions.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
@@ -16,7 +17,8 @@ import { TestsLifecycle } from "./tests-lifecycle.ts";
  * rule of their own.
  */
 @Module({
-  imports: [DatabaseModule, ExecutionsModule, RepositoryConfigurationModule],
+  // A run of a test is kept as a recording, as the browsers of the instance keep them.
+  imports: [BrowsersModule, DatabaseModule, ExecutionsModule, RepositoryConfigurationModule],
   controllers: [TestsController],
   providers: [
     {

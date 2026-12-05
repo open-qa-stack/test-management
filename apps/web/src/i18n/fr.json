@@ -1508,7 +1508,11 @@
     "exchangeAt": "Requête et réponse à l’étape {{number}}",
     "status": "Statut {{status}}",
     "noBody": "La réponse n’a pas de corps.",
-    "body": "Corps de la réponse"
+    "body": "Corps de la réponse",
+    "recording": {
+      "action": "En partir comme d’un enregistrement",
+      "pending": "Enregistrement…"
+    }
   },
   "trace": {
     "title": "Trace",

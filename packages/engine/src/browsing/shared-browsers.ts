@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   BrowsingRefusedError,
@@ -22,8 +22,10 @@ import {
   type SharedBrowser,
   type StepAction,
   type StepMark,
+  tracedSteps,
+  type TracedAction,
 } from "@open-qa-stack/domain";
-import { SharedPages, type ActedOn } from "@open-qa-stack/tools";
+import { SharedPages, traceActions, type ActedOn } from "@open-qa-stack/tools";
 import type { EnvironmentSource } from "../ports/environment-source.ts";
 import { BrowsingSession, type BrowsingListener } from "./browsing-session.ts";
 
@@ -44,6 +46,8 @@ export interface SharedBrowsersOptions {
   readonly pages?: SharedPages;
   /** How long a gesture waits, in milliseconds. */
   readonly timeoutMs?: number;
+  /** What reads the actions of a run from the archive of its trace; the bundle of Playwright by default. */
+  readonly readTrace?: (file: string) => Promise<TracedAction[]>;
   readonly newId?: () => string;
   readonly now?: () => Date;
 }
@@ -65,7 +69,7 @@ export class SharedBrowsers {
 
   /** @param options - The configuration, the store of the recordings, the credentials and the browser. */
   constructor(options: SharedBrowsersOptions) {
-    this.#options = { pages: new SharedPages(), timeoutMs: GESTURE_TIMEOUT_MS, newId: randomUUID, now: () => new Date(), ...options };
+    this.#options = { pages: new SharedPages(), timeoutMs: GESTURE_TIMEOUT_MS, readTrace: traceActions, newId: randomUUID, now: () => new Date(), ...options };
   }
 
   /**
@@ -282,6 +286,43 @@ export class SharedBrowsers {
   }
 
   /**
+   * Keeps as a recording what a run of a test did on its first page, from the Playwright trace the run kept: it is
+   * replayed, asked from and made a block of as a navigation a person recorded.
+   *
+   * @remarks
+   * The application and the environment of the recording are those whose user interface the page opened. The trace
+   * is kept as that of the recording.
+   *
+   * @param trace - The archive of the trace of the run.
+   * @returns The recording kept.
+   * @throws {@link BrowsingRefusedError} saying what to do, for an instance without a test repository, a trace that
+   * cannot be read, a page of no application the configuration in force declares, and a run that did nothing a
+   * recording keeps.
+   */
+  async recordRun(trace: Uint8Array): Promise<Recording> {
+    if (this.#options.repository === undefined)
+      throw new BrowsingRefusedError("The instance was started without a test repository, which keeps the traces of the recordings: start it with one.");
+    const id = this.#options.newId();
+    const file = await this.#tracePath(id, true);
+    await writeFile(file, trace);
+    try {
+      const actions = await this.#options.readTrace(file).catch(() => {
+        throw new BrowsingRefusedError("The trace of the run cannot be read: run the test again, then start from its new execution.");
+      });
+      const { application, environment, uiUrl } = await this.#shownAt(actions);
+      const steps = tracedSteps(actions, uiUrl);
+      if (steps.length === 0)
+        throw new BrowsingRefusedError("The run did nothing on its page that a recording keeps: record the navigation on a browser instead.");
+      const recording: Recording = { id, application, environment, startedAt: steps[0]!.at, stoppedAt: steps.at(-1)!.at, steps };
+      await this.#options.recordings.add(recording);
+      return recording;
+    } catch (refusal) {
+      await rm(file, { force: true });
+      throw refusal;
+    }
+  }
+
+  /**
    * Closes a browser, and keeps the recording it was keeping.
    *
    * @throws {@link UnknownBrowserError} when no browser is open under the identifier.
@@ -385,6 +426,19 @@ export class SharedBrowsers {
         `${applicationId} has no user interface in ${environmentName}: give the environment the address of its user interface first.`,
       );
     return environment.uiUrl;
+  }
+
+  /** The application and the environment whose user interface the first page of a run opened, with its address. */
+  async #shownAt(actions: readonly TracedAction[]): Promise<{ application: string; environment: string; uiUrl: string }> {
+    const url = actions[0]?.url;
+    const origin = url === undefined || !URL.canParse(url) ? undefined : new URL(url).origin;
+    const revision = await this.#options.configuration.inForce();
+    for (const application of revision?.document.applications ?? [])
+      for (const { name, uiUrl } of application.environments)
+        if (uiUrl !== undefined && origin !== undefined && new URL(uiUrl).origin === origin) return { application: application.id, environment: name, uiUrl };
+    throw new BrowsingRefusedError(
+      `No application of the configuration in force shows ${origin ?? "the page of the run"}: give its environment the address of its user interface, then start again.`,
+    );
   }
 
   /** The variable that holds a credential of a test account of an application, and its value, which must be set. */

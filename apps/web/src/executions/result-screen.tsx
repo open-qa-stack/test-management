@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import type { QaView, TestReading } from "@open-qa-stack/domain/sessions";
+import type { QaView, ResultReading, TestReading } from "@open-qa-stack/domain/sessions";
 import { API_BASE } from "../api/api-client.ts";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { statusName, type Status } from "../i18n/vocabulary.ts";
 import { hrefTo } from "../routing/route.ts";
+import { FailureReadingNote } from "../tests/failure-reading-note.tsx";
 import { testHref } from "../tests/tests-paths.ts";
 import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
@@ -31,6 +32,20 @@ export interface ResultScreenProps {
   readonly step?: number;
   /** What the instance told of the test in that execution. */
   readonly state: PolledState<TestReading>;
+  /** What the analyst read of its failure, when it read it. */
+  readonly reading?: ResultReading | undefined;
+  /** What keeps the run as a recording, which a static rendering of the screen has none of. */
+  readonly recorder?: RecordControls;
+}
+
+/** How a person keeps the run of a test as a recording, to replay it, ask the agents from it or make a block of it. */
+export interface RecordControls {
+  /** Keeps the recording, then opens it. */
+  readonly record: () => void;
+  /** Whether it is being kept. */
+  readonly pending?: boolean;
+  /** Why the instance refused to keep it, when it did. */
+  readonly refusal?: string;
 }
 
 /**
@@ -60,12 +75,21 @@ export function stepBeside(view: QaView, asked: number | undefined, by: -1 | 1):
 /** The status of each way Playwright says a test ended, as every screen names it. */
 const STATUSES: Readonly<Record<QaView["status"], Status>> = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
 
+/** What the head of the screen tells: how the test ended, where, what the analyst read of it, and what keeps it as a recording. */
+interface OutcomeProps {
+  readonly view: QaView;
+  readonly place: Place;
+  readonly traced: boolean;
+  readonly reading: ResultReading | undefined;
+  readonly recorder: RecordControls | undefined;
+}
+
 /**
  * How the test ended in the execution, at the head of the screen: where it failed and what it expected and received,
- * in the tone of the failure, or how it went through its steps; then its trace, the action a person takes first,
- * and the report of a defect when it failed.
+ * in the tone of the failure, with what the analyst read of it, or how it went through its steps; then its trace,
+ * the action a person takes first, what keeps its run as a recording, and the report of a defect when it failed.
  */
-function Outcome({ view, place, traced }: { readonly view: QaView; readonly place: Place; readonly traced: boolean }): ReactNode {
+function Outcome({ view, place, traced, reading, recorder }: OutcomeProps): ReactNode {
   const failed = view.status === "unexpected";
   const tone = failed ? "ko" : view.status === "flaky" ? "warn" : view.status === "skipped" ? "neutral" : "ok";
   return (
@@ -75,12 +99,18 @@ function Outcome({ view, place, traced }: { readonly view: QaView; readonly plac
         <b>{outcomeText(view)}</b>
       </header>
       {view.failedStep !== undefined && <Comparison expected={view.expected} received={view.received} />}
+      <FailureReadingNote reading={reading} />
       {(traced || failed) && (
         <div className="run-outcome-actions">
           {traced && (
-            <a className="btn primary" href={traceHref(place.id, place.path)}>
-              {t("trace.openPlaywright")}
-            </a>
+            <>
+              <a className="btn primary" href={traceHref(place.id, place.path)}>
+                {t("trace.openPlaywright")}
+              </a>
+              <button type="button" className="btn" disabled={recorder === undefined || recorder.pending === true} onClick={recorder?.record}>
+                {recorder?.pending === true ? t("result.recording.pending") : t("result.recording.action")}
+              </button>
+            </>
           )}
           {failed && (
             <a className="btn" href={reportHref(place.path)}>
@@ -88,6 +118,11 @@ function Outcome({ view, place, traced }: { readonly view: QaView; readonly plac
             </a>
           )}
         </div>
+      )}
+      {recorder?.refusal !== undefined && (
+        <p className="browser-refusal small" role="alert">
+          {recorder.refusal}
+        </p>
       )}
     </section>
   );
@@ -158,23 +193,14 @@ function Details({ view, path }: { readonly view: QaView; readonly path: string 
 }
 
 /** The test read in steps: how it ended, what it expected and found, its steps, the page at one of them, and its details. */
-function Reading({
-  place,
-  view,
-  asked,
-  traced,
-}: {
-  readonly place: Place;
-  readonly view: QaView;
-  readonly asked: number | undefined;
-  readonly traced: boolean;
-}): ReactNode {
+function Reading({ asked, ...outcome }: OutcomeProps & { readonly asked: number | undefined }): ReactNode {
+  const { place, view } = outcome;
   const steps = numbered(view);
   const shown = shownStep(view, asked);
   const step = steps.find((candidate) => candidate.number === shown);
   return (
     <>
-      <Outcome view={view} place={place} traced={traced} />
+      <Outcome {...outcome} />
       <div className="test-reading">
         <Card
           title={t("test.steps")}
@@ -194,13 +220,16 @@ function Reading({
 /**
  * The screen of what came of a test in an execution, read as a person checks it: how it ended and where it failed,
  * what it expected and what it found, its trace to open first when its run kept one, its steps, and the page at one
- * of them, the one that failed by default, to enlarge — or, for a test of an API, what that step sent and the API answered; the mechanics folded. It leads to the card of the test, where
- * a defect of a failure is reported, and back to the execution.
+ * of them, the one that failed by default, to enlarge — or, for a test of an API, what that step sent and the API answered; the mechanics folded.
+ * What the analyst read of a failure is said beside it, as coming from an agent. A run that kept a trace is kept as a
+ * recording on demand, to replay it, ask the agents from it or make a block of it. It leads to the card of the test,
+ * where a defect of a failure is reported, and back to the execution.
  *
- * @param props - The name of the project, the execution and the path of the test, the step the address asks to show, and what the instance told.
+ * @param props - The name of the project, the execution and the path of the test, the step the address asks to show,
+ * what the instance told, what the analyst read, and what keeps the run as a recording.
  * @returns The screen.
  */
-export function ResultScreen({ project, id, path, step, state }: ResultScreenProps): ReactNode {
+export function ResultScreen({ project, id, path, step, state, reading: read, recorder }: ResultScreenProps): ReactNode {
   const reading = state.value;
   const title = reading?.view?.id.split(" › ").at(-1) ?? path;
   const ran = reading?.ranAt === undefined ? id : dateText(reading.ranAt);
@@ -219,7 +248,7 @@ export function ResultScreen({ project, id, path, step, state }: ResultScreenPro
       ) : reading.view === undefined ? (
         <EmptyState title={t("result.gone")}>{t("result.goneNote")}</EmptyState>
       ) : (
-        <Reading place={{ id, path }} view={reading.view} asked={step} traced={reading.traced === true} />
+        <Reading place={{ id, path }} view={reading.view} asked={step} traced={reading.traced === true} reading={read} recorder={recorder} />
       )}
     </Page>
   );

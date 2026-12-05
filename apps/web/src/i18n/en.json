@@ -1508,7 +1508,11 @@
     "exchangeAt": "Request and answer at step {{number}}",
     "status": "Status {{status}}",
     "noBody": "The answer has no body.",
-    "body": "Body of the answer"
+    "body": "Body of the answer",
+    "recording": {
+      "action": "Start from it as a recording",
+      "pending": "Recording…"
+    }
   },
   "trace": {
     "title": "Trace",

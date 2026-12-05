@@ -105,6 +105,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.replay": "POST /browsers/b/replay",
   "SharedBrowsers.cutStep": "DELETE /recordings/r/steps/1",
   "SharedBrowsers.trace": "GET /recordings/r/trace",
+  "SharedBrowsers.recordRun": "POST /tests/recording",
 };
 
 describe("the operations of the engine, as the API offers them", () => {

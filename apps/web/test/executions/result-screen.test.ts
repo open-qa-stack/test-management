@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { describe, it } from "vitest";
-import type { TestReading } from "@open-qa-stack/domain/sessions";
+import type { ResultReading, TestReading } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../../src/api/polled-state.ts";
 import { nameApplications } from "../../src/applications/application-names.ts";
-import { ResultScreen, stepBeside } from "../../src/executions/result-screen.tsx";
+import { ResultScreen, stepBeside, type RecordControls } from "../../src/executions/result-screen.tsx";
 import { linksOf, render, textOf } from "../render.ts";
 import { DETAIL, READING } from "../tests/tests-fixture.ts";
 
@@ -12,8 +12,8 @@ import { DETAIL, READING } from "../tests/tests-fixture.ts";
 const RAN = { ...READING, ranAt: "2026-11-19T00:29:03.488Z" };
 
 /** The screen of what came of the test of the policies in the execution `e1`, in a state, at the step asked, as HTML. */
-const screen = (state: PolledState<TestReading>, step?: number): string =>
-  render(createElement(ResultScreen, { project: "lakeside-tests", id: "e1", path: DETAIL.path, state, ...(step === undefined ? {} : { step }) }));
+const screen = (state: PolledState<TestReading>, step?: number, more: { reading?: ResultReading; recorder?: RecordControls } = {}): string =>
+  render(createElement(ResultScreen, { project: "lakeside-tests", id: "e1", path: DETAIL.path, state, ...(step === undefined ? {} : { step }), ...more }));
 
 describe("the screen of what came of a test in an execution", () => {
   it("says it reads the test until the instance read it, and why it could not, under the way to the card of the test", () => {
@@ -82,10 +82,40 @@ describe("the screen of what came of a test in an execution", () => {
     const trace = "#/executions/trace?id=e1&path=apps%2Fpolicy-management%2F";
     assert.match(
       screen({ value: { ...RAN, traced: true } }),
-      /<div class="run-outcome-actions"><a class="btn primary" href="#\/executions\/trace\?[^"]+">Ouvrir la trace Playwright<\/a><a class="btn" href=/,
+      /<div class="run-outcome-actions"><a class="btn primary" href="#\/executions\/trace\?[^"]+">Ouvrir la trace Playwright<\/a><button [^>]+>En partir comme d’un enregistrement<\/button><a class="btn" href=/,
     );
     assert.ok(linksOf(screen({ value: { ...RAN, traced: true } })).some((link) => link.startsWith(trace)));
     assert.ok(!linksOf(screen({ value: { ...RAN, traced: false } })).some((link) => link.startsWith(trace)));
+  });
+
+  it("says what the analyst read of the failure, as coming from an agent", () => {
+    const reading: ResultReading = {
+      qualification: "probable_regression",
+      confidence: 0.8,
+      sources: [{ kind: "code", reference: "line 9" }],
+      text: "The amount lost its fees.",
+    };
+    assert.match(
+      textOf(screen({ value: RAN }, undefined, { reading })),
+      /Obtenu "250 CHF" Lecture de l’agent Régression probable confiance 0,80 The amount lost its fees\. Code line 9 Signaler/,
+    );
+    assert.match(screen({ value: RAN }, undefined, { reading }), /<section class="failure-reading" aria-label=/);
+  });
+
+  it("keeps a run that kept a trace as a recording, and says why the instance refused to", () => {
+    const traced = { value: { ...RAN, traced: true } };
+    const record = (): void => undefined;
+    assert.match(
+      screen(traced, undefined, { recorder: { record } }),
+      /Ouvrir la trace Playwright<\/a><button type="button" class="btn">En partir comme d’un enregistrement<\/button>/,
+    );
+    assert.match(screen(traced), /<button type="button" class="btn" disabled="">En partir comme d’un enregistrement<\/button>/);
+    assert.match(screen(traced, undefined, { recorder: { record, pending: true } }), /disabled="">Enregistrement…<\/button>/);
+    assert.match(
+      textOf(screen(traced, undefined, { recorder: { record, refusal: "The trace of the run cannot be read." } })),
+      /Signaler une anomalie The trace of the run cannot be read\./,
+    );
+    assert.doesNotMatch(screen({ value: RAN }, undefined, { recorder: { record } }), /En partir comme/);
   });
 
   it("shows the page at the step the address asks for, whole width, from the run of the execution", () => {

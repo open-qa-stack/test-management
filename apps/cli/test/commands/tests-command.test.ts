@@ -114,6 +114,13 @@ describe("oqas tests and oqas executions", () => {
     const captured = await terminal.oqas(["tests", "capture", FIRST, "2", join(terminal.root, "step-2.png")]);
     assert.match(captured.out, /^The capture of step 2 of .* is written to .*step-2\.png \(image\/png\)\.\n$/);
     assert.deepEqual(readFileSync(join(terminal.root, "step-2.png")), PNG);
+
+    // Its run is kept as a recording from its trace, which says what to do when it makes none.
+    assert.deepEqual(await terminal.oqas(["recordings", "record", FIRST]), {
+      code: 3,
+      out: "",
+      err: "The trace of the run cannot be read: run the test again, then start from its new execution.\n",
+    });
   });
 
   it("are refused with 3 for what the instance does not keep, and for words they do not take, with what to give", async () => {

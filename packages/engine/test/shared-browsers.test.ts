@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, it } from "vitest";
@@ -15,6 +15,7 @@ import {
   type RecordingStorePort,
   type RecordedStep,
   type ReplayAction,
+  type TracedAction,
 } from "@open-qa-stack/domain";
 import type { SharedPageListener, SharedPages } from "@open-qa-stack/tools";
 import { SharedBrowsers } from "../src/index.ts";
@@ -141,9 +142,14 @@ let pages: ReturnType<typeof fakePages>;
 let root: string;
 let ids: number;
 
-/** The shared browsers of an instance, on a test repository of its own, with the environment given. */
-function browsersOf(env: Readonly<Record<string, string | undefined>> = { SHOP_USER: "max", SHOP_PASSWORD: "p@ss" }, withRepository = true) {
+/** The shared browsers of an instance, on a test repository of its own, with the environment given and the actions its traces hold. */
+function browsersOf(
+  env: Readonly<Record<string, string | undefined>> = { SHOP_USER: "max", SHOP_PASSWORD: "p@ss" },
+  withRepository = true,
+  traced?: readonly TracedAction[],
+) {
   return new SharedBrowsers({
+    ...(traced === undefined ? {} : { readTrace: async () => [...traced] }),
     repository: withRepository ? root : undefined,
     configuration,
     recordings,
@@ -475,5 +481,91 @@ describe("the browsers of the instance a person drives", () => {
     await kept.startRecording(other.id);
     await kept.stopRecording(other.id);
     assert.ok(existsSync(join(root, ".oqas", "recordings", "id-3.zip")));
+  });
+});
+
+describe("a run of a test kept as a recording", () => {
+  /** An action of the run, done at a second of its own on the page of the address given. */
+  const done = (method: string, url: string, second: number, more: Partial<TracedAction> = {}): TracedAction => ({
+    method,
+    params: {},
+    at: `2026-12-05T02:00:0${second}.000Z`,
+    page: "page@1",
+    url,
+    ...more,
+  });
+  const SAVE = { kind: "role", body: "button", options: { name: "Save", exact: true } };
+
+  it("keeps what the run did on its first page, of the application and the environment that page shows, with its trace", async () => {
+    const browsers = browsersOf(undefined, true, [
+      done("goto", `${UI}orders`, 1),
+      done("click", `${UI}orders`, 2, { locator: SAVE }),
+      done("screenshot", UI, 3),
+    ]);
+    const recording = await browsers.recordRun(Uint8Array.of(7));
+    assert.deepEqual(recording, {
+      id: "id-1",
+      application: "shop",
+      environment: "local",
+      startedAt: "2026-12-05T02:00:01.000Z",
+      stoppedAt: "2026-12-05T02:00:02.000Z",
+      steps: [
+        {
+          number: 1,
+          kind: "open",
+          at: "2026-12-05T02:00:01.000Z",
+          page: { url: `${UI}orders`, title: "" },
+          value: "/orders",
+          code: 'await page.goto("/orders");',
+        },
+        {
+          number: 2,
+          kind: "click",
+          at: "2026-12-05T02:00:02.000Z",
+          page: { url: `${UI}orders`, title: "" },
+          locator: 'page.getByRole("button", { name: "Save", exact: true })',
+          code: 'await page.getByRole("button", { name: "Save", exact: true }).click();',
+        },
+      ],
+    });
+    assert.deepEqual(recordings.kept, [recording]);
+    assert.deepEqual([...(await browsers.trace("id-1"))], [7]);
+    // The page of another application is kept of that application.
+    const desk = await browsersOf(undefined, true, [done("goto", "http://localhost:3001/desk", 1)]).recordRun(Uint8Array.of(8));
+    assert.deepEqual([desk.application, desk.environment], ["desk", "local"]);
+  });
+
+  it("is refused, saying what to do, and keeps nothing, when no recording can be made of the run", async () => {
+    await assert.rejects(
+      browsersOf(undefined, false).recordRun(Uint8Array.of(1)),
+      /started without a test repository, which keeps the traces of the recordings/,
+    );
+    // The trace is read by the bundle of Playwright, which reads no archive in what is none.
+    await assert.rejects(
+      browsersOf().recordRun(Uint8Array.of(1)),
+      (error) => error instanceof BrowsingRefusedError && /cannot be read: run the test again/.test(error.message),
+    );
+    await assert.rejects(
+      browsersOf(undefined, true, [done("goto", "http://localhost:4000/", 1)]).recordRun(Uint8Array.of(1)),
+      /No application of the configuration in force shows http:\/\/localhost:4000/,
+    );
+    await assert.rejects(browsersOf(undefined, true, [done("goto", "no address", 1)]).recordRun(Uint8Array.of(1)), /shows the page of the run/);
+    await assert.rejects(browsersOf(undefined, true, []).recordRun(Uint8Array.of(1)), /shows the page of the run/);
+    await assert.rejects(
+      browsersOf(undefined, true, [done("screenshot", UI, 1)]).recordRun(Uint8Array.of(1)),
+      /did nothing on its page that a recording keeps/,
+    );
+    await assert.rejects(
+      new SharedBrowsers({
+        repository: root,
+        configuration: { inForce: async () => undefined, revisions: async () => [] },
+        recordings,
+        env: { current: async () => ({}) },
+        readTrace: async () => [done("goto", UI, 1)],
+      }).recordRun(Uint8Array.of(1)),
+      /No application of the configuration in force shows http:\/\/localhost:3000/,
+    );
+    assert.deepEqual(recordings.kept, []);
+    assert.deepEqual(readdirSync(join(root, ".state", "recordings")), []);
   });
 });

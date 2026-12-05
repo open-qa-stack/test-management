@@ -247,6 +247,13 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     const read = clientOf(() => json({ path: "apps/shop/orders.spec.ts" }));
     assert.deepEqual(await read.client.testReading("apps/shop/orders.spec.ts", "e 1"), { path: "apps/shop/orders.spec.ts" });
     assert.deepEqual(read.calls, [["/api/tests/reading?path=apps%2Fshop%2Forders.spec.ts&execution=e+1", undefined]]);
+    const recording = { id: "r1", application: "shop", environment: "local", startedAt: "s", stoppedAt: "e", steps: [] };
+    const recorded = clientOf(() => json(recording));
+    assert.deepEqual(await recorded.client.recordRun("apps/shop/orders.spec.ts", "e 1"), recording);
+    assert.deepEqual(
+      recorded.calls.map(([path, init]) => [path, init?.method]),
+      [["/api/tests/recording?path=apps%2Fshop%2Forders.spec.ts&execution=e+1", "POST"]],
+    );
     const verdict = { path: "a.spec.ts", title: "Orders", verdict: "failed" };
     const last = clientOf(() => json({ items: [verdict] }));
     assert.deepEqual(await last.client.testVerdicts(), [verdict]);

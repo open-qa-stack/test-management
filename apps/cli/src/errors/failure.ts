@@ -26,6 +26,7 @@ import {
   UnknownTestError,
   UnknownTraceError,
   UnknownRecordingError,
+  BrowsingRefusedError,
 } from "@open-qa-stack/domain";
 import { DatabaseUnavailableError, PendingMigrationsError } from "@open-qa-stack/store";
 import { configurationRefusal } from "../output/configuration-lines.ts";
@@ -63,6 +64,7 @@ const REFUSALS = [
   UnknownDocumentError,
   UnknownDocumentSourceError,
   UnknownRecordingError,
+  BrowsingRefusedError,
 ];
 
 /** What did not go to its end for a reason its message tells: the person reads it as it is. */
