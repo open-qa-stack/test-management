@@ -131,7 +131,14 @@ export function scriptOf(session: Session, events: readonly SessionEvent[], word
       case "user_message":
         // A message sent while the session goes on corrects its direction: it is not what the session is about.
         if (event.number === undefined) asked ??= event.text;
-        steps.push({ kind: "say", from: "user", at, text: event.text, ...(event.number === undefined ? {} : { number: event.number }) });
+        steps.push({
+          kind: "say",
+          from: "user",
+          at,
+          text: event.text,
+          ...(event.number === undefined ? {} : { number: event.number }),
+          ...(event.context === undefined ? {} : { context: event.context }),
+        });
         break;
       case "message_delivered":
         steps.push({ kind: "delivery", at, message: event.message, to: event.agent });

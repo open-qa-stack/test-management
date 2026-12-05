@@ -356,7 +356,7 @@ export class Sessions {
    * @throws {@link NoRepositoryError} when the host has no test repository to run it in.
    * @throws `DomainRefusedError` when it is kept to a domain that is excluded.
    * @throws `UnknownRecordingError` when it starts from a navigation recorded that the host does not keep: one that
-   * does is told to the agents after the request, as `navigationBrief` writes it.
+   * does is told to the agents after the request, as `navigationBrief` writes it, apart from the words of the person.
    * @throws `UnknownBrowserError` and `BrowsingRefusedError` when it is asked from a browser the host has not open, or
    * from an element no longer on its page: a browser it has open is shown to the agents after the request, as
    * `browserBrief` writes it, and the session works in its environment unless the opening names another.
@@ -372,17 +372,20 @@ export class Sessions {
     const { recording: id, step, ...opened } = opening;
     const { browser } = opened;
     let told: typeof opened = opened;
+    const contexts: string[] = [];
     if (id !== undefined) {
       const recording = await this.#host.recordings?.get(id);
       if (recording === undefined) throw new UnknownRecordingError(id);
-      told = { ...told, request: navigationBrief(told.request, recording, step) };
+      contexts.push(navigationBrief(recording, step));
     }
     if (browser !== undefined) {
       if (this.#host.browsers === undefined) throw new UnknownBrowserError(browser.id);
       const context = await this.#host.browsers.context(browser.id, browser.element);
-      told = { environment: context.environment, ...told, request: browserBrief(told.request, context) };
+      told = { environment: context.environment, ...told };
+      contexts.push(browserBrief(context));
     }
-    return this.#line((store) => store.ask(told, this.#identity));
+    const shown = contexts.length === 0 ? told : { ...told, context: contexts.join("\n\n") };
+    return this.#line((store) => store.ask(shown, this.#identity));
   }
 
   /**

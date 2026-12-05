@@ -43,7 +43,7 @@ A port is what differs from a host to another. The engine declares it; the host 
 
 | Option | Port | What the engine does with it |
 | --- | --- | --- |
-| `configuration` | `ConfigurationSource` | Gives the revision in force of the configuration, `current()`; a first file that is not valid, or no configuration at all, stops the run with `configuration` (3), its errors in the journal. |
+| `configuration` | `ConfigurationSource` | Gives the revision in force of the configuration, `current()`; a first file that is not valid, or no configuration at all, stops the run with `configuration` (3), its errors in the journal. A variable the configuration names that is not set where the instance runs is told as `[CONFIG-VARIABLE]`: which variable, what the configuration reads it as — the key of an API, a credential of an account, the connection string of a source, the key of the model — and what to do. |
 | `journal` | `JournalOutput` | Tells what the run does, an entry at a time, and has the journal kept once the prerequisites passed. |
 | `follow` | `(line: TraceLine) => void`, optional | Shows each line of the trace of the agents as it is written. |
 | `openInbox` | `(run: RunReference) => Inbox` | Gives the agents what a person says while the run is going. |

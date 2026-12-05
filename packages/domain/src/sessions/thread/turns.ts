@@ -18,7 +18,7 @@ interface Sent<Item> {
  * what the harness asked of an agent, what it noted in a row, the refusals alike it gave in a row, or one of its cards.
  */
 export type Turn<Item extends Shown> =
-  | { readonly kind: "request"; readonly shown: Item }
+  | { readonly kind: "request"; readonly shown: Item; readonly context: string | undefined }
   | { readonly kind: "message"; readonly shown: Item; readonly deliveredTo?: AgentRole }
   | { readonly kind: "agent"; readonly agent: AgentRole; readonly items: readonly Item[] }
   | { readonly kind: "brief"; readonly shown: Item }
@@ -72,7 +72,7 @@ export function turnsOf<Item extends Shown>(shown: readonly Item[]): Turn<Item>[
       sent.set(step.number, { rank: turns.length, shown: item });
       turns.push({ kind: "message", shown: item });
     } else if (step.from === "user") {
-      turns.push({ kind: "request", shown: item });
+      turns.push({ kind: "request", shown: item, context: step.kind === "say" ? step.context : undefined });
     } else if (step.from === "harness") {
       turns.push({ kind: "brief", shown: item });
     } else if (last?.kind === "agent" && last.agent === step.from) {

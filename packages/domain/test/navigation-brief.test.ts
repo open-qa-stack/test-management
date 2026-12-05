@@ -23,12 +23,11 @@ const RECORDING: Recording = {
 };
 
 describe("what a session started from a navigation recorded asks", () => {
-  it("is the words of the person, then the navigation, step by step, as the lines of a Playwright test", () => {
-    const brief = navigationBrief("Make it a regression test.", RECORDING);
+  it("is the navigation, step by step, as the lines of a Playwright test, told after the words of the person", () => {
+    const brief = navigationBrief(RECORDING);
     assert.equal(
       brief,
       [
-        "Make it a regression test.",
         "The person recorded a navigation on the application shop, in the environment local, to start from. Take it as the preamble of the tests asked for, and as the context of what they do: reuse the blocks that already do a part of it, or propose new ones. Its steps, as the lines of a Playwright test:",
         '1. await page.goto("/");\n2. await page.getByLabel("Password", { exact: true }).fill(process.env["AGENT_PASSWORD"]!);',
       ].join("\n\n"),
@@ -37,13 +36,13 @@ describe("what a session started from a navigation recorded asks", () => {
 
   it("says which step the person points at, its page and its element, and refuses a step the recording does not have", () => {
     assert.match(
-      navigationBrief("Why?", RECORDING, 2),
+      navigationBrief(RECORDING, 2),
       /\n\nThe person points at step 2, done on the page Shop, on the element page\.getByLabel\("Password", \{ exact: true \}\): what they ask is about it first\.$/,
     );
     const untitled = { ...RECORDING, steps: [{ ...RECORDING.steps[0]!, page: { url: "http://localhost:3000/", title: "" } }] };
-    assert.match(navigationBrief("Why?", untitled, 1), /points at step 1, done on the page http:\/\/localhost:3000\/: what/);
+    assert.match(navigationBrief(untitled, 1), /points at step 1, done on the page http:\/\/localhost:3000\/: what/);
     assert.throws(
-      () => navigationBrief("Why?", RECORDING, 3),
+      () => navigationBrief(RECORDING, 3),
       (error: unknown) => error instanceof BrowsingRefusedError && /point at one of steps 1 to 2/.test(error.message),
     );
   });

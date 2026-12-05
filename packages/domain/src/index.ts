@@ -68,6 +68,7 @@ export { DEFAULT_BATCH_TESTS, DEFAULT_GUARDRAIL_MINUTES, DEFAULT_IDLE_ROUNDS, DE
 export { apiUrlVariable, baseUrlVariable } from "./config/base-url-variable.ts";
 export { attachmentsOf, isProjectWide, isReadIn, sourceApplications } from "./config/knowledge-reach.ts";
 export { declaredValues, declaredVariables, secretVariables, type DeclaredVariable, type VariableSections } from "./config/declared-variables.ts";
+export { configurationRefusal } from "./config/missing-variable.ts";
 export { CONFIG_FILE_NAME, DATABASE_FILE_NAME, STATE_DIR_NAME } from "./config/file-names.ts";
 export { configurationText } from "./config/configuration-text.ts";
 export { DEFAULT_LANGUAGE, LANGUAGES, languageOf } from "./config/language.ts";
@@ -131,7 +132,7 @@ export type { CommandStep, RelayedPhase, RunLine, RunLineEvent } from "./run-thr
 export { MessageNotPendingError } from "./session-life/message-not-pending-error.ts";
 export type { PendingMessage } from "./session-life/pending-message.ts";
 export type { AddressedCommand, SessionCommand } from "./session-life/session-command.ts";
-export type { SessionCommands } from "./session-life/session-commands.ts";
+export type { AskedOpening, SessionCommands } from "./session-life/session-commands.ts";
 export { SessionEndedError } from "./session-life/session-ended-error.ts";
 export { accepts, ASKED_STATE, isTerminal, nextState, refusalOf, SESSION_LIFE } from "./session-life/session-life.ts";
 export type { SessionQueries } from "./session-life/session-queries.ts";

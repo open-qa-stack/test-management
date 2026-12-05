@@ -25,6 +25,11 @@ describe("the turn of a session that starts", () => {
   it("is the first one: its run is asked what opened the session, and goes on with no branch", () => {
     assert.deepEqual(sessionTurn("Test the search.", ranked([{ type: "user_message", text: "Test the search." }])), { brief: "Test the search." });
     assert.deepEqual(sessionTurn(undefined, []), {});
+    assert.deepEqual(sessionTurn("Test the map.", []), { brief: "Test the map." });
+    // What the agents were told after the words of the person comes with them.
+    assert.deepEqual(sessionTurn("Why?", ranked([{ type: "user_message", text: "Why?", context: "The person shows a page." }])), {
+      brief: "Why?\n\nThe person shows a page.",
+    });
   });
 
   it("resumes the session: its run is asked what the person asks now, after what the turns before did, and goes on with their branch", () => {

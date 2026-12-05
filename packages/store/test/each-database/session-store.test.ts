@@ -93,6 +93,13 @@ describe("a session the store keeps", () => {
     const shown = await store.ask({ request: "cover this page", browser: { id: "b-1", element: { generation: 1, node: 2 } } }, "host");
     assert.equal(shown.browser, "b-1");
     assert.equal((await store.session(shown.id))?.browser, "b-1");
+    // What the agents are told after the words of the person goes with them in the thread, not in the request.
+    const told = await store.ask({ request: "why grey?", context: "The person shows a page." }, "host");
+    assert.equal(told.request, "why grey?");
+    assert.deepEqual(
+      (await store.eventsAfter(told.id, 0)).map(({ id: _id, at: _at, ...event }) => event),
+      [{ type: "user_message", text: "why grey?", context: "The person shows a page." }],
+    );
   });
 
   it("maps the knowledge when a host asks for it: no request, no event, the purpose kept, in the environment named or none", async () => {

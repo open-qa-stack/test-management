@@ -7,22 +7,13 @@ import {
   SessionStateError,
   UnknownSessionError,
   type AddressedCommand,
+  type AskedOpening,
   type PendingMessage,
   type SessionStorePort,
 } from "@open-qa-stack/domain";
 import { instant, jsonOf, storedJson } from "../database/stored-values.ts";
 import { newSessionId } from "./session-id.ts";
-import type {
-  AgentRole,
-  MappingOpening,
-  MessageReceipt,
-  Project,
-  Session,
-  SessionEvent,
-  SessionOpening,
-  SessionResult,
-  UnrankedEvent,
-} from "@open-qa-stack/domain/sessions";
+import type { AgentRole, MappingOpening, MessageReceipt, Project, Session, SessionEvent, SessionResult, UnrankedEvent } from "@open-qa-stack/domain/sessions";
 import type { ExpressionBuilder, Kysely, Selectable, Updateable } from "kysely";
 import type { Database } from "../database/database.ts";
 import type { SessionsTable, StoreSchema } from "../database/schema.ts";
@@ -198,11 +189,12 @@ export class SessionStore implements SessionStorePort {
    * Asks for a session: it waits, `queued`, until its host starts it, and its first event is what the person
    * asked; a session that maps the knowledge, which no person asked, starts with no event.
    *
-   * @param opening - What to test, and where; or the knowledge to map, in an environment.
+   * @param opening - What to test, and where, with what the agents are told after the words of the person; or the
+   * knowledge to map, in an environment.
    * @param host - What names the process that asks: the host of the session, which this is its first beat on.
    * @returns The session, under the identifier it was given.
    */
-  async ask(opening: SessionOpening | MappingOpening, host: string): Promise<Session> {
+  async ask(opening: AskedOpening | MappingOpening, host: string): Promise<Session> {
     const now = this.#clock();
     const at = instant(now);
     const environment = opening.environment ?? null;
@@ -223,7 +215,7 @@ export class SessionStore implements SessionStorePort {
       await this.#database.insertInto("sessions").values(row).execute();
       return sessionOf(row);
     }
-    const { request, scope, interactive, browser } = opening;
+    const { request, scope, interactive, browser, context } = opening;
     const row = {
       ...asked,
       purpose: null,
@@ -234,7 +226,7 @@ export class SessionStore implements SessionStorePort {
     };
     await this.#database.transaction().execute(async (transaction) => {
       await transaction.insertInto("sessions").values(row).execute();
-      await this.#rank(transaction, row.id, [{ at, type: "user_message", text: request }]);
+      await this.#rank(transaction, row.id, [{ at, type: "user_message", text: request, ...(context === undefined ? {} : { context }) }]);
     });
     return sessionOf(row);
   }

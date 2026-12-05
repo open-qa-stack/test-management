@@ -2,24 +2,22 @@ import { BrowsingRefusedError } from "./browsing-errors.ts";
 import type { Recording } from "./shared-browser.ts";
 
 /**
- * What a session asks, when the person starts it from a navigation they recorded: their words, then the navigation,
- * which the agents take as the preamble of the tests and as the context of what they do.
+ * What the agents are told, after the words of the person, when they start a session from a navigation they recorded:
+ * the navigation, which the agents take as the preamble of the tests and as the context of what they do.
  *
  * @remarks
  * The navigation is told as the lines of a Playwright test its steps make, in order: a value kept secret is read from
  * its variable there, never written. The agents reuse the blocks that already do a part of it, or propose new ones, and
  * vary the values the person marked so.
  *
- * @param request - What the person asks, in their words.
  * @param recording - The navigation they recorded.
  * @param step - The number of the step they point at, which what they ask is about; none for the navigation whole.
- * @returns What the session asks.
+ * @returns What the agents are told of the navigation.
  * @throws {@link BrowsingRefusedError} saying what to do, for a step the recording does not have.
  */
-export function navigationBrief(request: string, recording: Recording, step?: number): string {
+export function navigationBrief(recording: Recording, step?: number): string {
   const { application, environment, steps } = recording;
   return [
-    request,
     `The person recorded a navigation on the application ${application}, in the environment ${environment}, to start from. ` +
       "Take it as the preamble of the tests asked for, and as the context of what they do: reuse the blocks that already do a part of it, or propose new ones. " +
       "Its steps, as the lines of a Playwright test:",

@@ -113,7 +113,7 @@ export function HarnessVerdict({ step, index, open, onUnfold }: HarnessVerdictPr
       ) : (
         <>
           {step.subject !== undefined && <p className="verdict-subject">{harnessText(step.subject)}</p>}
-          <LongText id={`verdict-text-${index}`} className="verdict-text" text={step.reason} open={open} onUnfold={onUnfold} />
+          <LongText id={`verdict-text-${index}`} className="verdict-text" text={harnessText(step.reason)} open={open} onUnfold={onUnfold} />
         </>
       )}
       {step.page !== undefined && (

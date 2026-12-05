@@ -3,6 +3,9 @@ import type { AgentRole } from "../sessions/session-event.ts";
 import type { MappingOpening, MessageReceipt, Session, SessionOpening, SessionResult } from "../sessions/session.ts";
 import type { UnrankedEvent } from "../sessions/unranked-event.ts";
 
+/** A session a person asks for, with what the agents are told after their words, when they are told more. */
+export type AskedOpening = SessionOpening & { readonly context?: string };
+
 /**
  * What changes the sessions an instance keeps: one command for each step of the life of a session, which
  * `SESSION_LIFE` states.
@@ -24,11 +27,12 @@ export interface SessionCommands {
    * Asks for a session: it waits, `queued`, until its host starts it, and its first event is what the person asked; a
    * session that maps the knowledge, which no person asked, starts with no event.
    *
-   * @param opening - What to test, and where; or the knowledge to map, in an environment.
+   * @param opening - What to test, and where, with what the agents are told after the words of the person, when they
+   * are told more; or the knowledge to map, in an environment.
    * @param host - What names the process that asks: the host of the session, which this is its first beat on.
    * @returns The session, under the identifier it was given.
    */
-  ask(opening: SessionOpening | MappingOpening, host: string): Promise<Session>;
+  ask(opening: AskedOpening | MappingOpening, host: string): Promise<Session>;
 
   /**
    * Starts a session that waits: it becomes `running`, and an event tells so. Whoever starts it is its host

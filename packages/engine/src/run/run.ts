@@ -2,6 +2,7 @@ import type { PageWatcher } from "@open-qa-stack/tools";
 import { START_ADVICE } from "../configuration/start-advice.ts";
 import { posix, relative, sep } from "node:path";
 import {
+  configurationRefusal,
   activityRefusal,
   CONFIG_FILE_NAME,
   lessonsFor,
@@ -515,7 +516,7 @@ export class Run {
     const result = validateConfig(JSON.stringify(revision.document), this.options.env);
     if (!result.ok) {
       // The revision is valid by the schema: what is left is the environment, each error at the key that names a variable.
-      for (const error of result.errors) journal.record("configuration", "error", `${error.path}: ${error.message}`);
+      for (const error of result.errors) journal.record("configuration", "error", configurationRefusal(revision.document, error));
       return ExitCode.configuration;
     }
     const declared = [...new Set(result.config.applications.flatMap((application) => application.environments.map((environment) => environment.name)))];

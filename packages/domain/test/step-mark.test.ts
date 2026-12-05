@@ -27,7 +27,7 @@ describe("a mark a person puts on a step of a recording", () => {
     assert.deepEqual(markedSteps(varied, 2, undefined)[1], STEPS[1]);
     const recording = { id: "r-1", application: "shop", environment: "local", startedAt: AT, stoppedAt: AT, steps: markedSteps(varied, 4, { kind: "varied" }) };
     assert.match(
-      navigationBrief("Vary it.", recording),
+      navigationBrief(recording),
       /\n\nThe person marked as data to vary the values of steps 2 \("Lyon"\), 4 \("car"\): the tests try other values there, not only the one recorded\.$/,
     );
   });

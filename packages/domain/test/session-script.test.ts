@@ -72,10 +72,10 @@ describe("the script of a session", () => {
     assert.equal(scriptOf(UNASKED, said.slice(0, 1), WORDING).title, "opened 2026-11-13 14:44:05");
   });
 
-  it("tells what the person, the harness and an agent said, a reasoning apart, a message sent since with its number and its delivery", () => {
+  it("tells what the person, the harness and an agent said, what the agents were shown apart, a reasoning apart, a message sent since with its number and its delivery", () => {
     assert.deepEqual(
       stepsOf([
-        { type: "user_message", text: "Test the search." },
+        { type: "user_message", text: "Test the search.", context: "The person shows a page." },
         { type: "harness_message", to: "planner", text: "Plan it." },
         { type: "agent_message", agent: "planner", text: "I look first.", reasoning: true },
         { type: "agent_message", agent: "planner", text: "Here is the plan.", reasoning: false },
@@ -83,7 +83,7 @@ describe("the script of a session", () => {
         { type: "message_delivered", message: 1, agent: "planner" },
       ]),
       [
-        { kind: "say", from: "user", at: "14:44:06", text: "Test the search." },
+        { kind: "say", from: "user", at: "14:44:06", text: "Test the search.", context: "The person shows a page." },
         { kind: "say", from: "harness", to: "planner", at: "14:44:07", text: "Plan it." },
         { kind: "say", from: "planner", at: "14:44:08", text: "I look first.", thinking: true },
         { kind: "say", from: "planner", at: "14:44:09", text: "Here is the plan." },

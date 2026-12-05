@@ -38,7 +38,10 @@ describe("solo command, criterion 2 — an invalid configuration, or an environm
       openRuntime: (config) => liveRuntime(config, {}),
     }).run();
     assert.equal(code, 3);
-    assert.match(host.err, /\[configuration\] error: \/knowledge\/1\/connectionStringEnv: Environment variable SHOP_DB_URL is not set\./);
+    assert.match(
+      host.err,
+      /\[configuration\] error: \[CONFIG-VARIABLE\] The configuration was refused: The variable SHOP_DB_URL is not set where the instance runs, and the configuration reads it as the connection string of the source \S+\. Set it, then start the instance again, or change the configuration\./,
+    );
   });
 
   it("stops on what the source of the configuration raises when it is no refusal of the configuration", async () => {

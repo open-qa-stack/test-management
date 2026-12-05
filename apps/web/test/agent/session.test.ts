@@ -302,6 +302,14 @@ describe("the thread of a session", () => {
     );
   });
 
+  it("folds what the agents were shown with the request under its bubble, apart from the words of the person", () => {
+    const events = EVENTS.map((event) => (event.type === "user_message" ? { ...event, context: "The person shows the agents a page." } : event));
+    assert.match(
+      thread(liveOf(RUNNING, {}, events)),
+      /<span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><details class="request-context"><summary>Ce que voient les agents<\/summary><pre>The person shows the agents a page\.<\/pre><\/details>/,
+    );
+  });
+
   it("shows what the person said since as a bubble of theirs too, said to be a message, waiting for an agent until one received it", () => {
     const waiting = thread(liveOf(RUNNING, {}, CORRECTED.slice(0, -1)));
     assert.match(
@@ -754,6 +762,27 @@ describe("the thread of a session", () => {
       /<details class="raw"><summary>Page à ce moment <span class="mono">http:\/\/localhost:3020\/<\/span><\/summary><pre>- heading &quot;Customers&quot;\n- textbox &quot;Search...&quot;\n- button &quot;Search&quot;\n- table &quot;Customers&quot;<\/pre><\/details>/,
     );
     assert.ok(html.includes(`<details class="raw"><summary>Détails techniques</summary><pre>${REFUSAL.replaceAll('"', "&quot;")}</pre></details></article>`));
+  });
+
+  it("words in its own language a refusal of the configuration it knows the form of: the variable, what it is read as, and what to do", () => {
+    const text =
+      "The configuration was refused: The variable CORE_KEY is not set where the instance runs, and the configuration reads it as the key of the API customer-core of Customer Core, in the environment local. Set it, then start the instance again, or change the configuration.";
+    const refused: Step = {
+      kind: "verdict",
+      at: "09:00:02",
+      accepted: false,
+      code: "CONFIG-VARIABLE",
+      about: "Configuration",
+      text,
+      subject: "The configuration was refused",
+      reason: text.slice("The configuration was refused: ".length),
+    };
+    const html = thread(liveWith([refused]));
+    assert.match(html, /<p class="verdict-subject">La configuration est refusée<\/p>/);
+    assert.match(
+      html,
+      /La variable CORE_KEY n’est pas définie là où tourne l’instance ; la configuration y lit la clé de l’API customer-core de Customer Core, dans l’environnement local\. Définissez-la puis relancez l’instance, ou changez la configuration\./,
+    );
   });
 
   it("writes a short reason whole, and folds a long one to its first lines over a button that unfolds it in place", () => {
