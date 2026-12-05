@@ -64,16 +64,20 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(replayActionOf(step("type", { value: "abc" }))).toEqual({ kind: "type", text: { value: "abc" } });
     expect(replayActionOf(step("press", { value: "Enter" }))).toEqual({ kind: "press", key: "Enter" });
     for (const kind of ["back", "forward", "reload"] as const) expect(replayActionOf(step(kind))).toEqual({ kind });
+    // On the tab of another application, the element is found by the locator its tab names.
+    expect(replayActionOf(step("click", { locator: CITY.replace("page.", "customerDeskPage."), application: "customer-desk" }))).toEqual({
+      kind: "click",
+      element: { label: "City" },
+    });
   });
 
-  it("refuses a step on an element no locator tells apart, a password not kept, and a step on the tab of another application, saying what to do", () => {
+  it("refuses a step on an element no locator tells apart, and a password not kept, saying what to do", () => {
     expect(() => replayActionOf(step("click"))).toThrow(
       new BrowsingRefusedError("Step 3 acts on an element no locator tells apart: cut it out of the recording, or record it again."),
     );
     expect(() => replayActionOf(step("click", { locator: 'page.locator("#pay")' }))).toThrow(BrowsingRefusedError);
-    expect(() => replayActionOf(step("click", { locator: CITY, application: "desk" }))).toThrow(
-      "Step 3 is done on the tab of desk, and a browser replays one application: ask the agents from the recording for a test of the journey.",
-    );
+    // A step on the tab of another application acts on its tab, which its locator names.
+    expect(() => replayActionOf(step("click", { locator: CITY, application: "desk" }))).toThrow(BrowsingRefusedError);
     expect(() => replayActionOf(step("fill", { locator: CITY, code: "// A password was typed." }))).toThrow(
       "Step 3 typed a password the recording does not keep: mark it a secret, read from a variable, then replay it.",
     );

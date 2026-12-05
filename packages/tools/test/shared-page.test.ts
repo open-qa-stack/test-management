@@ -226,6 +226,28 @@ describe("a page a person drives from the console", () => {
     await page.close();
   });
 
+  it("replays the steps of another application on its tab, in the same context, which the person following the page is not shown", async () => {
+    const valueOf = (given: { value: string } | { variable: string }) => ("value" in given ? given.value : "");
+    const tab = `${site.origin}/second`;
+    const told = events.length;
+    // The tab opens the first time a step is done there, at an address of its user interface.
+    assert.equal((await page.replay({ kind: "goto", url: "/second" }, valueOf, tab)).url, `${site.origin}/second`);
+    await page.replay({ kind: "expect", element: { role: "heading", name: "Second page" } }, valueOf, tab);
+    assert.equal((await page.replay({ kind: "reload" }, valueOf, tab)).url, `${site.origin}/second`);
+    await assert.rejects(
+      page.replay({ kind: "click", element: { role: "button", name: "Ask" } }, valueOf, tab),
+      (error) => error instanceof BrowsingRefusedError && /The step could not be replayed/.test(error.message),
+    );
+    await settled();
+    assert.equal(events.length, told);
+    assert.equal((await page.where()).url, `${site.origin}/`);
+    // Closed, the tabs open again blank.
+    await page.closeTabs();
+    assert.equal((await page.replay({ kind: "expect", element: { role: "heading", name: "Quotes" } }, valueOf)).url, `${site.origin}/`);
+    assert.equal((await page.replay({ kind: "reload" }, valueOf, tab)).url, "about:blank");
+    await page.closeTabs();
+  });
+
   it("keeps the Playwright trace between its start and its stop", async () => {
     const path = join(workspace, "trace.zip");
     await page.startTrace();

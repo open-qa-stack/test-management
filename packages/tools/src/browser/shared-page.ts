@@ -53,6 +53,8 @@ export class SharedPage {
   readonly #context: BrowserContext;
   readonly #page: Page;
   readonly #uiUrl: string;
+  /** The tabs of other applications a replay opened in the context, by the address of their user interface. */
+  readonly #tabs = new Map<string, Page>();
   #recording: PageRecording | undefined;
   #queue: Promise<unknown> = Promise.resolve();
 
@@ -77,7 +79,7 @@ export class SharedPage {
     context.setDefaultTimeout(timeoutMs);
     const page = await context.newPage();
     const shared = new SharedPage(context, page, uiUrl);
-    shared.#recording = await PageRecording.start(context, listener);
+    shared.#recording = await PageRecording.start(context, page, listener);
     try {
       await page.goto(uiUrl);
     } catch (failure) {
@@ -90,8 +92,8 @@ export class SharedPage {
   }
 
   /** @returns Where the page is now. */
-  public async where(): Promise<BrowsedPage> {
-    return { url: this.#page.url(), title: shortText(await this.#page.title()) };
+  public where(): Promise<BrowsedPage> {
+    return whereOf(this.#page);
   }
 
   /** Has the page record its document whole again, for a person who starts to follow it: a new generation starts. */
@@ -179,7 +181,7 @@ export class SharedPage {
    */
   public goto(url: string): Promise<ActedOn> {
     return this.#serial(async () => {
-      await this.#open(url);
+      await open(this.#page, this.#uiUrl, url);
       return { page: await this.where() };
     });
   }
@@ -187,39 +189,51 @@ export class SharedPage {
   /** Goes back, forward, or loads the page again. */
   public history(move: "back" | "forward" | "reload"): Promise<ActedOn> {
     return this.#serial(async () => {
-      await this.#move(move);
+      await moved(this.#page, move);
       return { page: await this.where() };
     });
   }
 
   /**
-   * Replays a step of a recording: by the locator of its element rather than by a node, as a test does.
+   * Replays a step of a recording: by the locator of its element rather than by a node, as a test does — on the page,
+   * or on the tab of another application, which a test of several applications opens in the same context, and the
+   * replay the first time it has a step done there. A person following the page is not shown the tabs.
    *
    * @param action - What to do.
    * @param valueOf - The value given, as recorded or read from its variable.
-   * @returns Where the page is afterwards.
+   * @param tab - The address of the user interface of the application of the tab the step is done on; none for the page.
+   * @returns Where the page or the tab is afterwards.
    * @throws {@link BrowsingRefusedError} saying why, when the step cannot be done on the page as it is.
    */
-  public replay(action: ReplayAction, valueOf: (given: Given) => string): Promise<BrowsedPage> {
+  public replay(action: ReplayAction, valueOf: (given: Given) => string, tab?: string): Promise<BrowsedPage> {
     return this.#serial(async () => {
+      const page = tab === undefined ? this.#page : await this.#tab(tab);
       switch (action.kind) {
         case "goto":
-          await this.#open(action.url);
+          await open(page, tab ?? this.#uiUrl, action.url);
           break;
         case "back":
         case "forward":
         case "reload":
-          await this.#move(action.kind);
+          await moved(page, action.kind);
           break;
         default:
           try {
-            await this.#replayed(action, valueOf);
+            await replayed(page, action, valueOf);
           } catch (failure) {
             // A value its variable does not give says so itself.
             throw failure instanceof BrowsingRefusedError ? failure : new BrowsingRefusedError(`The step could not be replayed: ${firstLine(failure)}`);
           }
       }
-      return this.where();
+      return whereOf(page);
+    });
+  }
+
+  /** Closes the tabs of other applications a replay opened. */
+  public closeTabs(): Promise<void> {
+    return this.#serial(async () => {
+      for (const tab of this.#tabs.values()) await tab.close();
+      this.#tabs.clear();
     });
   }
 
@@ -271,78 +285,11 @@ export class SharedPage {
     return { ...(target === undefined ? {} : { locator: targetCode(target) }), ...(held === null ? {} : { value: held }) };
   }
 
-  /** Does a step on an element, or where the page has its focus. */
-  async #replayed(action: Exclude<ReplayAction, { kind: "goto" | "back" | "forward" | "reload" }>, valueOf: (given: Given) => string): Promise<void> {
-    const { keyboard } = this.#page;
-    switch (action.kind) {
-      case "click":
-        return locate(this.#page, action.element).click();
-      case "select":
-        await locate(this.#page, action.element).selectOption(action.value);
-        return;
-      case "fill":
-        return locate(this.#page, action.element).fill(valueOf(action.value));
-      case "type":
-        return keyboard.type(valueOf(action.text));
-      case "press":
-        return keyboard.press(action.key);
-      case "expect":
-        return this.#expected(locate(this.#page, action.element), action.shows, action.not === true);
-    }
-  }
-
-  /**
-   * Checks that an element is visible, and shows what a step expects of it — or does not, when it is expected not to:
-   * an element expected not visible is waited hidden; how many elements a locator finds is waited for.
-   */
-  async #expected(element: Locator, shows: Shows | undefined, not: boolean): Promise<void> {
-    if (shows !== undefined && "count" in shows) return this.#counted(element, shows.count, not);
-    await element.waitFor({ state: not && shows === undefined ? "hidden" : "visible" });
-    if (shows === undefined) return;
-    const value = await element.evaluate(shownValue);
-    const shown = value ?? (await element.innerText()).replaceAll(/\s+/g, " ").trim();
-    const expected = "value" in shows ? shows.value : "text" in shows ? shows.text : shows.contains;
-    if (("contains" in shows ? shown.includes(expected) : shown === expected) !== not) return;
-    throw new BrowsingRefusedError(
-      `The element shows ${JSON.stringify(shown)}, where the recording expects ${not ? "anything but " : ""}${JSON.stringify(expected)}.`,
-    );
-  }
-
-  /** Waits for a locator to find so many elements, or checks that it does not. */
-  async #counted(elements: Locator, count: number, not: boolean): Promise<void> {
-    if (!not) {
-      const found = async () => {
-        if (count > 0) await elements.nth(count - 1).waitFor({ state: "attached" });
-        await elements.nth(count).waitFor({ state: "detached" });
-      };
-      return found().catch(async () => {
-        throw new BrowsingRefusedError(`The page shows ${await elements.count()} of the element, where the recording expects ${count}.`);
-      });
-    }
-    if ((await elements.count()) === count)
-      throw new BrowsingRefusedError(`The page shows ${count} of the element, where the recording expects any other number.`);
-  }
-
-  /** Opens an address, absolute or relative to the user interface. */
-  async #open(url: string): Promise<void> {
-    const address = URL.parse(url, this.#uiUrl);
-    if (address === null || !["http:", "https:"].includes(address.protocol))
-      throw new BrowsingRefusedError(`${url} is no address of a page: give one that starts with http:// or https://, or a path of the application.`);
-    await this.#moved(() => this.#page.goto(address.href));
-  }
-
-  /** Goes back, forward, or loads the page again. */
-  #move(move: "back" | "forward" | "reload"): Promise<void> {
-    return this.#moved(() => (move === "back" ? this.#page.goBack() : move === "forward" ? this.#page.goForward() : this.#page.reload()));
-  }
-
-  /** Moves the page, and says why when it does not load. */
-  async #moved(move: () => Promise<unknown>): Promise<void> {
-    try {
-      await move();
-    } catch (failure) {
-      throw new BrowsingRefusedError(`The page did not load: ${firstLine(failure)}`);
-    }
+  /** The tab of the application of a user interface, opened in the context the first time. */
+  async #tab(uiUrl: string): Promise<Page> {
+    const opened = this.#tabs.get(uiUrl) ?? (await this.#context.newPage());
+    this.#tabs.set(uiUrl, opened);
+    return opened;
   }
 
   /** Runs a gesture once those before it are done, whether they succeeded or not. */
@@ -356,4 +303,87 @@ export class SharedPage {
 /** The first line of what Playwright raised, which is an error. */
 function firstLine(failure: unknown): string {
   return (failure as Error).message.split("\n")[0]!;
+}
+
+/** Where a page is: its address and its title. */
+async function whereOf(page: Page): Promise<BrowsedPage> {
+  return { url: page.url(), title: shortText(await page.title()) };
+}
+
+/** Does a step on an element of a page, or where it has its focus. */
+async function replayed(
+  page: Page,
+  action: Exclude<ReplayAction, { kind: "goto" | "back" | "forward" | "reload" }>,
+  valueOf: (given: Given) => string,
+): Promise<void> {
+  const { keyboard } = page;
+  switch (action.kind) {
+    case "click":
+      return locate(page, action.element).click();
+    case "select":
+      await locate(page, action.element).selectOption(action.value);
+      return;
+    case "fill":
+      return locate(page, action.element).fill(valueOf(action.value));
+    case "type":
+      return keyboard.type(valueOf(action.text));
+    case "press":
+      return keyboard.press(action.key);
+    case "expect":
+      return expected(locate(page, action.element), action.shows, action.not === true);
+  }
+}
+
+/**
+ * Checks that an element is visible, and shows what a step expects of it — or does not, when it is expected not to:
+ * an element expected not visible is waited hidden; how many elements a locator finds is waited for.
+ */
+async function expected(element: Locator, shows: Shows | undefined, not: boolean): Promise<void> {
+  if (shows !== undefined && "count" in shows) return counted(element, shows.count, not);
+  await element.waitFor({ state: not && shows === undefined ? "hidden" : "visible" });
+  if (shows === undefined) return;
+  const value = await element.evaluate(shownValue);
+  const shown = value ?? (await element.innerText()).replaceAll(/\s+/g, " ").trim();
+  const wanted = "value" in shows ? shows.value : "text" in shows ? shows.text : shows.contains;
+  if (("contains" in shows ? shown.includes(wanted) : shown === wanted) !== not) return;
+  throw new BrowsingRefusedError(
+    `The element shows ${JSON.stringify(shown)}, where the recording expects ${not ? "anything but " : ""}${JSON.stringify(wanted)}.`,
+  );
+}
+
+/** Waits for a locator to find so many elements, or checks that it does not. */
+async function counted(elements: Locator, count: number, not: boolean): Promise<void> {
+  if (!not) {
+    const found = async () => {
+      if (count > 0) await elements.nth(count - 1).waitFor({ state: "attached" });
+      await elements.nth(count).waitFor({ state: "detached" });
+    };
+    return found().catch(async () => {
+      throw new BrowsingRefusedError(`The page shows ${await elements.count()} of the element, where the recording expects ${count}.`);
+    });
+  }
+  if ((await elements.count()) === count)
+    throw new BrowsingRefusedError(`The page shows ${count} of the element, where the recording expects any other number.`);
+}
+
+/** Opens an address on a page, absolute or relative to the user interface of its application. */
+async function open(page: Page, uiUrl: string, url: string): Promise<void> {
+  const address = URL.parse(url, uiUrl);
+  if (address === null || !["http:", "https:"].includes(address.protocol))
+    throw new BrowsingRefusedError(`${url} is no address of a page: give one that starts with http:// or https://, or a path of the application.`);
+  await loaded(() => page.goto(address.href));
+}
+
+/** Has a page go back, forward, or load again. */
+function moved(page: Page, move: "back" | "forward" | "reload"): Promise<void> {
+  return loaded(() => (move === "back" ? page.goBack() : move === "forward" ? page.goForward() : page.reload()));
+}
+
+/** Moves a page, and says why when it does not load. */
+async function loaded(move: () => Promise<unknown>): Promise<void> {
+  try {
+    await move();
+  } catch (failure) {
+    throw new BrowsingRefusedError(`The page did not load: ${firstLine(failure)}`);
+  }
 }
