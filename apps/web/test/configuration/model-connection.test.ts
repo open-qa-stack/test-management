@@ -23,6 +23,13 @@ describe("the choice of the connection to the model", () => {
       model: "",
       apiKeyEnv: "MISTRAL_API_KEY",
     });
+    assert.deepEqual(modelFor("Anthropic", GITHUB), {
+      mode: "provider-key",
+      provider: "anthropic",
+      baseUrl: "https://api.anthropic.com",
+      model: "",
+      apiKeyEnv: "ANTHROPIC_API_KEY",
+    });
     assert.deepEqual(modelFor("other", LOCAL), { mode: "provider-key", provider: "openai", baseUrl: "http://localhost:1234/v1", model: "" });
     assert.deepEqual(modelFor("other", OPENAI), { mode: "provider-key", provider: "openai", baseUrl: "", model: "" });
     assert.deepEqual(modelFor("other", GITHUB), { mode: "provider-key", provider: "openai", baseUrl: "", model: "" });

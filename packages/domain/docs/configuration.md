@@ -269,14 +269,14 @@ The agent that plans submits its scenarios in several calls, and the harness set
 
 ### Model
 
-The model is reached in one of two ways, which `mode` tells: with a provider key on an OpenAI-compatible server, or with the GitHub account of the machine for a model of GitHub Copilot.
+The model is reached in one of two ways, which `mode` tells: with a provider key, on an OpenAI-compatible server or on the API of Anthropic, or with the GitHub account of the machine for a model of GitHub Copilot.
 
 A provider key:
 
 | Key | Type | Required | Example |
 |---|---|---|---|
 | `mode` | `provider-key` | yes | `"provider-key"` |
-| `provider` | `openai`: an OpenAI-compatible API | yes | `"openai"` |
+| `provider` | `openai`: an OpenAI-compatible API; `anthropic`: the native API of Anthropic | yes | `"openai"` |
 | `baseUrl` | URL | yes | `"http://localhost:1234/v1"` |
 | `model` | non-empty string, as the server names the model | yes | `"local-model"` |
 | `apiKeyEnv` | variable, when the server requires a key | no | `"OQAS_MODEL_API_KEY"` |
@@ -294,7 +294,9 @@ Either way, `roles` gives a role a model of its own, offered by the same connect
 
 The journal of a run tells the model of each role that has one, and the cards, the knowledge base and the state of a design keep the model that produced them. The prerequisites check that the server answers, not that it offers each model.
 
-The console offers by name the providers whose OpenAI-compatible API is known, and fills in their address and the variable their key is usually kept in: the five that `MODEL_PROVIDERS` lists, OpenAI first. Any other server, a model run on the machine among them, is reached by its address.
+The console offers by name the providers whose API is known, and fills in their address, how it is spoken to and the variable their key is usually kept in: the five that `MODEL_PROVIDERS` lists, OpenAI first. Any other server, a model run on the machine among them, is reached by its address, as an OpenAI-compatible one.
+
+With `anthropic`, `baseUrl` is the root of the API, `https://api.anthropic.com`, and the agent runtime calls it itself, in the API of Anthropic, with no gateway between: it keeps the prompt of each session in the cache of Anthropic, which the OpenAI-compatible API of Anthropic does not. Each session counts its calls and their tokens, cache read included, from what the runtime reports. `reasoningEffort` takes a word of Anthropic, such as `low`, `medium` or `high`, and `requestTimeoutSeconds` does not apply: the runtime bounds its requests itself. Anthropic is offered this way; its OpenAI-compatible address is still reached as any other server, without the cache.
 
 The GitHub account of the machine:
 
@@ -309,7 +311,7 @@ The account is the one the GitHub CLI (`gh auth login`) or the Copilot CLI signe
 
 `vision` says that the model reads images. The screenshot tool of each application then gives the model the image it takes, besides its path, within the bounds the [browser tools](../../tools/docs/browser-tools.md#screenshots-the-model-reads) describe. Declare it only for a model that reads images: without it, the model is given the path alone, as for any model. Any other value is refused with the rule `unknown-variant`, at its JSON path, such as `/model/capabilities/0`.
 
-`requestTimeoutSeconds` bounds the wait for the answer to one request of a provider key: 120 seconds by default. A request left without answer is sent once more, and the task fails when the second one gets none either, with `The model gave no answer within 120 seconds, 2 times in a row.`.
+`requestTimeoutSeconds` bounds the wait for the answer to one request of an OpenAI-compatible server: 120 seconds by default. A request left without answer is sent once more, and the task fails when the second one gets none either, with `The model gave no answer within 120 seconds, 2 times in a row.`.
 
 `reasoningEffort` is sent with every request to the model, in place of the effort the agent runtime would ask for. Leave it out for a server that ignores it. Set it when a server refuses the default: some models accept tools on the chat completions API only with `none`, and say so in the reason of their refusal.
 

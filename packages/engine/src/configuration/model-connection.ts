@@ -1,5 +1,5 @@
 import { checkGitHubAccount, checkProviderModels } from "@open-qa-stack/harness";
-import type { Model, ModelConnectionCheck } from "@open-qa-stack/domain";
+import type { Model, ModelApi, ModelConnectionCheck } from "@open-qa-stack/domain";
 import { environmentOf } from "../secrets/environment-of.ts";
 import type { Environment, EnvironmentSource } from "../ports/environment-source.ts";
 
@@ -7,8 +7,8 @@ import type { Environment, EnvironmentSource } from "../ports/environment-source
 export interface ConnectionProbes {
   /** Who is signed in to GitHub on the machine, and the models Copilot offers them. */
   readonly github: (env: Readonly<Record<string, string | undefined>>) => Promise<ModelConnectionCheck>;
-  /** Whether an OpenAI-compatible server takes the key, and the models it lists. */
-  readonly provider: (baseUrl: string, apiKey: string | undefined) => Promise<ModelConnectionCheck>;
+  /** Whether a server takes the key, and the models it lists, spoken to as its API is. */
+  readonly provider: (baseUrl: string, apiKey: string | undefined, api: ModelApi) => Promise<ModelConnectionCheck>;
 }
 
 /**
@@ -40,9 +40,9 @@ export class ModelConnection {
   async check(model: Model, typed?: string): Promise<ModelConnectionCheck> {
     const env = await environmentOf(this.#env);
     if (model.mode === "github") return this.#probes.github(env);
-    if (model.apiKeyEnv === undefined) return this.#probes.provider(model.baseUrl, typed || undefined);
+    if (model.apiKeyEnv === undefined) return this.#probes.provider(model.baseUrl, typed || undefined, model.provider);
     const key = typed || env[model.apiKeyEnv];
     if (key === undefined || key === "") return { state: "key-missing", variable: model.apiKeyEnv };
-    return this.#probes.provider(model.baseUrl, key);
+    return this.#probes.provider(model.baseUrl, key, model.provider);
   }
 }

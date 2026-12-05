@@ -59,7 +59,7 @@ async function gitRoot(folder: string): Promise<boolean> {
 async function modelProblem(config: ResolvedConfig, env: Readonly<Record<string, string | undefined>>): Promise<string | undefined> {
   const { model } = config;
   if (model.mode === "github") return undefined;
-  const check = await checkProviderModels(model.baseUrl, model.apiKeyEnv === undefined ? undefined : env[model.apiKeyEnv]);
+  const check = await checkProviderModels(model.baseUrl, model.apiKeyEnv === undefined ? undefined : env[model.apiKeyEnv], model.provider);
   const server = `The model server at ${model.baseUrl}`;
   if (check.state === "unreachable") return `${server} does not answer.`;
   if (check.state !== "key-refused") return undefined;

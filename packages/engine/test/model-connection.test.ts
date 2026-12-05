@@ -23,8 +23,8 @@ function played(): { asked: unknown[][]; connection: ModelConnection } {
         asked.push(["github", env["OPENAI_API_KEY"]]);
         return Promise.resolve(found);
       },
-      provider: (baseUrl, key) => {
-        asked.push(["provider", baseUrl, key]);
+      provider: (baseUrl, key, api) => {
+        asked.push(api === "openai" ? ["provider", baseUrl, key] : ["provider", baseUrl, key, api]);
         return Promise.resolve(found);
       },
     },
@@ -47,6 +47,12 @@ describe("the test of the connection to the model", () => {
       ["provider", "https://api.openai.com/v1", "sk-test"],
       ["provider", "http://localhost:1234/v1", undefined],
     ]);
+  });
+
+  it("asks the API of Anthropic in its own form", async () => {
+    const { asked, connection } = played();
+    await connection.check({ mode: "provider-key", provider: "anthropic", baseUrl: "https://api.anthropic.com", model: "", apiKeyEnv: "OPENAI_API_KEY" });
+    assert.deepEqual(asked, [["provider", "https://api.anthropic.com", "sk-test", "anthropic"]]);
   });
 
   it("says the variable of the key is not set without asking the server, whether it is absent or empty", async () => {
@@ -93,8 +99,8 @@ describe("the test of the connection to the model", () => {
   });
 });
 
-/** A configuration whose model is one of GitHub Copilot. */
-function githubConfig(effort: object = { reasoningEffort: "low" }) {
+/** A configuration whose model is the one given. */
+function configOf(model: object) {
   const result = validateConfig(
     JSON.stringify({
       formatVersion: 1,
@@ -108,12 +114,17 @@ function githubConfig(effort: object = { reasoningEffort: "low" }) {
         },
       ],
       knowledge: [],
-      model: { mode: "github", model: "gpt-5", capabilities: ["vision"], ...effort },
+      model,
     }),
-    {},
+    { ANTHROPIC_API_KEY: "sk-ant-test" },
   );
   assert.ok(result.ok, JSON.stringify(result));
   return result.config;
+}
+
+/** A configuration whose model is one of GitHub Copilot. */
+function githubConfig(effort: object = { reasoningEffort: "low" }) {
+  return configOf({ mode: "github", model: "gpt-5", capabilities: ["vision"], ...effort });
 }
 
 describe("the model server a run needs", () => {
@@ -175,6 +186,19 @@ describe("a run on a model of GitHub Copilot", () => {
   it("opens its runtime with no gateway, and closes it without having started it", async () => {
     for (const config of [githubConfig(), githubConfig({})]) {
       const open = await liveRuntime(config, {});
+      await open.close();
+    }
+  });
+});
+
+describe("a run on the API of Anthropic", () => {
+  it("opens its runtime with no gateway, the key and the effort given or not, and closes it without having started it", async () => {
+    for (const [extra, env] of [
+      [{ apiKeyEnv: "ANTHROPIC_API_KEY", reasoningEffort: "low" }, { ANTHROPIC_API_KEY: "sk-ant-test" }],
+      [{}, {}],
+    ] as const) {
+      const config = configOf({ mode: "provider-key", provider: "anthropic", baseUrl: "https://api.anthropic.com", model: "small-model", ...extra });
+      const open = await liveRuntime(config, env);
       await open.close();
     }
   });
