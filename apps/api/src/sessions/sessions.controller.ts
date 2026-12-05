@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Header, Headers, HttpCode, HttpStatus, Param, Post, Put, Query, Res, Sse } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Header, Headers, HttpCode, HttpStatus, Param, Post, Put, Query, Res, Sse } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { endWith, interval, map, merge, type Observable, startWith, takeWhile } from "rxjs";
+import { designatedNodeOf, isRecord, type Designation } from "@open-qa-stack/domain";
 import { Sessions } from "@open-qa-stack/engine";
 import { AgentScreenStreams } from "./agent-screen-streams.ts";
 import { eventIdOf } from "./event-id.ts";
@@ -12,7 +13,7 @@ import type { MessageEvent } from "@nestjs/common";
 import type { MessageReceipt, Session, SessionList, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
 
 /**
- * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `GET /sessions/:id/screen`, `POST /sessions`, `POST /sessions/:id/messages`,
+ * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `GET /sessions/:id/screen`, `POST /sessions/:id/screen/designation`, `POST /sessions`, `POST /sessions/:id/messages`,
  * `POST /sessions/:id/resumption`, `POST /sessions/:id/interruption`, and `PUT` and `DELETE /sessions/:id/pause`: each route is one operation on the
  * sessions, said in HTTP.
  */
@@ -90,6 +91,23 @@ export class SessionsController {
     );
     const heartbeats = interval(this.#pace.heartbeatMs).pipe(map((): MessageEvent => ({ comment: "heartbeat" })));
     return merge(messages, heartbeats).pipe(takeWhile((message): message is MessageEvent => message !== undefined));
+  }
+
+  /**
+   * @returns How a test finds the element of a page the agents of a session drive, which a person who follows them
+   * designates by its node, to comment on it: `{ application, generation, node }`.
+   */
+  @Post(":id/screen/designation")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store")
+  designate(@Param("id") id: string, @Body() body: unknown): Promise<Designation> {
+    const designated = designatedNodeOf(body);
+    const application = isRecord(body) ? body["application"] : undefined;
+    if (designated === undefined || typeof application !== "string" || application === "")
+      throw new BadRequestException(
+        "An element of a page of the agents is designated by its application and its node in a generation of the page: give application, generation and node.",
+      );
+    return this.#sessions.designate(id, application, designated.generation, designated.node);
   }
 
   /**

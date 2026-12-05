@@ -1,14 +1,20 @@
-import type { AgentScreenEvent } from "@open-qa-stack/domain";
+import { BrowsingRefusedError, type AgentScreenEvent, type Designation } from "@open-qa-stack/domain";
 import type { PageWatcher } from "@open-qa-stack/tools";
 
 /** Who follows the pages the agents of a session drive: called for each event, in order. */
 export type AgentScreenListener = (event: AgentScreenEvent) => void;
 
 /** The pages of the run of one session, and who follows them. */
+/** A page of an application the agents of a session drive. */
+interface ScreenPage {
+  readonly recordAgain: () => Promise<void>;
+  readonly designate: (generation: number, node: number) => Promise<Designation>;
+}
+
 interface Screen {
   readonly followers: Set<AgentScreenListener>;
-  /** How to have the page of each application record its document whole again. */
-  readonly pages: Map<string, () => Promise<void>>;
+  /** How to have the page of each application record its document whole again, and tell how a test finds one of its elements. */
+  readonly pages: Map<string, ScreenPage>;
 }
 
 /**
@@ -28,7 +34,7 @@ export class AgentScreens {
   watcher(session: string): PageWatcher {
     const screen = this.#screen(session);
     return {
-      opened: (application, recordAgain) => void screen.pages.set(application, recordAgain),
+      opened: (application, recordAgain, designate) => void screen.pages.set(application, { recordAgain, designate }),
       told: (application, event, generation) => tell(screen, { kind: "page", application, generation, event }),
     };
   }
@@ -44,11 +50,29 @@ export class AgentScreens {
     const screen = this.#screen(session);
     screen.followers.add(listener);
     // A page the run closed since has nothing to record again.
-    for (const recordAgain of screen.pages.values()) await recordAgain().catch(() => undefined);
+    for (const { recordAgain } of screen.pages.values()) await recordAgain().catch(() => undefined);
     return () => {
       screen.followers.delete(listener);
       if (screen.followers.size === 0 && screen.pages.size === 0 && this.#screens.get(session) === screen) this.#screens.delete(session);
     };
+  }
+
+  /**
+   * Tells how a test finds an element of a page the agents of a session drive, designated by a person who follows it.
+   *
+   * @param session - The identifier of the session.
+   * @param application - The application of the page.
+   * @param generation - The generation of the document the person saw.
+   * @param node - The node of the element in that document.
+   * @returns Where the page is, with the element and its locator when a locator tells it apart.
+   * @throws {@link BrowsingRefusedError} when the agents have no page of the application open here, the person saw a
+   * document past, or the element is no longer on the page.
+   */
+  async designate(session: string, application: string, generation: number, node: number): Promise<Designation> {
+    const page = this.#screens.get(session)?.pages.get(application);
+    if (page === undefined)
+      throw new BrowsingRefusedError(`The agents have no page of ${application} open here: designate an element of the page they drive now.`);
+    return page.designate(generation, node);
   }
 
   /** Tells the followers of a session that its run ended, and forgets its pages. */

@@ -156,3 +156,30 @@ export function captureGestures(document: CapturedDocument, context: CaptureCont
     scroll();
   };
 }
+
+/** What reads the nodes the recording gave the elements of the document shown, as rrweb's mirror does. */
+export interface NodeMirror {
+  getId(node: Node): number;
+}
+
+/**
+ * The node the recording gave an element of the document shown.
+ *
+ * @param mirror - What reads the nodes of the document shown.
+ * @param target - The element.
+ * @returns Its node; none for an element the recording did not give one.
+ */
+export function mirroredNode(mirror: NodeMirror, target: EventTarget | null): number | undefined {
+  const node = mirror.getId(target as Node);
+  return node > 0 ? node : undefined;
+}
+
+/**
+ * What the capture works with when every click only designates its element: nothing is sent, no credential is filled.
+ *
+ * @param context - The generation shown, the node of an element, and what designates it.
+ * @returns The context of the capture.
+ */
+export function designatingOnly(context: Pick<CaptureContext, "generation" | "nodeOf" | "designate">): CaptureContext {
+  return { ...context, armed: () => undefined, disarm: () => undefined, send: () => undefined, designating: () => true };
+}

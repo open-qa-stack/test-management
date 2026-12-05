@@ -154,7 +154,18 @@
       "application": "Page of {{application}}",
       "page": "The agent has not opened a page yet.",
       "ended": "The session has ended: nothing left to follow.",
-      "reconnecting": "Connection lost, resuming…"
+      "reconnecting": "Connection lost, resuming…",
+      "comment": {
+        "action": "Comment on an area",
+        "hint": "Click the element of the page to comment on.",
+        "cancel": "Cancel",
+        "element": "Element: {{code}}",
+        "unlocated": "An element no locator tells apart.",
+        "label": "What you tell the agents of it",
+        "send": "Send to the agents",
+        "sending": "Sending…",
+        "sent": "Comment sent to the agents."
+      }
     },
     "stopAsked": "stop asked…",
     "stop": "Stop the session",

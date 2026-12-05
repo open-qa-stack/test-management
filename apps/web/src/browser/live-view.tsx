@@ -3,7 +3,7 @@ import { Replayer } from "@rrweb/replay";
 import type { BrowsingEvent, Gesture } from "@open-qa-stack/domain/sessions";
 import { followBrowser } from "../api/browser-stream.ts";
 import type { StreamState } from "../api/event-stream.ts";
-import { captureGestures, type ArmedCredential } from "./gesture-capture.ts";
+import { captureGestures, mirroredNode, type ArmedCredential } from "./gesture-capture.ts";
 
 /** The size of the page of a browser of the instance, in pixels, as the instance opens it. */
 const VIEWPORT = { width: 1280, height: 800 };
@@ -53,10 +53,7 @@ export function LiveView({ id, onEvent, onState, send, armed, disarm, designatin
       stopCapture();
       stopCapture = captureGestures(replayer.iframe.contentDocument!, {
         generation: () => generation,
-        nodeOf: (target) => {
-          const node = replayer.getMirror().getId(target as Node);
-          return node > 0 ? node : undefined;
-        },
+        nodeOf: (target) => mirroredNode(replayer.getMirror(), target),
         armed: () => latest.current.armed,
         disarm: () => latest.current.disarm(),
         send: (gesture) => latest.current.send(gesture),

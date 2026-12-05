@@ -174,6 +174,15 @@ export class ApiClient {
   }
 
   /**
+   * Designates an element of a page the agents of a session drive, by its node, to comment on it.
+   *
+   * @returns Where the page is, with the element and its locator when a locator tells it apart.
+   */
+  public designateOnScreen(id: string, application: string, generation: number, node: number): Promise<Designation> {
+    return this.#ask<Designation>(`/sessions/${encodeURIComponent(id)}/screen/designation`, posting({ application, generation, node }));
+  }
+
+  /**
    * Resumes a session that ended with what the person says more to it, for a new turn of its work.
    *
    * @param id - The identifier of the session.

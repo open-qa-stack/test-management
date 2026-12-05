@@ -134,7 +134,7 @@ Each of these screens asks the instance again every five seconds while it shows,
 
 ### The screen of the agents
 
-While a session goes on, « Voir le navigateur » opens the panel `?screen=on` over its thread: rrweb rebuilds the page each agent drives, live, as the instance records it (`GET /sessions/:id/screen`), in a frame where no script of the page runs, scaled to its width — the page of the application the agents acted on last, its name above it. The thread and the composer stay in reach behind it. The panel says when the stream is cut and resumes by itself, and when the run ended. `src/agent/agent-view.tsx` holds it in a browser, and is measured there.
+While a session goes on, « Voir le navigateur » opens the panel `?screen=on` over its thread: rrweb rebuilds the page each agent drives, live, as the instance records it (`GET /sessions/:id/screen`), in a frame where no script of the page runs, scaled to its width — the page of the application the agents acted on last, its name above it. The thread and the composer stay in reach behind it. The panel says when the stream is cut and resumes by itself, and when the run ended. « Commenter une zone » has the next click on the page designate its element rather than reach it (`POST /sessions/:id/screen/designation`), names it by its locator, and sends what the person writes of it to the agents as a message, with the locator and the page. `src/agent/agent-view.tsx` and `src/agent/agent-screen.tsx` hold it in a browser, and are measured there.
 
 ### The browser
 

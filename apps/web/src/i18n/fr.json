@@ -154,7 +154,18 @@
       "application": "Page de {{application}}",
       "page": "L’agent n’a pas encore ouvert de page.",
       "ended": "La session est terminée : plus rien à suivre.",
-      "reconnecting": "Connexion perdue, reprise…"
+      "reconnecting": "Connexion perdue, reprise…",
+      "comment": {
+        "action": "Commenter une zone",
+        "hint": "Cliquez l’élément de la page à commenter.",
+        "cancel": "Annuler",
+        "element": "Élément : {{code}}",
+        "unlocated": "Élément qu’aucun localisateur ne distingue.",
+        "label": "Ce que vous en dites aux agents",
+        "send": "Envoyer aux agents",
+        "sending": "Envoi…",
+        "sent": "Commentaire envoyé aux agents."
+      }
     },
     "stopAsked": "arrêt demandé…",
     "stop": "Arrêter la session",

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import type { Gesture } from "@open-qa-stack/domain/sessions";
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
-import { captureGestures, SCROLLING_MS, TYPING_MS, type ArmedCredential, type CapturedDocument } from "../../src/browser/gesture-capture.ts";
+import {
+  captureGestures,
+  designatingOnly,
+  mirroredNode,
+  SCROLLING_MS,
+  TYPING_MS,
+  type ArmedCredential,
+  type CapturedDocument,
+} from "../../src/browser/gesture-capture.ts";
 
 /** A document shown, whose listeners a test calls as the browser of the person would. */
 class ShownDocument implements CapturedDocument {
@@ -137,5 +145,24 @@ describe("the gestures a person makes on a page shown", () => {
     assert.equal(shown.listeners.size, 0);
     stop();
     assert.equal(sent.length, 2);
+  });
+});
+
+describe("the node of an element shown, and a capture that only designates", () => {
+  it("reads the node the recording gave, none for an element it gave none", () => {
+    const mirror = { getId: (node: Node) => (node === (null as unknown as Node) ? -1 : 7) };
+    assert.equal(mirroredNode(mirror, {} as EventTarget), 7);
+    assert.equal(mirroredNode(mirror, null), undefined);
+  });
+
+  it("designates, sends nothing and fills no credential", () => {
+    const designated: number[][] = [];
+    const context = designatingOnly({ generation: () => 2, nodeOf: () => 5, designate: (generation, node) => designated.push([generation, node]) });
+    assert.equal(context.designating(), true);
+    assert.equal(context.armed(), undefined);
+    context.disarm();
+    context.send({ kind: "press", key: "Enter" });
+    context.designate(2, 5);
+    assert.deepEqual(designated, [[2, 5]]);
   });
 });

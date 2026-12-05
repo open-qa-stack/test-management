@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n/i18n.ts";
 import { Icon } from "../ui/icon.tsx";
-import { AgentView } from "./agent-view.tsx";
+import { AgentScreen } from "./agent-screen.tsx";
 
 /** The identifier of the title of the panel, which names it. */
 const TITLE_ID = "screen-panel-title";
@@ -27,7 +27,7 @@ export function ScreenPanel({ id, close }: { readonly id: string; readonly close
           <Icon name="close" size={20} />
         </a>
       </header>
-      <AgentView id={id} />
+      <AgentScreen id={id} />
     </section>
   );
 }

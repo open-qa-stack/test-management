@@ -14,6 +14,7 @@ import {
   UnknownRecordingError,
   UnknownBrowserError,
   UnknownSessionError,
+  type Designation,
   type KnowledgeRemap,
   type LaunchRequest,
   type EndedLaunch,
@@ -303,6 +304,22 @@ export class Sessions {
       return () => undefined;
     }
     return this.#screens.follow(id, listener);
+  }
+
+  /**
+   * Tells how a test finds an element of a page the agents of a session drive, which a person who follows them
+   * designates, to comment on it.
+   *
+   * @param id - The identifier of the session.
+   * @param application - The application of the page.
+   * @param generation - The generation of the document the person saw.
+   * @param node - The node of the element in that document.
+   * @returns Where the page is, with the element and its locator when a locator tells it apart.
+   * @throws {@link BrowsingRefusedError} when the agents have no page of the application open in this process, the
+   * person saw a document past, or the element is no longer on the page.
+   */
+  designate(id: string, application: string, generation: number, node: number): Promise<Designation> {
+    return this.#screens.designate(id, application, generation, node);
   }
 
   /**

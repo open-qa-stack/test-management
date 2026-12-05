@@ -6,7 +6,23 @@
  * method of its classes but those a host calls.
  */
 export const OPERATIONS = {
-  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "pause", "events", "thread", "launch", "launches", "remap", "screen"],
+  Sessions: [
+    "project",
+    "sessions",
+    "session",
+    "open",
+    "resume",
+    "say",
+    "interrupt",
+    "pause",
+    "events",
+    "thread",
+    "launch",
+    "launches",
+    "remap",
+    "screen",
+    "designate",
+  ],
   Configuration: ["view", "revisions", "check", "synchronise", "save", "restore"],
   ModelConnection: ["check"],
   EnvironmentAddresses: ["check"],
@@ -57,6 +73,7 @@ export type OperationId = { [C in keyof typeof OPERATIONS]: `${C}.${(typeof OPER
  */
 export const SCREEN_OPERATIONS: readonly OperationId[] = [
   "Sessions.screen",
+  "Sessions.designate",
   "SharedBrowsers.open",
   "SharedBrowsers.list",
   "SharedBrowsers.follow",
