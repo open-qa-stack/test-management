@@ -38,6 +38,12 @@
   font-size: var(--type-body);
 }
 
+/* A card beside the chain is titled as the chain is: a heading of the size of the text, not of a page section. */
+.journey-side h2.hd {
+  margin: 0;
+  font-size: var(--type-body);
+}
+
 .journey-chain-head .btn {
   margin-left: auto;
 }
