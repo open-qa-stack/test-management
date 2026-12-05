@@ -415,10 +415,12 @@ export class Run {
         repair = (changes) => design({ ...designing, ...changes });
         const { batch, guardrailMinutes } = config.autonomy.limits;
         // The design is made by rounds, each one the passes of the levels asked, until the batch wrote what it may or brings nothing new.
+        // A pass that wrote no test in a round is not made again in the next ones.
+        const barren = new Set<string>();
         const outcome = await new DesignRounds(
           designing,
           { ...batch, deadline: started.getTime() + guardrailMinutes * 60_000, now: () => now().getTime() },
-          (round) => new DesignPasses(round, config.design.passes, false, design, config.design.apiTests).run(),
+          (round) => new DesignPasses(round, config.design.passes, false, design, config.design.apiTests, barren).run(),
           config.design.visualTests ? (visual) => design({ ...visual, levels: ["functional"] }) : undefined,
         ).run();
         this.relay(journal, "design", outcome.journal);

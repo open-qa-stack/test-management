@@ -30,6 +30,7 @@ export class DesignPasses {
   readonly #passes: "by-level" | "single";
   readonly #design: DesignRun;
   readonly #api: boolean;
+  readonly #barren: Set<string>;
 
   /**
    * @param options - What a design needs, with the levels asked.
@@ -39,12 +40,15 @@ export class DesignPasses {
    * @param api - Whether the APIs are tested: each pass of the screens is then followed by one of the APIs of the same levels,
    * which does nothing where no application has an API; and a pass of the screens does nothing where none has a user
    * interface. `false` by default.
+   * @param barren - The names of the passes that wrote no test the last time they were made, shared by the rounds of a
+   * batch: a pass named there is skipped, and a pass that writes none is added to it.
    */
-  public constructor(options: DesignerOptions, passes: "by-level" | "single", visual: boolean, design: DesignRun, api = false) {
+  public constructor(options: DesignerOptions, passes: "by-level" | "single", visual: boolean, design: DesignRun, api = false, barren = new Set<string>()) {
     this.#options = visual ? { ...options, visual: true } : options;
     this.#passes = passes;
     this.#design = design;
     this.#api = api;
+    this.#barren = barren;
   }
 
   /**
@@ -77,12 +81,18 @@ export class DesignPasses {
       const left = maxScenarios === undefined ? undefined : maxScenarios - countedTests(merged.tests).length;
       // The passes together wrote what they may: the levels above are left to another batch.
       if (left !== undefined && left <= 0) break;
+      const name = options.visual === true ? "visual" : `${options.api === true ? "api " : ""}${options.levels!.join(", ")}`;
+      // A pass that wrote nothing the last time would plan again what the gates refused or what is not there: a round skips it.
+      if (this.#barren.has(name)) {
+        merged = { ...merged, journal: [...merged.journal, { level: "info", message: `Pass ${name}: skipped, it wrote no test the last time.` }] };
+        continue;
+      }
       const pass = await this.#design({
         ...options,
         ...(left === undefined ? {} : { maxScenarios: left }),
         planned: [...planned, ...(merged.planned ?? [])],
       });
-      const name = options.visual === true ? "visual" : `${options.api === true ? "api " : ""}${options.levels!.join(", ")}`;
+      if (countedTests(pass.tests).length === 0) this.#barren.add(name);
       const said = { level: "info" as const, message: `Pass ${name}: ${pass.tests.length} ${pass.tests.length === 1 ? "test" : "tests"}.` };
       merged = mergedOutcomes(merged, pass, said);
       // A pass cut short by a limit, or that could not start, leaves nothing the next could build on: they stop there. A repair is a whole design.
