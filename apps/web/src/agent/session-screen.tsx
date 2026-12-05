@@ -17,6 +17,8 @@ import { conversationOf, type SessionEnding } from "./session-phases.ts";
 import { SessionSummary } from "./session-summary.tsx";
 import { StopConfirmation } from "./stop-confirmation.tsx";
 import { asksToStop, STOP_CONTROL_ID, withoutStop, withStop } from "./stop-request.ts";
+import { asksForScreen, screenHref } from "./screen-request.ts";
+import { ScreenPanel } from "./screen-panel.tsx";
 import { Thread } from "./thread.tsx";
 
 /** What the screen of a session needs. */
@@ -63,7 +65,15 @@ function StopControl({ route, live }: { readonly route: Route; readonly live: Li
 
 /** The actions of a session, the primary one last: stop it while it goes on; once it ended, replay it, and pick it up where it stopped when it did not end. */
 function Actions({ route, live }: { readonly route: Route; readonly live: LiveSession }): ReactNode {
-  if (live.script.stage !== "ended") return <StopControl route={route} live={live} />;
+  if (live.script.stage !== "ended")
+    return (
+      <>
+        <a className="btn" href={screenHref(route, true)}>
+          <Icon name="web" /> {t("session.screen.open")}
+        </a>
+        <StopControl route={route} live={live} />
+      </>
+    );
   return (
     <>
       <button type="button" className="btn" onClick={live.controls.restart} disabled={live.script.steps.length === 0}>
@@ -154,7 +164,8 @@ function ConversationHead({
  * each phase on a line that unfolds, followed as the agents work or replayed, over the composer of a message to the
  * agents: one sent while it goes on is delivered to the next agent that takes the hand, and one sent once it ended
  * resumes it. Until then its stop is behind a confirmation the address opens (`?stop=ask`). What an agent had before
- * its eyes when it acted opens in a panel, from the eye of that action: the address names the action (`?look=6`).
+ * its eyes when it acted opens in a panel, from the eye of that action: the address names the action (`?look=6`). While
+ * it goes on, the browser of its agents opens live in a panel too (`?screen=on`).
  *
  * @param props - The route, the session and the project.
  * @returns The screen.
@@ -217,6 +228,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
         <Composer saying={live.saying} ended={script.stage === "ended"} onSay={live.controls.say} onKey={live.controls.sayOnEnter} />
         <div className="session-end" />
         {opened !== undefined && <LookPanel opened={opened} close={withoutLook(route)} />}
+        {opened === undefined && asksForScreen(route) && <ScreenPanel id={script.id} close={screenHref(route, false)} />}
       </div>
     </Page>
   );

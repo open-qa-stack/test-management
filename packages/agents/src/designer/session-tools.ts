@@ -22,7 +22,7 @@ export interface SessionScope {
   /** When the task started: the tools of the logs read from there. */
   readonly start: Date;
   /** How the browser starts and waits; a headless Chromium with the default waits when `undefined`. */
-  readonly browser: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs"> | undefined;
+  readonly browser: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch"> | undefined;
   /** Whether the session tests the APIs of its applications: it calls them, and opens no browser. `false` by default. */
   readonly api?: boolean;
 }

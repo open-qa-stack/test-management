@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import type { Browser, BrowserContext, ElementHandle, Page } from "playwright-core";
 import { BrowsingRefusedError, type BrowsedPage, type Designation, type PressedKey } from "@open-qa-stack/domain";
+import { PageRecording, type SharedPageListener } from "./page-recorder.ts";
 import { focusedElement, heldValue, recordAgain, recordedNode } from "./page-scripts.ts";
 import { elementTarget } from "./recommended-target.ts";
 import { targetCode, type Target } from "./target.ts";
@@ -11,40 +9,7 @@ import { shortText } from "./short-text.ts";
 /** The size of the page a person drives, in pixels: that of a laptop screen. */
 export const SHARED_VIEWPORT = { width: 1280, height: 800 } as const;
 
-/** The name of the function the page calls to hand over what rrweb records. */
-const EMIT = "__oqasEmit";
-
-/** The type rrweb gives the event that starts a document whole, which numbers its nodes anew: it tells its address and size. */
-const META = 4;
-
-/** The recorder of rrweb, as a script a page runs: built once, from the package that ships it. */
-let recorder: string | undefined;
-
-/**
- * The script each document of the page runs before its own: rrweb, shielded from a loader of modules the page may
- * declare, which records the top document and hands each event over as JSON. A password typed is masked in what it
- * records, so that the console never shows one.
- */
-function recorderScript(): string {
-  if (recorder === undefined) {
-    const require = createRequire(import.meta.url);
-    const bundle = readFileSync(join(dirname(require.resolve("@rrweb/record")), "record.umd.min.cjs"), "utf8");
-    recorder = `(function (define, exports, module) {${bundle}\n}).call(window);
-if (window.top === window)
-  window.rrwebRecord.record({
-    emit: (event) => window.${EMIT}(JSON.stringify(event)),
-    maskInputOptions: { password: true },
-    sampling: { scroll: 150, input: "last" },
-  });`;
-  }
-  return recorder;
-}
-
-/**
- * Receives each event rrweb records of the page, in order, and the generation of the document it belongs to, from 1. A
- * document whole tells the address of the page it holds.
- */
-export type SharedPageListener = (event: unknown, generation: number) => void;
+export type { SharedPageListener } from "./page-recorder.ts";
 
 /** What a gesture on an element did: where the page is afterwards, and the locator of the element, when one finds it alone. */
 export interface ActedOn {
@@ -73,7 +38,7 @@ export class SharedPage {
   readonly #context: BrowserContext;
   readonly #page: Page;
   readonly #uiUrl: string;
-  #generation = 0;
+  #recording: PageRecording | undefined;
   #queue: Promise<unknown> = Promise.resolve();
 
   private constructor(context: BrowserContext, page: Page, uiUrl: string) {
@@ -97,13 +62,7 @@ export class SharedPage {
     context.setDefaultTimeout(timeoutMs);
     const page = await context.newPage();
     const shared = new SharedPage(context, page, uiUrl);
-    await context.exposeBinding(EMIT, (_source, json: string) => {
-      const event = JSON.parse(json) as { readonly type?: unknown };
-      if (event.type === META) shared.#generation++;
-      // An event of the loading of the first document, before rrweb records it whole, belongs to none the console can show.
-      if (shared.#generation > 0) listener(event, shared.#generation);
-    });
-    await context.addInitScript(recorderScript());
+    shared.#recording = await PageRecording.start(context, listener);
     try {
       await page.goto(uiUrl);
     } catch (failure) {
@@ -227,7 +186,7 @@ export class SharedPage {
   /** Uses an element of the generation the person saw, with how a test finds it, read before anything is done to it. */
   #onNode<T>(generation: number, node: number, use: (element: ElementHandle, target: Target | undefined) => Promise<T>): Promise<T> {
     return this.#serial(async () => {
-      if (generation !== this.#generation) throw new BrowsingRefusedError("The page changed since it was shown: act on it again as it is now.");
+      if (generation !== this.#recording!.generation) throw new BrowsingRefusedError("The page changed since it was shown: act on it again as it is now.");
       const element = (await this.#page.evaluateHandle(recordedNode, node)).asElement();
       if (element === null) throw new BrowsingRefusedError("That element is no longer on the page: act on it again as it is now.");
       try {

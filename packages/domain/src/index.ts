@@ -380,3 +380,4 @@ export { navigationBrief } from "./browsing/navigation-brief.ts";
 export { markedSteps, stepMarkOf } from "./browsing/step-mark.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "./browsing/step-code.ts";
+export type { AgentScreenEvent } from "./browsing/agent-screen.ts";
