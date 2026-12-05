@@ -31,3 +31,4 @@ export { MAX_FOUND_MEMBERS, MAX_MEMBER_CHARS, PLAYWRIGHT_READ_TOOL, PLAYWRIGHT_S
 export { playwrightVersion } from "./playwright/playwright-version.ts";
 export { SharedPage, SHARED_VIEWPORT, type ActedOn, type SharedPageListener, type Typed } from "./browser/shared-page.ts";
 export { SharedPages } from "./browser/shared-pages.ts";
+export type { PageWatcher } from "./browser/page-recorder.ts";

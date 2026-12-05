@@ -242,6 +242,10 @@ A message may reach the inbox more than once — dropped by `say`, it is also am
 
 `events(id, after)` gives a `SessionEventStream`: `subscribe` tells the listener the events the store holds after the rank, then each new one as the session is notified, and ends after the event that tells the session ended — at once when that event is at or before the rank. The function `subscribe` returns stops following; a stream that ended or failed releases itself.
 
+### The screen of the agents
+
+`screen(id, listener)` tells the person who follows a session what its agents see: the browser tools of each application record its page with rrweb as they open it, and `AgentScreens` hands each event to the listeners of the session, in the memory of the process, as it comes — nothing is written to the store. A listener that comes while a page is open has it recorded whole again first. A session that waits its turn tells nothing until it runs, and one that ended tells `{ kind: "ended" }` at once; one another process hosts tells nothing, since its pages are in that process; the end of the run tells it to each listener, which then hears nothing more. The function `screen` returns stops following.
+
 ### The end of a session
 
 | What happened | How the session ends |

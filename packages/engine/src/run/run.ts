@@ -1,3 +1,4 @@
+import type { PageWatcher } from "@open-qa-stack/tools";
 import { START_ADVICE } from "../configuration/start-advice.ts";
 import { posix, relative, sep } from "node:path";
 import {
@@ -107,6 +108,8 @@ export interface RunOptions {
   readonly journal: JournalOutput;
   /** Receives each line of the trace of the agents as it is written, to follow the run; nothing follows it otherwise. */
   readonly follow?: (line: TraceLine) => void;
+  /** Watches the pages the agents drive, as a person who follows the run sees them; nothing watches them otherwise. */
+  readonly watch?: PageWatcher;
   /** Opens the inbox of the run, which a person speaks to its agents through: the messages they send while it is going, wherever the host takes them from. */
   readonly openInbox: (run: RunReference) => Inbox;
   /** Keeps the state of the run. */
@@ -284,7 +287,11 @@ export class Run {
       opened.set(key, { counted, open });
       return asked(counted, role);
     };
-    const observed = { inbox, ...(this.options.follow === undefined ? {} : { observe: this.options.follow }) };
+    const observed = {
+      inbox,
+      ...(this.options.follow === undefined ? {} : { observe: this.options.follow }),
+      ...(this.options.watch === undefined ? {} : { browser: { watch: this.options.watch } }),
+    };
     /** Tells the model a role works with, when the configuration gives some role one of its own. */
     const told = (step: Step, role: ModelRole): void => {
       if (config.model.roles?.[role] !== undefined) journal.record(step, "info", `The ${role} works with the model ${config.model.roles[role].model}.`);

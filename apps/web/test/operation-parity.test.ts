@@ -85,6 +85,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "CharterRules.list": { client: "charterRules" },
   "SharedBrowsers.open": { client: "openBrowser" },
   "SharedBrowsers.list": { client: "browsers" },
+  "Sessions.screen": { address: "/screen", in: "src/api/browser-stream.ts" },
   "SharedBrowsers.follow": { address: "/browsers/", in: "src/api/browser-stream.ts" },
   "SharedBrowsers.act": { client: "act" },
   "SharedBrowsers.designate": { client: "designate" },

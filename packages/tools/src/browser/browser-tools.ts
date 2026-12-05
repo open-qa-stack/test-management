@@ -3,6 +3,7 @@ import type { Application, Environment, ToolDefinition } from "@open-qa-stack/do
 import type { TargetMatch } from "./application-page.ts";
 import { applicationMatches, applicationTools } from "./application-tools.ts";
 import { BrowserSession } from "./browser-session.ts";
+import type { PageWatcher } from "./page-recorder.ts";
 import type { Target } from "./target.ts";
 
 /** Default wait for an element to be ready for an action, in milliseconds. */
@@ -35,6 +36,8 @@ export interface BrowserAccess {
    * the connection strings of the databases and the key of the model; none by default.
    */
   readonly secrets?: readonly string[];
+  /** Who watches the pages as the agent drives them, told what rrweb records of them; none by default. */
+  readonly watch?: PageWatcher;
 }
 
 /** The browser tools of a session, and how to release the browser behind them. */
@@ -67,11 +70,15 @@ export interface BrowserToolset {
  * @returns The tools, application after application, and the means to close the browser.
  */
 export function browserTools(applications: readonly Application[], access: BrowserAccess): BrowserToolset {
-  const session = new BrowserSession(access.launch ?? (() => chromium.launch()), {
-    actionMs: access.actionTimeoutMs ?? ACTION_TIMEOUT_MS,
-    navigationMs: access.navigationTimeoutMs ?? NAVIGATION_TIMEOUT_MS,
-    settleMs: access.settleTimeoutMs ?? SETTLE_TIMEOUT_MS,
-  });
+  const session = new BrowserSession(
+    access.launch ?? (() => chromium.launch()),
+    {
+      actionMs: access.actionTimeoutMs ?? ACTION_TIMEOUT_MS,
+      navigationMs: access.navigationTimeoutMs ?? NAVIGATION_TIMEOUT_MS,
+      settleMs: access.settleTimeoutMs ?? SETTLE_TIMEOUT_MS,
+    },
+    access.watch,
+  );
   const imageSecrets = (access.secrets ?? []).filter((secret) => secret !== "");
   const tools = applications.flatMap((application) => {
     const environment = application.environments.find((e) => e.name === access.environment);

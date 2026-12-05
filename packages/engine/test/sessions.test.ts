@@ -107,7 +107,19 @@ describe("a session that is opened", () => {
     const second = await hosted.sessions.open({ request: "Test the orders again.", environment: "local" });
     assert.deepEqual([first.state, second.state], ["running", "queued"]);
     assert.deepEqual(await hosted.sessions.say(second.id, { text: "The orders are the only domain." }), { number: 1 });
+    // A person who follows the pages of the session waiting is told the end of its run, then of an ended one at once.
+    const screen: unknown[] = [];
+    await hosted.sessions.screen(second.id, (event) => screen.push(event));
     const [firstEnded, secondEnded] = [await hosted.ended(first.id), await hosted.ended(second.id)];
+    await eventually(() => assert.deepEqual(screen.at(-1), { kind: "ended" }));
+    const ended: unknown[] = [];
+    const unfollow = await hosted.sessions.screen(first.id, (event) => ended.push(event));
+    unfollow();
+    assert.deepEqual(ended, [{ kind: "ended" }]);
+    await assert.rejects(
+      hosted.sessions.screen("nope", () => undefined),
+      UnknownSessionError,
+    );
     assert.deepEqual([firstEnded.state, firstEnded.result?.outcome], ["completed", "passed"]);
     // The tests the first session wrote already cover what the second one plans: it writes none, runs them again, and ends as they did.
     assert.deepEqual(

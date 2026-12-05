@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { BrowsingEvent } from "@open-qa-stack/domain/sessions";
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
-import { followBrowser } from "../../src/api/browser-stream.ts";
+import { followAgentScreen, followBrowser } from "../../src/api/browser-stream.ts";
 import { LONGEST_RETRY_MS, RETRY_MS, type StreamState } from "../../src/api/event-stream.ts";
 import { FakeEventSource } from "./fake-event-source.ts";
 
@@ -41,6 +41,16 @@ describe("the stream of a browser of the instance", () => {
     frame('{"kind":"closed"}');
     assert.deepEqual(told, ["open", MOVED, { kind: "closed" }, "ended"]);
     assert.equal(FakeEventSource.last.closed, true);
+  });
+
+  it("of the pages the agents of a session drive tells each, and ends with the run", () => {
+    const told: unknown[] = [];
+    followAgentScreen("s 1", { event: (event) => told.push(event), state: (state) => told.push(state) });
+    assert.equal(FakeEventSource.last.url, "/api/sessions/s%201/screen");
+    const page = { kind: "page", application: "shop", generation: 1, event: { type: 4 } };
+    frame(JSON.stringify(page));
+    frame('{"kind":"ended"}');
+    assert.deepEqual(told, [page, { kind: "ended" }, "ended"]);
   });
 
   it("connects again after a cut, longer each time nothing came, and stops when asked", () => {
