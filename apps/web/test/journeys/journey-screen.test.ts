@@ -58,10 +58,11 @@ describe("the screen of a journey", () => {
     assert.match(html, /<ol class="journey-links">/);
     assert.match(
       text,
-      /Enchaînement · 4 blocs · 3 applications · exécuté comme un seul test Playwright Demander à l’agent 1 Sign in Customer Self-Service customer ← customers\.max 1,2 s réussi 2 Request a quote Customer Self-Service type ← "home" → quoteRequestId 4,1 s réussi Relais vérifié · Customer Self-Service → Policy Management 900 ms réussi 3 Answer a quote Policy Management quoteRequestId ← bloc 2 3,6 s réussi Relais vérifié · Policy Management → Customer Self-Service 30,0 s échoué 4 Accept a quote Customer Self-Service quoteRequestId ← bloc 2 → policyId non joué/,
+      /Enchaînement · 4 blocs · 3 applications · exécuté comme un seul test Playwright Demander à l’agent Ajouter un bloc 1 Sign in Customer Self-Service customer ← customers\.max 1,2 s réussi 2 Request a quote Customer Self-Service type ← "home" → quoteRequestId 4,1 s réussi Relais vérifié · Customer Self-Service → Policy Management 900 ms réussi 3 Answer a quote Policy Management quoteRequestId ← bloc 2 3,6 s réussi Relais vérifié · Policy Management → Customer Self-Service 30,0 s échoué 4 Accept a quote Customer Self-Service quoteRequestId ← bloc 2 → policyId non joué/,
     );
-    // A block opens its card among the blocks; the agent is asked about the journey.
+    // A block opens its card among the blocks; a block is added in a panel; the agent is asked about the journey.
     const links = linksOf(html);
+    assert.ok(links.includes(`${journeyHref(JOURNEY_PATH)}&panel=add`));
     assert.ok(links.includes("#/blocks?file=apps%2Fcustomer-self-service%2Fblocks%2Fquotes.ts&block=requestQuote"));
     assert.ok(links.some((href) => href.startsWith("#/agent?request=") && href.includes("quote-to-policy.spec.ts")));
     // Nothing of the chain can be moved: no item is draggable.
@@ -97,7 +98,7 @@ describe("the screen of a journey", () => {
     assert.doesNotMatch(screen({ value: bare }), /journey-flows/);
     assert.match(
       textOf(screen({ value: { ...JOURNEY, chain: [] } })),
-      /exécuté comme un seul test Playwright Demander à l’agent Ce parcours n’appelle aucun bloc\./,
+      /exécuté comme un seul test Playwright Demander à l’agent Ajouter un bloc Ce parcours n’appelle aucun bloc\./,
     );
   });
 

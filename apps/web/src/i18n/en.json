@@ -2462,6 +2462,32 @@
     "alert": {
       "title": "A journey does not check each application again.",
       "body": "The rules of each application have their own tests; here, the relays between applications are checked."
+    },
+    "addBlock": "Add a block",
+    "add": {
+      "title": "Add a block to the journey",
+      "lead": "Pick a block of the catalogue, its place and where each of its inputs comes from.",
+      "search": "Search a block",
+      "block": "Block",
+      "reading": "Reading the catalogue…",
+      "none": "No block matches.",
+      "already_one": "already at rank {{ranks}}",
+      "already_other": "already at ranks {{ranks}}",
+      "position": "Position",
+      "start": "At the start",
+      "after": "After block {{number}} · {{title}}",
+      "choose": "Choose a source…",
+      "fromBlock": "{{data}} · output of block {{number}}",
+      "fromData": "{{data}} · test data",
+      "lost": "This source no longer exists at the new position: choose another.",
+      "sourcesNote": "Only the outputs of the blocks before and the test data are offered: nothing is hard-coded.",
+      "check": "Check after the block",
+      "checkHint": "What the agent must verify once the block is over",
+      "cancel": "Cancel",
+      "submit": "Ask for the addition",
+      "pending": "Nothing changes right away.",
+      "pendingNote": "The agent changes {{path}}; the change waits in To review before it enters the repository.",
+      "empty": "The catalogue holds no block yet: a block comes from a design or a recording."
     }
   }
 }

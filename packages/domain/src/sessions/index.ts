@@ -67,6 +67,7 @@ export type { DocumentList, StoredDocument, StoredDocumentSummary } from "../kno
 export type { RepositoryTest, RepositoryTestAnomaly, RepositoryTestList } from "../repository-tests/repository-test.ts";
 export type { Block, BlockAnomaly, BlockCatalog, BlockInput, BlockUse } from "../blocks/block.ts";
 export type { ChainedBlock, ChainedRelay, CrossedApplication, InputSource, JourneyData, JourneyReading, LinkPassage, PassedLink } from "../blocks/journey.ts";
+export { additionRequest, additionSources, sameSource, type AdditionSource, type JourneyAddition } from "../blocks/journey-addition.ts";
 export type { RepositorySyncReport } from "../repository/repository-sync-report.ts";
 export type {
   Execution,

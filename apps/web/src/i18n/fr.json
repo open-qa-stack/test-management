@@ -2462,6 +2462,32 @@
     "alert": {
       "title": "Un parcours ne revérifie pas chaque application.",
       "body": "Les règles de chaque application ont leurs propres tests ; ici, on vérifie les relais entre applications."
+    },
+    "addBlock": "Ajouter un bloc",
+    "add": {
+      "title": "Ajouter un bloc au parcours",
+      "lead": "Choisissez un bloc du catalogue, sa place et d’où vient chacune de ses entrées.",
+      "search": "Chercher un bloc",
+      "block": "Bloc",
+      "reading": "Lecture du catalogue…",
+      "none": "Aucun bloc ne correspond.",
+      "already_one": "déjà au rang {{ranks}}",
+      "already_other": "déjà aux rangs {{ranks}}",
+      "position": "Position",
+      "start": "Au début",
+      "after": "Après le bloc {{number}} · {{title}}",
+      "choose": "Choisir une source…",
+      "fromBlock": "{{data}} · sortie du bloc {{number}}",
+      "fromData": "{{data}} · jeu de données",
+      "lost": "Cette source n’existe plus à la nouvelle position : choisissez-en une autre.",
+      "sourcesNote": "Seules les sorties des blocs précédents et le jeu de données sont proposés : rien n’est codé en dur.",
+      "check": "Vérification après le bloc",
+      "checkHint": "Ce que l’agent doit vérifier une fois le bloc passé",
+      "cancel": "Annuler",
+      "submit": "Demander l’ajout",
+      "pending": "Rien n’est modifié tout de suite.",
+      "pendingNote": "L’agent modifie {{path}} ; la modification attend dans À relire avant d’entrer dans le dépôt.",
+      "empty": "Le catalogue ne compte encore aucun bloc : un bloc naît d’une conception ou d’un enregistrement."
     }
   }
 }
