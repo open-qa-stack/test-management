@@ -1,41 +1,10 @@
-import { posix } from "node:path";
 import type { Block, BlockAnomaly, BlockCatalog, BlockFile, ImportingFile } from "./block.ts";
-
-/** The extensions an import may write for a TypeScript file, or none. */
-const EXTENSION = /\.(?:[mc]?ts|[mc]?js)$/;
+import type { JourneyCode } from "./journey.ts";
+import { importedBlocks } from "./imported-blocks.ts";
+import { journeyChain } from "./journey-chain.ts";
 
 /** A file of tests, by its name. */
 const TEST_FILE = /\.(?:spec|test)\.[mc]?[jt]s$/;
-
-/**
- * The file an import names, relative to the root of the test repository and without its extension; none for a package.
- *
- * @param from - The path of the importing file, relative to the root.
- * @param specifier - What the import writes, such as `./blocks/quote.ts`.
- */
-export function importedModule(from: string, specifier: string): string | undefined {
-  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return undefined;
-  return posix.join(posix.dirname(from), specifier).replace(EXTENSION, "");
-}
-
-/** The paths, without their extensions, that name a file of blocks: the file itself, or its folder for an `index`. */
-function modulesOf(path: string): string[] {
-  const module = path.replace(EXTENSION, "");
-  return posix.basename(module) === "index" ? [module, posix.dirname(module)] : [module];
-}
-
-/**
- * The blocks a file imports: those of each file of blocks it imports, by a relative path.
- *
- * @param from - The path of the importing file, relative to the root.
- * @param specifiers - What its imports write, such as `../../blocks/quote.ts`.
- * @param blocks - The blocks it may import.
- * @returns Those whose file it imports, in their order.
- */
-export function importedBlocks<Imported extends Pick<Block, "path">>(from: string, specifiers: readonly string[], blocks: readonly Imported[]): Imported[] {
-  const modules = new Set(specifiers.flatMap((specifier) => importedModule(from, specifier) ?? []));
-  return blocks.filter((block) => modulesOf(block.path).some((module) => modules.has(module)));
-}
 
 /**
  * The catalogue of the blocks of a test repository, from what the compiler reads of its files.
@@ -49,8 +18,13 @@ export function importedBlocks<Imported extends Pick<Block, "path">>(from: strin
  *
  * @param files - The files of the blocks folders, in the order of their paths.
  * @param importers - The files of tests and of journeys.
+ * @param journeys - The files of journeys, each with what its code does, none for one that cannot be read; none by default.
  */
-export function blockCatalog(files: readonly BlockFile[], importers: readonly ImportingFile[]): BlockCatalog {
+export function blockCatalog(
+  files: readonly BlockFile[],
+  importers: readonly ImportingFile[],
+  journeys: readonly { readonly path: string; readonly code: JourneyCode | undefined }[] = [],
+): BlockCatalog {
   const anomalies: BlockAnomaly[] = [];
   const found: Omit<Block, "usedBy">[] = [];
   for (const { path, application, functions, imports, unreadable } of files) {
@@ -91,5 +65,5 @@ export function blockCatalog(files: readonly BlockFile[], importers: readonly Im
     const { id, ...unnamed } = block;
     return { ...(id === undefined || shared.has(id) ? unnamed : block), usedBy: { tests, journeys } };
   });
-  return { items, anomalies };
+  return { items, anomalies, journeys: journeys.map(({ path, code }) => journeyChain(path, code, found)) };
 }

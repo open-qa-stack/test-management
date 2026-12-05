@@ -1,9 +1,15 @@
+import type { Journey } from "./journey.ts";
+
 /** A value a block takes, beside the page, the context or the client it acts with. */
 export interface BlockInput {
   /** Its name: that of a parameter, or of a property of a parameter the block destructures. */
   readonly name: string;
   /** Its type, as the compiler writes it, such as `"car" | "home"`. */
   readonly type: string;
+  /** The place of the parameter it is, or that it is a property of, from 0, those the block acts with counted. */
+  readonly parameter: number;
+  /** Whether it is a property of a parameter the block destructures. */
+  readonly destructured?: true;
 }
 
 /** The files of tests that import a block, by their paths. */
@@ -72,10 +78,12 @@ export type BlockAnomaly =
   | { readonly kind: "imports_test"; readonly path: string; readonly imported: string }
   | { readonly kind: "unreadable"; readonly path: string };
 
-/** The blocks of the test repository, as `GET /blocks` answers, with what keeps some of them apart. */
+/** The blocks of the test repository, as `GET /blocks` answers, with what keeps some of them apart, and the journeys that chain them. */
 export interface BlockCatalog {
   readonly items: readonly Block[];
   readonly anomalies: readonly BlockAnomaly[];
+  /** The journeys across applications, in the order of their paths, each as its code chains the blocks. */
+  readonly journeys: readonly Journey[];
   /** When its files were read, as an ISO 8601 date; none for a catalogue not yet kept. */
   readonly readAt?: string;
 }

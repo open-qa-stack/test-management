@@ -24,7 +24,7 @@ function repository(): string {
     "suites/shop/actions/cart.ts":
       'declare const test: { step<T>(title: string, body: () => Promise<T>): Promise<T> };\n/** Adds an item to the cart. */\nexport const addToCart = (item: string) => test.step("Add to the cart", async () => item.length);\n',
     "suites/shop/tests/cart.spec.ts": 'import { addToCart } from "../actions/cart.ts";\n',
-    "journeys/order.spec.ts": 'import { addToCart } from "../suites/shop/actions/cart.ts";\n',
+    "journeys/order.spec.ts": 'import { addToCart } from "../suites/shop/actions/cart.ts";\nconst count = await addToCart("hat");\n',
   };
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -54,7 +54,7 @@ describe("the catalogue of the blocks of the test repository", () => {
           name: "addToCart",
           title: "Add to the cart",
           signature: "(item: string) => Promise<number>",
-          inputs: [{ name: "item", type: "string" }],
+          inputs: [{ name: "item", type: "string", parameter: 0 }],
           output: "number",
           description: "Adds an item to the cart.",
           path: "suites/shop/actions/cart.ts",
@@ -63,15 +63,33 @@ describe("the catalogue of the blocks of the test repository", () => {
         },
       ],
       anomalies: [],
+      journeys: [
+        {
+          path: "journeys/order.spec.ts",
+          chain: [
+            {
+              kind: "block",
+              number: 1,
+              application: "shop",
+              name: "addToCart",
+              title: "Add to the cart",
+              inputs: [{ name: "item", source: { value: '"hat"' } }],
+              outputs: ["count"],
+            },
+          ],
+          applications: ["shop"],
+          data: [],
+        },
+      ],
       readAt: "2026-12-04T10:00:00.000Z",
     });
   });
 
   it("is empty without a repository or without a revision in force", async () => {
     const configuration = new MemoryConfigurationStore();
-    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), { items: [], anomalies: [], readAt: "2026-12-04T10:00:00.000Z" });
+    assert.deepEqual(await blocksOf(repository(), configuration).catalog(), { items: [], anomalies: [], journeys: [], readAt: "2026-12-04T10:00:00.000Z" });
     await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
-    assert.deepEqual(await blocksOf(undefined, configuration).catalog(), { items: [], anomalies: [], readAt: "2026-12-04T10:00:00.000Z" });
+    assert.deepEqual(await blocksOf(undefined, configuration).catalog(), { items: [], anomalies: [], journeys: [], readAt: "2026-12-04T10:00:00.000Z" });
   });
 
   it("gives each block how its step ended in the latest execution kept that ran it, without reading a report", async () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { blockCatalog, importedBlocks, importedModule } from "../src/blocks/block-catalog.ts";
+import { blockCatalog } from "../src/blocks/block-catalog.ts";
+import { importedBlocks, importedModule } from "../src/blocks/imported-blocks.ts";
 import type { BlockFile, ExportedFunction } from "../src/blocks/block.ts";
 
 const QUOTE: ExportedFunction = {
@@ -8,8 +9,8 @@ const QUOTE: ExportedFunction = {
   title: "Request a quote",
   signature: '(page: Page, { type, deductible }: { type: "car" | "home"; deductible: number; }) => Promise<string>',
   inputs: [
-    { name: "type", type: '"car" | "home"' },
-    { name: "deductible", type: "number" },
+    { name: "type", type: '"car" | "home"', parameter: 1, destructured: true },
+    { name: "deductible", type: "number", parameter: 1, destructured: true },
   ],
   output: "string",
   description: "Requests a quote for an insurance.",
@@ -38,7 +39,7 @@ describe("the catalogue of the blocks", () => {
           {
             name: "formatAmount",
             signature: "(amount: number) => string",
-            inputs: [{ name: "amount", type: "number" }],
+            inputs: [{ name: "amount", type: "number", parameter: 0 }],
             output: "string",
             code: "export function formatAmount() {}",
           },
@@ -134,6 +135,25 @@ describe("the catalogue of the blocks", () => {
   it("names a block file that imports a file of tests as an anomaly", () => {
     const catalog = blockCatalog([file("quote", [QUOTE], ["../tests/quote.spec.ts", "./shared.ts"])], []);
     assert.deepEqual(catalog.anomalies, [{ kind: "imports_test", path: "apps/customer-self-service/blocks/quote.ts", imported: "../tests/quote.spec.ts" }]);
+  });
+
+  it("chains each journey with the blocks it calls, in the order of their paths, and none by default", () => {
+    const journeys = [
+      {
+        path: "journeys/customer-self-service/quote.spec.ts",
+        code: [{ kind: "call" as const, module: "../../apps/customer-self-service/blocks/quote.ts", name: "requestQuote", arguments: [], outputs: [] }],
+      },
+      { path: "journeys/customer-self-service/broken.spec.ts", code: undefined },
+    ];
+    const catalog = blockCatalog([file("quote", [QUOTE])], [], journeys);
+    assert.deepEqual(
+      catalog.journeys.map(({ path, chain, unreadable }) => [path, chain.map((link) => (link.kind === "block" ? link.title : "")), unreadable]),
+      [
+        ["journeys/customer-self-service/quote.spec.ts", ["Request a quote"], undefined],
+        ["journeys/customer-self-service/broken.spec.ts", [], true],
+      ],
+    );
+    assert.deepEqual(blockCatalog([file("quote", [QUOTE])], []).journeys, []);
   });
 
   it("names a block file a syntax error keeps from being read as an anomaly", () => {

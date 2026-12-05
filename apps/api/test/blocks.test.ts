@@ -20,7 +20,7 @@ async function started(refresh: () => Promise<BlockCatalog>): Promise<string[]> 
 
 describe("the catalogue of the blocks, read again when the API starts", () => {
   it("is read without a word, and does not stop the startup when it cannot be: it is logged", async () => {
-    assert.deepEqual(await started(async () => ({ items: [], anomalies: [] })), []);
+    assert.deepEqual(await started(async () => ({ items: [], anomalies: [], journeys: [] })), []);
     assert.deepEqual(await started(() => Promise.reject(new Error("The database is unreachable."))), [
       "warn The catalogue of the blocks is not read again: The database is unreachable.",
     ]);

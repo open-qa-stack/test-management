@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { blockIdOf, type BlockFile, type BlockInput, type ExportedFunction, type ImportingFile } from "@open-qa-stack/domain";
+import { blockIdOf, type BlockFile, type BlockInput, type ExportedFunction, type ImportingFile, type JourneyCode } from "@open-qa-stack/domain";
 import type { ConciseBody, FunctionLikeDeclaration, Node, ParameterDeclaration } from "typescript/unstable/ast";
 import {
   isArrowFunction,
@@ -18,6 +18,7 @@ import {
   isVariableDeclaration,
 } from "typescript/unstable/ast/is";
 import { API, SignatureKind, type Checker, type Symbol, type Type } from "typescript/unstable/sync";
+import { journeyCode } from "./journey-code.ts";
 import { moduleSyntax } from "./module-syntax.ts";
 
 /** Where the test repository holds its blocks and its journeys, each folder relative to its root. */
@@ -36,6 +37,8 @@ export interface BlockSources {
   readonly files: readonly BlockFile[];
   /** The files of tests and of journeys, with what they import. */
   readonly importers: readonly ImportingFile[];
+  /** The files of journeys, each with what its code does; none for one a syntax error keeps from being read. */
+  readonly journeys: readonly { readonly path: string; readonly code: JourneyCode | undefined }[];
 }
 
 /** A file of tests, by its name. */
@@ -59,11 +62,14 @@ async function filesUnder(root: string, folder: string, keeps: (name: string) =>
   return found;
 }
 
-/** What a file imports, as its declarations write it; `undefined` for a file a syntax error keeps from being read. */
-async function importsOf(root: string, path: string): Promise<string[] | undefined> {
-  const syntax = await moduleSyntax(await readFile(join(root, path), "utf8"));
+/** What a text imports, as its declarations write it; `undefined` for a text a syntax error keeps from being read. */
+async function importsOf(text: string): Promise<string[] | undefined> {
+  const syntax = await moduleSyntax(text);
   return syntax.ok ? syntax.imports.flatMap(({ module }) => module ?? []) : undefined;
 }
+
+/** The text of a file of the repository. */
+const textOf = (root: string, path: string) => readFile(join(root, path), "utf8");
 
 /**
  * The files a catalogue of the blocks is made from: those of the blocks folder of each application, with the functions
@@ -85,7 +91,7 @@ export async function blockSources(root: string, { appsDir, blocksDir, journeysD
   const read: { path: string; application: string; imports: string[] | undefined }[] = [];
   for (const application of applications)
     for (const path of await filesUnder(root, posix.join(appsDir, application, blocksDir), (name) => CODE_FILE.test(name) && !TEST_FILE.test(name)))
-      read.push({ path, application, imports: await importsOf(root, path) });
+      read.push({ path, application, imports: await importsOf(await textOf(root, path)) });
   const readable = read.filter(({ imports }) => imports !== undefined).map(({ path }) => path);
   const functions = readable.length === 0 ? new Map<string, ExportedFunction[]>() : exportedFunctions(root, readable);
   const files = read.map(({ path, application, imports }) =>
@@ -94,13 +100,17 @@ export async function blockSources(root: string, { appsDir, blocksDir, journeysD
       : { path, application, functions: functions.get(path)!, imports },
   );
   const importers: ImportingFile[] = [];
+  const journeys: BlockSources["journeys"][number][] = [];
   for (const [kind, folder] of [
     ["test", appsDir],
     ["journey", journeysDir],
   ] as const)
-    for (const path of await filesUnder(root, folder, (name) => TEST_FILE.test(name)))
-      importers.push({ path, kind, imports: (await importsOf(root, path)) ?? [] });
-  return { files, importers };
+    for (const path of await filesUnder(root, folder, (name) => TEST_FILE.test(name))) {
+      const text = await textOf(root, path);
+      importers.push({ path, kind, imports: (await importsOf(text)) ?? [] });
+      if (kind === "journey") journeys.push({ path, code: await journeyCode(text) });
+    }
+  return { files, importers, journeys };
 }
 
 /**
@@ -139,7 +149,7 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
     type: checker.getTypeOfSymbol(parameter)!,
     declaration: declaration.parameters[index]!,
   }));
-  const inputs = parameters.flatMap(({ symbol: parameter, type, declaration: declared }) => inputsOf(checker, type, parameter.name, declared));
+  const inputs = parameters.flatMap(({ symbol: parameter, type, declaration: declared }, place) => inputsOf(checker, type, parameter.name, declared, place));
   const returned = checker.typeToString(checker.getReturnTypeOfSignature(signature!)!);
   const output = PROMISE.exec(returned)?.[1] ?? returned;
   const step = returnedStep(declaration.body);
@@ -173,15 +183,20 @@ function functionOf(node: Node | undefined): FunctionLikeDeclaration | undefined
   return initializer !== undefined && (isArrowFunction(initializer) || isFunctionExpression(initializer)) ? initializer : undefined;
 }
 
-/** The inputs a parameter gives: none for what a block acts with, each property it destructures, or itself. */
-function inputsOf(checker: Checker, type: Type, name: string, parameter: ParameterDeclaration): BlockInput[] {
+/** The inputs a parameter at a place gives: none for what a block acts with, each property it destructures, or itself. */
+function inputsOf(checker: Checker, type: Type, name: string, parameter: ParameterDeclaration, place: number): BlockInput[] {
   const written = checker.typeToString(type);
   if (CONTEXT_TYPES.has(written)) return [];
-  if (!isObjectBindingPattern(parameter.name)) return [{ name, type: written }];
+  if (!isObjectBindingPattern(parameter.name)) return [{ name, type: written, parameter: place }];
   return parameter.name.elements.map((element) => {
     const property = (element.propertyName ?? element.name)!.getText();
     const declared = checker.getPropertyOfType(type, property);
-    return { name: property, type: declared === undefined ? written : checker.typeToString(checker.getTypeOfSymbol(declared)!) };
+    return {
+      name: property,
+      type: declared === undefined ? written : checker.typeToString(checker.getTypeOfSymbol(declared)!),
+      parameter: place,
+      destructured: true as const,
+    };
   });
 }
 

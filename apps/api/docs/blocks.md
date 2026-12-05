@@ -6,7 +6,7 @@ The shape of the body is the type `BlockCatalog` of `@open-qa-stack/domain/sessi
 
 | Route | Answer |
 |---|---|
-| `GET /api/blocks` | The blocks of the test repository, in the order of their files, with what keeps some apart. |
+| `GET /api/blocks` | The blocks of the test repository, in the order of their files, with what keeps some apart, and the journeys that chain them. |
 | `POST /api/repository/sync` | Reads the test repository again into the database of the instance, and tells what it brought. |
 
 The answer is given with `cache-control: no-store`; an answer that is not a success is a [problem](sessions.md#problems).
@@ -27,8 +27,8 @@ GET /api/blocks
       "title": "Request a quote",
       "signature": "(page: Page, { type, deductible }: { type: \"car\" | \"home\"; deductible: number; }) => Promise<string>",
       "inputs": [
-        { "name": "type", "type": "\"car\" | \"home\"" },
-        { "name": "deductible", "type": "number" }
+        { "name": "type", "type": "\"car\" | \"home\"", "parameter": 1, "destructured": true },
+        { "name": "deductible", "type": "number", "parameter": 1, "destructured": true }
       ],
       "output": "string",
       "description": "Requests a quote for an insurance.",
@@ -37,7 +37,8 @@ GET /api/blocks
       "state": { "result": "passed", "execution": "0135e6ed-c915-4346-88fb-9f25e6602534", "ranAt": "2026-12-04T10:00:00.000Z" }
     }
   ],
-  "anomalies": [{ "kind": "not_a_step", "path": "apps/customer-self-service/blocks/quote.ts", "name": "formatAmount" }]
+  "anomalies": [{ "kind": "not_a_step", "path": "apps/customer-self-service/blocks/quote.ts", "name": "formatAmount" }],
+  "journeys": []
 }
 ```
 
@@ -60,11 +61,62 @@ The compiler of TypeScript reads the blocks, with the `tsconfig.json` of the rep
 
 - `id` names the block for good: the UUID of the tag `@oqas-id <uuid>` of its documentation comment, which the code bears as a test bears its tag `@oqas-id-<uuid>`. It stays with the block when its name, the title of its step or its file change. A design writes it in each block it creates; a block written by hand bears one when a person writes the tag. A block without one has none, and so has each of two blocks of one identifier, such as a block copied whole.
 - `signature` is how a test calls the block: every parameter as the function declares it, the page among them, with its type, then what it gives back.
-- `inputs` are the parameters of the block, but the page, its context, the browser, the client of an API and the information on the test it acts with (`Page`, `BrowserContext`, `Browser`, `APIRequestContext`, `TestInfo`). A parameter the block destructures gives one input per property.
+- `inputs` are the parameters of the block, but the page, its context, the browser, the client of an API and the information on the test it acts with (`Page`, `BrowserContext`, `Browser`, `APIRequestContext`, `TestInfo`). A parameter the block destructures gives one input per property, `destructured`. `parameter` is the place of the parameter, from 0, the page and the others counted: a journey matches each argument of a call with it.
 - `output` is the type of what the block gives back once its step is over, its promise unwrapped; a block that gives nothing back has none.
 - `description` is the documentation comment of the function; a block without one has none.
 - `state` is how the block last ended: `result` is `failed` when its step failed in a test of the latest execution the instance keeps that ran it, `passed` otherwise, with that `execution` and when it ran, `ranAt`. A block no execution kept ran has none, and so has each of two blocks of one title. A block of an identifier keeps its state when the title of its step changes: the instance keeps each title it read for the identifier, and the latest result under any of them tells, but for a former title another block bears now or another identifier was read with too. The steps of an execution are kept with it when it is kept, from its report read once: no report is read to answer. The executions kept before the instance kept their steps tell nothing.
 - `usedBy` lists the files of tests (`*.spec.ts`, `*.test.ts`) of the folder of the applications, then those of the folder of the journeys (`repository.journeysDir`, `journeys` by default), that import the file of the block: a file that imports it without calling it is listed.
+
+## Journeys
+
+`journeys` lists the files of tests of the folder of the journeys, in the order of their paths, each read from its code without running it: the blocks it calls and the relays it checks, in the order of the text. It is read with the catalogue, and kept with it.
+
+```ts
+import { requestQuote } from "../../apps/customer-self-service/blocks/quote.ts";
+import { acceptQuote } from "../../apps/policy-management/blocks/policies.ts";
+
+test("Quote to policy", async ({ page, desk }) => {
+  const quoteId = await requestQuote(page, { type: "car", deductible: customers.max.deductible });
+  await test.step("Relay from customer-self-service to policy-management", async () => {
+    // …
+  });
+  await acceptQuote(desk, quoteId);
+});
+```
+
+```json
+{
+  "path": "journeys/customer-self-service/quotes/quote-to-policy.spec.ts",
+  "chain": [
+    {
+      "kind": "block", "number": 1, "application": "customer-self-service", "name": "requestQuote", "title": "Request a quote",
+      "inputs": [
+        { "name": "type", "source": { "value": "\"car\"" } },
+        { "name": "deductible", "source": { "data": "customers.max.deductible" } }
+      ],
+      "outputs": ["quoteId"]
+    },
+    { "kind": "relay", "from": "customer-self-service", "to": "policy-management", "after": 1 },
+    {
+      "kind": "block", "number": 2, "application": "policy-management", "name": "acceptQuote", "title": "Accept a quote",
+      "inputs": [{ "name": "quoteId", "source": { "block": 1, "data": "quoteId" } }],
+      "outputs": []
+    }
+  ],
+  "applications": ["customer-self-service", "policy-management"],
+  "data": [
+    { "name": "customers.max.deductible", "readers": [1] },
+    { "name": "quoteId", "producer": 1, "readers": [2] }
+  ]
+}
+```
+
+- `chain` holds the blocks, numbered from 1 in the order of the calls, and the relays. A call is that of a block when it calls, by the name it is exported under, a block of the file it imports it by name from; the others are left out. A relay is a step titled `Relay from <application> to <application>`, after the block before it in the code (`after`, 0 before the first).
+- Each input of a block says where its value comes from: `block` and `data`, what a block before gave back and the name it is bound to; `data` alone, an object of the data of the test, by the code that names it; `value`, a value written in place. An argument is matched with the parameter at its place: one the block acts with, such as the page, gives no input; an object written in place gives an input by property.
+- `outputs` are the names what a block gives back is bound to: a variable, or each one an object pattern destructures.
+- `applications` are those the journey goes through, in the order it first reaches them, by its blocks and its relays.
+- `data` lists each data a block is given, from a block before or from the data of the test, with the block that gave it back (`producer`) and those given it (`readers`).
+- A journey a syntax error keeps from being read has `unreadable` and an empty chain.
 
 ## Anomalies
 

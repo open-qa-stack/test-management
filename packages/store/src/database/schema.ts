@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockAnomaly,
+  Journey,
   RecordedStep,
   DesignedProposal,
   QaView,
@@ -210,6 +211,8 @@ export interface BlockCatalogTable {
   id: number;
   items: StoredJson<readonly Block[]>;
   anomalies: StoredJson<readonly BlockAnomaly[]>;
+  /** None for a catalogue kept before the journeys were read. */
+  journeys: StoredJson<readonly Journey[]> | null;
   read_at: StoredInstant;
 }
 

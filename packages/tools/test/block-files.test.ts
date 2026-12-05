@@ -102,8 +102,8 @@ describe("the files of the blocks", () => {
             title: "Request a quote",
             signature: '(page: Page, { type, deductible }: { type: "car" | "home"; deductible: number; }) => Promise<string>',
             inputs: [
-              { name: "type", type: '"car" | "home"' },
-              { name: "deductible", type: "number" },
+              { name: "type", type: '"car" | "home"', parameter: 1, destructured: true },
+              { name: "deductible", type: "number", parameter: 1, destructured: true },
             ],
             output: "string",
             description: "Requests a quote for an insurance.",
@@ -113,28 +113,28 @@ describe("the files of the blocks", () => {
             name: "signIn",
             title: "Sign in",
             signature: "(page: Page, user: string) => Promise<void>",
-            inputs: [{ name: "user", type: "string" }],
+            inputs: [{ name: "user", type: "string", parameter: 1 }],
             code: "export const signIn = async (page: Page, user: string) => await test.step(`Sign in`, async () => { await page.goto(user); });",
           },
           {
             name: "openPolicy",
             title: "Open a policy",
             signature: "(page: Page, { id: policy }: { id: number; }) => Promise<number>",
-            inputs: [{ name: "id", type: "number" }],
+            inputs: [{ name: "id", type: "number", parameter: 1, destructured: true }],
             output: "number",
             code: 'export const openPolicy = function (page: Page, { id: policy }: { id: number }) {\n  page.goto("/");\n  return test.step("Open a policy", async () => policy);\n};',
           },
           {
             name: "formatAmount",
             signature: "(amount: number) => string",
-            inputs: [{ name: "amount", type: "number" }],
+            inputs: [{ name: "amount", type: "number", parameter: 0 }],
             output: "string",
             code: expect.any(String),
           },
           {
             name: "untitled",
             signature: "(page: Page, title: string) => Promise<void>",
-            inputs: [{ name: "title", type: "string" }],
+            inputs: [{ name: "title", type: "string", parameter: 1 }],
             code: expect.any(String),
           },
           { name: "other", signature: "(page: Page) => Promise<void>", inputs: [], code: expect.any(String) },
@@ -218,7 +218,7 @@ export const signOut = (page: Page) => test.step("Sign out", async () => {});
         ["stepless", undefined, []],
         ["call", undefined, []],
         ["named", undefined, []],
-        ["loose", "Loose", [{ name: "a", type: "any" }]],
+        ["loose", "Loose", [{ name: "a", type: "any", parameter: 0, destructured: true }]],
       ],
     );
   });
@@ -248,10 +248,11 @@ export const signOut = (page: Page) => test.step("Sign out", async () => {});
         { path: "apps/shop/tests/cart/broken.spec.ts", kind: "test", imports: [] },
         { path: "journeys/order.spec.ts", kind: "journey", imports: ["../apps/shop/blocks/cart.ts"] },
       ],
+      journeys: [{ path: "journeys/order.spec.ts", code: [] }],
     });
   });
 
   it("gives nothing for a repository without applications", async () => {
-    assert.deepEqual(await blockSources(await repository({}), LAYOUT), { files: [], importers: [] });
+    assert.deepEqual(await blockSources(await repository({}), LAYOUT), { files: [], importers: [], journeys: [] });
   });
 });

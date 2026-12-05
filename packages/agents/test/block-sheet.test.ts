@@ -10,7 +10,7 @@ const block = (application: string, name: string, description?: string): Block =
   name,
   title: `Title of ${name}`,
   signature: "(page: Page, id: number) => Promise<string>",
-  inputs: [{ name: "id", type: "number" }],
+  inputs: [{ name: "id", type: "number", parameter: 1 }],
   output: "string",
   ...(description === undefined ? {} : { description }),
   path: `apps/${application}/blocks/${name}.ts`,
