@@ -193,6 +193,14 @@ describe("a page a person drives from the console", () => {
       page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Asked" } }, valueOf),
       (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects "Asked".',
     );
+    // An element and the part it is looked in are narrowed as the locator of the step says.
+    await page.replay({ kind: "click", element: { text: "Plain", filters: [{ last: true }] } }, valueOf);
+    await page.replay({ kind: "expect", element: { text: "Plain", filters: [{ first: true }, { nth: 0 }] } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", filters: [{ hasText: "ask" }] }, shows: { count: 1 } }, valueOf);
+    await page.replay(
+      { kind: "expect", element: { role: "option", name: "Car", within: { role: "combobox", filters: [{ first: true }] } }, shows: { count: 1 } },
+      valueOf,
+    );
     // Or that it does not: an element hidden, a text it does not show, so many elements or any other number.
     const PLAIN = { text: "Plain" };
     await page.replay({ kind: "expect", element: { text: "Nowhere" }, not: true }, valueOf);

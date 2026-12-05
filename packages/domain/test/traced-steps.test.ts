@@ -39,6 +39,25 @@ describe("the locator of a recording a traced one makes", () => {
     assert.equal(tracedLocatorCode(role("dialog", undefined, undefined, SAVE)), `page.getByRole("dialog").${SAVE_CODE.slice("page.".length)}`);
   });
 
+  it("narrows the element and the part it is looked in to the first, the last, the nth, or those that hold a text", () => {
+    const part = (kind: string, body: unknown = "", options: TracedLocator["options"] = {}, next?: TracedLocator): TracedLocator => ({
+      kind,
+      body: body as string,
+      options,
+      ...(next === undefined ? {} : { next }),
+    });
+    assert.equal(
+      tracedLocatorCode(
+        role("row", undefined, undefined, part("has-text", "Lyon", { exact: false }, part("nth", "1", {}, role("button", "Pay", true, part("first"))))),
+      ),
+      'page.getByRole("row").filter({ hasText: "Lyon" }).nth(1).getByRole("button", { name: "Pay", exact: true }).first()',
+    );
+    assert.equal(tracedLocatorCode({ kind: "label", body: "City", options: {}, next: part("last") }), 'page.getByLabel("City", { exact: true }).last()');
+    // A pattern, a text matched in its case, or a position that is none, is no filter a recording writes.
+    for (const filter of [part("has-text", {}), part("has-text", "Lyon", { exact: true }), part("nth", "-2")])
+      assert.equal(tracedLocatorCode(role("row", undefined, undefined, filter)), undefined);
+  });
+
   it("gives none for a locator a recording does not write", () => {
     assert.equal(tracedLocatorCode({ kind: "default", body: "#pay", options: {} }), undefined);
     assert.equal(tracedLocatorCode({ kind: "text", body: "Pay", options: {}, next: { kind: "visible", body: "", options: {} } }), undefined);

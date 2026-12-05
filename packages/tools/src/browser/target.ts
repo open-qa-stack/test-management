@@ -1,9 +1,12 @@
+import type { LocatorFilter } from "@open-qa-stack/domain";
 import type { Locator, Page } from "playwright-core";
 
 /** The part of the page an element is looked for in, such as the row of a table that holds it: by role, and a part of its accessible name. */
 export interface TargetScope {
   readonly role: string;
   readonly name?: string;
+  /** What narrows the parts found, as a step of a recording writes it; none for a target of a tool. */
+  readonly filters?: readonly LocatorFilter[];
 }
 
 /**
@@ -14,7 +17,7 @@ export interface TargetScope {
  */
 export type Target = (
   { readonly role: string; readonly name?: string } | { readonly label: string } | { readonly testId: string } | { readonly text: string }
-) & { readonly within?: TargetScope; readonly exact?: true };
+) & { readonly within?: TargetScope; readonly exact?: true; readonly filters?: readonly LocatorFilter[] };
 
 const text = { type: "string", minLength: 1 } as const;
 const within = {
@@ -60,13 +63,26 @@ export type NameMatch = "exact" | "part";
  */
 export function locate(page: Page, target: Target, match: NameMatch = "exact"): Locator {
   const scope = target.within;
-  const base: Page | Locator = scope === undefined ? page : page.getByRole(scope.role as AriaRole, scope.name === undefined ? {} : { name: scope.name });
+  const base: Page | Locator =
+    scope === undefined ? page : narrowed(page.getByRole(scope.role as AriaRole, scope.name === undefined ? {} : { name: scope.name }), scope.filters);
   if ("role" in target) {
-    return base.getByRole(target.role as AriaRole, target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) });
+    return narrowed(
+      base.getByRole(target.role as AriaRole, target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) }),
+      target.filters,
+    );
   }
-  if ("label" in target) return base.getByLabel(target.label, { exact: true });
-  if ("testId" in target) return base.getByTestId(target.testId);
-  return base.getByText(target.text, { exact: true });
+  if ("label" in target) return narrowed(base.getByLabel(target.label, { exact: true }), target.filters);
+  if ("testId" in target) return narrowed(base.getByTestId(target.testId), target.filters);
+  return narrowed(base.getByText(target.text, { exact: true }), target.filters);
+}
+
+/** What a locator finds, narrowed by each filter in turn: to the first, the last or the nth, or to those that hold a text. */
+function narrowed(locator: Locator, filters: readonly LocatorFilter[] = []): Locator {
+  return filters.reduce(
+    (found, filter) =>
+      "first" in filter ? found.first() : "last" in filter ? found.last() : "nth" in filter ? found.nth(filter.nth) : found.filter({ hasText: filter.hasText }),
+    locator,
+  );
 }
 
 /**
