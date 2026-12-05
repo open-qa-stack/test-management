@@ -12,7 +12,14 @@ export type StepAction =
   | { readonly kind: "fill"; readonly locator?: string; readonly value?: string }
   | { readonly kind: "type"; readonly text: string }
   | { readonly kind: "press"; readonly key: PressedKey }
+  | { readonly kind: "expect"; readonly locator?: string; readonly shown: Shown }
   | { readonly kind: "back" | "forward" | "reload" };
+
+/** What an element shows, which a step expects: the value a field holds, its text, or itself, when it holds no text. */
+export type Shown = { readonly value: string } | { readonly text: string } | undefined;
+
+/** The longest text a step expects whole: a longer one is expected to be held at its start. */
+export const MAX_EXPECTED_TEXT = 200;
 
 /** What a line written for an element no locator tells apart says, in place of the action. */
 const NO_LOCATOR = "no locator tells the element apart: give it a label, a role and name, or a test id";
@@ -61,6 +68,8 @@ export function stepOf(action: StepAction, page: BrowsedPage, at: string, uiUrl:
       return { ...step, kind: "type", value: action.text, code: `await page.keyboard.type(${quote(action.text)});` };
     case "press":
       return { ...step, kind: "press", value: action.key, code: `await page.keyboard.press(${quote(action.key)});` };
+    case "expect":
+      return { ...step, kind: "expect", ...expected(action.locator, action.shown) };
     case "back":
       return { ...step, kind: "back", code: "await page.goBack();" };
     case "forward":
@@ -68,6 +77,18 @@ export function stepOf(action: StepAction, page: BrowsedPage, at: string, uiUrl:
     case "reload":
       return { ...step, kind: "reload", code: "await page.reload();" };
   }
+}
+
+/** The value and the line of a step that expects what an element shows. */
+function expected(locator: string | undefined, shown: Shown): Pick<RecordedStep, "locator" | "value" | "code"> {
+  if (locator === undefined) return { code: `// ${NO_LOCATOR}.` };
+  const quote = (text: string) => JSON.stringify(text);
+  const expect = (call: string) => ({ locator, code: `await expect(${locator}).${call};` });
+  if (shown === undefined) return expect("toBeVisible()");
+  if ("value" in shown) return { value: shown.value, ...expect(`toHaveValue(${quote(shown.value)})`) };
+  if (shown.text.length <= MAX_EXPECTED_TEXT) return { value: shown.text, ...expect(`toHaveText(${quote(shown.text)})`) };
+  const start = shown.text.slice(0, MAX_EXPECTED_TEXT);
+  return { value: start, ...expect(`toContainText(${quote(start)})`) };
 }
 
 /** The address a test opens: its path for one of the user interface, which the base URL of the test completes; else itself. */

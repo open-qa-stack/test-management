@@ -43,6 +43,7 @@ export function gestureOf(value: unknown): Gesture | undefined {
   const designated = isRank(generation) && isRank(node);
   switch (kind) {
     case "click":
+    case "expect":
       return designated ? { kind, generation, node } : undefined;
     case "select":
       return designated && typeof value["value"] === "string" ? { kind, generation, node, value: value["value"] } : undefined;

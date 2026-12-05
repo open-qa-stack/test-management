@@ -187,7 +187,7 @@ describe("the screen of a browser open", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -280,6 +280,7 @@ describe("what the person does on the screens of the browsers", () => {
       "forward",
       "reload",
       "stop",
+      ["designate", "expect"],
       ["designate", "ask"],
       ["designate", "forbid"],
       "close",

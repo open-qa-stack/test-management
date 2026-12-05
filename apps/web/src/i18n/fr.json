@@ -2233,8 +2233,10 @@
       "wholePage": "Toute la page",
       "designating": {
         "forbid": "Cliquez l’élément ou la zone à interdire aux agents.",
-        "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande."
-      }
+        "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande.",
+        "expect": "Cliquez l’élément dont la valeur ou le texte est attendu : l’enregistrement le vérifie."
+      },
+      "expect": "Vérifier une valeur"
     },
     "forbidden": {
       "title": "Interdit aux agents",

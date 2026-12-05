@@ -39,3 +39,16 @@ export function heldValue(field: unknown): string | null | undefined {
   if (typeof value !== "string") return undefined;
   return type === "password" ? null : value;
 }
+
+/**
+ * What a field shows, which a recording expects. Runs in the page, alone: it reads nothing of this module.
+ *
+ * @param element - An element.
+ * @returns Its value; `null` for a password, and for an element that is no field — an input, a text area or a list —:
+ * a recording expects its text.
+ */
+export function shownValue(element: unknown): string | null {
+  const { tagName, type, value } = element as { readonly tagName?: unknown; readonly type?: unknown; readonly value?: unknown };
+  const field = tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT";
+  return field && type !== "password" && typeof value === "string" ? value : null;
+}
