@@ -75,7 +75,7 @@ describe("the blocks of the test repository", () => {
     assert.match(text, /Request a quote Bloc de customer-self-service, une fonction TypeScript de apps\/customer-self-service\/blocks\/quotes\.ts/);
     assert.match(
       text,
-      /Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Sortie string Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
+      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Sortie string Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
     );
     assert.match(
       text,
@@ -89,7 +89,7 @@ describe("the blocks of the test repository", () => {
       unused,
       /Entrées Aucune, en dehors de la page\. Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\.$/,
     );
-    assert.doesNotMatch(unused, /Modifier ce bloc/);
+    assert.doesNotMatch(unused, /Modifier ce bloc|Identifiant/);
     assert.doesNotMatch(textOf(screen(`#/blocks?file=${encodeURIComponent(SIGN_IN.path)}&block=signIn`)), /voir l/);
   });
 

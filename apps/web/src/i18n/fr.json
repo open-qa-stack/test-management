@@ -2366,6 +2366,7 @@
       "unreadable": "ne peut pas être lu"
     },
     "panel": {
+      "id": "Identifiant : {{id}}",
       "where": "Bloc de {{application}}, une fonction TypeScript de {{path}}, visible comme une étape dans chaque test qui l’utilise.",
       "inputs": "Entrées",
       "noInput": "Aucune, en dehors de la page.",

@@ -32,7 +32,7 @@ function Uses({ block }: { readonly block: Block }): ReactNode {
 }
 
 /**
- * A block in a panel at the right of the table: its title and its application, where it is written, what it does,
+ * A block in a panel at the right of the table: its title and its application, where it is written, its identifier, what it does,
  * what it takes and gives back, how a test calls it, the tests and the journeys that use it, and how many of them a
  * change of it runs again. Its code is read in the editor of the person, where a change of it is made and reviewed as a
  * test is.
@@ -45,6 +45,7 @@ export function BlockPanel({ block, close }: { readonly block: Block; readonly c
   return (
     <SidePanel id="block-panel-title" title={block.title} close={close}>
       <p className="small muted">{t("blocks.panel.where", { application: applicationName(block.application), path: block.path })}</p>
+      {block.id !== undefined && <p className="small muted">{t("blocks.panel.id", { id: block.id })}</p>}
       {block.description !== undefined && <p>{block.description}</p>}
       <section className="block-part">
         <h3>{t("blocks.panel.inputs")}</h3>

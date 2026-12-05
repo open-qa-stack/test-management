@@ -2366,6 +2366,7 @@
       "unreadable": "cannot be read"
     },
     "panel": {
+      "id": "Identifier: {{id}}",
       "where": "Block of {{application}}, a TypeScript function of {{path}}, shown as a step in every test that uses it.",
       "inputs": "Inputs",
       "noInput": "None, besides the page.",
