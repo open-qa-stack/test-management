@@ -7,18 +7,20 @@ import { BlocksScreen } from "./blocks-screen.tsx";
 
 /**
  * The screen of the blocks in a browser: it keeps the catalogue in step with the instance, and narrows the blocks to
- * the words the person searched, which it writes in the address, keeping the application they are narrowed to.
+ * the words the person searched, reads the tests that name those that use a block, which it writes in the address, keeping the application they are narrowed to.
  *
  * @param props - The name of the project, and where the console is.
  * @returns The screen.
  */
 export function BlocksPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
   const catalog = usePolled(() => api.blocks(), "blocks");
+  const tests = usePolled(() => api.tests(), "tests");
   return (
     <BlocksScreen
       project={project}
       filter={blocksFilterOf(route)}
       catalog={catalog}
+      tests={tests.value ?? []}
       controls={{
         search: (event) => {
           event.preventDefault();

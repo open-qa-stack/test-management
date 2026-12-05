@@ -9,14 +9,18 @@ import { SidePanel } from "../ui/side-panel.tsx";
 /** How many of the tests and the journeys that use a block the panel lists before folding the others. */
 export const FIRST_USES = 3;
 
-/** The tests and the journeys that use a block: the first ones, then the others folded. */
-function Uses({ block }: { readonly block: Block }): ReactNode {
+/** The tests and the journeys that use a block: the first ones, then the others folded; a test by its title, over its path, once the catalogue of the tests tells it. */
+function Uses({ block, titles }: { readonly block: Block; readonly titles: ReadonlyMap<string, string> }): ReactNode {
   const uses = [...block.usedBy.tests.map((path) => ({ path, test: true })), ...block.usedBy.journeys.map((path) => ({ path, test: false }))];
-  const item = ({ path, test }: (typeof uses)[number]): ReactNode => (
-    <li key={path} className="mono small">
-      {test ? <a href={testHref(path)}>{path}</a> : path}
-    </li>
-  );
+  const item = ({ path, test }: (typeof uses)[number]): ReactNode => {
+    const title = test ? titles.get(path) : undefined;
+    return (
+      <li key={path} className={title === undefined ? "mono small" : "small"}>
+        {test ? <a href={testHref(path)}>{title ?? path}</a> : path}
+        {title !== undefined && <span className="mono muted block-use-path">{path}</span>}
+      </li>
+    );
+  };
   const others = uses.slice(FIRST_USES);
   return (
     <section className="block-part">
@@ -37,10 +41,18 @@ function Uses({ block }: { readonly block: Block }): ReactNode {
  * what it takes and gives back, how a test calls it, the tests and the journeys that use it, how many of them a
  * change of it runs again, and its code, folded and read only: a change of it is made and reviewed as that of a test is.
  *
- * @param props - The block, and the link that closes the panel.
+ * @param props - The block, the title of each test by its path, and the link that closes the panel.
  * @returns The panel.
  */
-export function BlockPanel({ block, close }: { readonly block: Block; readonly close: string }): ReactNode {
+export function BlockPanel({
+  block,
+  titles,
+  close,
+}: {
+  readonly block: Block;
+  readonly titles: ReadonlyMap<string, string>;
+  readonly close: string;
+}): ReactNode {
   const runs = block.usedBy.tests.length + block.usedBy.journeys.length;
   return (
     <SidePanel id="block-panel-title" title={block.title} close={close}>
@@ -72,7 +84,7 @@ export function BlockPanel({ block, close }: { readonly block: Block; readonly c
           {block.signature}
         </p>
       </section>
-      <Uses block={block} />
+      <Uses block={block} titles={titles} />
       {runs > 0 && (
         <p className="block-warning small" role="note">
           {t("blocks.panel.warning", { tests: block.usedBy.tests.length, journeys: block.usedBy.journeys.length })}

@@ -1,5 +1,5 @@
 import type { FormEventHandler, ReactNode } from "react";
-import type { Block, BlockAnomaly, BlockCatalog } from "@open-qa-stack/domain/sessions";
+import type { Block, BlockAnomaly, BlockCatalog, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { HOME_PATH } from "../shell/navigation.ts";
@@ -26,6 +26,8 @@ export interface BlocksScreenProps {
   readonly filter: BlocksFilter;
   /** What the instance told of the catalogue of the blocks. */
   readonly catalog: PolledState<BlockCatalog>;
+  /** The tests of the repository, which name those that use a block; none while the instance has not told them. */
+  readonly tests?: readonly RepositoryTest[];
   readonly controls?: BlocksControls;
 }
 
@@ -103,10 +105,10 @@ function Anomalies({ anomalies }: { readonly anomalies: readonly BlockAnomaly[] 
  * ended —, when the files were last read, and the block chosen in a panel. What the catalogue keeps apart is listed under it. A new block is asked of
  * the agent, or made of a navigation recorded on a browser.
  *
- * @param props - The name of the project, what the address keeps, what the instance told, and what narrows the blocks.
+ * @param props - The name of the project, what the address keeps, what the instance told of the blocks and of the tests, and what narrows the blocks.
  * @returns The screen.
  */
-export function BlocksScreen({ project, filter, catalog, controls }: BlocksScreenProps): ReactNode {
+export function BlocksScreen({ project, filter, catalog, tests = [], controls }: BlocksScreenProps): ReactNode {
   const title = t("blocks.title");
   const crumbs = [{ label: project }, { label: title }];
   const actions = (
@@ -189,7 +191,13 @@ export function BlocksScreen({ project, filter, catalog, controls }: BlocksScree
         </>
       )}
       <Anomalies anomalies={anomalies} />
-      {opened !== undefined && <BlockPanel block={opened} close={blocksHref({ application: filter.application, search: filter.search })} />}
+      {opened !== undefined && (
+        <BlockPanel
+          block={opened}
+          titles={new Map(tests.map(({ path, title }) => [path, title]))}
+          close={blocksHref({ application: filter.application, search: filter.search })}
+        />
+      )}
     </Page>
   );
 }
