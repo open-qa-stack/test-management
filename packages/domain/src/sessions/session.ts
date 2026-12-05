@@ -85,6 +85,8 @@ export interface SessionOpening {
   readonly interactive?: true;
   /** The identifier of a navigation the person recorded, to start from: the agents take it as the preamble of the tests and as context. */
   readonly recording?: string;
+  /** The number of the step of that recording the person points at, which what they ask is about; the navigation whole when left out. */
+  readonly step?: number;
 }
 
 /**

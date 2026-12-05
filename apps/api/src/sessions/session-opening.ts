@@ -3,7 +3,7 @@ import { SessionError } from "./session-error.ts";
 import type { SessionOpening, SessionScope, TestLevel } from "@open-qa-stack/domain/sessions";
 
 /** The fields a client may send; the type keeps the list to those of an opening. */
-const FIELDS = ["request", "environment", "scope", "interactive", "recording"] as const satisfies readonly (keyof SessionOpening)[];
+const FIELDS = ["request", "environment", "scope", "interactive", "recording", "step"] as const satisfies readonly (keyof SessionOpening)[];
 
 /** The lists a scope may hold. */
 const SCOPE_FIELDS = ["applications", "domains", "levels"] as const satisfies readonly (keyof SessionScope)[];
@@ -35,10 +35,11 @@ function isText(value: unknown): value is string {
  * @returns What to test, and the environment when the client names one.
  * @throws {@link SessionError} `invalid_request` naming the field at fault: a body that is no JSON object, a
  * field that is none of an opening, `request` that is not a text, is empty, starts with `--` or is longer than
- * {@link MAX_REQUEST_LENGTH}, `environment` or `recording` that is given and is not a text, is empty or starts with `--`.
+ * {@link MAX_REQUEST_LENGTH}, `environment` or `recording` that is given and is not a text, is empty or starts with `--`,
+ * `step` that is not a whole number from 1 or is given without `recording`.
  */
 export function sessionOpeningOf(body: unknown): SessionOpening {
-  const { request, environment, scope, interactive, recording } = requestBody(body, FIELDS, "a request to open a session");
+  const { request, environment, scope, interactive, recording, step } = requestBody(body, FIELDS, "a request to open a session");
   if (interactive !== undefined && typeof interactive !== "boolean")
     throw new SessionError("invalid_request", "interactive must be true or false when it is given.");
   if (recording !== undefined && !isText(recording))
@@ -47,6 +48,7 @@ export function sessionOpeningOf(body: unknown): SessionOpening {
     ...(scope === undefined ? {} : { scope: scopeOf(scope) }),
     ...(interactive === true ? { interactive: true as const } : {}),
     ...(recording === undefined ? {} : { recording }),
+    ...(step === undefined ? {} : { step: stepOf(step, recording) }),
   };
   if (!isText(request)) throw new SessionError("invalid_request", "request must be a text that is not empty and does not start with --.");
   if (request.length > MAX_REQUEST_LENGTH) throw new SessionError("invalid_request", `request must not be longer than ${MAX_REQUEST_LENGTH} characters.`);
@@ -80,4 +82,16 @@ function scopeOf(scope: unknown): SessionScope {
     levels: list(levels, "levels", (item) => LEVELS.includes(item as TestLevel)) as readonly TestLevel[] | undefined,
   };
   return Object.fromEntries(Object.entries(read).filter(([, value]) => value !== undefined && value.length > 0)) as SessionScope;
+}
+
+/**
+ * Reads the step of the recording the person points at.
+ *
+ * @throws {@link SessionError} `invalid_request` for a step that is not a whole number from 1, or given without a recording.
+ */
+function stepOf(step: unknown, recording: unknown): number {
+  if (recording === undefined) throw new SessionError("invalid_request", "step is the number of a step of the recording given: give recording with it.");
+  if (!Number.isSafeInteger(step) || (step as number) < 1)
+    throw new SessionError("invalid_request", "step must be the number of a step of the recording, a whole number from 1, when it is given.");
+  return step as number;
 }

@@ -328,11 +328,11 @@ export class Sessions {
       throw new DomainRefusedError(
         `The session is kept to what is excluded, ${excluded.map(({ id }) => id).join(", ")}: take it back in the discovery, or leave it out.`,
       );
-    const { recording: id, ...opened } = opening;
+    const { recording: id, step, ...opened } = opening;
     if (id === undefined) return this.#line((store) => store.ask(opened, this.#identity));
     const recording = await this.#host.recordings?.get(id);
     if (recording === undefined) throw new UnknownRecordingError(id);
-    return this.#line((store) => store.ask({ ...opened, request: navigationBrief(opening.request, recording) }, this.#identity));
+    return this.#line((store) => store.ask({ ...opened, request: navigationBrief(opening.request, recording, step) }, this.#identity));
   }
 
   /**

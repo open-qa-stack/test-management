@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import {
+  BrowsingRefusedError,
   CONFIG_FILE_NAME,
   DomainRefusedError,
   navigationBrief,
@@ -183,6 +184,11 @@ describe("a session that is opened", () => {
     assert.equal(opened.request, navigationBrief(REQUEST, recording));
     assert.deepEqual((await hosted.events(opened.id))[0], { id: 1, at: opened.openedAt, type: "user_message", text: navigationBrief(REQUEST, recording) });
     await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-2" }), UnknownRecordingError);
+    // A step the person points at is told after the navigation; one the recording does not have is refused.
+    const pointed = await hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 1 });
+    await hosted.ended(pointed.id);
+    assert.equal(pointed.request, navigationBrief(REQUEST, recording, 1));
+    await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 2 }), BrowsingRefusedError);
     await hosted.close();
     // A host that keeps no recording knows none.
     hosted = await Hosted.create([]);
