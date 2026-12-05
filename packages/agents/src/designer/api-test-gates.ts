@@ -14,11 +14,18 @@ const EQUAL = "(?:toBe|toEqual|toStrictEqual)";
 /** A line of code without its spaces nor its last semicolon, to compare two forms of the same statement. */
 const bare = (code: string): string => code.replace(/\s+/g, "").replace(/;$/, "");
 
-/** A pattern of an assertion of the skeleton, `expect(subject).toBe(value);`, which holds whichever matcher of equality it uses. */
+/** The names the skeleton gives the response and the body of a call, `response3` and `body3`: a test may name them otherwise. */
+const NAMED = /\b(?:response|body)\d+\b/g;
+
+/**
+ * A pattern of an assertion of the skeleton, `expect(subject).toBe(value);`, which holds whichever matcher of equality it
+ * uses and whatever names the test gives the response and the body it reads, such as `customerResponse`.
+ */
 function assertionPattern(line: string): RegExp {
   const [, subject, value] = /^expect\((.*)\)\.toBe\((.*)\)$/.exec(bare(line))!;
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^expect\\(${escape(subject!)}\\)\\.${EQUAL}\\(${escape(value!)}\\)$`);
+  const named = escape(subject!).replace(NAMED, "[A-Za-z_$][\\w$]*");
+  return new RegExp(`^expect\\(${named}\\)\\.${EQUAL}\\(${escape(value!)}\\)$`);
 }
 
 /**

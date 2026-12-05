@@ -91,7 +91,7 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
       if (!polled)
         refusals.push({
           code: "TEST-RELAY",
-          message: `step ${number} arrives on ${relay.to} from ${relay.from}: before its assertions, it must hold the test.step "${title}", which polls with expect.poll until ${relay.to} shows "${relay.text}". Keep it as the skeleton gives it; a wait or a timeout never takes its place.`,
+          message: `step ${number} arrives on ${relay.to} from ${relay.from}: before its assertions, it must hold the test.step "${title}", which polls with expect.poll until ${relay.to} shows "${relay.text}". Keep it in the test as the skeleton gives it, not in a block; a wait or a timeout never takes its place.`,
           remedy: [
             `Step ${number} must hold, after its actions:`,
             ...relayLines(relay, false).map((line) => (step.application === undefined ? line : onTab(line, step.application))),
@@ -113,7 +113,7 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
         if (holding.length === 0) {
           refusals.push({
             code: "TEST-VALUE",
-            message: `step ${number} must assert "${text}": expect ${number}.${k + 1} of the plan names it (${expect.result}). No await expect of that step holds it. An expected text is never changed or dropped; when the application shows something else, keep the assertion and call ${PROPOSE_TOOL} with diagnosis.`,
+            message: `step ${number} must assert "${text}": expect ${number}.${k + 1} of the plan names it (${expect.result}). No await expect of that step holds it in the test itself: a block it calls acts, and the assertions of the plan stay in the step, after its call. An expected text is never changed or dropped; when the application shows something else, keep the assertion and call ${PROPOSE_TOOL} with diagnosis.`,
             remedy,
           });
         } else if (holding.every((assertion) => assertion.negative !== negative)) {

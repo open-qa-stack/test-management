@@ -108,7 +108,7 @@ export class SpecOutline {
    * Where each call that acts on the application starts in the text, in its order: a method that navigates,
    * clicks, types, presses, checks, chooses, hovers, drags or gives files, a call of the client of the API
    * (`request`), a request sent with the request context of an API (`deskApi.post`), or a function other than `expect`
-   * given the page or that client, such as a block that signs in.
+   * given the page, that client or a fixture the test takes, such as a block that signs in to another application.
    */
   public readonly actions: readonly number[];
 
@@ -127,7 +127,8 @@ export class SpecOutline {
     this.locators = calls.flatMap((call) => locatorOf(call));
     this.assertions = root.descendantsOfType("expression_statement").flatMap((statement) => assertionOf(statement!));
     this.typed = calls.flatMap((call) => typedBy(call));
-    this.actions = calls.filter(acts).map((call) => call.startIndex);
+    const fixtures = [...ACTING_FIXTURES, ...takenFixtures(calls.find((call) => isIdentifier(call.childForFieldName("function")!, "test")))];
+    this.actions = calls.filter((call) => acts(call, fixtures)).map((call) => call.startIndex);
   }
 }
 
@@ -169,8 +170,30 @@ function locatorOf(call: Node): SpecLocator[] {
 /** The fixtures of a test that act on the application: its page, and its client of the API. */
 const ACTING_FIXTURES = ["page", "request"];
 
-/** Whether a call acts on the application: one of the action methods, a call of the client of the API or a request sent with the context of one, or a function a fixture that acts is given to, neither a step nor an assertion. */
-function acts(call: Node): boolean {
+/**
+ * The fixtures a test takes, `async ({ page, customerSelfService }) =>`: a fixture of an application, such as the one of
+ * another application of a journey, is given to the blocks that act on it.
+ */
+function takenFixtures(test: Node | undefined): string[] {
+  const callback = test?.childForFieldName("arguments")!.namedChildren.findLast((argument) => argument!.type === "arrow_function");
+  const taken = callback?.childForFieldName("parameters")?.namedChildren[0];
+  if (taken === undefined || taken === null) return [];
+  const shorthand = taken.descendantsOfType("shorthand_property_identifier_pattern").map((name) => name!.text);
+  const renamed = taken.descendantsOfType("pair_pattern").map((pair) => pair!.childForFieldName("value")!.text);
+  return [...shorthand, ...renamed];
+}
+
+/** The name a value is read from, `customerSelfService` in `customerSelfService.page`. */
+function rootOf(node: Node): Node {
+  return node.type === "member_expression" ? rootOf(node.childForFieldName("object")!) : node;
+}
+
+/**
+ * Whether a call acts on the application: one of the action methods, a call of the client of the API or a request
+ * sent with the context of one, or a function a fixture that acts, or one of its members, is given to, neither a step
+ * nor an assertion.
+ */
+function acts(call: Node, fixtures: readonly string[]): boolean {
   const method = methodOf(call);
   if (method !== undefined && ACTION_METHODS.has(method.text)) return true;
   const callee = call.childForFieldName("function")!;
@@ -180,7 +203,7 @@ function acts(call: Node): boolean {
   return (
     !isStep(call) &&
     !isExpect(callee) &&
-    call.childForFieldName("arguments")!.namedChildren.some((argument) => ACTING_FIXTURES.some((fixture) => isIdentifier(argument!, fixture)))
+    call.childForFieldName("arguments")!.namedChildren.some((argument) => fixtures.some((fixture) => isIdentifier(rootOf(argument!), fixture)))
   );
 }
 

@@ -169,7 +169,7 @@ describe("the gates of a test against its scenario", () => {
       `  await test.step("1. Open the orders", async () => {\n    await page.goto("/orders");\n    await expect(page.getByText("ORD-1042")).toBeVisible();\n  });`,
     );
     assert.deepEqual(await errors(elsewhere), [
-      'TEST-VALUE: step 2 must assert "ORD-1042": expect 2.1 of the plan names it (The order of Mira Veldane is listed alone). No await expect of that step holds it. An expected text is never changed or dropped; when the application shows something else, keep the assertion and call propose_test with diagnosis.',
+      'TEST-VALUE: step 2 must assert "ORD-1042": expect 2.1 of the plan names it (The order of Mira Veldane is listed alone). No await expect of that step holds it in the test itself: a block it calls acts, and the assertions of the plan stay in the step, after its call. An expected text is never changed or dropped; when the application shows something else, keep the assertion and call propose_test with diagnosis.',
     ]);
     // A weaker text than the planned one does not hold it.
     assert.deepEqual(
