@@ -6,5 +6,5 @@ async function up(database: Kysely<unknown>): Promise<void> {
   await database.schema.alterTable("sessions").addColumn("browser", "text").execute();
 }
 
-/** The thirty-third migration: the sessions asked from a browser of the instance, whose agents read it again. */
+/** The thirty-fourth migration: the sessions asked from a browser of the instance, whose agents read it again. */
 export const sessionBrowsers: Migration = { up };

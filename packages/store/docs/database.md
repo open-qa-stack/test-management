@@ -85,7 +85,8 @@ The migrations so far:
 | `0021_decision_versions` | The version of each decision of a test to review and of each defect, 1 for those kept before, one more at each transition: a decision made from a version another replaced since is refused. |
 | `0022_interactive_sessions` | Whether the person of a session asked to be questioned by its agents, `1`, or not, nothing: the sessions kept before were not. |
 | `0032_recordings` | The table of [the navigations recorded](#the-recordings) on a browser of the instance. |
-| `0033_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
+| `0033_session_pauses` | When a person held the agents of a session, which its host reads at each beat. |
+| `0034_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
 
 ## The database of an instance, assembled
 
@@ -136,6 +137,7 @@ The database keeps the project of the instance, its sessions, the events of each
 | `host` | `text`, nullable | The process that hosts the session, as it names itself: the one that asked for it, then whichever started it or took it over. Empty on a session an earlier version asked for. |
 | `host_seen_at` | date, nullable | The last beat of that process on the session, while it goes on. Empty once the host withdrew its beats, when it stopped: an empty beat and an old one both tell a host that is gone. |
 | `interruption_requested_at` | date, nullable | When a process that does not run the session asked that it be interrupted; its host reads it at its next beat. |
+| `paused_at` | date, nullable | When a person held the agents of the session between two actions, while they are held; its host reads it at its next beat, and an end forgets it. |
 
 The sessions that wait are started by the process that hosts them, in an order it keeps in memory; a host that stays makes that order again from this table for the sessions it takes over: no index serves a queue.
 
@@ -353,6 +355,7 @@ The columns that keep a date, a JSON value or a boolean are kept [as each databa
 | `complete(id, result)` | The run of the session | Ends the session with its result: it becomes `completed`, and a `state_changed` tells it with that result. |
 | `interrupt(id)` | The host of a session, which stops it | Ends the session without a result: it becomes `interrupted`, and a `state_changed` tells it. |
 | `requestInterruption(id, silentForMs)` | A process that does not run the session | Interrupts at once a session that waits, and one whose host is silent. For one that runs under a host that beats, keeps the date of the request on the session: `interruptionRequests(host)` gives a host the sessions it is asked to interrupt. |
+| `pause(id, paused)` | A person, through any process | Holds the agents of a session that goes on between two actions, or lets them go on: a session that waits starts held, and an end forgets it. `pausedSessions(host)` gives a host the sessions whose agents it holds. Answers the session, `paused` while they are held. |
 | `beat(host)` | A host, at each of its beats | Dates the last beat of the host on each session it hosts that goes on. |
 | `release(host)` | A host that stops | Empties the beat of the host on the sessions it still hosts: they read as left at once. |
 | `takeOver(host, silentForMs)` | A host that stays | Gives it the `queued` sessions whose host is silent, with a first beat. Answers their identifiers, in the order they were asked for. |

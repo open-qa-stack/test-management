@@ -344,6 +344,28 @@ describe("the browsers of the instance a person drives", () => {
     await assert.rejects(browsers.markStep("nope", 1), UnknownRecordingError);
   });
 
+  it("cut a step out of a recording kept, the next ones moving up a number, and refuse its only step", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    await browsers.startRecording(id);
+    await browsers.act(id, { kind: "type", text: "?" });
+    await browsers.act(id, { kind: "press", key: "Enter" });
+    const { id: recording } = await browsers.stopRecording(id);
+    const cut = await browsers.cutStep(recording, 2);
+    assert.deepEqual(
+      cut.steps.map(({ number, kind }) => [number, kind]),
+      [
+        [1, "open"],
+        [2, "press"],
+      ],
+    );
+    assert.deepEqual(await browsers.recording(recording), cut);
+    const alone = await browsers.cutStep(recording, 1);
+    await assert.rejects(browsers.cutStep(recording, 1), /A recording keeps at least one step/);
+    assert.equal(alone.steps.length, 1);
+    await assert.rejects(browsers.cutStep("nope", 1), UnknownRecordingError);
+  });
+
   it("keep what a person expects an element to show as a step of the recording, and refuse it with no recording to keep it", async () => {
     const browsers = browsersOf();
     const { id } = await browsers.open("shop", "local");

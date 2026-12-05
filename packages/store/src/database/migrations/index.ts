@@ -30,7 +30,8 @@ import { testCatalog } from "./0029-test-catalog.ts";
 import { reviewCatalog } from "./0030-review-catalog.ts";
 import { blockTitles } from "./0031-block-titles.ts";
 import { recordings } from "./0032-recordings.ts";
-import { sessionBrowsers } from "./0033-session-browsers.ts";
+import { sessionPauses } from "./0033-session-pauses.ts";
+import { sessionBrowsers } from "./0034-session-browsers.ts";
 import type { Migration } from "kysely/migration";
 
 /**
@@ -70,5 +71,6 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   "0030_review_catalog": reviewCatalog,
   "0031_block_titles": blockTitles,
   "0032_recordings": recordings,
-  "0033_session_browsers": sessionBrowsers,
+  "0033_session_pauses": sessionPauses,
+  "0034_session_browsers": sessionBrowsers,
 };

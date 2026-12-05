@@ -194,6 +194,17 @@ export class ApiClient {
     await this.#answer(`/sessions/${encodeURIComponent(id)}/interruption`, { method: "POST" });
   }
 
+  /**
+   * Holds the agents of a session that goes on before their next action, whichever process runs it, or lets them act again.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents hold.
+   * @returns The session, as the instance keeps it now.
+   */
+  public pause(id: string, paused: boolean): Promise<Session> {
+    return this.#ask<Session>(`/sessions/${encodeURIComponent(id)}/pause`, { method: paused ? "PUT" : "DELETE" });
+  }
+
   /** @returns The configuration of the instance as it is now: the revision in force, and how its file stands to it. */
   public configuration(): Promise<ConfigurationView> {
     return this.#ask<ConfigurationView>("/configuration");
@@ -782,6 +793,15 @@ export class ApiClient {
   public markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
     const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/marking`;
     return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
+  }
+
+  /**
+   * Cuts a step out of a recording: those after it move up a number.
+   *
+   * @returns The recording, its steps as they are now kept.
+   */
+  public cutStep(id: string, number: number): Promise<Recording> {
+    return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}/steps/${number}`, { method: "DELETE" });
   }
 
   /**

@@ -62,6 +62,10 @@ describe("the code of the console is covered in full", () => {
         instance.deaf = false;
         await page.getByRole("button", { name: "Envoyer" }).click();
         await page.locator(".sent", { hasText: "sans le profil" }).waitFor();
+        // The agents are held before their next action, then let act again.
+        await page.getByRole("button", { name: "Mettre les agents en pause" }).click();
+        await page.getByRole("button", { name: "Laisser reprendre les agents" }).click();
+        await page.getByRole("button", { name: "Mettre les agents en pause" }).waitFor();
         await page.getByRole("link", { name: "Arrêter la session" }).click();
         await page.getByRole("button", { name: "Arrêter la session" }).click();
         await page.getByRole("status").filter({ hasText: "arrêt demandé…" }).waitFor();

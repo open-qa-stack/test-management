@@ -117,6 +117,7 @@ describe("the screens of the browser are covered in full", () => {
     let saveRefusal: string | undefined;
     const openings: unknown[] = [];
     const marks: unknown[] = [];
+    let cuts = 0;
     const titles: string[] = [];
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
@@ -145,6 +146,11 @@ describe("the screens of the browser are covered in full", () => {
         return answer({ page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' });
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(TYPED);
+      if (request.path === "/api/recordings/r-1/steps/2" && request.method === "DELETE") {
+        cuts += 1;
+        if (cuts === 1) return refused("The recording has no step 2.");
+        return answer({ ...TYPED, steps: TYPED.steps.filter(({ number }) => number !== 2).map((step, rank) => ({ ...step, number: rank + 1 })) });
+      }
       if (request.path === "/api/recordings/r-1/block") {
         titles.push((JSON.parse(request.body!) as { title: string }).title);
         if (titles.length === 1) return refused("The block askQuote of apps/shop/blocks/quote.ts already has that name or that title.");
@@ -259,6 +265,11 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByText("Secret · SHOP_CITY").waitFor();
         assert.deepEqual(marks, [{ kind: "varied" }, { kind: "varied" }, "DELETE", { kind: "secret", variable: "SHOP_CITY" }]);
 
+        // The person cuts a step out, which a refusal may stop: the next ones move up a number.
+        await page.getByRole("button", { name: "Retirer l’étape 2" }).click();
+        await page.getByText("The recording has no step 2.").waitFor();
+        await page.getByRole("button", { name: "Retirer l’étape 2" }).click();
+        await page.getByRole("button", { name: "Retirer l’étape 3" }).waitFor({ state: "detached" });
         // The person makes a block of the recording: a refusal says why, a block made says where it is written.
         await page.getByLabel("Titre du bloc").fill("Demander un devis");
         await page.getByRole("button", { name: "Faire le bloc" }).click();

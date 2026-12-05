@@ -62,6 +62,8 @@ export interface Session {
   readonly state: SessionState;
   /** What it came to; present once it is completed. */
   readonly result?: SessionResult;
+  /** Whether a person holds its agents between two actions, while it goes on. */
+  readonly paused?: true;
 }
 
 /** The sessions of a project, the latest first. */

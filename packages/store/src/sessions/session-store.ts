@@ -34,10 +34,23 @@ type Statements = Kysely<StoreSchema>;
 type SessionRow = Selectable<SessionsTable>;
 
 /** What a command changes of the row of a session, besides the date of its last event. */
-type SessionChange = Pick<Updateable<SessionsTable>, "state" | "result" | "host" | "host_seen_at" | "interruption_requested_at">;
+type SessionChange = Pick<Updateable<SessionsTable>, "state" | "result" | "host" | "host_seen_at" | "interruption_requested_at" | "paused_at">;
 
 /** A row of the sessions as the session it holds: what is absent is left out, dates are ISO 8601. */
-function sessionOf({ id, purpose, request, environment, scope, interactive, browser, opened_at, last_event_at, state, result }: SessionRow): Session {
+function sessionOf({
+  id,
+  purpose,
+  request,
+  environment,
+  scope,
+  interactive,
+  browser,
+  opened_at,
+  last_event_at,
+  state,
+  result,
+  paused_at,
+}: SessionRow): Session {
   return {
     id,
     ...(purpose === null ? {} : { purpose }),
@@ -50,6 +63,7 @@ function sessionOf({ id, purpose, request, environment, scope, interactive, brow
     lastEventAt: instant(last_event_at),
     state,
     ...(result === null ? {} : { result: jsonOf(result) }),
+    ...(paused_at === null ? {} : { paused: true as const }),
   };
 }
 
@@ -202,6 +216,7 @@ export class SessionStore implements SessionStorePort {
       host,
       host_seen_at: at,
       interruption_requested_at: null,
+      paused_at: null,
     };
     if ("purpose" in opening) {
       const row = { ...asked, purpose: opening.purpose, request: null, scope: null, interactive: null, browser: null };
@@ -389,6 +404,40 @@ export class SessionStore implements SessionStorePort {
   }
 
   /**
+   * Holds the agents of a session that goes on between two actions, or lets them go on, from any process: its host
+   * reads it at its next beat. A session that waits starts held; one that ends, or is resumed, is held no more.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents are held.
+   * @returns The session, as it is now.
+   * @throws {@link UnknownSessionError} when there is no such session.
+   * @throws {@link SessionEndedError} when the session no longer goes on.
+   */
+  pause(id: string, paused: boolean): Promise<Session> {
+    const pausedAt = paused ? instant(this.#clock()) : null;
+    return this.#advance(id, "pause", async (transaction, found) => {
+      await transaction.updateTable("sessions").set({ paused_at: pausedAt }).where("id", "=", id).execute();
+      return sessionOf({ ...found, paused_at: pausedAt });
+    });
+  }
+
+  /**
+   * @param host - What names a process that hosts sessions.
+   * @returns The identifiers of the sessions it hosts that go on and whose agents a person holds.
+   */
+  async pausedSessions(host: string): Promise<string[]> {
+    const rows = await this.#database
+      .selectFrom("sessions")
+      .select("id")
+      .where("host", "=", host)
+      .where("state", "in", [...SESSION_LIFE.beat.from])
+      .where("paused_at", "is not", null)
+      .orderBy("id")
+      .execute();
+    return rows.map(({ id }) => id);
+  }
+
+  /**
    * Tells that a host is alive: each session it hosts that goes on bears the date of this beat.
    *
    * @param host - What names the process.
@@ -445,7 +494,7 @@ export class SessionStore implements SessionStorePort {
     return this.#database.transaction().execute(async (transaction) => {
       const left = await transaction
         .updateTable("sessions")
-        .set({ state, last_event_at: at })
+        .set({ state, last_event_at: at, paused_at: null })
         .where("state", "in", [...from])
         .where(this.#silent(now, silentForMs))
         .returning("id")
@@ -508,7 +557,7 @@ export class SessionStore implements SessionStorePort {
     change: SessionChange = {},
     told: { result?: SessionResult } = {},
   ): Promise<void> {
-    return this.#tell(transaction, id, [{ at: instant(this.#clock()), type: "state_changed", state, ...told }], { ...change, state });
+    return this.#tell(transaction, id, [{ at: instant(this.#clock()), type: "state_changed", state, ...told }], { ...change, state, paused_at: null });
   }
 
   /** Appends events to a session whose row the transaction holds, and dates the session by the last of them. */

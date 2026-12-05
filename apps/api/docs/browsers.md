@@ -18,6 +18,7 @@ A browser opens on the user interface of an application in one of its environmen
 | `GET /api/recordings/<id>` | One recording, with its steps. |
 | `PUT /api/recordings/<id>/steps/<number>/marking` | [Marks the value](#marks) of a step — `{ "kind": "varied" }` or `{ "kind": "secret", "variable" }` — and answers the recording. |
 | `DELETE /api/recordings/<id>/steps/<number>/marking` | Takes the mark to vary of a step away, and answers the recording. |
+| `DELETE /api/recordings/<id>/steps/<number>` | Cuts the step out of the recording, those after it moving up a number, and answers the recording. A step the recording does not have, and its only step, are refused, `422 browsing_refused`. |
 | `POST /api/recordings/<id>/block` | [Makes a block](#blocks) of the recording, `{ "title" }`, written to the test repository and committed, and answers it as `GET /api/blocks` gives it, `201`. |
 | `GET /api/recordings/<id>/trace` | The Playwright trace of the recording, `application/zip`, which the trace viewer the console serves opens. |
 

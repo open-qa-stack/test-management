@@ -158,6 +158,8 @@
     },
     "stopAsked": "arrêt demandé…",
     "stop": "Arrêter la session",
+    "holdAgents": "Mettre les agents en pause",
+    "releaseAgents": "Laisser reprendre les agents",
     "reconnecting": "connexion au flux interrompue, nouvelle tentative…",
     "replay": "Rejouer",
     "pause": "Pause",
@@ -2186,6 +2188,10 @@
         "variable": "Variable du secret",
         "variableHint": "En capitales, chiffres et _, commençant par une capitale.",
         "makeSecret": "Rendre secret"
+      },
+      "cut": {
+        "action": "Retirer",
+        "label": "Retirer l’étape {{number}}"
       },
       "ask": {
         "title": "Demander aux agents",

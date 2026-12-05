@@ -6,7 +6,7 @@
  * method of its classes but those a host calls.
  */
 export const OPERATIONS = {
-  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "events", "thread", "launch", "launches", "remap", "screen"],
+  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "pause", "events", "thread", "launch", "launches", "remap", "screen"],
   Configuration: ["view", "revisions", "check", "synchronise", "save", "restore"],
   ModelConnection: ["check"],
   EnvironmentAddresses: ["check"],
@@ -30,7 +30,21 @@ export const OPERATIONS = {
   Schedules: ["plan", "list", "pause", "resume", "remove"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],
-  SharedBrowsers: ["open", "list", "follow", "act", "designate", "startRecording", "stopRecording", "close", "recordings", "recording", "markStep", "trace"],
+  SharedBrowsers: [
+    "open",
+    "list",
+    "follow",
+    "act",
+    "designate",
+    "startRecording",
+    "stopRecording",
+    "close",
+    "recordings",
+    "recording",
+    "markStep",
+    "cutStep",
+    "trace",
+  ],
 } as const;
 
 /** An operation of the engine, named `Class.method`. */

@@ -628,6 +628,25 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
     });
   });
 
+  describe("the pause of a session", () => {
+    it("holds its agents, which its view tells, and lets them go on, whichever process runs it", async () => {
+      const session = await kept();
+      const paused = await fetch(`${api.url}/sessions/${session.id}/pause`, { method: "PUT" });
+      assert.deepEqual([paused.status, paused.headers.get("cache-control"), ((await paused.json()) as Session).paused], [200, "no-store", true]);
+      assert.deepEqual(await store.pausedSessions(GONE), [session.id]);
+      const going = await fetch(`${api.url}/sessions/${session.id}/pause`, { method: "DELETE" });
+      assert.deepEqual([going.status, ((await going.json()) as Session).paused], [200, undefined]);
+      assert.deepEqual(await store.pausedSessions(GONE), []);
+    });
+
+    it("is refused with 409 by a session that has ended, and with 404 by one that does not exist", async () => {
+      const completed = await kept();
+      await store.complete(completed.id, RESULT);
+      assert.equal((await fetch(`${api.url}/sessions/${completed.id}/pause`, { method: "PUT" })).status, 409);
+      assert.equal((await fetch(`${api.url}/sessions/nope/pause`, { method: "DELETE" })).status, 404);
+    });
+  });
+
   describe("a message sent to a session that goes on", () => {
     it("is answered 202 with its number in the session, from 1, and waits in the database for an agent", async () => {
       const { id } = await kept();

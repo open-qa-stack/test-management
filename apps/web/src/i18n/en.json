@@ -158,6 +158,8 @@
     },
     "stopAsked": "stop asked…",
     "stop": "Stop the session",
+    "holdAgents": "Pause the agents",
+    "releaseAgents": "Let the agents act again",
     "reconnecting": "connection to the stream lost, trying again…",
     "replay": "Replay",
     "pause": "Pause",
@@ -2186,6 +2188,10 @@
         "variable": "Variable of the secret",
         "variableHint": "In capitals, digits and _, from a capital.",
         "makeSecret": "Make secret"
+      },
+      "cut": {
+        "action": "Cut",
+        "label": "Cut step {{number}} out"
       },
       "ask": {
         "title": "Ask the agents",

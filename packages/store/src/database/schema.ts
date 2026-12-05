@@ -56,6 +56,8 @@ export interface SessionsTable {
   host: string | null;
   host_seen_at: StoredInstant | null;
   interruption_requested_at: StoredInstant | null;
+  /** When a person held its agents between two actions, while they are held. */
+  paused_at: StoredInstant | null;
 }
 
 /**

@@ -83,6 +83,14 @@ export class FakeSessions implements ConversationSessions {
     this.interrupted.push(id);
   }
 
+  async pause(id: string, paused: boolean): Promise<Session> {
+    this.#fail("pause");
+    const at = this.held.findIndex((held) => held.id === id);
+    const { paused: _before, ...session } = this.held[at]!;
+    this.held[at] = paused ? { ...session, paused: true } : session;
+    return this.held[at];
+  }
+
   async sessions(): Promise<Session[]> {
     this.#fail("sessions");
     return [...this.held];

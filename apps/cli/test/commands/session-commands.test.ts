@@ -244,3 +244,23 @@ describe("Ctrl-C in the terminal of oqas --brief", () => {
     new Interruptions({ stderr }, () => assert.fail("nobody asks"), wording).end();
   });
 });
+
+describe("oqas pause and oqas unpause", () => {
+  it("hold the agents of a session another command runs before their next action, then let them act again, as JSON when asked", async () => {
+    terminal = await Terminal.open(chain());
+    const running = await held();
+    assert.deepEqual(await terminal.oqas(["pause", running.id]), {
+      code: 0,
+      out: `The agents of the session ${running.id} hold before their next action.\n`,
+      err: "",
+    });
+    const unpaused = lines<Session>(await terminal.oqas(["unpause", running.id, "--output", "json"]));
+    assert.deepEqual(
+      unpaused.map(({ id, paused }) => [id, paused]),
+      [[running.id, undefined]],
+    );
+    assert.deepEqual(await terminal.oqas(["unpause", running.id]), { code: 0, out: `The agents of the session ${running.id} act again.\n`, err: "" });
+    running.open();
+    assert.equal((await running.ended).code, 0);
+  });
+});

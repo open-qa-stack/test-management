@@ -14,7 +14,7 @@ function stepNumberOf(step: string): number {
 
 /**
  * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/marking`,
- * `POST /recordings/:id/block` and `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the
+ * `DELETE /recordings/:id/steps/:number`, `POST /recordings/:id/block` and `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the
  * instance, said in HTTP.
  */
 @Controller("recordings")
@@ -56,6 +56,13 @@ export class RecordingsController {
   @Header("Cache-Control", "no-store")
   unmark(@Param("id") id: string, @Param("number") number: string): Promise<Recording> {
     return this.#browsers.markStep(id, stepNumberOf(number));
+  }
+
+  /** @returns The recording once the step is cut out of it, the next ones moved up a number. */
+  @Delete(":id/steps/:number")
+  @Header("Cache-Control", "no-store")
+  cut(@Param("id") id: string, @Param("number") number: string): Promise<Recording> {
+    return this.#browsers.cutStep(id, stepNumberOf(number));
   }
 
   /** @returns The block made of the recording, written to the test repository and committed, as the catalogue gives it. */

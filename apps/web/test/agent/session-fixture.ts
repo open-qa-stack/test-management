@@ -13,6 +13,7 @@ export const NO_CONTROLS: SessionControls = {
   say: () => {},
   pickUp: () => {},
   stop: () => {},
+  pause: () => {},
   unfold: () => {},
   sayOnEnter: () => {},
 };
