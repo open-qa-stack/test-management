@@ -1,7 +1,6 @@
-import type { DesignatedElement } from "../config/types.ts";
 import { BrowsingRefusedError } from "./browsing-errors.ts";
 import { tabVariable } from "../test-repository/tab-variable.ts";
-import { locatorElement } from "./locator-element.ts";
+import { locatorElement, type LocatedElement } from "./locator-element.ts";
 import type { PressedKey, RecordedStep } from "./shared-browser.ts";
 
 /**
@@ -11,12 +10,12 @@ import type { PressedKey, RecordedStep } from "./shared-browser.ts";
  */
 export type ReplayAction =
   | { readonly kind: "goto"; readonly url: string }
-  | { readonly kind: "click"; readonly element: DesignatedElement }
-  | { readonly kind: "select"; readonly element: DesignatedElement; readonly value: string }
-  | { readonly kind: "fill"; readonly element: DesignatedElement; readonly value: Given }
+  | { readonly kind: "click"; readonly element: LocatedElement }
+  | { readonly kind: "select"; readonly element: LocatedElement; readonly value: string }
+  | { readonly kind: "fill"; readonly element: LocatedElement; readonly value: Given }
   | { readonly kind: "type"; readonly text: Given }
   | { readonly kind: "press"; readonly key: PressedKey }
-  | { readonly kind: "expect"; readonly element: DesignatedElement; readonly shows?: Shows; readonly not?: boolean }
+  | { readonly kind: "expect"; readonly element: LocatedElement; readonly shows?: Shows; readonly not?: boolean }
   | { readonly kind: "back" | "forward" | "reload" };
 
 /**
@@ -65,7 +64,7 @@ export function replayActionOf(step: RecordedStep): ReplayAction {
 }
 
 /** The element a step acts on, read back from its locator, on the page or on the tab of another application. */
-function elementOf(step: RecordedStep): DesignatedElement {
+function elementOf(step: RecordedStep): LocatedElement {
   const tab = step.application === undefined ? "page" : tabVariable(step.application);
   const element = step.locator?.startsWith(`${tab}.`) ? locatorElement(`page${step.locator.slice(tab.length)}`) : undefined;
   if (element === undefined)

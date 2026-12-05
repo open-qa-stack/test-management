@@ -64,6 +64,10 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(replayActionOf(step("type", { value: "abc" }))).toEqual({ kind: "type", text: { value: "abc" } });
     expect(replayActionOf(step("press", { value: "Enter" }))).toEqual({ kind: "press", key: "Enter" });
     for (const kind of ["back", "forward", "reload"] as const) expect(replayActionOf(step(kind))).toEqual({ kind });
+    expect(replayActionOf(step("click", { locator: 'page.getByRole("row").filter({ hasText: "Lyon" }).getByRole("button").first()' }))).toEqual({
+      kind: "click",
+      element: { role: "button", filters: [{ first: true }], within: { role: "row", filters: [{ hasText: "Lyon" }] } },
+    });
     // On the tab of another application, the element is found by the locator its tab names.
     expect(replayActionOf(step("click", { locator: CITY.replace("page.", "customerDeskPage."), application: "customer-desk" }))).toEqual({
       kind: "click",
