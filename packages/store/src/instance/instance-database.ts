@@ -8,6 +8,7 @@ import { DomainSettingStore } from "../domains/domain-setting-store.ts";
 import { ReviewCatalogStore } from "../reviews/review-catalog-store.ts";
 import { TestDecisionStore } from "../reviews/test-decision-store.ts";
 import { LessonStore } from "../lessons/lesson-store.ts";
+import { RecordingStore } from "../browsing/recording-store.ts";
 import { DefectStore } from "../defects/defect-store.ts";
 import { BlockCatalogStore } from "../blocks/block-catalog-store.ts";
 import { TestCatalogStore } from "../tests/test-catalog-store.ts";
@@ -62,6 +63,8 @@ export class InstanceDatabase {
   readonly reviewCatalog: ReviewCatalogStore;
   /** The store of the defects a person reported, which the operations on defects are given. */
   readonly defects: DefectStore;
+  /** The store of the navigations a person recorded on a browser of the instance, which the shared browsers are given. */
+  readonly recordings: RecordingStore;
   /** The store of the memories of the agents, which the runs are given. */
   readonly memory: MemoryStore;
   /** The store of the lessons the people of the project give the agents, which the runs and the operations on the memory are given. */
@@ -90,6 +93,7 @@ export class InstanceDatabase {
     this.testDecisions = new TestDecisionStore(this.database);
     this.reviewCatalog = new ReviewCatalogStore(this.database);
     this.defects = new DefectStore(this.database);
+    this.recordings = new RecordingStore(this.database);
     this.memory = new MemoryStore(this.database);
     this.lessons = new LessonStore(this.database);
     this.tests = new TestStore(this.database);

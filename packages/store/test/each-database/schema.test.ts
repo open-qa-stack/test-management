@@ -105,6 +105,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
   execution_views: { execution_id: "text", position: "integer", file: "text", view: "json" },
   block_catalog: { id: "integer", items: "json", anomalies: "json", read_at: "instant" },
   block_titles: { block_id: "text", title: "text" },
+  recordings: { id: "text", application: "text", environment: "text", started_at: "instant", stopped_at: "instant", steps: "json", step_count: "integer" },
   test_catalog: { id: "integer", items: "json", anomalies: "json", read_at: "instant" },
   test_sources: { path: "text", content: "text" },
   review_catalog: { id: "integer", items: "json", read_at: "instant" },

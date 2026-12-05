@@ -1,0 +1,324 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, describe, it } from "vitest";
+import {
+  BrowsingRefusedError,
+  UnknownBrowserError,
+  UnknownRecordingError,
+  type BrowsedPage,
+  type BrowsingEvent,
+  type OqasConfig,
+  type Recording,
+  type RecordingStorePort,
+} from "@open-qa-stack/domain";
+import type { SharedPageListener, SharedPages } from "@open-qa-stack/tools";
+import { SharedBrowsers } from "../src/index.ts";
+import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
+
+const UI = "http://localhost:3000/";
+const ASK = 'page.getByRole("button", { name: "Ask", exact: true })';
+const CITY = 'page.getByLabel("City", { exact: true })';
+
+/** A configuration with a shop of two environments, one without a user interface, and a desk without accounts. */
+const DOCUMENT = {
+  formatVersion: 1,
+  applications: [
+    {
+      id: "shop",
+      name: "Shop",
+      type: "web",
+      authentication: { method: "form", accounts: [{ name: "agent", usernameEnv: "SHOP_USER", passwordEnv: "SHOP_PASSWORD" }] },
+      environments: [{ name: "local", uiUrl: UI }, { name: "api-only" }],
+    },
+    { id: "desk", name: "Desk", type: "web", authentication: { method: "none" }, environments: [{ name: "local", uiUrl: "http://localhost:3001/" }] },
+  ],
+  repository: { stateDir: ".state" },
+  model: { mode: "provider-key", provider: "openai", baseUrl: "http://127.0.0.1:9/v1", model: "test-model" },
+} as OqasConfig;
+
+/** What the fake page was asked, in order. */
+let asked: string[];
+
+/** A page that does what it is asked as a page of the shop would, and tells it. */
+function fakePage(listener: SharedPageListener) {
+  let where: BrowsedPage = { url: UI, title: "Shop" };
+  const acted = (locator?: string) => ({ page: where, ...(locator === undefined ? {} : { locator }) });
+  return {
+    where: async () => where,
+    resync: async () => {
+      asked.push("resync");
+      listener({ type: 4, data: { href: where.url } }, 2);
+    },
+    click: async (generation: number, node: number) => {
+      asked.push(`click ${generation}/${node}`);
+      if (node === 0) throw new BrowsingRefusedError("That element is no longer on the page: act on it again as it is now.");
+      return acted(node === 1 ? ASK : undefined);
+    },
+    select: async (_generation: number, _node: number, value: string) => (asked.push(`select ${value}`), acted('page.getByLabel("Kind")')),
+    fill: async (_generation: number, _node: number, value: string) => (asked.push(`fill ${value}`), acted(CITY)),
+    type: async (text: string) => (
+      asked.push(`type ${text}`),
+      text === "?" ? { page: where } : { ...acted(CITY), ...(text === "secret" ? {} : { value: `Ly${text}` }) }
+    ),
+    press: async (key: string) => (asked.push(`press ${key}`), acted()),
+    scroll: async (x: number, y: number) => void asked.push(`scroll ${x},${y}`),
+    goto: async (url: string) => {
+      asked.push(`goto ${url}`);
+      where = { url: new URL(url, UI).href, title: "Second" };
+      return acted();
+    },
+    history: async (move: string) => (asked.push(move), acted()),
+    startTrace: async () => void asked.push("trace"),
+    stopTrace: async (path: string) => {
+      asked.push("trace stopped");
+      writeFileSync(path, "zip");
+    },
+    close: async () => void asked.push("close"),
+  };
+}
+
+/** The pages of the instance, faked, and whether their browser was closed. */
+function fakePages(): SharedPages & { closed: boolean } {
+  const pages = {
+    closed: false,
+    open: async (uiUrl: string, listener: SharedPageListener) => {
+      asked.push(`open ${uiUrl}`);
+      listener({ type: 4, data: { href: uiUrl } }, 1);
+      return fakePage(listener);
+    },
+    close: async () => {
+      pages.closed = true;
+    },
+  };
+  return pages as unknown as SharedPages & { closed: boolean };
+}
+
+/** Recordings kept in memory. */
+function memoryRecordings(): RecordingStorePort & { kept: Recording[] } {
+  const kept: Recording[] = [];
+  return {
+    kept,
+    add: async (recording) => void kept.push(recording),
+    list: async () => kept.map(({ steps, ...summary }) => ({ ...summary, stepCount: steps.length })),
+    get: async (id) => kept.find((recording) => recording.id === id),
+  };
+}
+
+const roots: string[] = [];
+afterAll(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+let configuration: MemoryConfigurationStore;
+let recordings: ReturnType<typeof memoryRecordings>;
+let pages: ReturnType<typeof fakePages>;
+let root: string;
+let ids: number;
+
+/** The shared browsers of an instance, on a test repository of its own, with the environment given. */
+function browsersOf(env: Readonly<Record<string, string | undefined>> = { SHOP_USER: "max", SHOP_PASSWORD: "p@ss" }, withRepository = true) {
+  return new SharedBrowsers({
+    repository: withRepository ? root : undefined,
+    configuration,
+    recordings,
+    env: { current: async () => env },
+    pages,
+    newId: () => `id-${++ids}`,
+    now: () => new Date("2026-12-05T01:00:00.000Z"),
+  });
+}
+
+beforeEach(async () => {
+  asked = [];
+  ids = 0;
+  configuration = new MemoryConfigurationStore();
+  await configuration.record({ origin: "file", fileDigest: "a1", document: DOCUMENT }, 0);
+  recordings = memoryRecordings();
+  pages = fakePages();
+  root = mkdtempSync(join(tmpdir(), "oqas-shared-browsers-"));
+  roots.push(root);
+});
+
+describe("the browsers of the instance a person drives", () => {
+  it("open on the user interface of an application in an environment, and are listed while open", async () => {
+    const browsers = browsersOf();
+    const opened = await browsers.open("shop", "local");
+    assert.deepEqual(opened, { id: "id-1", application: "shop", environment: "local", openedAt: "2026-12-05T01:00:00.000Z", page: { url: UI, title: "Shop" } });
+    assert.deepEqual(asked, [`open ${UI}`]);
+    assert.deepEqual(browsers.list(), [opened]);
+    // Without a clock and identifiers of its own, a browser is given a random identifier and the time it is opened.
+    const before = Date.now();
+    const own = await new SharedBrowsers({ repository: root, configuration, recordings, env: { current: async () => ({}) }, pages }).open("desk", "local");
+    assert.match(own.id, /^[0-9a-f-]{36}$/);
+    assert.ok(Date.parse(own.openedAt) >= before);
+  });
+
+  it("are refused for an application, an environment or a user interface the configuration does not declare", async () => {
+    const browsers = browsersOf();
+    await assert.rejects(
+      browsers.open("billing", "local"),
+      (error) => error instanceof BrowsingRefusedError && /declares no application billing/.test(error.message),
+    );
+    await assert.rejects(browsers.open("shop", "prod"), /shop has no environment prod: choose one of local, api-only\./);
+    await assert.rejects(browsers.open("shop", "api-only"), /shop has no user interface in api-only/);
+    await assert.rejects(
+      new SharedBrowsers({
+        repository: root,
+        configuration: { inForce: async () => undefined, revisions: async () => [] },
+        recordings,
+        env: { current: async () => ({}) },
+      }).open("shop", "local"),
+      /declares no application shop/,
+    );
+  });
+
+  it("tell a follower the page whole, then each event, until it leaves or the browser closes", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    const told: BrowsingEvent[] = [];
+    const leave = await browsers.follow(id, (event) => told.push(event));
+    await browsers.follow(id, () => {
+      throw new Error("A follower that fails.");
+    });
+    assert.deepEqual(told.slice(0, 1), [{ kind: "page", generation: 2, event: { type: 4, data: { href: UI } } }]);
+    await browsers.act(id, { kind: "press", key: "Enter" });
+    assert.deepEqual(told.at(-1), { kind: "moved", page: { url: UI, title: "Shop" } });
+    leave();
+    const after: BrowsingEvent[] = [];
+    await browsers.follow(id, (event) => after.push(event));
+    const count = told.length;
+    await browsers.close(id);
+    assert.equal(told.length, count);
+    assert.deepEqual(after.at(-1), { kind: "closed" });
+    assert.deepEqual(browsers.list(), []);
+    await assert.rejects(browsers.act(id, { kind: "back" }), (error) => error instanceof UnknownBrowserError);
+    await assert.rejects(
+      browsers.follow("nope", () => undefined),
+      UnknownBrowserError,
+    );
+  });
+
+  it("do each gesture on the page, a credential read from its variable", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    await browsers.act(id, { kind: "click", generation: 1, node: 1 });
+    await browsers.act(id, { kind: "select", generation: 1, node: 2, value: "car" });
+    await browsers.act(id, { kind: "credential", generation: 1, node: 3, account: "agent", field: "password" });
+    await browsers.act(id, { kind: "credential", generation: 1, node: 3, account: "agent", field: "username" });
+    await browsers.act(id, { kind: "type", text: "on" });
+    await browsers.act(id, { kind: "scroll", x: 0, y: 200 });
+    for (const kind of ["back", "forward", "reload"] as const) await browsers.act(id, { kind });
+    assert.deepEqual((await browsers.act(id, { kind: "goto", url: "/second" })).page, { url: "http://localhost:3000/second", title: "Second" });
+    assert.deepEqual(asked.slice(1), [
+      "click 1/1",
+      "select car",
+      "fill p@ss",
+      "fill max",
+      "type on",
+      "scroll 0,200",
+      "back",
+      "forward",
+      "reload",
+      "goto /second",
+    ]);
+  });
+
+  it("refuse a credential of an account the application does not declare, or one whose variable is not set, and a gesture the page refuses", async () => {
+    const browsers = browsersOf({ SHOP_USER: "max" });
+    const shop = await browsers.open("shop", "local");
+    await assert.rejects(
+      browsers.act(shop.id, { kind: "credential", generation: 1, node: 3, account: "admin", field: "password" }),
+      /shop has no test account admin: choose one of agent\./,
+    );
+    await assert.rejects(
+      browsers.act(shop.id, { kind: "credential", generation: 1, node: 3, account: "agent", field: "password" }),
+      /The variable SHOP_PASSWORD is not set/,
+    );
+    await assert.rejects(browsers.act(shop.id, { kind: "click", generation: 1, node: 0 }), /no longer on the page/);
+    const desk = await browsers.open("desk", "local");
+    await assert.rejects(
+      browsers.act(desk.id, { kind: "credential", generation: 1, node: 3, account: "agent", field: "password" }),
+      /desk has no test account agent: choose one of its accounts, once the configuration declares some\./,
+    );
+  });
+
+  it("record the steps of a navigation from the page where it starts, keep them with the trace once stopped, and give them back", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    const told: BrowsingEvent[] = [];
+    await browsers.follow(id, (event) => told.push(event));
+    const recording = await browsers.startRecording(id);
+    assert.deepEqual(recording.recording, { id: "id-2", startedAt: "2026-12-05T01:00:00.000Z" });
+    await assert.rejects(browsers.startRecording(id), /records already/);
+    await browsers.act(id, { kind: "click", generation: 1, node: 1 });
+    await browsers.act(id, { kind: "click", generation: 1, node: 5 });
+    await browsers.act(id, { kind: "type", text: "o" });
+    await browsers.act(id, { kind: "type", text: "on" });
+    await browsers.act(id, { kind: "type", text: "secret" });
+    await browsers.act(id, { kind: "type", text: "?" });
+    await browsers.act(id, { kind: "scroll", x: 0, y: 10 });
+    await browsers.act(id, { kind: "credential", generation: 1, node: 3, account: "agent", field: "password" });
+    await browsers.act(id, { kind: "press", key: "Tab" });
+    await browsers.act(id, { kind: "goto", url: "/second" });
+    await browsers.act(id, { kind: "back" });
+    const kept = await browsers.stopRecording(id);
+    assert.deepEqual(
+      kept.steps.map(({ number, kind, code }) => [number, kind, code]),
+      [
+        [1, "open", 'await page.goto("/");'],
+        [2, "click", `await ${ASK}.click();`],
+        [3, "click", "// no locator tells the element apart: give it a label, a role and name, or a test id."],
+        [4, "fill", "// A password was typed: the recording keeps none, a test reads it from a variable."],
+        [5, "type", 'await page.keyboard.type("?");'],
+        [6, "fill", `await ${CITY}.fill(process.env.SHOP_PASSWORD!);`],
+        [7, "press", 'await page.keyboard.press("Tab");'],
+        [8, "goto", 'await page.goto("/second");'],
+        [9, "back", "await page.goBack();"],
+      ],
+    );
+    assert.deepEqual(told.filter((event) => event.kind === "step").length, 11);
+    assert.deepEqual(recordings.kept, [kept]);
+    assert.equal(readFileSync(join(root, ".state", "recordings", "id-2.zip"), "utf8"), "zip");
+    assert.equal(browsers.list()[0]?.recording, undefined);
+    await assert.rejects(browsers.stopRecording(id), /records nothing/);
+    assert.deepEqual(await browsers.recordings(), [
+      { id: "id-2", application: "shop", environment: "local", startedAt: kept.startedAt, stoppedAt: kept.stoppedAt, stepCount: 9 },
+    ]);
+    assert.deepEqual(await browsers.recording("id-2"), kept);
+    assert.equal(new TextDecoder().decode(await browsers.trace("id-2")), "zip");
+    await assert.rejects(browsers.recording("nope"), UnknownRecordingError);
+    await assert.rejects(browsers.trace("nope"), UnknownRecordingError);
+    rmSync(join(root, ".state", "recordings", "id-2.zip"));
+    await assert.rejects(browsers.trace("id-2"), UnknownRecordingError);
+  });
+
+  it("keep the recording of a browser closed, and close every browser as the instance stops", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    await browsers.startRecording(id);
+    await browsers.open("desk", "local");
+    await browsers.closeAll();
+    assert.deepEqual(
+      recordings.kept.map((recording) => recording.id),
+      ["id-2"],
+    );
+    assert.ok(existsSync(join(root, ".state", "recordings", "id-2.zip")));
+    assert.deepEqual(browsers.list(), []);
+    assert.equal(pages.closed, true);
+    assert.equal(asked.filter((what) => what === "close").length, 2);
+  });
+
+  it("record nothing without a test repository, nor a trace kept under the default folder of state otherwise", async () => {
+    const browsers = browsersOf(undefined, false);
+    const { id } = await browsers.open("shop", "local");
+    await assert.rejects(browsers.startRecording(id), /started without a test repository/);
+    await configuration.record({ origin: "file", fileDigest: "a2", document: { ...DOCUMENT, repository: {} } }, 1);
+    const kept = browsersOf();
+    const other = await kept.open("shop", "local");
+    await kept.startRecording(other.id);
+    await kept.stopRecording(other.id);
+    assert.ok(existsSync(join(root, ".oqas", "recordings", "id-3.zip")));
+  });
+});

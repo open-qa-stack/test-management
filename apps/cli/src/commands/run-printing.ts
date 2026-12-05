@@ -5,6 +5,7 @@ import { RepositoryInit } from "../project/repository-init.ts";
 import { instructed } from "./agents-command.ts";
 import { blocked } from "./blocks-command.ts";
 import { chartered } from "./charter-command.ts";
+import { recorded } from "./recordings-command.ts";
 import { reviewed } from "./reviews-command.ts";
 import { defected } from "./defects-command.ts";
 import { remembered } from "./memory-command.ts";
@@ -66,6 +67,8 @@ export async function runPrinting(
       await configuration.inForce();
       await operations.blocks.refresh();
       return blocked(await operations.blocks.catalog(), { options, io });
+    case "recordings":
+      return await recorded(operations, command, { options, io });
     case "project":
       return projected(await sessions.project(), { options, io });
     case "repository":

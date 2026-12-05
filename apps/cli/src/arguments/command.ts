@@ -49,6 +49,12 @@ export type Command =
   /** List what the team asks of each agent. */
   /** `oqas charter`: the rules of the test charter, as the configuration in force sets them. */
   | { readonly name: "charter" }
+  /** `oqas recordings`: the navigations a person recorded on a browser of the instance. */
+  | { readonly name: "recordings"; readonly action: "list" }
+  /** One recording, with the code of its steps. */
+  | { readonly name: "recordings"; readonly action: "show"; readonly id: string }
+  /** Write the Playwright trace of a recording to a file. */
+  | { readonly name: "recordings"; readonly action: "trace"; readonly id: string; readonly file: string }
   /** `oqas blocks`: the catalogue of the blocks of the test repository, with what keeps some apart. */
   | { readonly name: "blocks" }
   | { readonly name: "agents"; readonly action: "list" }

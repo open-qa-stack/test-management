@@ -153,7 +153,7 @@ The operations of the engine are listed in `OPERATIONS` of `@open-qa-stack/domai
 | The command | `apps/cli/test/operation-parity.test.ts` | The arguments are ones the command takes. |
 | The conversation | the same file | The command after a slash is one of the conversation. |
 
-An operation added to the list does not compile in these tests until each client says how it offers it, or names it missing with why; the count of the operations missing in a client only goes down. The engine checks the other way: `packages/engine/test/operations.test.ts` refuses a class it exports that it does not name, and a public method of its classes that is neither in the list nor in `HOST_METHODS`, the methods a host calls as it starts or stops, with why each is one.
+An operation added to the list does not compile in these tests until each client says how it offers it, or names it missing with why; the count of the operations missing in a client only goes down. The operations that show a page live and act on it, `SCREEN_OPERATIONS`, need a screen: the command and the conversation say why they do not offer them, which is no gap. The engine checks the other way: `packages/engine/test/operations.test.ts` refuses a class it exports that it does not name, and a public method of its classes that is neither in the list nor in `HOST_METHODS`, the methods a host calls as it starts or stops, with why each is one.
 
 ## The operations on sessions
 
@@ -438,6 +438,24 @@ const page = await new Executions(instance.executions).page({ limit: 25 });
 `PastRuns` takes into the store the runs the test repository ran before the instance kept its executions: `take()` keeps each folder `<stateDir>/runs/run-<date>/` whose report the store does not hold, the earliest first, dated by the start of its run, without a session nor a version, and says how many. The API calls it when it starts.
 
 [The API](../../../apps/api/docs/executions.md) says it in HTTP.
+
+## The browsers of the instance
+
+`SharedBrowsers` holds the browsers a person drives from the console, over the configuration in force, which declares the user interface of each application, the store of the recordings, and the environment that holds the credentials of the test accounts. One Chromium of the process holds every page, each in a context of its own; it starts with the first page.
+
+| Operation | What it does |
+| --- | --- |
+| `open(application, environment)` | Opens a browser on the user interface of the application in the environment. |
+| `list()` | The browsers open, the first opened first. |
+| `follow(id, listener)` | Tells the follower each event of the browser — what rrweb records of its page, where it moved, the steps of its recording, its closing — from its page whole again. |
+| `act(id, gesture)` | Does a gesture on the page with Playwright, and adds its step to the recording that runs. |
+| `startRecording(id)`, `stopRecording(id)` | Starts a recording, whose first step opens the page where it is; stops it and keeps it, with the Playwright trace of the page while it ran. |
+| `close(id)`, `closeAll()` | Closes a browser, or every one as the process stops, keeping the recording that runs. |
+| `recordings()`, `recording(id)`, `trace(id)` | The recordings kept, one with its steps, and its trace. |
+
+The rules — what a gesture is, the code of a step, the steps merged — are functions of the domain: `gestureOf`, `stepOf` and `withStep`. A refusal is `BrowsingRefusedError`, a browser not open `UnknownBrowserError`, a recording not kept `UnknownRecordingError`. The page itself, recorded by rrweb and driven by Playwright, is `SharedPage` of `@open-qa-stack/tools`.
+
+[The API](../../../apps/api/docs/browsers.md) says it in HTTP.
 
 ## The operations on campaigns
 

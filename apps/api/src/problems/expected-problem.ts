@@ -33,6 +33,9 @@ import {
   UnknownDomainError,
   UnknownSecretError,
   SecretRefusedError,
+  UnknownBrowserError,
+  UnknownRecordingError,
+  BrowsingRefusedError,
 } from "@open-qa-stack/domain";
 import { NoRepositoryError } from "@open-qa-stack/engine";
 import { DatabaseUnavailableError } from "@open-qa-stack/store";
@@ -104,7 +107,8 @@ function refusalOf(status: number, detail: string): Problem {
  * not hold, an upload that is refused — and on the tests — a capture their run did not attach, a test the repository does not hold, a change that cannot be written — and on the executions
  * — one the instance does not keep, tests that cannot be launched now — and on the campaigns — one the instance does
  * not keep, a change its state does not allow — and on the domains of the knowledge — one it does not hold, a change or a session it refuses — and on the values of the variables — a variable the configuration does
- * not name, a value refused — a database that cannot be reached, those the framework raises for a request it refuses — an unknown
+ * not name, a value refused — and on the browsers of the instance — one not open, a recording not kept, a gesture or a
+ * navigation that cannot be done — a database that cannot be reached, those the framework raises for a request it refuses — an unknown
  * route, a method that is not allowed — and those the HTTP server raises with a client status before a route
  * is reached — a body that is not JSON, a media type it does not read. Their messages are written for the
  * client, but that of the database, which may name its host: the client is told what to do instead. Anything
@@ -148,6 +152,9 @@ export function expectedProblem(error: unknown): Problem | undefined {
   if (error instanceof DomainRefusedError) return problemOf("domain_refused", error.message);
   if (error instanceof UnknownSecretError) return problemOf("unknown_secret", `${error.message} ${NO_SECRET}`);
   if (error instanceof SecretRefusedError) return problemOf("secret_refused", error.message);
+  if (error instanceof UnknownBrowserError) return problemOf("unknown_browser", `${error.message} List the browsers open with GET /browsers.`);
+  if (error instanceof UnknownRecordingError) return problemOf("unknown_recording", `${error.message} List them with GET /recordings.`);
+  if (error instanceof BrowsingRefusedError) return problemOf("browsing_refused", error.message);
   if (error instanceof DatabaseUnavailableError) return problemOf("unavailable", DATABASE_UNAVAILABLE);
   if (error instanceof HttpException) return refusalOf(error.getStatus(), error.message);
   if (!isRecord(error)) return undefined;

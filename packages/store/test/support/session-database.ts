@@ -45,6 +45,7 @@ export class SessionDatabase {
   async clear(): Promise<void> {
     await this.database.kysely.deleteFrom("block_catalog").execute();
     await this.database.kysely.deleteFrom("block_titles").execute();
+    await this.database.kysely.deleteFrom("recordings").execute();
     await this.database.kysely.deleteFrom("domain_settings").execute();
     await this.database.kysely.deleteFrom("test_decisions").execute();
     await this.database.kysely.deleteFrom("defects").execute();

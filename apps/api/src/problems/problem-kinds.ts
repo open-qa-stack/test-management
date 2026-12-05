@@ -44,6 +44,9 @@ const KINDS: Readonly<Record<ProblemCode, ProblemKind>> = {
   domain_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Domain refused" },
   unknown_secret: { status: HttpStatus.NOT_FOUND, title: "Unknown variable" },
   secret_refused: { status: HttpStatus.CONFLICT, title: "Value refused" },
+  unknown_browser: { status: HttpStatus.NOT_FOUND, title: "Unknown browser" },
+  unknown_recording: { status: HttpStatus.NOT_FOUND, title: "Unknown recording" },
+  browsing_refused: { status: HttpStatus.UNPROCESSABLE_ENTITY, title: "Browsing refused" },
   error: { status: HttpStatus.INTERNAL_SERVER_ERROR, title: "Request not answered" },
 };
 

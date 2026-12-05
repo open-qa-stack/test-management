@@ -129,7 +129,7 @@ export type { DomainChange } from "../knowledge-base/domain-setting.ts";
 export type { KnowledgeDomain, KnowledgeDomainList, KnowledgeDomainSource } from "../knowledge-base/knowledge-domain.ts";
 export type { RepositoryPreparation, RepositoryState } from "../test-repository/repository-setup-state.ts";
 export type { SecretKind, SecretList, SecretSource, SecretState } from "../secrets/secret-state.ts";
-export { OPERATIONS, operationIds, type OperationId } from "../operations/operations.ts";
+export { OPERATIONS, SCREEN_OPERATIONS, operationIds, type OperationId } from "../operations/operations.ts";
 export type { SourceCheck } from "../knowledge-check/source-check.ts";
 export type { CartographyState, MappedSource, MappingState } from "../knowledge-check/knowledge-mapping.ts";
 export {
@@ -182,3 +182,18 @@ export type {
   TestProposal,
 } from "../test-review/test-review.ts";
 export type { KnowledgeRemap } from "../knowledge-check/knowledge-remap.ts";
+export {
+  PRESSED_KEYS,
+  type BrowsedPage,
+  type BrowsingEvent,
+  type Gesture,
+  type PressedKey,
+  type RecordedStep,
+  type Recording,
+  type RecordingSummary,
+  type SharedBrowser,
+  type StepKind,
+} from "../browsing/shared-browser.ts";
+export { gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../browsing/gesture.ts";
+export { withStep } from "../browsing/recorded-steps.ts";
+export { stepOf, type StepAction } from "../browsing/step-code.ts";

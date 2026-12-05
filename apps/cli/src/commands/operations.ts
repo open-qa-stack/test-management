@@ -24,6 +24,7 @@ import {
   Schedules,
   Secrets,
   Sessions,
+  SharedBrowsers,
   START_ADVICE,
   TestReadings,
   TestReviews,
@@ -53,6 +54,8 @@ export interface Operations {
   readonly mapping: KnowledgeMapping;
   /** The catalogue of the blocks of the test repository. */
   readonly blocks: RepositoryBlocks;
+  /** The navigations recorded on the browsers of the instance, which the console opens. */
+  readonly browsers: SharedBrowsers;
   /** The resynchronisation of the test repository into the database of the instance. */
   readonly sync: RepositorySync;
   /** The runs of the test repository the instance did not keep yet. */
@@ -179,6 +182,7 @@ export async function openOperations(
     addresses: new EnvironmentAddresses(),
     mapping: new KnowledgeMapping(repository, configuration, instance.sessions),
     blocks,
+    browsers: new SharedBrowsers({ repository, configuration: instance.configuration, recordings: instance.recordings, env: secrets }),
     sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests, designs }),
     pastRuns,
     tests,

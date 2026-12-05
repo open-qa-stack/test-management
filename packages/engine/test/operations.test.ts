@@ -10,6 +10,7 @@ import {
   Executions,
   HOST_METHODS,
   KnowledgeDocuments,
+  SharedBrowsers,
   KnowledgeDomains,
   KnowledgeMapping,
   KnowledgeSources,
@@ -60,6 +61,7 @@ const CLASSES: { readonly [C in keyof EngineClasses]: { readonly prototype: obje
   Schedules,
   AgentPrompts,
   CharterRules,
+  SharedBrowsers,
 };
 
 /**

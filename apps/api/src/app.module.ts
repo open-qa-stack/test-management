@@ -12,6 +12,7 @@ import { DefectsModule } from "./defects/defects.module.ts";
 import { MemoryModule } from "./memory/memory.module.ts";
 import { TestsModule } from "./tests/tests.module.ts";
 import { BlocksModule } from "./blocks/blocks.module.ts";
+import { BrowsersModule } from "./browsers/browsers.module.ts";
 import { RepositorySyncModule } from "./repository-sync/repository-sync.module.ts";
 import { ProblemFilter } from "./problems/problem.filter.ts";
 import { SchedulesModule } from "./schedules/schedules.module.ts";
@@ -41,6 +42,7 @@ export class AppModule {
         ExecutionsModule,
         CampaignsModule,
         SchedulesModule,
+        BrowsersModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
     };

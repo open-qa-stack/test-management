@@ -29,10 +29,25 @@ export const OPERATIONS = {
   Schedules: ["plan", "list", "pause", "resume", "remove"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],
+  SharedBrowsers: ["open", "list", "follow", "act", "startRecording", "stopRecording", "close", "recordings", "recording", "trace"],
 } as const;
 
 /** An operation of the engine, named `Class.method`. */
 export type OperationId = { [C in keyof typeof OPERATIONS]: `${C}.${(typeof OPERATIONS)[C][number]}` }[keyof typeof OPERATIONS];
+
+/**
+ * The operations that show a page live and act on it, as a person drives a browser of the instance: only a client with
+ * a screen offers them. A terminal says why it does not, and these are not counted among its gaps.
+ */
+export const SCREEN_OPERATIONS: readonly OperationId[] = [
+  "SharedBrowsers.open",
+  "SharedBrowsers.list",
+  "SharedBrowsers.follow",
+  "SharedBrowsers.act",
+  "SharedBrowsers.startRecording",
+  "SharedBrowsers.stopRecording",
+  "SharedBrowsers.close",
+];
 
 /** @returns Every operation of the engine, named `Class.method`, in the order of {@link OPERATIONS}. */
 export function operationIds(): OperationId[] {
