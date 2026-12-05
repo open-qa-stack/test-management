@@ -32,8 +32,8 @@ const live = ({ browser = BROWSER, ...props }: Partial<Omit<LiveScreenProps, "br
 describe("the addresses of the browsers", () => {
   it("lead to their list, to one, to a recording, and to its trace in the trace viewer", () => {
     assert.deepEqual(
-      [browserHref(), browserHref("b 1"), recordingHref("r 1"), replayHref("b 1", "r 1")],
-      ["#/browser", "#/browser?id=b+1", "#/browser?recording=r+1", "#/browser?id=b+1&replay=r+1"],
+      [browserHref(), browserHref("b 1"), recordingHref("r 1"), replayHref("b 1", "r 1"), recordingHref("r 1", { step: 2, reason: "Gone." })],
+      ["#/browser", "#/browser?id=b+1", "#/browser?recording=r+1", "#/browser?id=b+1&replay=r+1", "#/browser?recording=r+1&step=2&stopped=Gone."],
     );
     assert.equal(recordingTraceSrc("r 1"), "/trace-viewer/index.html?trace=%2Fapi%2Frecordings%2Fr%25201%2Ftrace");
   });
@@ -132,6 +132,12 @@ describe("the screen of a recording", () => {
     (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "  Vary the amounts. ", step: "0" }));
     (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "Why this button?", step: "2" }));
     assert.deepEqual(started, [["Vary the amounts."], ["Why this button?", 2]]);
+  });
+
+  it("asks, when the person comes from a replay that stopped, for a test of the step where it did", () => {
+    const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, stop: { step: 2, reason: "No such button." } }));
+    assert.match(html, /Le rejeu de cet enregistrement s’arrête à l’étape 2 : No such button\. Écris un test qui reproduit ce parcours/);
+    assert.match(html, /<option value="2" selected="">/);
   });
 
   it("replays it on a browser of its application, and says the browser opens, or why the instance refused", () => {
@@ -281,11 +287,15 @@ describe("the screen of a browser open", () => {
     assert.match(textOf(live()), /Étapes enregistrées Geste en cours…$/);
   });
 
-  it("says a replay is under way, that it went to the end, or at which step it stopped and why", () => {
+  it("says a replay is under way, that it went to the end, or at which step it stopped and why, with a link to ask the agents for a test of it", () => {
     assert.match(textOf(live({ replay: { pending: true } })), /En direct Rejeu de l’enregistrement… Étapes/);
-    assert.match(textOf(live({ replay: { browser: BROWSER, replayed: 3, of: 3 } })), /En direct Enregistrement rejoué jusqu’au bout : 3 étapes\. Étapes/);
-    const stopped = live({ replay: { browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No such button." } } });
-    assert.match(textOf(stopped), /En direct Rejeu arrêté à l’étape 2 sur 3 : No such button\. Étapes/);
+    assert.match(
+      textOf(live({ replay: { browser: BROWSER, replayed: 3, of: 3, recording: "r-1" } })),
+      /En direct Enregistrement rejoué jusqu’au bout : 3 étapes\. Étapes/,
+    );
+    const stopped = live({ replay: { browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No such button." }, recording: "r-1" } });
+    assert.match(textOf(stopped), /En direct Rejeu arrêté à l’étape 2 sur 3 : No such button\. Demander aux agents un test de cette étape Étapes/);
+    assert.match(stopped, /href="#\/browser\?recording=r-1&amp;step=2&amp;stopped=No\+such\+button\."/);
     assert.match(stopped, /role="alert"/);
   });
 });
