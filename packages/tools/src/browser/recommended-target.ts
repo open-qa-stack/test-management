@@ -71,7 +71,7 @@ export async function distinguishable(page: Page, target: Target, found: Locator
  * @returns The code of the locator that finds it alone; `undefined` when none does, or the element left the page.
  */
 export async function elementLocator(page: Page, element: ElementHandle): Promise<string | undefined> {
-  const own = await element.evaluate(readRole).catch(() => null);
+  const own = await element.evaluate(readRole);
   const recommendation = await recommendElement(page, element, own === null ? [] : [own.name === "" ? { role: own.role } : own]);
   return recommendation.kind === "unique" ? targetCode(recommendation.target) : undefined;
 }
