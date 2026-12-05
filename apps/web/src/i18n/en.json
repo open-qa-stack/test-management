@@ -29,7 +29,8 @@
       "knowledge": "Knowledge",
       "configuration": "Configuration",
       "applications": "Applications",
-      "memory": "Memory"
+      "memory": "Memory",
+      "browser": "Browser"
     },
     "summaries": {
       "domains_zero": "No domain mapped",
@@ -73,7 +74,8 @@
       "review": "To review",
       "defects": "Defects",
       "memory": "Memory",
-      "more": "More"
+      "more": "More",
+      "browser": "Browser"
     },
     "opening": {
       "title": "Reading the session",
@@ -2124,5 +2126,76 @@
     "save": "Qualify the failure",
     "pending": "Keeping the qualification…",
     "kept": "Qualification kept."
+  },
+  "browser": {
+    "title": "Browser",
+    "lead": "A browser of the instance, driven from the console: you see the page live and act on it; a recording keeps each gesture with the Playwright code that replays it.",
+    "open": {
+      "title": "Open a browser",
+      "hint": "On the user interface of an application, in one of its environments.",
+      "target": "Application and environment",
+      "submit": "Open",
+      "opening": "Opening…",
+      "none": "No application declares a user interface",
+      "noneNote": "Give the address of the user interface of an environment on the sheet of the application; a browser then opens on it.",
+      "applications": "See the applications"
+    },
+    "reading": "Reading the browsers",
+    "readingNote": "They appear as soon as the instance answered.",
+    "opened": {
+      "title": "Open browsers",
+      "since": "opened {{date}}",
+      "show": "Resume",
+      "recording": "recording"
+    },
+    "recordings": {
+      "title": "Recordings",
+      "none": "No recording yet",
+      "noneNote": "Open a browser, then “Record”: each gesture becomes a step with its Playwright code.",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "show": "See the steps",
+      "trace": "Open the trace",
+      "columns": {
+        "started": "Recorded on",
+        "target": "Application",
+        "steps": "Steps",
+        "gestures": "Gestures"
+      }
+    },
+    "recording": {
+      "title": "Recording",
+      "of": "{{application}} · {{environment}}, from {{start}} to {{stop}}",
+      "reading": "Reading the recording",
+      "back": "Browser"
+    },
+    "live": {
+      "back": "Back",
+      "forward": "Forward",
+      "reload": "Reload",
+      "address": "Address",
+      "go": "Go",
+      "record": "Record",
+      "stop": "Stop recording",
+      "close": "Close the browser",
+      "credential": "Insert a credential…",
+      "credentialField": {
+        "username": "{{account}} · user name",
+        "password": "{{account}} · password"
+      },
+      "armed": "Click the field to fill with {{what}}.",
+      "disarm": "Cancel",
+      "steps": "Recorded steps",
+      "noStep": "Start “Record”: each gesture is added here with its code.",
+      "state": {
+        "connecting": "Connecting to the page…",
+        "open": "Live",
+        "reconnecting": "Connection lost, trying again…",
+        "ended": "This browser is closed."
+      },
+      "gone": "This browser is no longer open",
+      "goneNote": "It was closed, or the instance started again.",
+      "pending": "Gesture under way…"
+    }
   }
 }

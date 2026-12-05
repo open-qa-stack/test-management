@@ -29,7 +29,8 @@
       "knowledge": "Connaissances",
       "configuration": "Configuration",
       "applications": "Applications",
-      "memory": "Mémoire"
+      "memory": "Mémoire",
+      "browser": "Navigateur"
     },
     "summaries": {
       "domains_zero": "Aucun domaine cartographié",
@@ -73,7 +74,8 @@
       "review": "À relire",
       "defects": "Anomalies",
       "memory": "Mémoire",
-      "more": "Plus"
+      "more": "Plus",
+      "browser": "Navigateur"
     },
     "opening": {
       "title": "Lecture de la session",
@@ -2124,5 +2126,76 @@
     "save": "Qualifier l’échec",
     "pending": "Enregistrement de la qualification…",
     "kept": "Qualification enregistrée."
+  },
+  "browser": {
+    "title": "Navigateur",
+    "lead": "Un navigateur de l’instance, piloté depuis la console : vous voyez la page en direct et agissez dessus ; un enregistrement garde chaque geste avec le code Playwright qui le rejoue.",
+    "open": {
+      "title": "Ouvrir un navigateur",
+      "hint": "Sur l’interface d’une application, dans un de ses environnements.",
+      "target": "Application et environnement",
+      "submit": "Ouvrir",
+      "opening": "Ouverture…",
+      "none": "Aucune application n’a d’interface déclarée",
+      "noneNote": "Donnez l’adresse de l’interface d’un environnement dans la fiche de l’application ; un navigateur s’ouvre ensuite dessus.",
+      "applications": "Voir les applications"
+    },
+    "reading": "Lecture des navigateurs",
+    "readingNote": "Ils apparaissent dès que l’instance a répondu.",
+    "opened": {
+      "title": "Navigateurs ouverts",
+      "since": "ouvert {{date}}",
+      "show": "Reprendre",
+      "recording": "enregistre"
+    },
+    "recordings": {
+      "title": "Enregistrements",
+      "none": "Aucun enregistrement pour l’instant",
+      "noneNote": "Ouvrez un navigateur, puis « Enregistrer » : chaque geste devient une étape avec son code Playwright.",
+      "steps_one": "{{count}} étape",
+      "steps_other": "{{count}} étapes",
+      "show": "Voir les étapes",
+      "trace": "Ouvrir la trace",
+      "columns": {
+        "started": "Enregistré le",
+        "target": "Application",
+        "steps": "Étapes",
+        "gestures": "Gestes"
+      }
+    },
+    "recording": {
+      "title": "Enregistrement",
+      "of": "{{application}} · {{environment}}, du {{start}} au {{stop}}",
+      "reading": "Lecture de l’enregistrement",
+      "back": "Navigateur"
+    },
+    "live": {
+      "back": "Précédente",
+      "forward": "Suivante",
+      "reload": "Recharger",
+      "address": "Adresse",
+      "go": "Aller",
+      "record": "Enregistrer",
+      "stop": "Arrêter l’enregistrement",
+      "close": "Fermer le navigateur",
+      "credential": "Insérer un identifiant…",
+      "credentialField": {
+        "username": "{{account}} · identifiant",
+        "password": "{{account}} · mot de passe"
+      },
+      "armed": "Cliquez le champ à remplir avec {{what}}.",
+      "disarm": "Annuler",
+      "steps": "Étapes enregistrées",
+      "noStep": "Lancez « Enregistrer » : chaque geste s’ajoute ici avec son code.",
+      "state": {
+        "connecting": "Connexion à la page…",
+        "open": "En direct",
+        "reconnecting": "Connexion perdue, nouvelle tentative…",
+        "ended": "Ce navigateur est fermé."
+      },
+      "gone": "Ce navigateur n’est plus ouvert",
+      "goneNote": "Il a été fermé, ou l’instance a redémarré.",
+      "pending": "Geste en cours…"
+    }
   }
 }

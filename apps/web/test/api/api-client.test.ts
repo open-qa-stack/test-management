@@ -141,6 +141,36 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     );
   });
 
+  it("opens a browser of the instance, acts on it, records on it, closes it, and reads the recordings", async () => {
+    const browser = { id: "b 1" };
+    const opened = clientOf(() => json(browser));
+    assert.deepEqual(await opened.client.openBrowser("shop", "local"), browser);
+    assert.deepEqual(await opened.client.act("b 1", { kind: "click", generation: 2, node: 7 }), browser);
+    assert.deepEqual(await opened.client.startRecording("b 1"), browser);
+    assert.deepEqual(await opened.client.stopRecording("b 1"), browser);
+    assert.deepEqual(await opened.client.browsers(), browser);
+    assert.deepEqual(await opened.client.recordings(), browser);
+    assert.deepEqual(await opened.client.recording("r 1"), browser);
+    assert.deepEqual(
+      opened.calls.map(([path, init]) => [path, init?.method, init?.body]),
+      [
+        ["/api/browsers", "POST", '{"application":"shop","environment":"local"}'],
+        ["/api/browsers/b%201/gestures", "POST", '{"kind":"click","generation":2,"node":7}'],
+        ["/api/browsers/b%201/recording", "POST", undefined],
+        ["/api/browsers/b%201/recording", "DELETE", undefined],
+        ["/api/browsers", undefined, undefined],
+        ["/api/recordings", undefined, undefined],
+        ["/api/recordings/r%201", undefined, undefined],
+      ],
+    );
+    const closed = clientOf(() => new Response(null, { status: 204 }));
+    await closed.client.closeBrowser("b 1");
+    assert.deepEqual(
+      closed.calls.map(([path, init]) => [path, init?.method]),
+      [["/api/browsers/b%201", "DELETE"]],
+    );
+  });
+
   it("qualifies the failure of a test of an execution", async () => {
     const qualified = clientOf(() => json({ id: "e 1" }));
     const asked = { path: "a.spec.ts", title: "Search", qualification: "flaky_test", comment: "It waits." };

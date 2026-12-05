@@ -7,11 +7,6 @@ import { ApiClient } from "../src/api/api-client.ts";
 /** How the console offers an operation: a method of its client of the API, an address it builds, or why it offers none. */
 type Offer = { readonly client: Exclude<keyof ApiClient, "constructor"> } | { readonly address: string; readonly in: string } | { readonly none: string };
 
-/** Why the console offers no operation on the browsers of the instance yet. */
-const SCREEN_TO_COME = {
-  none: "The screen of the console that shows a browser of the instance is not drawn yet: /api/browsers and /api/recordings give them.",
-};
-
 /**
  * How the console offers each operation of the engine. Typed on the operations, it does not compile while an operation
  * of the engine is not said here.
@@ -88,16 +83,16 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Schedules.remove": { client: "removeSchedule" },
   "AgentPrompts.list": { client: "agentPrompts" },
   "CharterRules.list": { client: "charterRules" },
-  "SharedBrowsers.open": SCREEN_TO_COME,
-  "SharedBrowsers.list": SCREEN_TO_COME,
-  "SharedBrowsers.follow": SCREEN_TO_COME,
-  "SharedBrowsers.act": SCREEN_TO_COME,
-  "SharedBrowsers.startRecording": SCREEN_TO_COME,
-  "SharedBrowsers.stopRecording": SCREEN_TO_COME,
-  "SharedBrowsers.close": SCREEN_TO_COME,
-  "SharedBrowsers.recordings": SCREEN_TO_COME,
-  "SharedBrowsers.recording": SCREEN_TO_COME,
-  "SharedBrowsers.trace": SCREEN_TO_COME,
+  "SharedBrowsers.open": { client: "openBrowser" },
+  "SharedBrowsers.list": { client: "browsers" },
+  "SharedBrowsers.follow": { address: "/browsers/", in: "src/api/browser-stream.ts" },
+  "SharedBrowsers.act": { client: "act" },
+  "SharedBrowsers.startRecording": { client: "startRecording" },
+  "SharedBrowsers.stopRecording": { client: "stopRecording" },
+  "SharedBrowsers.close": { client: "closeBrowser" },
+  "SharedBrowsers.recordings": { client: "recordings" },
+  "SharedBrowsers.recording": { client: "recording" },
+  "SharedBrowsers.trace": { address: "/recordings/", in: "src/browser/browser-paths.ts" },
 };
 
 /** The sources of the console but its client of the API, which call it. */

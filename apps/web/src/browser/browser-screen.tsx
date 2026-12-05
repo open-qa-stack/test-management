@@ -1,0 +1,191 @@
+import type { FormEvent, ReactNode } from "react";
+import type { RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { PolledState } from "../api/polled-state.ts";
+import { APPLICATIONS } from "../applications/application-paths.ts";
+import { dateText } from "../i18n/formats.ts";
+import { t } from "../i18n/i18n.ts";
+import { hrefTo } from "../routing/route.ts";
+import { Badge } from "../ui/badge.tsx";
+import { Card } from "../ui/card.tsx";
+import { EmptyState } from "../ui/empty-state.tsx";
+import { Page } from "../ui/page.tsx";
+import { browserHref, recordingHref, recordingTraceSrc, type BrowsableApplication } from "./browser-paths.ts";
+
+/** What separates an application from its environment in the value of a choice. */
+const SEPARATOR = "\n";
+
+/** How a person opens a browser, which a static rendering of the screen has none of. */
+export interface OpeningControls {
+  readonly open: (application: string, environment: string) => void;
+  /** Whether an opening is under way. */
+  readonly pending?: boolean;
+  /** Why the instance refused the last opening, when it did. */
+  readonly refusal?: string;
+}
+
+/** What the screen of the browsers is drawn from. */
+export interface BrowserScreenProps {
+  /** The name of the project. */
+  readonly project: string;
+  /** The applications a browser opens on, as the configuration in force declares them. */
+  readonly applications: PolledState<readonly BrowsableApplication[]>;
+  /** The browsers open. */
+  readonly browsers: PolledState<readonly SharedBrowser[]>;
+  /** The recordings kept. */
+  readonly recordings: PolledState<readonly RecordingSummary[]>;
+  readonly controls?: OpeningControls;
+}
+
+/** The form that opens a browser on an application in one of its environments; what to do first when none has a user interface. */
+function Opening({
+  applications,
+  controls,
+}: {
+  readonly applications: readonly BrowsableApplication[];
+  readonly controls: OpeningControls | undefined;
+}): ReactNode {
+  if (applications.length === 0)
+    return (
+      <EmptyState title={t("browser.open.none")} action={<a href={hrefTo(APPLICATIONS)}>{t("browser.open.applications")}</a>}>
+        {t("browser.open.noneNote")}
+      </EmptyState>
+    );
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const [application = "", environment = ""] = (event.currentTarget.elements.namedItem("target") as HTMLSelectElement).value.split(SEPARATOR);
+    controls?.open(application, environment);
+  };
+  return (
+    <Card title={t("browser.open.title")} hint={t("browser.open.hint")}>
+      <form className="browser-open" onSubmit={submit}>
+        <label>
+          <span className="small muted">{t("browser.open.target")}</span>
+          <select name="target">
+            {applications.flatMap(({ id, name, environments }) =>
+              environments.map((environment) => (
+                <option key={`${id}${SEPARATOR}${environment}`} value={`${id}${SEPARATOR}${environment}`}>
+                  {name} · {environment}
+                </option>
+              )),
+            )}
+          </select>
+        </label>
+        <button type="submit" className="btn primary" disabled={controls === undefined || controls.pending === true}>
+          {controls?.pending === true ? t("browser.open.opening") : t("browser.open.submit")}
+        </button>
+      </form>
+      {controls?.refusal !== undefined && (
+        <p className="browser-refusal small" role="alert">
+          {controls.refusal}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** The browsers open, each to resume. */
+function Opened({ browsers }: { readonly browsers: readonly SharedBrowser[] }): ReactNode {
+  return (
+    <Card title={t("browser.opened.title")}>
+      <ul className="browser-opened">
+        {browsers.map(({ id, application, environment, page, openedAt, recording }) => (
+          <li key={id}>
+            <span>
+              <strong>
+                {application} · {environment}
+              </strong>{" "}
+              <span className="muted small">
+                {page.title || page.url} — {t("browser.opened.since", { date: dateText(openedAt) })}
+              </span>{" "}
+              {recording !== undefined && <Badge tone="ko">{t("browser.opened.recording")}</Badge>}
+            </span>
+            <a className="btn sm" href={browserHref(id)}>
+              {t("browser.opened.show")}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** The recordings kept, the latest first, each with its steps and its trace. */
+function Recordings({ recordings }: { readonly recordings: readonly RecordingSummary[] }): ReactNode {
+  if (recordings.length === 0)
+    return (
+      <Card title={t("browser.recordings.title")}>
+        <p className="muted small">
+          <strong>{t("browser.recordings.none")}</strong> — {t("browser.recordings.noneNote")}
+        </p>
+      </Card>
+    );
+  return (
+    <Card title={t("browser.recordings.title")} className="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t("browser.recordings.columns.started")}</th>
+            <th scope="col">{t("browser.recordings.columns.target")}</th>
+            <th scope="col">{t("browser.recordings.columns.steps")}</th>
+            <th scope="col">
+              <span className="sr-only">{t("browser.recordings.columns.gestures")}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {recordings.map(({ id, application, environment, startedAt, stepCount }) => (
+            <tr key={id}>
+              <td className="small">{dateText(startedAt)}</td>
+              <td>
+                {application} · {environment}
+              </td>
+              <td className="small muted">{t("browser.recordings.steps", { count: stepCount })}</td>
+              <td className="browser-gestures">
+                <a className="btn sm" href={recordingHref(id)}>
+                  {t("browser.recordings.show")}
+                </a>
+                <a className="btn sm" href={recordingTraceSrc(id)} target="_blank" rel="noreferrer">
+                  {t("browser.recordings.trace")}
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/**
+ * The screen of the browsers of the instance: what opens one on an application, those open, and the recordings kept.
+ *
+ * @param props - The name of the project, what the instance told, and how a browser is opened.
+ * @returns The screen.
+ */
+export function BrowserScreen({ project, applications, browsers, recordings, controls }: BrowserScreenProps): ReactNode {
+  const title = t("browser.title");
+  const crumbs = [{ label: project }, { label: title }];
+  const unread = applications.unread ?? browsers.unread ?? recordings.unread;
+  if (applications.value === undefined || browsers.value === undefined || recordings.value === undefined)
+    return (
+      <Page crumbs={crumbs} title={title}>
+        <EmptyState title={t("browser.reading")}>
+          <span role="status">{unread ?? t("browser.readingNote")}</span>
+        </EmptyState>
+      </Page>
+    );
+  return (
+    <Page crumbs={crumbs} title={title} hint={t("browser.lead")}>
+      {unread !== undefined && (
+        <p className="browser-refusal small" role="alert">
+          {unread}
+        </p>
+      )}
+      <div className="browser-home">
+        <Opening applications={applications.value} controls={controls} />
+        {browsers.value.length > 0 && <Opened browsers={browsers.value} />}
+        <Recordings recordings={recordings.value} />
+      </div>
+    </Page>
+  );
+}

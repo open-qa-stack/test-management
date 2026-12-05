@@ -46,7 +46,11 @@
       "src/campaigns/schedules-page.tsx",
       "src/shell/more-page.tsx",
       "src/campaigns/campaign-page.tsx",
-      "src/api/use-polled.ts"
+      "src/api/use-polled.ts",
+      "src/browser/browser-page.tsx",
+      "src/browser/live-page.tsx",
+      "src/browser/live-view.tsx",
+      "src/browser/use-browsable.ts"
     ]
   },
   "dependencies": {
