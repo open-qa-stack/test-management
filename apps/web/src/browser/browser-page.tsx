@@ -4,7 +4,7 @@ import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { browserHref, replayHref } from "./browser-paths.ts";
+import { browserHref, replayHref, type ReplayStop } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
 import type { BlockControls } from "./block-making.tsx";
@@ -27,8 +27,8 @@ function HomePage({ project }: { readonly project: string }): ReactNode {
   return <BrowserScreen project={project} applications={applications} browsers={browsers} recordings={recordings} controls={{ open, ...opening }} />;
 }
 
-/** The screen of a recording, in a browser. */
-function RecordingPage({ project, id }: { readonly project: string; readonly id: string }): ReactNode {
+/** The screen of a recording, in a browser; when its replay stopped, with the request to the agents about that step. */
+function RecordingPage({ project, id, stop }: { readonly project: string; readonly id: string; readonly stop?: ReplayStop }): ReactNode {
   const recording = usePolled(() => api.recording(id), `recording:${id}`);
   const [starting, setStarting] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
   // The form is drawn once the recording is told: the session works in its environment.
@@ -89,6 +89,7 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       marking={{ mark, cut, ...marking }}
       blocks={{ make, ...making }}
       replaying={{ replay, ...replaying }}
+      {...(stop === undefined ? {} : { stop })}
     />
   );
 }
@@ -101,8 +102,12 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
  * @returns The screen of the route.
  */
 export function BrowserPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
-  const { id, recording, panel, replay } = route.query;
-  if (recording !== undefined) return <RecordingPage key={recording} project={project} id={recording} />;
+  const { id, recording, panel, replay, step, stopped } = route.query;
+  if (recording !== undefined) {
+    const stop = Number(step) > 0 && stopped !== undefined ? { step: Number(step), reason: stopped } : undefined;
+    // The form is drawn anew for a request about another step.
+    return <RecordingPage key={`${recording}:${stop?.step ?? ""}`} project={project} id={recording} {...(stop === undefined ? {} : { stop })} />;
+  }
   if (id !== undefined)
     return <LivePage key={id} project={project} id={id} {...(panel === undefined ? {} : { panel })} {...(replay === undefined ? {} : { replay })} />;
   return <HomePage project={project} />;

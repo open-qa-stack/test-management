@@ -135,7 +135,7 @@ export function LivePage({
     setReplayed({ pending: true });
     api.replay(id, recording).then(
       (done) => {
-        setReplayed(done);
+        setReplayed({ ...done, recording });
         setBrowser(done.browser);
       },
       (error: ApiError) => {

@@ -6,7 +6,7 @@ import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
-import { browserHref, forbiddenHref } from "./browser-paths.ts";
+import { browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
 import type { ArmedCredential } from "./gesture-capture.ts";
 import { RecordedSteps } from "./recorded-steps.tsx";
 
@@ -42,8 +42,8 @@ export interface LiveControls {
   readonly close: () => void;
 }
 
-/** Where the replay of a recording on a browser is: under way, or what it did. */
-export type ReplayState = { readonly pending: true } | Replay;
+/** Where the replay of a recording on a browser is: under way, or what it did, with the recording. */
+export type ReplayState = { readonly pending: true } | (Replay & { readonly recording: string });
 
 /** What the replay of a recording did, or that it is under way. */
 function ReplayNote({ replay }: { readonly replay: ReplayState }): ReactNode {
@@ -53,14 +53,15 @@ function ReplayNote({ replay }: { readonly replay: ReplayState }): ReactNode {
         {t("browser.live.replay.pending")}
       </p>
     );
-  const { of, failure } = replay;
+  const { of, failure, recording } = replay;
   return failure === undefined ? (
     <p className="browser-state small open" role="status">
       {t("browser.live.replay.done", { of })}
     </p>
   ) : (
     <p className="browser-refusal small" role="alert">
-      {t("browser.live.replay.failed", { step: failure.step, of, reason: failure.reason })}
+      {t("browser.live.replay.failed", { step: failure.step, of, reason: failure.reason })}{" "}
+      <a href={recordingHref(recording, failure)}>{t("browser.live.replay.ask")}</a>
     </p>
   );
 }

@@ -7,7 +7,7 @@ import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
-import { browserHref, recordingTraceSrc } from "./browser-paths.ts";
+import { browserHref, recordingTraceSrc, type ReplayStop } from "./browser-paths.ts";
 import { BlockMaking, type BlockControls } from "./block-making.tsx";
 import { RecordedSteps } from "./recorded-steps.tsx";
 import type { MarkControls } from "./step-marking.tsx";
@@ -47,13 +47,23 @@ export interface RecordingScreenProps {
   readonly replaying?: ReplayControls;
   /** What makes a block of the recording. */
   readonly blocks?: BlockControls;
+  /** Where its replay stopped, when the person comes from there: the request to the agents is about that step. */
+  readonly stop?: ReplayStop;
 }
 
 /**
  * The form that asks the agents something from the recording, or from one of its steps: they take it as the preamble
  * of the tests and as context.
  */
-function Ask({ controls, steps }: { readonly controls: StartControls | undefined; readonly steps: readonly RecordedStep[] }): ReactNode {
+function Ask({
+  controls,
+  steps,
+  stop,
+}: {
+  readonly controls: StartControls | undefined;
+  readonly steps: readonly RecordedStep[];
+  readonly stop: ReplayStop | undefined;
+}): ReactNode {
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const { elements } = event.currentTarget;
@@ -67,11 +77,18 @@ function Ask({ controls, steps }: { readonly controls: StartControls | undefined
       <form className="recording-ask" onSubmit={submit}>
         <label>
           <span className="small muted">{t("browser.recording.ask.request")}</span>
-          <textarea name="request" rows={3} required maxLength={MAX_REQUEST} placeholder={t("browser.recording.ask.placeholder")} />
+          <textarea
+            name="request"
+            rows={3}
+            required
+            maxLength={MAX_REQUEST}
+            placeholder={t("browser.recording.ask.placeholder")}
+            defaultValue={stop === undefined ? undefined : t("browser.recording.ask.stopped", { ...stop })}
+          />
         </label>
         <label>
           <span className="small muted">{t("browser.recording.ask.step")}</span>
-          <select name="step" defaultValue="0">
+          <select name="step" defaultValue={String(stop?.step ?? 0)}>
             <option value="0">{t("browser.recording.ask.whole")}</option>
             {steps.map(({ number, page }) => (
               <option key={number} value={number}>
@@ -101,7 +118,7 @@ function Ask({ controls, steps }: { readonly controls: StartControls | undefined
  * marks its steps, what makes a block of it, and what replays it.
  * @returns The screen.
  */
-export function RecordingScreen({ project, recording, controls, marking, blocks, replaying }: RecordingScreenProps): ReactNode {
+export function RecordingScreen({ project, recording, controls, marking, blocks, replaying, stop }: RecordingScreenProps): ReactNode {
   const title = t("browser.recording.title");
   const crumbs = [{ label: project }, { label: t("browser.recording.back"), href: browserHref() }, { label: title }];
   const { value } = recording;
@@ -136,7 +153,7 @@ export function RecordingScreen({ project, recording, controls, marking, blocks,
           {replaying.refusal}
         </p>
       )}
-      <Ask controls={controls} steps={steps} />
+      <Ask controls={controls} steps={steps} stop={stop} />
       <BlockMaking controls={blocks} />
       <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.marks.hint") })}>
         {marking?.refusal !== undefined && (

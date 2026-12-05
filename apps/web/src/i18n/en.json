@@ -2212,7 +2212,8 @@
         "submit": "Start",
         "starting": "Starting…",
         "step": "Step pointed at",
-        "whole": "The whole navigation"
+        "whole": "The whole navigation",
+        "stopped": "The replay of this recording stops at step {{step}}: {{reason}} Write a test that reproduces this navigation; if it fails and the application is at fault, report the defect."
       },
       "replay": {
         "action": "Replay",
@@ -2270,7 +2271,8 @@
       "replay": {
         "pending": "Replaying the recording…",
         "done": "Recording replayed to the end: {{of}} steps.",
-        "failed": "Replay stopped at step {{step}} of {{of}}: {{reason}}"
+        "failed": "Replay stopped at step {{step}} of {{of}}: {{reason}}",
+        "ask": "Ask the agents for a test of this step"
       }
     },
     "forbidden": {

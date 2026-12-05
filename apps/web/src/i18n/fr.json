@@ -2212,7 +2212,8 @@
         "submit": "Lancer",
         "starting": "Lancement…",
         "step": "Étape visée",
-        "whole": "Toute la navigation"
+        "whole": "Toute la navigation",
+        "stopped": "Le rejeu de cet enregistrement s’arrête à l’étape {{step}} : {{reason}} Écris un test qui reproduit ce parcours ; s’il échoue et que l’application est en cause, signale l’anomalie."
       },
       "replay": {
         "action": "Rejouer",
@@ -2270,7 +2271,8 @@
       "replay": {
         "pending": "Rejeu de l’enregistrement…",
         "done": "Enregistrement rejoué jusqu’au bout : {{of}} étapes.",
-        "failed": "Rejeu arrêté à l’étape {{step}} sur {{of}} : {{reason}}"
+        "failed": "Rejeu arrêté à l’étape {{step}} sur {{of}} : {{reason}}",
+        "ask": "Demander aux agents un test de cette étape"
       }
     },
     "forbidden": {
