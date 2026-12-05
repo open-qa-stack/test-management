@@ -231,7 +231,7 @@ describe("a session that is opened", () => {
     // The environment of the browser, which the test repository does not declare, stops the run at once.
     const opened = await hosted.sessions.open({ request: REQUEST, browser: { id: "b-1", element: { generation: 2, node: 7 } } });
     await hosted.ended(opened.id);
-    assert.deepEqual([opened.request, opened.environment], [browserBrief(REQUEST, shown), "nowhere"]);
+    assert.deepEqual([opened.request, opened.environment, opened.browser], [browserBrief(REQUEST, shown), "nowhere", "b-1"]);
     await assert.rejects(hosted.sessions.open({ request: REQUEST, browser: { id: "b-2" } }), UnknownBrowserError);
     assert.deepEqual(asked, [
       ["b-1", { generation: 2, node: 7 }],

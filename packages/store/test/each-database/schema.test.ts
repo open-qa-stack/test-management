@@ -36,6 +36,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     environment: "text, or nothing",
     scope: "json, or nothing",
     interactive: "integer, or nothing",
+    browser: "text, or nothing",
     opened_at: "instant",
     last_event_at: "instant",
     state: "text",

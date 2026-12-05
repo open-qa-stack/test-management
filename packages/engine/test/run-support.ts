@@ -1,5 +1,5 @@
 import { scriptedServer, type ScriptedServer, KeptMemories } from "@open-qa-stack/testing";
-import type { Lesson, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
+import type { BrowserContext, Lesson, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
 import { Configuration, liveRuntime, Run, type RunOptions } from "../src/index.ts";
 import { MemoryJournal } from "./memory-journal.ts";
 import { MemoryRunStore } from "./memory-run-store.ts";
@@ -82,6 +82,7 @@ export async function ran(
     follow?: (line: TraceLine) => void;
     lessons?: readonly Lesson[];
     questionWaitMs?: number;
+    sharedBrowser?: () => Promise<BrowserContext>;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);
@@ -101,6 +102,7 @@ export async function ran(
       ...(setup.brief === undefined ? {} : { brief: setup.brief }),
       ...(setup.lessons === undefined ? {} : { lessons: setup.lessons }),
       ...(setup.questionWaitMs === undefined ? {} : { questionWaitMs: setup.questionWaitMs }),
+      ...(setup.sharedBrowser === undefined ? {} : { sharedBrowser: setup.sharedBrowser }),
       ...(setup.follow === undefined ? {} : { follow: setup.follow }),
       env: { SHOP_DB_URL: WITNESS },
       ...host.ports,

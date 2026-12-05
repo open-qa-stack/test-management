@@ -76,7 +76,8 @@ export class SessionExecution {
   async run(): Promise<void> {
     const { store, logger, runner, writerPace, now = () => new Date() } = this.#host;
     const { session, repository, inbox, stop, abandoned, wrote } = this.#options;
-    const { id, purpose, request, environment, scope, interactive } = session;
+    const { id, purpose, request, environment, scope, interactive, browser } = session;
+    const { browsers } = this.#host;
     const writer = new SessionWriter(store, id, logger, { wrote, lost: () => stop.abort() }, abandoned, writerPace);
     const thread = new RunThread();
     const tell = (line: RunLine | undefined): void => writer.tell(line === undefined ? [] : thread.add(line));
@@ -105,6 +106,8 @@ export class SessionExecution {
         // A person who asked to be questioned is waited for before the arbiter answers in their place.
         ...(interactive === true ? { questionWaitMs: QUESTION_WAIT_MS } : {}),
         ...(purpose === undefined ? {} : { purpose }),
+        // The agents of a session asked from a browser of the instance read it again as they work.
+        ...(browser === undefined || browsers === undefined ? {} : { sharedBrowser: browsers.context.bind(browsers, browser) }),
         env,
         journal,
         follow: (line) => tell(traceLine(JSON.stringify(line))),

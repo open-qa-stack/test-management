@@ -36,9 +36,11 @@ import {
   type MemoryStorePort,
   blockCatalog,
   testFolders,
+  type BrowserContext,
 } from "@open-qa-stack/domain";
 import { blockSources, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
 import { agentMemory } from "../common/agent-memory.ts";
+import { sharedBrowserTool } from "../common/shared-browser-tool.ts";
 import { runAgentTask, taskEnd, taskLimits, type AgentTask } from "../common/agent-task.ts";
 import { usageOf } from "../common/model-usage.ts";
 import { Journal, type JournalEntry } from "../common/journal.ts";
@@ -166,6 +168,8 @@ export interface DesignerOptions {
    * before the arbiter answers in their place; the arbiter answers at once without it. A person is only waited for with an inbox.
    */
   readonly questionWaitMs?: number;
+  /** Reads the browser of the instance the person asked the session from, as it is now: the agents that explore and write read it again; none for a session asked otherwise. */
+  readonly sharedBrowser?: () => Promise<BrowserContext>;
   /** The round of the design this one is, when a design is made in several, each planning what the tests of those before leave out; the first by default. */
   readonly round?: number;
   /** The scenarios the plan may hold; no bound by default. */
@@ -293,6 +297,12 @@ export class Designer {
    * @returns The branch and the tests written, if any, and the journal.
    * @throws Error when a session cannot be opened, a file cannot be written, or git refuses the branch or the commit.
    */
+  /** The tool the agents read again the browser the session was asked from, when it was. */
+  #sharedBrowser(): ToolDefinition[] {
+    const { sharedBrowser } = this.options;
+    return sharedBrowser === undefined ? [] : [sharedBrowserTool(sharedBrowser)];
+  }
+
   public async run(): Promise<DesignOutcome> {
     const { config, repositoryRoot, env } = this.options;
     // The trace opens with the session: a design stopped before it writes nothing to the test repository.
@@ -516,9 +526,16 @@ export class Designer {
         ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
       });
       const notes = agentMemory(config, this.options.memory, env, { role: "planner", task: id, now });
-      const tools = [...map.toolset(), ...existingTestTools(present), ...offered, ...notes, questions.tool("planner"), repairs.tool(), plan.tool()].map(
-        (tool) => endedWithPlan(tool, plan, repairs),
-      );
+      const tools = [
+        ...map.toolset(),
+        ...existingTestTools(present),
+        ...offered,
+        ...this.#sharedBrowser(),
+        ...notes,
+        questions.tool("planner"),
+        repairs.tool(),
+        plan.tool(),
+      ].map((tool) => endedWithPlan(tool, plan, repairs));
       // What the plan says of each scenario, its title and its steps, is what its test says: it is written in the language of the tests.
       const testLanguage = testLanguageRule(config.design.testLanguage);
       const reminder = () => (repairs.chosen === undefined ? plan.reminder() : undefined);
@@ -627,7 +644,7 @@ export class Designer {
         phase = "write";
         proposals.begin(session);
         const beyond = new SheetWatch(scenario, () => proposals.failedSoFar, journal);
-        const looking = beyond.watched([...session.screens.tools(), ...session.reads.tools()]);
+        const looking = beyond.watched([...session.screens.tools(), ...session.reads.tools(), ...this.#sharedBrowser()]);
         const tools = [
           ...looking,
           ...(repaired?.get(scenario.id)?.suiteFailure === undefined ? recall : lessons),

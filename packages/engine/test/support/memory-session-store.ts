@@ -100,7 +100,16 @@ export class MemorySessionStore implements SessionStorePort {
     await this.#answer("ask");
     const at = this.#now();
     this.#asked += 1;
-    const session: Session = { id: `session-${this.#asked}`, ...opening, openedAt: at, lastEventAt: at, state: ASKED_STATE };
+    // The store keeps the browser a session was asked from by its identifier alone.
+    const { browser, ...asked } = "purpose" in opening ? { ...opening, browser: undefined } : opening;
+    const session: Session = {
+      id: `session-${this.#asked}`,
+      ...asked,
+      ...(browser === undefined ? {} : { browser: browser.id }),
+      openedAt: at,
+      lastEventAt: at,
+      state: ASKED_STATE,
+    };
     // A session that maps the knowledge was asked by no person: it starts with no event.
     const events: SessionEvent[] = "purpose" in opening ? [] : [{ id: 1, at, type: "user_message", text: opening.request }];
     this.#kept.set(session.id, { session, events, messages: [], host, seen: this.#clock().getTime(), asked: false });

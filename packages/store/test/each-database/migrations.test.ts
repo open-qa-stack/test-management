@@ -81,8 +81,9 @@ describe("applying the migrations", () => {
         "0030_review_catalog",
         "0031_block_titles",
         "0032_recordings",
+        "0033_session_browsers",
       ]);
-      assert.equal(await migrate(url), "Applied 32 migrations.");
+      assert.equal(await migrate(url), "Applied 33 migrations.");
       assert.deepEqual(await tables(database), [
         "block_catalog",
         "block_titles",

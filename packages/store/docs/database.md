@@ -85,6 +85,7 @@ The migrations so far:
 | `0021_decision_versions` | The version of each decision of a test to review and of each defect, 1 for those kept before, one more at each transition: a decision made from a version another replaced since is refused. |
 | `0022_interactive_sessions` | Whether the person of a session asked to be questioned by its agents, `1`, or not, nothing: the sessions kept before were not. |
 | `0032_recordings` | The table of [the navigations recorded](#the-recordings) on a browser of the instance. |
+| `0033_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
 
 ## The database of an instance, assembled
 
@@ -128,6 +129,7 @@ The database keeps the project of the instance, its sessions, the events of each
 | `purpose` | `text`, nullable | `map` for a session that maps the knowledge alone, asked by no person: it has no request and starts with no event. Empty for one that tests. |
 | `request`, `environment` | `text`, nullable | What the person asked, and where; the environment is left out of a session that names none. |
 | `scope` | JSON, nullable | What of the project the session keeps its work to: some applications, domains and levels; empty for the whole project. |
+| `browser` | text, nullable | The identifier of the browser of the instance the session was asked from, which its agents read again as they work; empty for one asked otherwise. |
 | `opened_at`, `last_event_at` | date | Dates are served to the millisecond; the sessions are listed by the first, the latest first. |
 | `state` | `text` | `queued`, `running`, `completed` or `interrupted`. States are added over time, and a client reads one it does not know: an enumerated type would need a migration for each. |
 | `result` | JSON, nullable | Present once the session is completed: served whole, never filtered on. |

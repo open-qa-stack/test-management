@@ -89,6 +89,10 @@ describe("a session the store keeps", () => {
     assert.equal(questioned.interactive, true);
     assert.equal((await store.session(questioned.id))?.interactive, true);
     assert.equal("interactive" in (await store.ask({ request: "cover the quotes" }, "host")), false);
+    // The browser a session is asked from is kept by its identifier, which its agents read again.
+    const shown = await store.ask({ request: "cover this page", browser: { id: "b-1", element: { generation: 1, node: 2 } } }, "host");
+    assert.equal(shown.browser, "b-1");
+    assert.equal((await store.session(shown.id))?.browser, "b-1");
   });
 
   it("maps the knowledge when a host asks for it: no request, no event, the purpose kept, in the environment named or none", async () => {
