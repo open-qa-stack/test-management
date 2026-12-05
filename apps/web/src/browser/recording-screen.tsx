@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { Recording } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
@@ -9,13 +9,62 @@ import { Page } from "../ui/page.tsx";
 import { browserHref, recordingTraceSrc } from "./browser-paths.ts";
 import { RecordedSteps } from "./recorded-steps.tsx";
 
+/** The longest request a person writes, as the instance takes it. */
+const MAX_REQUEST = 4000;
+
+/** How a person starts a session from a recording, which a static rendering of the screen has none of. */
+export interface StartControls {
+  /** Opens a session that asks what the person wrote, from the recording. */
+  readonly start: (request: string) => void;
+  /** Whether an opening is under way. */
+  readonly pending?: boolean;
+  /** Why the instance refused the last opening, when it did. */
+  readonly refusal?: string;
+}
+
+/** What the screen of a recording is drawn from. */
+export interface RecordingScreenProps {
+  /** The name of the project. */
+  readonly project: string;
+  /** What the instance told of the recording. */
+  readonly recording: PolledState<Recording>;
+  readonly controls?: StartControls;
+}
+
+/** The form that asks the agents something from the recording: they take it as the preamble of the tests and as context. */
+function Ask({ controls }: { readonly controls: StartControls | undefined }): ReactNode {
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    controls?.start((event.currentTarget.elements.namedItem("request") as HTMLTextAreaElement).value.trim());
+  };
+  return (
+    <Card title={t("browser.recording.ask.title")} hint={t("browser.recording.ask.hint")}>
+      <form className="recording-ask" onSubmit={submit}>
+        <label>
+          <span className="small muted">{t("browser.recording.ask.request")}</span>
+          <textarea name="request" rows={3} required maxLength={MAX_REQUEST} placeholder={t("browser.recording.ask.placeholder")} />
+        </label>
+        <button type="submit" className="btn primary" disabled={controls === undefined || controls.pending === true}>
+          {controls?.pending === true ? t("browser.recording.ask.starting") : t("browser.recording.ask.submit")}
+        </button>
+      </form>
+      {controls?.refusal !== undefined && (
+        <p className="browser-refusal small" role="alert">
+          {controls.refusal}
+        </p>
+      )}
+    </Card>
+  );
+}
+
 /**
- * The screen of a recording: its application and environment, when it ran, its steps with their code, and its trace.
+ * The screen of a recording: its application and environment, when it ran, what the person asks the agents from it,
+ * its steps with their code, and its trace.
  *
- * @param props - The name of the project, and what the instance told of the recording.
+ * @param props - The name of the project, what the instance told of the recording, and what starts a session from it.
  * @returns The screen.
  */
-export function RecordingScreen({ project, recording }: { readonly project: string; readonly recording: PolledState<Recording> }): ReactNode {
+export function RecordingScreen({ project, recording, controls }: RecordingScreenProps): ReactNode {
   const title = t("browser.recording.title");
   const crumbs = [{ label: project }, { label: t("browser.recording.back"), href: browserHref() }, { label: title }];
   const { value } = recording;
@@ -39,6 +88,7 @@ export function RecordingScreen({ project, recording }: { readonly project: stri
         </a>
       }
     >
+      <Ask controls={controls} />
       <Card title={t("browser.recordings.steps", { count: steps.length })}>
         <RecordedSteps steps={steps} />
       </Card>

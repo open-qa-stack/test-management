@@ -6,6 +6,7 @@ import type {
   ExecutionStorePort,
   LessonStorePort,
   MemoryStorePort,
+  RecordingStorePort,
   ResolvedConfig,
   ReviewCatalogStorePort,
   SessionStorePort,
@@ -41,6 +42,8 @@ export interface SessionsHost {
   readonly testCatalog?: { readonly catalogs: TestCatalogStorePort; readonly identities: TestStorePort };
   /** The store of the tests the designs wrote, read again once a session ended; none for a host that keeps none. */
   readonly reviewCatalog?: ReviewCatalogStorePort;
+  /** The store of the navigations recorded, which a session may start from; none for a host that keeps none. */
+  readonly recordings?: Pick<RecordingStorePort, "get">;
   /**
    * Absolute path of the test repository the sessions run in, a folder that holds `oqas.json`; `undefined` for
    * a host that has none, which serves what the store keeps and opens no session.

@@ -3,7 +3,7 @@ import { SessionError } from "./session-error.ts";
 import type { SessionOpening, SessionScope, TestLevel } from "@open-qa-stack/domain/sessions";
 
 /** The fields a client may send; the type keeps the list to those of an opening. */
-const FIELDS = ["request", "environment", "scope", "interactive"] as const satisfies readonly (keyof SessionOpening)[];
+const FIELDS = ["request", "environment", "scope", "interactive", "recording"] as const satisfies readonly (keyof SessionOpening)[];
 
 /** The lists a scope may hold. */
 const SCOPE_FIELDS = ["applications", "domains", "levels"] as const satisfies readonly (keyof SessionScope)[];
@@ -35,13 +35,19 @@ function isText(value: unknown): value is string {
  * @returns What to test, and the environment when the client names one.
  * @throws {@link SessionError} `invalid_request` naming the field at fault: a body that is no JSON object, a
  * field that is none of an opening, `request` that is not a text, is empty, starts with `--` or is longer than
- * {@link MAX_REQUEST_LENGTH}, `environment` that is given and is not a text, is empty or starts with `--`.
+ * {@link MAX_REQUEST_LENGTH}, `environment` or `recording` that is given and is not a text, is empty or starts with `--`.
  */
 export function sessionOpeningOf(body: unknown): SessionOpening {
-  const { request, environment, scope, interactive } = requestBody(body, FIELDS, "a request to open a session");
+  const { request, environment, scope, interactive, recording } = requestBody(body, FIELDS, "a request to open a session");
   if (interactive !== undefined && typeof interactive !== "boolean")
     throw new SessionError("invalid_request", "interactive must be true or false when it is given.");
-  const scoped = { ...(scope === undefined ? {} : { scope: scopeOf(scope) }), ...(interactive === true ? { interactive: true as const } : {}) };
+  if (recording !== undefined && !isText(recording))
+    throw new SessionError("invalid_request", "recording must be the identifier of a recording, as GET /recordings lists them, when it is given.");
+  const scoped = {
+    ...(scope === undefined ? {} : { scope: scopeOf(scope) }),
+    ...(interactive === true ? { interactive: true as const } : {}),
+    ...(recording === undefined ? {} : { recording }),
+  };
   if (!isText(request)) throw new SessionError("invalid_request", "request must be a text that is not empty and does not start with --.");
   if (request.length > MAX_REQUEST_LENGTH) throw new SessionError("invalid_request", `request must not be longer than ${MAX_REQUEST_LENGTH} characters.`);
   if (environment === undefined) return { request, ...scoped };
