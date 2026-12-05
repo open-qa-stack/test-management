@@ -29,7 +29,7 @@ export const OPERATIONS = {
   Schedules: ["plan", "list", "pause", "resume", "remove"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],
-  SharedBrowsers: ["open", "list", "follow", "act", "startRecording", "stopRecording", "close", "recordings", "recording", "markStep", "trace"],
+  SharedBrowsers: ["open", "list", "follow", "act", "designate", "startRecording", "stopRecording", "close", "recordings", "recording", "markStep", "trace"],
 } as const;
 
 /** An operation of the engine, named `Class.method`. */
@@ -44,6 +44,7 @@ export const SCREEN_OPERATIONS: readonly OperationId[] = [
   "SharedBrowsers.list",
   "SharedBrowsers.follow",
   "SharedBrowsers.act",
+  "SharedBrowsers.designate",
   "SharedBrowsers.startRecording",
   "SharedBrowsers.stopRecording",
   "SharedBrowsers.close",

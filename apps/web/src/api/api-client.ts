@@ -1,4 +1,5 @@
 import type {
+  Designation,
   Gesture,
   Recording,
   RecordingSummary,
@@ -736,6 +737,15 @@ export class ApiClient {
    */
   public act(id: string, gesture: Gesture): Promise<SharedBrowser> {
     return this.#ask<SharedBrowser>(`${browserPath(id)}/gestures`, posting(gesture));
+  }
+
+  /**
+   * Tells how a test finds an element of the page of a browser, without acting on it.
+   *
+   * @returns Where the page is, and the element as a test finds it, when a locator tells it apart.
+   */
+  public designate(id: string, generation: number, node: number): Promise<Designation> {
+    return this.#ask<Designation>(`${browserPath(id)}/designation`, posting({ generation, node }));
   }
 
   /** @returns The browser, with the recording it starts. */

@@ -8,6 +8,7 @@ import {
   UnknownRecordingError,
   markedSteps,
   type ConfigurationQueries,
+  type Designation,
   type Gesture,
   type Recording,
   type RecordingStorePort,
@@ -151,6 +152,18 @@ export class SharedBrowsers {
     }
     session.moved(done.page, this.#at(), action);
     return session.view();
+  }
+
+  /**
+   * Tells how a test finds an element a person designated on a browser, without acting on it: what the people of the
+   * project forbid the agents is designated so.
+   *
+   * @returns Where the page is, and the element as a test finds it, when a locator tells it apart.
+   * @throws {@link UnknownBrowserError} when no browser is open under the identifier; {@link BrowsingRefusedError} when
+   * the node is of a page that changed since, or no longer on it.
+   */
+  async designate(id: string, generation: number, node: number): Promise<Designation> {
+    return this.#session(id).page.designate(generation, node);
   }
 
   /**

@@ -1,17 +1,17 @@
 import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Post, Sse } from "@nestjs/common";
 import { endWith, interval, map, merge, type Observable, takeWhile } from "rxjs";
-import { gestureOf, isRecord } from "@open-qa-stack/domain";
+import { designatedNodeOf, gestureOf, isRecord } from "@open-qa-stack/domain";
 import { SharedBrowsers } from "@open-qa-stack/engine";
 import { StreamPace } from "../sessions/stream-pace.ts";
 import { BrowserStreams } from "./browser-streams.ts";
 import type { MessageEvent } from "@nestjs/common";
-import type { Recording, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { Designation, Recording, SharedBrowser } from "@open-qa-stack/domain/sessions";
 
 /** What a gesture the console sends is, for a body that is none. */
 const GESTURE = "A gesture is an object of a kind: click, select or credential on a generation and a node; type, press, scroll, goto, back, forward or reload.";
 
 /**
- * `GET /browsers`, `POST /browsers`, `GET /browsers/:id/events`, `POST /browsers/:id/gestures`, `POST /browsers/:id/recording`,
+ * `GET /browsers`, `POST /browsers`, `GET /browsers/:id/events`, `POST /browsers/:id/gestures`, `POST /browsers/:id/designation`, `POST /browsers/:id/recording`,
  * `DELETE /browsers/:id/recording` and `DELETE /browsers/:id`: the operations on the browsers of the instance a person
  * drives from the console, said in HTTP.
  */
@@ -72,6 +72,16 @@ export class BrowsersController {
   }
 
   /** @returns The browser, with the recording it starts. */
+  @Post(":id/designation")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store")
+  designate(@Param("id") id: string, @Body() body: unknown): Promise<Designation> {
+    const designated = designatedNodeOf(body);
+    if (designated === undefined)
+      throw new BadRequestException("An element is designated by its node in a generation of the page: give generation and node, each a whole number from 0.");
+    return this.#browsers.designate(id, designated.generation, designated.node);
+  }
+
   @Post(":id/recording")
   @Header("Cache-Control", "no-store")
   startRecording(@Param("id") id: string): Promise<SharedBrowser> {

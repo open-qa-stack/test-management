@@ -70,6 +70,10 @@ function fakePage(listener: SharedPageListener) {
       return acted();
     },
     history: async (move: string) => (asked.push(move), acted()),
+    designate: async (generation: number, node: number) => (
+      asked.push(`designate ${generation}/${node}`),
+      { page: where, element: { role: "button", name: "Ask" }, code: ASK }
+    ),
     startTrace: async () => void asked.push("trace"),
     stopTrace: async (path: string) => {
       asked.push("trace stopped");
@@ -227,6 +231,14 @@ describe("the browsers of the instance a person drives", () => {
       "reload",
       "goto /second",
     ]);
+  });
+
+  it("tell how a test finds an element a person designated, and do nothing to it", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    assert.deepEqual(await browsers.designate(id, 1, 1), { page: { url: UI, title: "Shop" }, element: { role: "button", name: "Ask" }, code: ASK });
+    assert.deepEqual(asked.slice(1), ["designate 1/1"]);
+    await assert.rejects(browsers.designate("nope", 1, 1), UnknownBrowserError);
   });
 
   it("refuse a credential of an account the application does not declare, or one whose variable is not set, and a gesture the page refuses", async () => {

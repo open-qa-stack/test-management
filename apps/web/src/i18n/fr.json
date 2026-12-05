@@ -2213,7 +2213,35 @@
       },
       "gone": "Ce navigateur n’est plus ouvert",
       "goneNote": "Il a été fermé, ou l’instance a redémarré.",
-      "pending": "Geste en cours…"
+      "pending": "Geste en cours…",
+      "forbid": "Interdire aux agents",
+      "forbiddenList": "Interdictions",
+      "forbiddenCount_one": "{{count}} interdiction",
+      "forbiddenCount_other": "{{count}} interdictions",
+      "designating": "Cliquez l’élément ou la zone à interdire aux agents."
+    },
+    "forbidden": {
+      "title": "Interdit aux agents",
+      "lead": "Ce que les agents ne font pas sur les pages de l’application, ni un test qu’ils écrivent : une page, un élément, ou une zone dont tous les éléments sont interdits.",
+      "designate": "Choisissez « Interdire aux agents », puis cliquez l’élément ou la zone sur la page ; ou interdisez la page entière ci-dessous.",
+      "unlocated": "Aucun localisateur ne distingue l’élément désigné : interdisez la page, ou désignez la zone qui le contient.",
+      "designated": "Élément désigné :",
+      "reach": "Portée",
+      "reaches": {
+        "elementPage": "Cet élément, sur les pages du chemin",
+        "element": "Cet élément, sur toutes les pages",
+        "page": "Les pages du chemin, entières"
+      },
+      "name": "Nom",
+      "page": "Chemin des pages",
+      "pageHint": "Depuis la racine de l’interface ; * vaut n’importe quels caractères, comme /admin/*.",
+      "only": "Seulement dans {{environment}}",
+      "add": "Interdire",
+      "listed": "Interdictions de l’application",
+      "reading": "Lecture de la configuration…",
+      "none": "Rien n’est interdit aux agents dans cette application.",
+      "everyPage": "toutes les pages",
+      "remove": "Retirer"
     }
   }
 }

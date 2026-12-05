@@ -2213,7 +2213,35 @@
       },
       "gone": "This browser is no longer open",
       "goneNote": "It was closed, or the instance started again.",
-      "pending": "Gesture under way…"
+      "pending": "Gesture under way…",
+      "forbid": "Forbid the agents",
+      "forbiddenList": "Forbidden",
+      "forbiddenCount_one": "{{count}} forbidden",
+      "forbiddenCount_other": "{{count}} forbidden",
+      "designating": "Click the element or the zone to forbid the agents."
+    },
+    "forbidden": {
+      "title": "Forbidden to the agents",
+      "lead": "What the agents do not do on the pages of the application, nor a test they write: a page, an element, or a zone whose elements are all forbidden.",
+      "designate": "Choose “Forbid the agents”, then click the element or the zone on the page; or forbid the whole page below.",
+      "unlocated": "No locator tells the element designated apart: forbid the page, or designate the zone that holds it.",
+      "designated": "Element designated:",
+      "reach": "Reach",
+      "reaches": {
+        "elementPage": "This element, on the pages of the path",
+        "element": "This element, on every page",
+        "page": "The pages of the path, whole"
+      },
+      "name": "Name",
+      "page": "Path of the pages",
+      "pageHint": "From the root of the user interface; * stands for any characters, such as /admin/*.",
+      "only": "Only in {{environment}}",
+      "add": "Forbid",
+      "listed": "Forbidden in the application",
+      "reading": "Reading the configuration…",
+      "none": "Nothing is forbidden to the agents in this application.",
+      "everyPage": "every page",
+      "remove": "Remove"
     }
   }
 }

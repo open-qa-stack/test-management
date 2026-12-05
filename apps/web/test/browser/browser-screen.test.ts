@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { createElement } from "react";
+import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, it } from "vitest";
 import type { OqasConfig, RecordedStep, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
-import { browsableApplications, browserHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
+import { browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
+import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
 import { LiveScreen, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
 import { StepMarking } from "../../src/browser/step-marking.tsx";
@@ -180,7 +181,7 @@ describe("the screen of a browser open", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -189,7 +190,10 @@ describe("the screen of a browser open", () => {
 
   it("invites to record, says a gesture is under way, the credential chosen, and why a gesture was refused", () => {
     const html = live({ browser: IDLE, state: "reconnecting" });
-    assert.match(textOf(html), /Enregistrer Fermer le navigateur Connexion perdue, nouvelle tentative… Étapes enregistrées Lancez « Enregistrer »/);
+    assert.match(
+      textOf(html),
+      /Enregistrer Interdire aux agents Interdictions Fermer le navigateur Connexion perdue, nouvelle tentative… Étapes enregistrées Lancez « Enregistrer »/,
+    );
     assert.doesNotMatch(textOf(html), /Insérer un identifiant/);
     assert.match(
       textOf(live({ pending: true, armed: { account: "agent", field: "password" }, refusal: "The page changed." })),
@@ -230,6 +234,7 @@ describe("what the person does on the screens of the browsers", () => {
       stop: () => done.push("stop"),
       arm: (credential) => done.push(["arm", credential]),
       close: () => done.push("close"),
+      designate: (designating) => done.push(["designate", designating]),
     };
     const screen = (browser: SharedBrowser) =>
       createElement(LiveScreen, {
@@ -239,6 +244,7 @@ describe("what the person does on the screens of the browsers", () => {
         steps: [],
         accounts: ["agent"],
         armed: { account: "agent", field: "username" },
+        designating: true,
         stage: null,
         controls,
       });
@@ -257,17 +263,118 @@ describe("what the person does on the screens of the browsers", () => {
       "forward",
       "reload",
       "record",
+      ["designate", true],
       "close",
+      ["designate", false],
       ["arm", undefined],
       "back",
       "forward",
       "reload",
       "stop",
+      ["designate", true],
       "close",
+      ["designate", false],
       ["arm", undefined],
       ["goto", "/second"],
       ["arm", { account: "agent", field: "password" }],
       ["arm", { account: "agent", field: "username" }],
+    ]);
+  });
+});
+
+describe("what the agents are forbidden, from the screen of a browser", () => {
+  const panel = (props: Partial<ForbiddenPanelProps> = {}): string =>
+    render(createElement(ForbiddenPanel, { close: "#/browser?id=b-1", environment: "local", path: "/quotes", ...props }));
+
+  it("counts the areas of the application in the bar, leads to their panel, and asks for the element while the person designates it", () => {
+    const html = live({ forbidden: 2, designating: true, panel: createElement("aside", { id: "panel" }) });
+    assert.match(
+      textOf(html),
+      /Interdire aux agents 2 interdictions Fermer le navigateur En direct Cliquez l’élément ou la zone à interdire aux agents\. Annuler/,
+    );
+    assert.ok(linksOf(html).includes(forbiddenHref("b-1")));
+    assert.match(html, /<aside id="panel"><\/aside>/);
+  });
+
+  it("offers to forbid the page shown, or the element designated on its pages, on every page, or the page whole", () => {
+    assert.match(
+      textOf(panel({ areas: [] })),
+      /Interdit aux agents .* Choisissez « Interdire aux agents », .* Nom Chemin des pages .* Seulement dans local Interdire Interdictions de l’application Rien n’est interdit/,
+    );
+    assert.match(panel({ areas: [] }), /name="name" value="\/quotes"/);
+    const designated = panel({
+      designation: { page: BROWSER.page, element: { role: "button", name: "Delete" }, code: 'page.getByRole("button", { name: "Delete", exact: true })' },
+    });
+    assert.match(textOf(designated), /Élément désigné : page\.getByRole\("button", \{ name: "Delete", exact: true \}\) Portée .* Lecture de la configuration…/);
+    assert.match(designated, /name="name" value="Delete"/);
+    assert.match(textOf(panel({ designation: { page: BROWSER.page } })), /Aucun localisateur ne distingue l’élément désigné/);
+  });
+
+  it("names an element by its name, its label, its text, its test id or its role, and lists the areas with their pages and environment", () => {
+    const html = panel({
+      areas: [
+        { name: "Admin", page: "/admin/*", environment: "staging" },
+        { name: "Email", element: { label: "Email" } },
+        { name: "Terms", element: { text: "I accept" } },
+        { name: "Pay", element: { testId: "pay" } },
+        { name: "Dialogs", element: { role: "dialog" } },
+      ],
+      refusal: "Someone saved another revision.",
+      pending: true,
+    });
+    assert.match(
+      textOf(html),
+      /Someone saved another revision\. Interdictions de l’application Admin \/admin\/\* · staging Retirer Email toutes les pages Email Retirer Terms toutes les pages I accept Retirer Pay toutes les pages pay Retirer Dialogs toutes les pages dialog Retirer/,
+    );
+    for (const [element, name] of [
+      [{ label: "Email" }, "Email"],
+      [{ text: "I accept" }, "I accept"],
+      [{ testId: "pay" }, "pay"],
+      [{ role: "dialog" }, "dialog"],
+    ] as const)
+      assert.match(panel({ designation: { page: BROWSER.page, element, code: "x" } }), new RegExp(`name="name" value="${name}"`));
+  });
+
+  it("forbids the page shown, the element designated on its pages, on every page, or its pages whole, in every environment or one, and takes an area away", () => {
+    const done: unknown[] = [];
+    const controls = { add: (area: unknown) => done.push(area), remove: (index: number) => done.push(index) };
+    const form = (reach: string, environment: boolean) => ({
+      preventDefault: () => undefined,
+      currentTarget: {
+        elements: {
+          namedItem: (name: string) =>
+            ({ reach: { value: reach }, name: { value: " Delete " }, page: { value: " /quotes/* " }, environment: { checked: environment } })[name],
+        },
+      },
+    });
+    const element = { role: "button", name: "Delete" } as const;
+    // The side panel holds its dialog in a hook: what it shows is read without it.
+    const inside = (props: ForbiddenPanelProps) => (ForbiddenPanel(props) as ReactElement<{ children: ReactNode }>).props.children;
+    const submitOf = (designation?: ForbiddenPanelProps["designation"]) =>
+      elementsOf(
+        inside({
+          close: "#/browser?id=b-1",
+          environment: "local",
+          path: "/quotes",
+          areas: [{ name: "Admin", page: "/admin" }],
+          ...(designation === undefined ? {} : { designation }),
+          controls,
+        }),
+        "form",
+      )[0]!["onSubmit"] as (event: unknown) => void;
+    const designated = submitOf({ page: BROWSER.page, element, code: "x" });
+    designated(form("element-page", false));
+    designated(form("element", true));
+    designated(form("page", false));
+    submitOf()(form("element", false));
+    const panel = inside({ close: "#", environment: "local", path: "/", areas: [{ name: "Admin", page: "/admin" }], controls });
+    for (const button of elementsOf(panel, "button")) if (button["type"] === "button") (button["onClick"] as () => void)();
+    assert.deepEqual(done, [
+      { name: "Delete", page: "/quotes/*", element },
+      { name: "Delete", element, environment: "local" },
+      { name: "Delete", page: "/quotes/*" },
+      { name: "Delete", page: "/quotes/*" },
+      0,
     ]);
   });
 });

@@ -33,18 +33,24 @@ describe("the gestures a person makes on a page shown", () => {
   let shown: ShownDocument;
   let sent: Gesture[];
   let armed: ArmedCredential | undefined;
+  let designating: boolean;
+  let designated: [number, number][];
   let stop: () => void;
   beforeEach(() => {
     vi.useFakeTimers();
     shown = new ShownDocument();
     sent = [];
     armed = undefined;
+    designating = false;
+    designated = [];
     stop = captureGestures(shown, {
       generation: () => 3,
       nodeOf: (target) => (target as { node?: number } | null)?.node,
       armed: () => armed,
       disarm: () => (armed = undefined),
       send: (gesture) => sent.push(gesture),
+      designating: () => designating,
+      designate: (generation, node) => designated.push([generation, node]),
     });
   });
   afterEach(() => vi.useRealTimers());
@@ -61,6 +67,25 @@ describe("the gestures a person makes on a page shown", () => {
       { kind: "credential", generation: 3, node: 8, account: "agent", field: "password" },
       { kind: "click", generation: 3, node: 8 },
     ]);
+  });
+
+  it("designate an element, a list included, rather than act on it, while the person designates", () => {
+    designating = true;
+    armed = { account: "agent", field: "password" };
+    assert.equal(shown.dispatch("click", { target: element(7) }), true);
+    assert.equal(shown.dispatch("click", { target: element(4, "SELECT") }), true);
+    shown.dispatch("click", { target: element(undefined) });
+    assert.deepEqual(
+      [designated, sent, armed],
+      [
+        [
+          [3, 7],
+          [3, 4],
+        ],
+        [],
+        { account: "agent", field: "password" },
+      ],
+    );
   });
 
   it("leave a list to open in the frame, and send the option chosen", () => {

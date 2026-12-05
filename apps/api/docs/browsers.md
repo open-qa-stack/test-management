@@ -10,6 +10,7 @@ A browser opens on the user interface of an application in one of its environmen
 | `POST /api/browsers` | Opens a browser — `{ application, environment }` — on the user interface of the application in the environment, and answers it with `201`, its page loaded. |
 | `GET /api/browsers/<id>/events` | What the browser shows, as [server-sent events](#what-a-browser-shows). |
 | `POST /api/browsers/<id>/gestures` | Does a [gesture](#gestures) on the page, and answers the browser, where its page is now. |
+| `POST /api/browsers/<id>/designation` | Tells how a test finds the element of a node, `{ "generation": 3, "node": 42 }`, without acting on it: `{ "page": …, "element": { "role": "button", "name": "Delete" }, "code": "page.getByRole(\"button\", { name: \"Delete\", exact: true })" }`, without `element` nor `code` when no locator tells it apart. The console designates so what the agents are forbidden. |
 | `POST /api/browsers/<id>/recording` | Starts to [record](#recordings) what the person does, and answers the browser with its `recording`. |
 | `DELETE /api/browsers/<id>/recording` | Stops the recording and keeps it, and answers it, the type `Recording`. |
 | `DELETE /api/browsers/<id>` | Closes the browser, keeping the recording that runs, and answers `204`. |
@@ -70,7 +71,7 @@ A mark to vary is taken away; a secret is not, its value forgotten: the step is 
 
 | `code` | Status | When |
 |---|---|---|
-| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures; that of a mark is none of the marks, or the number of its step is not one from 1. |
+| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures; that of a designation names no node; that of a mark is none of the marks, or the number of its step is not one from 1. |
 | `unknown_browser` | `404` | No browser is open under the identifier: it was closed, or the instance started again. The detail says to list them with `GET /browsers`. |
 | `unknown_recording` | `404` | The instance keeps no recording under the identifier, or no trace of it. The detail says to list them with `GET /recordings`. |
 | `browsing_refused` | `422` | What was asked cannot be done, and the detail says what to do instead: an application, an environment or a user interface the configuration does not declare; a user interface that does not load; a node of a page that changed since, or no longer on it; a gesture the element does not take; an account the application does not declare, or a variable not set; an address that is not of a page, or that does not load; a recording started twice, or stopped when none runs; a recording on an instance with no test repository; a step that gives no value to mark, a value to vary that was not kept, an option made a secret, a secret whose mark is taken away. |

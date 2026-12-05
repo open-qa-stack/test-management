@@ -22,6 +22,10 @@ export interface LiveViewProps {
   readonly armed: ArmedCredential | undefined;
   /** Called once the credential is used. */
   readonly disarm: () => void;
+  /** Whether the next click designates its element rather than acting on it. */
+  readonly designating: boolean;
+  /** Designates an element, by its node in the generation shown. */
+  readonly designate: (generation: number, node: number) => void;
 }
 
 /**
@@ -32,11 +36,11 @@ export interface LiveViewProps {
  * @param props - The browser, and what it tells and is told.
  * @returns The stage of the page.
  */
-export function LiveView({ id, onEvent, onState, send, armed, disarm }: LiveViewProps): ReactNode {
+export function LiveView({ id, onEvent, onState, send, armed, disarm, designating, designate }: LiveViewProps): ReactNode {
   const stage = useRef<HTMLDivElement>(null);
   // The latest callbacks, read by the listeners set once per browser.
-  const latest = useRef({ onEvent, onState, send, armed, disarm });
-  latest.current = { onEvent, onState, send, armed, disarm };
+  const latest = useRef({ onEvent, onState, send, armed, disarm, designating, designate });
+  latest.current = { onEvent, onState, send, armed, disarm, designating, designate };
   useEffect(() => {
     const root = stage.current!;
     const replayer = new Replayer([], { root, liveMode: true, mouseTail: false, triggerFocus: false, showWarning: false });
@@ -56,6 +60,8 @@ export function LiveView({ id, onEvent, onState, send, armed, disarm }: LiveView
         armed: () => latest.current.armed,
         disarm: () => latest.current.disarm(),
         send: (gesture) => latest.current.send(gesture),
+        designating: () => latest.current.designating,
+        designate: (generation, node) => latest.current.designate(generation, node),
       });
     };
     replayer.on("fullsnapshot-rebuilded", capture);
@@ -83,5 +89,5 @@ export function LiveView({ id, onEvent, onState, send, armed, disarm }: LiveView
       replayer.destroy();
     };
   }, [id]);
-  return <div ref={stage} className="browser-frame" />;
+  return <div ref={stage} className={designating ? "browser-frame designating" : "browser-frame"} />;
 }

@@ -449,6 +449,7 @@ const page = await new Executions(instance.executions).page({ limit: 25 });
 | `list()` | The browsers open, the first opened first. |
 | `follow(id, listener)` | Tells the follower each event of the browser — what rrweb records of its page, where it moved, the steps of its recording, its closing — from its page whole again. |
 | `act(id, gesture)` | Does a gesture on the page with Playwright, and adds its step to the recording that runs. |
+| `designate(id, generation, node)` | Tells how a test finds the element of a node, as the console designates what the agents are forbidden, without acting on it. |
 | `startRecording(id)`, `stopRecording(id)` | Starts a recording, whose first step opens the page where it is; stops it and keeps it, with the Playwright trace of the page while it ran. |
 | `close(id)`, `closeAll()` | Closes a browser, or every one as the process stops, keeping the recording that runs. |
 | `recordings()`, `recording(id)`, `trace(id)` | The recordings kept, one with its steps, and its trace. |

@@ -1,3 +1,5 @@
+import type { DesignatedElement } from "../config/types.ts";
+
 /**
  * A browser of the instance a person drives from the console: a page of one application in one environment, which the
  * console shows as it is, live, and acts on through gestures.
@@ -74,6 +76,16 @@ export type Gesture =
   | { readonly kind: "back" }
   | { readonly kind: "forward" }
   | { readonly kind: "reload" };
+
+/** An element a person designated on a shared browser: where the page is, and how a test finds the element. */
+export interface Designation {
+  /** Where the page is. */
+  readonly page: BrowsedPage;
+  /** The element as a test finds it; none when no locator tells it apart. */
+  readonly element?: DesignatedElement;
+  /** Its locator, as a test writes it; none with no element. */
+  readonly code?: string;
+}
 
 /** What a step of a recording does. */
 export type StepKind = "open" | "goto" | "click" | "fill" | "select" | "type" | "press" | "back" | "forward" | "reload";
