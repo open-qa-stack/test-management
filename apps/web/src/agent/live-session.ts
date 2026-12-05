@@ -22,6 +22,8 @@ export interface SessionControls {
   readonly pickUp: () => void;
   /** Asks the instance to stop the session: what the confirmation of a stop does, and nothing else. */
   readonly stop: () => void;
+  /** Holds the agents of the session before their next action, or lets them act again when they hold. */
+  readonly pause: () => void;
   /** Unfolds a part of the thread, by its key — a long text to be read to the end, a row of actions or of refusals, a stretch of work —; folds it again when it is. */
   readonly unfold: (key: string) => void;
   /** Hears a key of the field of the composer: Enter sends, Shift+Enter starts a new line. */

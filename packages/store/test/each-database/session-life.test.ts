@@ -513,6 +513,43 @@ describe("an interruption another process asks for", () => {
   });
 });
 
+describe("the agents of a session a person holds", () => {
+  it("are held while it goes on, which its view tells and its host reads among those of its sessions, until they are let go on", async () => {
+    const waiting = await asked(0);
+    const running = await started();
+    assert.deepEqual(await store.pause(waiting.id, true), { ...waiting, paused: true });
+    assert.equal((await store.pause(running.id, true)).paused, true);
+    assert.equal((await store.session(running.id))?.paused, true);
+    assert.deepEqual(await store.pausedSessions(HOST), [waiting.id, running.id].sort());
+    assert.deepEqual(await store.pausedSessions(OTHER), []);
+    assert.equal((await store.start(waiting.id, HOST)).paused, true, "a session that waited starts held");
+    assert.deepEqual(await store.pause(running.id, false), await store.session(running.id));
+    assert.equal((await store.session(running.id))?.paused, undefined);
+    assert.deepEqual(await store.pausedSessions(HOST), [waiting.id]);
+  });
+
+  it("go on once it ends, however it ends, and are not held when it is resumed", async () => {
+    const completed = await started();
+    const interrupted = await started();
+    const left = await started();
+    for (const { id } of [completed, interrupted, left]) await store.pause(id, true);
+    await store.complete(completed.id, RESULT);
+    await store.interrupt(interrupted.id);
+    now = 16;
+    await store.abandonSilent(SILENCE_MS);
+    for (const { id } of [completed, interrupted, left]) assert.equal((await store.session(id))?.paused, undefined);
+    assert.equal((await store.resume(left.id, "Go on.", HOST)).paused, undefined);
+    assert.deepEqual(await store.pausedSessions(HOST), []);
+  });
+
+  it("are refused for a session that ended, and for one that does not exist", async () => {
+    const { id } = await started();
+    await store.interrupt(id);
+    await refused(() => store.pause(id, true), SessionEndedError, id);
+    await refused(() => store.pause("unknown", true), UnknownSessionError, "unknown");
+  });
+});
+
 describe("a session a person resumes once it ended", () => {
   it("waits again under the host that resumes it, without the result of the turn before, which its completion told; two events tell it", async () => {
     const { id } = await started();

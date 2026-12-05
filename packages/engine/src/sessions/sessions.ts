@@ -422,10 +422,31 @@ export class Sessions {
    */
   async interrupt(id: string): Promise<void> {
     const running = this.#executions.find(id);
-    if (running !== undefined) return running.stop.abort();
+    if (running !== undefined) {
+      // Agents held would wait for ever: they go on, to find that they are to stop.
+      running.inbox.hold(false);
+      return running.stop.abort();
+    }
     await this.#host.store.requestInterruption(id, this.#pace.silentAfterMs);
     this.#waiting.remove(id);
     this.#notifications.notify(id);
+  }
+
+  /**
+   * Holds the agents of a session that goes on between two actions, or lets them go on: each waits before its next
+   * action. The store keeps it, so that whichever process runs the session obeys it — this one at once, another at
+   * its next beat —, and a session that waits starts held. A session that ends, or is resumed, is held no more.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents are held.
+   * @returns The session, as it is now.
+   * @throws `UnknownSessionError` when there is no such session, `SessionEndedError` when it no longer goes on.
+   */
+  async pause(id: string, paused: boolean): Promise<Session> {
+    const session = await this.#host.store.pause(id, paused);
+    this.#executions.find(id)?.inbox.hold(paused);
+    this.#notifications.notify(id);
+    return session;
   }
 
   /**
@@ -503,8 +524,8 @@ export class Sessions {
 
   /**
    * Meets the other processes in the store, once: tells that this one is alive, sees to what a dead host
-   * left, hands each execution the messages its session was sent, and stops those whose interruption was
-   * asked for.
+   * left, hands each execution the messages its session was sent, holds or lets go on the agents of each as
+   * its session is paused or not, and stops those whose interruption was asked for.
    *
    * @remarks
    * A message said in this process was dropped in its inbox already: the inbox takes a message once. A store
@@ -516,8 +537,10 @@ export class Sessions {
       await store.beat(this.#identity);
       await this.#tidy();
       const asked = new Set(await store.interruptionRequests(this.#identity));
+      const paused = new Set(await store.pausedSessions(this.#identity));
       for (const [id, { inbox, stop }] of this.#executions.entries()) {
         for (const message of await store.pendingMessages(id)) inbox.drop(message);
+        inbox.hold(paused.has(id) && !asked.has(id));
         if (asked.has(id)) stop.abort();
       }
       if (this.#missed) logger.log("The store answers again: the sessions of this process are seen alive.");

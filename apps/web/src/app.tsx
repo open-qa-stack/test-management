@@ -145,6 +145,7 @@ export function App(): ReactNode {
       pickUp: () => sync.resume(session.id, t("session.pickUpText")),
       // Once the instance took the request, its confirmation closes: the bar of the session says the stop was asked.
       unfold: (key: string) => dispatch({ type: "unfold", id: session.id, key }),
+      pause: () => sync.pause(session.id, session.paused !== true),
       stop: () => sync.interrupt(session.id, () => (window.location.hash = withoutStop(parseRoute(currentHash())))),
       sayOnEnter: (event: FieldKeyboardEvent<HTMLTextAreaElement>): void => {
         // Enter sends, as in a conversation; with Shift it starts a new line, and while a character is being composed it chooses it.

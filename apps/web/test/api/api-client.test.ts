@@ -469,6 +469,19 @@ describe("the client of the API", () => {
     assert.deepEqual(await failureOf(down.client.interrupt("oqas-1")), { message: "L’instance ne répond pas.", status: 0, code: "unreachable" });
   });
 
+  it("holds the agents of a session by a put on its pause, and lets them act by a delete", async () => {
+    const { client, calls } = clientOf(() => json(RUNNING));
+    assert.deepEqual(await client.pause("a/b", true), RUNNING);
+    assert.deepEqual(await client.pause("a/b", false), RUNNING);
+    assert.deepEqual(
+      calls.map(([path, init]) => [path, init?.method]),
+      [
+        ["/api/sessions/a%2Fb/pause", "PUT"],
+        ["/api/sessions/a%2Fb/pause", "DELETE"],
+      ],
+    );
+  });
+
   it("says a session that just ended takes no more message", async () => {
     const { client } = clientOf(() => problem("session_ended", 409));
     await assert.rejects(client.say("oqas-1", { text: "sans le profil" }), (error: unknown) => {

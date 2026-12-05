@@ -28,6 +28,8 @@ export type ConversationAction =
   | { readonly type: "opened"; readonly session: Session; readonly hosted: boolean }
   /** The session on screen was resumed here for a new turn, which this process runs. */
   | { readonly type: "resumed"; readonly session: Session }
+  /** The session on screen, once its agents are held or let go on. */
+  | { readonly type: "paused"; readonly session: Session }
   /** The session on screen told events. */
   | { readonly type: "told"; readonly session: string; readonly events: readonly SessionEvent[] }
   /** The session on screen ended: this is what it came to. */
@@ -107,6 +109,8 @@ function submitted(state: ConversationState, request: Request): ConversationStat
       return { ...cleared, overlay: { kind: "secret", variable: request.variable } };
     case "confirm-stop":
       return { ...withoutOverlay(cleared), notice: t("notices.stopAsked") };
+    case "pause":
+      return { ...cleared, notice: t(request.paused ? "notices.pauseAsked" : "notices.unpauseAsked") };
     case "pick":
       return withoutOverlay(cleared);
     case "help":
@@ -181,6 +185,11 @@ export function conversationReducer(state: ConversationState, action: Conversati
         hosted,
         shown: { session: action.session, events: [], settled: 0, resumed: 0 },
       };
+    }
+    case "paused": {
+      const { shown } = state;
+      if (shown === undefined || shown.session.id !== action.session.id) return state;
+      return { ...state, shown: { ...shown, session: action.session } };
     }
     case "resumed": {
       const { shown } = state;

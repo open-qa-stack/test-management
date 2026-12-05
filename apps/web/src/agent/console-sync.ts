@@ -235,6 +235,20 @@ export class ConsoleSync {
     );
   }
 
+  /**
+   * Holds the agents of a session that goes on before their next action, or lets them act again. The session is told
+   * as the API answered it.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents hold.
+   */
+  public pause(id: string, paused: boolean): void {
+    this.#api.pause(id, paused).then(
+      (session) => this.#heard(session),
+      (error: ApiError) => this.#unanswered(error),
+    );
+  }
+
   /** Reads a session until the API told it, or said it keeps none of that name. */
   #read(id: string, missing: () => void): () => void {
     const stop = poll(

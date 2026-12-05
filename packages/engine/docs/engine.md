@@ -177,6 +177,7 @@ const leave = events.subscribe({ event: (event) => show(event), ended: () => don
 | `say(id, message)` | Has the store take the message, which numbers it and tells it in the thread, then drops it in the inbox of the execution of the session when it runs here. |
 | `resume(id, message)` | Has the store resume a session that ended for a new turn on what the person says, then starts it at once when none runs, as `open` does: it is returned `running`, or `queued`. Raises `SessionStateError` for a session that goes on, which takes a message instead, and `NoRepositoryError` on a host without a test repository. |
 | `interrupt(id)` | Asks a session that runs here to stop; interrupts at once one that waits; leaves in the store the interruption of one another process runs. |
+| `pause(id, paused)` | Has the store keep that a person holds the agents of a session that goes on, or no longer does, and holds or releases them at once when it runs here: they finish the action under way and wait before the next one. |
 | `project()` | The project: named after the test repository, with the applications of the revision in force of the configuration, so that a change saved names them at once; for a host without a test repository, as the store keeps it. |
 | `sessions()`, `session(id)` | Read what the store keeps. |
 | `thread(id)` | Reads the events of a session so far. |
@@ -219,6 +220,7 @@ A beat is a handful of short statements. One the store does not answer is report
 | --- | --- | --- |
 | `say(id, message)` | The message, numbered and told in the thread, pending. | At its next beat: within `beatMs`, the message is in the inbox, and the agent at work finds it at its next step. |
 | `interrupt(id)` of a session that runs | The date the interruption was asked, on the session. | At its next beat: within `beatMs`, the run is asked to stop, and the session is told interrupted once it did. |
+| `pause(id, paused)` | The date the pause was asked, on the session, or none. | At its next beat: within `beatMs`, the agents hold before their next action, or act again; a session that waits starts held. A question asked of a person releases them while it waits for its answer. |
 | `interrupt(id)` of a session that waits, or whose host is silent | The session, interrupted at once. | Its host finds it ended when its turn comes, and passes over it. |
 | `events(id, after)` | Nothing. | The follower reads the store again every `followMs`, half a second by default, until the session ended. |
 

@@ -45,4 +45,10 @@ export interface SessionQueries {
    * @returns The identifiers of the sessions it hosts that go on and whose interruption another process asked for.
    */
   interruptionRequests(host: string): Promise<string[]>;
+
+  /**
+   * @param host - What names a process that hosts sessions.
+   * @returns The identifiers of the sessions it hosts that go on and whose agents a person holds.
+   */
+  pausedSessions(host: string): Promise<string[]>;
 }

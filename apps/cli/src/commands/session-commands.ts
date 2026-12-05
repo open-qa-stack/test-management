@@ -30,6 +30,19 @@ export async function shown({ sessions, command, options, io }: Asked<"show">): 
   return ExitCode.passed;
 }
 
+/** `oqas pause` and `oqas unpause`: hold the agents of a session that goes on before their next action, or let them act again. */
+export async function paused(asked: Asked<"pause" | "unpause">): Promise<ExitCodeValue> {
+  const { sessions, command } = asked;
+  const { id } = await named(sessions, command.session);
+  const session = await sessions.pause(id, command.name === "pause");
+  print(
+    asked,
+    session.paused === true ? `The agents of the session ${id} hold before their next action.` : `The agents of the session ${id} act again.`,
+    session,
+  );
+  return ExitCode.passed;
+}
+
 /** `oqas stop`: interrupts a session that goes on; one another process runs is interrupted by that process, soon. */
 export async function stopped(asked: Asked<"stop">): Promise<ExitCodeValue> {
   const { sessions, command } = asked;

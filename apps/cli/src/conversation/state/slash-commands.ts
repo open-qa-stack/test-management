@@ -1,6 +1,6 @@
 /** A command the conversation does itself, typed after a slash. */
 interface OwnCommand {
-  readonly name: "sessions" | "new" | "stop" | "ui" | "help" | "quit";
+  readonly name: "sessions" | "new" | "stop" | "pause" | "ui" | "help" | "quit";
   /** What it takes after its name, when it takes something. */
   readonly takes?: string;
 }
@@ -40,6 +40,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { name: "sessions" },
   { name: "new" },
   { name: "stop" },
+  { name: "pause" },
   { name: "ui", takes: "[port]" },
   { name: "model", runs: ["model"] },
   { name: "agents", runs: ["agents"] },

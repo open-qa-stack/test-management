@@ -55,7 +55,7 @@ export class PersonDelivery {
   }
 
   /**
-   * The tools of the session, each delivering the messages pending when it returns.
+   * The tools of the session, each waiting first while the person holds the agents, and delivering the messages pending when it returns.
    *
    * @param tools - The tools of the session.
    * @returns Them, the result of a call carrying the messages under `person`. A result that is no object,
@@ -65,6 +65,7 @@ export class PersonDelivery {
     return tools.map((tool) => ({
       ...tool,
       execute: async (args) => {
+        await this.inbox.held?.();
         const result = await tool.execute(args);
         const person = this.take();
         return person === undefined ? result : carrying(result, person);

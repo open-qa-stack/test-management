@@ -31,4 +31,11 @@ export interface Inbox {
    * @param through - The number of the last message received.
    */
   delivered(through: number): void;
+
+  /**
+   * Waits while the person holds the agents between two actions; an inbox that is never held has none.
+   *
+   * @returns What resolves once they may go on: at once while they are not held.
+   */
+  held?(): Promise<void>;
 }

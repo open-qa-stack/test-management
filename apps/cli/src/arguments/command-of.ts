@@ -17,7 +17,15 @@ import { secretsOf } from "./secrets-arguments.ts";
 import { testsOf } from "./tests-arguments.ts";
 
 /** The commands on a session that exists, with the words each takes after its name. */
-const ON_SESSIONS = { sessions: [], show: ["<session>"], attach: ["<session>"], say: ["<session>", "<text>"], stop: ["<session>"] } as const;
+const ON_SESSIONS = {
+  sessions: [],
+  show: ["<session>"],
+  attach: ["<session>"],
+  say: ["<session>", "<text>"],
+  stop: ["<session>"],
+  pause: ["<session>"],
+  unpause: ["<session>"],
+} as const;
 
 /** What the words and the options of a session ask for, or why they ask for nothing the command does. */
 export function commandOf(

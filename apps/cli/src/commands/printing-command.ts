@@ -21,6 +21,8 @@ export type PrintingCommand =
           | "sessions"
           | "show"
           | "stop"
+          | "pause"
+          | "unpause"
           | "tests"
           | "reviews"
           | "defects"
@@ -49,6 +51,8 @@ const PRINTING: Readonly<Record<PrintingCommand["name"], true>> = {
   sessions: true,
   show: true,
   stop: true,
+  pause: true,
+  unpause: true,
   model: true,
   tests: true,
   reviews: true,

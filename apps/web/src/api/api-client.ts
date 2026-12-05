@@ -193,6 +193,17 @@ export class ApiClient {
     await this.#answer(`/sessions/${encodeURIComponent(id)}/interruption`, { method: "POST" });
   }
 
+  /**
+   * Holds the agents of a session that goes on before their next action, whichever process runs it, or lets them act again.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents hold.
+   * @returns The session, as the instance keeps it now.
+   */
+  public pause(id: string, paused: boolean): Promise<Session> {
+    return this.#ask<Session>(`/sessions/${encodeURIComponent(id)}/pause`, { method: paused ? "PUT" : "DELETE" });
+  }
+
   /** @returns The configuration of the instance as it is now: the revision in force, and how its file stands to it. */
   public configuration(): Promise<ConfigurationView> {
     return this.#ask<ConfigurationView>("/configuration");

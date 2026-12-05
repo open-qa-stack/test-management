@@ -6,6 +6,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] attach <session> [--follow] [--output text|json]
        oqas [--repository <folder>] say <session> <text> [--output text|json]
        oqas [--repository <folder>] stop <session> [--output text|json]
+       oqas [--repository <folder>] pause|unpause <session> [--output text|json]
        oqas [--repository <folder>] agents [instruct <agent> <text>|clear <agent>|prompt <agent>|default <agent>|replace <agent> <file>|reset <agent>] [--output text|json]
        oqas [--repository <folder>] config show|import|export|history|check [--output text|json]
        oqas [--repository <folder>] project [--output text|json]
@@ -67,6 +68,8 @@ Commands:
   say <session> <text>   Say something to the agents of a session that goes on, or go on with one that ended:
                          its new turn runs here, followed to its end.
   stop <session>         Interrupt a session that goes on.
+  pause <session>        Hold the agents of a session that goes on before their next action, whichever process runs it.
+  unpause <session>      Let them act again.
   agents                 List what the team asks of each agent.
   agents instruct <agent> <text>
                          Add instructions of the team at the end of the prompt of an agent.

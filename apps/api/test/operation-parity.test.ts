@@ -22,6 +22,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Sessions.resume": "POST /sessions/s/resumption",
   "Sessions.say": "POST /sessions/s/messages",
   "Sessions.interrupt": "POST /sessions/s/interruption",
+  "Sessions.pause": "PUT /sessions/s/pause",
   "Sessions.events": "GET /sessions/s/events",
   "Sessions.screen": "GET /sessions/s/screen",
   // The stream of the events starts with the thread so far.

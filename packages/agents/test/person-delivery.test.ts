@@ -243,3 +243,28 @@ describe("a session that does not hear the person", () => {
     assert.equal(inbox.pending().length, 2);
   });
 });
+
+describe("a session whose agents the person holds", () => {
+  it("acts no more until the person lets it go on", async () => {
+    let release: () => void = () => undefined;
+    let holding = true;
+    const held: Inbox = {
+      pending: () => [],
+      heard: () => [],
+      delivered: () => undefined,
+      held: () => (holding ? new Promise<void>((resolve) => (release = resolve)) : Promise.resolve()),
+    };
+    const [look] = new PersonDelivery(held, () => undefined).heard(TOOLS);
+    let done = false;
+    const call = look!.execute({}).then((result) => {
+      done = true;
+      return result;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(done, false);
+    holding = false;
+    release();
+    assert.deepEqual(await call, { url: "/orders" });
+    assert.deepEqual(await look!.execute({}), { url: "/orders" });
+  });
+});
