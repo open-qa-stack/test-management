@@ -15,6 +15,8 @@ A browser opens on the user interface of an application in one of its environmen
 | `DELETE /api/browsers/<id>` | Closes the browser, keeping the recording that runs, and answers `204`. |
 | `GET /api/recordings` | The recordings kept, the latest started first, each without its steps but with how many: the type `RecordingSummary`. |
 | `GET /api/recordings/<id>` | One recording, with its steps. |
+| `PUT /api/recordings/<id>/steps/<number>/mark` | [Marks the value](#marks) of a step — `{ "kind": "varied" }` or `{ "kind": "secret", "variable" }` — and answers the recording. |
+| `DELETE /api/recordings/<id>/steps/<number>/mark` | Takes the mark to vary of a step away, and answers the recording. |
 | `GET /api/recordings/<id>/trace` | The Playwright trace of the recording, `application/zip`, which the trace viewer the console serves opens. |
 
 The shapes of the bodies are the types of `@open-qa-stack/domain/sessions`. Every answer is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
@@ -55,11 +57,20 @@ A recording keeps what the person does on a browser as steps, each with the Play
 
 The steps are kept in the database of the instance once the recording stops, under its identifier. The Playwright trace of the page while it recorded — its actions, its documents and its screens — is kept beside the test repository, in `<stateDir>/recordings/<id>.zip`: a recording starts only on an instance started with a test repository.
 
+### Marks
+
+A person marks the value a step fills, types or chooses, once the recording is kept: the step keeps it as its `mark`.
+
+- **To vary**, `{ "kind": "varied" }`: the value is data, which the tests vary rather than keep the one recorded. A session started from the recording is told so.
+- **Secret**, `{ "kind": "secret", "variable" }`: the test reads the value from the variable, written in capitals, digits and `_` from a capital. The recording forgets the value, and the code of the step reads the variable. A password, whose value was never kept, is made a secret to name its variable. An option chosen is no secret.
+
+A mark to vary is taken away; a secret is not, its value forgotten: the step is recorded again to keep one.
+
 ## Problems
 
 | `code` | Status | When |
 |---|---|---|
-| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures. |
+| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures; that of a mark is none of the marks, or the number of its step is not one from 1. |
 | `unknown_browser` | `404` | No browser is open under the identifier: it was closed, or the instance started again. The detail says to list them with `GET /browsers`. |
 | `unknown_recording` | `404` | The instance keeps no recording under the identifier, or no trace of it. The detail says to list them with `GET /recordings`. |
-| `browsing_refused` | `422` | What was asked cannot be done, and the detail says what to do instead: an application, an environment or a user interface the configuration does not declare; a user interface that does not load; a node of a page that changed since, or no longer on it; a gesture the element does not take; an account the application does not declare, or a variable not set; an address that is not of a page, or that does not load; a recording started twice, or stopped when none runs; a recording on an instance with no test repository. |
+| `browsing_refused` | `422` | What was asked cannot be done, and the detail says what to do instead: an application, an environment or a user interface the configuration does not declare; a user interface that does not load; a node of a page that changed since, or no longer on it; a gesture the element does not take; an account the application does not declare, or a variable not set; an address that is not of a page, or that does not load; a recording started twice, or stopped when none runs; a recording on an instance with no test repository; a step that gives no value to mark, a value to vary that was not kept, an option made a secret, a secret whose mark is taken away. |

@@ -45,4 +45,13 @@ describe("the recordings the store keeps", () => {
     assert.deepEqual(await store.get(QUOTE.id), QUOTE);
     assert.equal(await store.get("unknown"), undefined);
   });
+
+  it("have their steps replaced, a recording unknown left alone", async () => {
+    await store.add(QUOTE);
+    const marked = [{ ...QUOTE.steps[0]!, mark: { kind: "varied" as const } }];
+    await store.replaceSteps(QUOTE.id, marked);
+    await store.replaceSteps("unknown", []);
+    assert.deepEqual(await store.get(QUOTE.id), { ...QUOTE, steps: marked });
+    assert.equal(await store.get("unknown"), undefined);
+  });
 });

@@ -193,7 +193,9 @@ export {
   type RecordingSummary,
   type SharedBrowser,
   type StepKind,
+  type StepMark,
 } from "../browsing/shared-browser.ts";
 export { gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../browsing/gesture.ts";
+export { stepMarkOf } from "../browsing/step-mark.ts";
 export { withStep } from "../browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "../browsing/step-code.ts";

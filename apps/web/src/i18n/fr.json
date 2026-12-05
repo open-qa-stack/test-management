@@ -2168,6 +2168,16 @@
       "of": "{{application}} · {{environment}}, du {{start}} au {{stop}}",
       "reading": "Lecture de l’enregistrement",
       "back": "Navigateur",
+      "mark": {
+        "hint": "Marquez la valeur d’une étape : à varier, les tests en essaient d’autres ; secrète, le test la lit d’une variable et l’enregistrement l’oublie.",
+        "vary": "À varier",
+        "unvary": "Ne plus varier",
+        "varied": "À varier",
+        "secret": "Secret · {{variable}}",
+        "variable": "Variable du secret",
+        "variableHint": "En capitales, chiffres et _, commençant par une capitale.",
+        "makeSecret": "Rendre secret"
+      },
       "ask": {
         "title": "Demander aux agents",
         "hint": "Ils partent de cette navigation : ils en font le préambule des tests et s’en servent de contexte, en réutilisant les blocs qui en font déjà une partie.",

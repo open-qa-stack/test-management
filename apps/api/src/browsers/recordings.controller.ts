@@ -1,10 +1,19 @@
-import { Controller, Get, Header, Param, StreamableFile } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Header, Param, Put, StreamableFile } from "@nestjs/common";
 import { SharedBrowsers } from "@open-qa-stack/engine";
-import type { Recording, RecordingSummary } from "@open-qa-stack/domain/sessions";
+import { stepMarkOf, type Recording, type RecordingSummary } from "@open-qa-stack/domain/sessions";
+
+/** Why a mark is refused. */
+const MARK = 'A mark is { "kind": "varied" }, or { "kind": "secret", "variable": … } with a variable written in capitals, digits and _, from a capital.';
+
+/** @returns The number of a step, from 1, as the path gives it. */
+function stepNumberOf(step: string): number {
+  if (!/^[1-9]\d{0,3}$/.test(step)) throw new BadRequestException("number is the number of a step of the recording, from 1.");
+  return Number(step);
+}
 
 /**
- * `GET /recordings`, `GET /recordings/:id` and `GET /recordings/:id/trace`: the navigations a person recorded on a
- * browser of the instance, said in HTTP.
+ * `GET /recordings`, `GET /recordings/:id`, `PUT` and `DELETE /recordings/:id/steps/:number/mark` and
+ * `GET /recordings/:id/trace`: the navigations a person recorded on a browser of the instance, said in HTTP.
  */
 @Controller("recordings")
 export class RecordingsController {
@@ -26,6 +35,23 @@ export class RecordingsController {
   @Header("Cache-Control", "no-store")
   one(@Param("id") id: string): Promise<Recording> {
     return this.#browsers.recording(id);
+  }
+
+  /** @returns The recording once the value of the step is marked: a secret a variable gives, or data the tests vary. */
+  @Put(":id/steps/:number/mark")
+  @Header("Cache-Control", "no-store")
+  mark(@Param("id") id: string, @Param("number") number: string, @Body() body: unknown): Promise<Recording> {
+    const step = stepNumberOf(number);
+    const mark = stepMarkOf(body);
+    if (mark === undefined) throw new BadRequestException(MARK);
+    return this.#browsers.markStep(id, step, mark);
+  }
+
+  /** @returns The recording once the mark of the step is taken away. */
+  @Delete(":id/steps/:number/mark")
+  @Header("Cache-Control", "no-store")
+  unmark(@Param("id") id: string, @Param("number") number: string): Promise<Recording> {
+    return this.#browsers.markStep(id, stepNumberOf(number));
   }
 
   /** @returns The Playwright trace of the recording, as an archive the trace viewer of Playwright opens. */

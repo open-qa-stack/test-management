@@ -29,7 +29,7 @@ export const OPERATIONS = {
   Schedules: ["plan", "list", "pause", "resume", "remove"],
   AgentPrompts: ["list"],
   CharterRules: ["list"],
-  SharedBrowsers: ["open", "list", "follow", "act", "startRecording", "stopRecording", "close", "recordings", "recording", "trace"],
+  SharedBrowsers: ["open", "list", "follow", "act", "startRecording", "stopRecording", "close", "recordings", "recording", "markStep", "trace"],
 } as const;
 
 /** An operation of the engine, named `Class.method`. */

@@ -1,4 +1,4 @@
-import type { Recording, RecordingStorePort, RecordingSummary } from "@open-qa-stack/domain";
+import type { RecordedStep, Recording, RecordingStorePort, RecordingSummary } from "@open-qa-stack/domain";
 import type { Kysely, Selectable } from "kysely";
 import type { Database } from "../database/database.ts";
 import type { RecordingsTable, StoreSchema } from "../database/schema.ts";
@@ -44,6 +44,15 @@ export class RecordingStore implements RecordingStorePort {
   async get(id: string): Promise<Recording | undefined> {
     const row = await this.#database.selectFrom("recordings").selectAll().where("id", "=", id).executeTakeFirst();
     return row === undefined ? undefined : { ...summaryOf(row), steps: jsonOf(row.steps) };
+  }
+
+  /** Replaces the steps of a recording kept; does nothing when none is kept under the identifier. */
+  async replaceSteps(id: string, steps: readonly RecordedStep[]): Promise<void> {
+    await this.#database
+      .updateTable("recordings")
+      .set({ steps: storedJson(steps), step_count: steps.length })
+      .where("id", "=", id)
+      .execute();
   }
 }
 
