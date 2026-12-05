@@ -39,6 +39,8 @@ export interface BlockSources {
   readonly importers: readonly ImportingFile[];
   /** The files of journeys, each with what its code does; none for one a syntax error keeps from being read. */
   readonly journeys: readonly { readonly path: string; readonly code: JourneyCode | undefined }[];
+  /** The files of tests of the applications, each with what its code does; none for one a syntax error keeps from being read. */
+  readonly tests: readonly { readonly path: string; readonly code: JourneyCode | undefined }[];
 }
 
 /** A file of tests, by its name. */
@@ -101,6 +103,7 @@ export async function blockSources(root: string, { appsDir, blocksDir, journeysD
   );
   const importers: ImportingFile[] = [];
   const journeys: BlockSources["journeys"][number][] = [];
+  const tests: BlockSources["tests"][number][] = [];
   for (const [kind, folder] of [
     ["test", appsDir],
     ["journey", journeysDir],
@@ -108,9 +111,9 @@ export async function blockSources(root: string, { appsDir, blocksDir, journeysD
     for (const path of await filesUnder(root, folder, (name) => TEST_FILE.test(name))) {
       const text = await textOf(root, path);
       importers.push({ path, kind, imports: (await importsOf(text)) ?? [] });
-      if (kind === "journey") journeys.push({ path, code: await journeyCode(text) });
+      (kind === "journey" ? journeys : tests).push({ path, code: await journeyCode(text) });
     }
-  return { files, importers, journeys };
+  return { files, importers, journeys, tests };
 }
 
 /**

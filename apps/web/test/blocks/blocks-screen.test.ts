@@ -24,8 +24,10 @@ const screen = (hash: string, catalog?: PolledState<BlockCatalog>, controls?: Bl
 describe("the address of the screen of the blocks", () => {
   it("keeps the application, the words searched and the block opened, and is written back the same", () => {
     const filter = { application: "policy-management", search: "open policy", opened: { path: OPEN_POLICY.path, name: OPEN_POLICY.name } };
-    assert.deepEqual(blocksFilterOf(parseRoute(blocksHref(filter))), filter);
-    assert.deepEqual(blocksFilterOf(parseRoute("#/blocks?file=a.ts")), { application: undefined, search: undefined, opened: undefined });
+    assert.deepEqual(blocksFilterOf(parseRoute(blocksHref(filter))), { review: undefined, ...filter });
+    assert.deepEqual(blocksFilterOf(parseRoute("#/blocks?file=a.ts")), { review: undefined, application: undefined, search: undefined, opened: undefined });
+    assert.equal(blocksHref({ review: true }), "#/blocks?view=review");
+    assert.equal(blocksFilterOf(parseRoute("#/blocks?view=review")).review, true);
     assert.deepEqual([blocksHref(), blocksHref({ application: "", search: "" })], ["#/blocks", "#/blocks"]);
   });
 });
@@ -85,7 +87,7 @@ describe("the blocks of the test repository", () => {
     assert.match(text, /Request a quote Bloc de customer-self-service, une fonction TypeScript de apps\/customer-self-service\/blocks\/quotes\.ts/);
     assert.match(
       text,
-      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Sortie string Ce que fait le bloc · 3 étapes Open the form Choose the type Send it Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
+      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Pré-requis Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc\. Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée\. Sortie string Ce que fait le bloc · 3 étapes Open the form Choose the type Send it Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
     );
     assert.match(
       text,
@@ -101,10 +103,18 @@ describe("the blocks of the test repository", () => {
     const unused = textOf(screen(`#/blocks?file=${encodeURIComponent(OPEN_POLICY.path)}&block=openPolicy`));
     assert.match(
       unused,
-      /Entrées Aucune, en dehors de la page\. Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\. Code du bloc export const openPolicy/,
+      /Entrées Aucune, en dehors de la page\. Pré-requis Aucun .* Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\. Code du bloc export const openPolicy/,
     );
     assert.doesNotMatch(unused, /Modifier ce bloc|Identifiant|Ce que fait le bloc/);
     assert.doesNotMatch(textOf(screen(`#/blocks?file=${encodeURIComponent(SIGN_IN.path)}&block=signIn`)), /voir l/);
+  });
+
+  it("tell the blocks a block needs before it, each opening its own panel, with the input it gives", () => {
+    const requires = [{ application: SIGN_IN.application, name: SIGN_IN.name, title: SIGN_IN.title, path: SIGN_IN.path, input: "type", data: "session" }];
+    const catalog = { ...CATALOG, items: [{ ...REQUEST_QUOTE, requires }, OPEN_POLICY, SIGN_IN] };
+    const html = screen(`#/blocks?file=${encodeURIComponent(REQUEST_QUOTE.path)}&block=requestQuote`, { value: catalog });
+    assert.match(textOf(html), /Pré-requis Sign in \(customer-self-service\) · donne type Lu dans les tests/);
+    assert.ok(linksOf(html).includes(blocksHref({ opened: { path: SIGN_IN.path, name: SIGN_IN.name } })));
   });
 
   it("name a test that uses a block by its title, over its path, once the instance told the tests", () => {
@@ -122,6 +132,48 @@ describe("the blocks of the test repository", () => {
       /<li class="small"><a href="#\/tests\/view\?path=apps%2Fcustomer-self-service%2Ftests%2Fquotes%2Fa\.spec\.ts">Quotes › asks a car quote<\/a><span class="mono muted block-use-path">apps\/customer-self-service\/tests\/quotes\/a\.spec\.ts<\/span><\/li>/,
     );
     assert.match(html, /<li class="mono small"><a href="[^"]*b\.spec\.ts">apps\/customer-self-service\/tests\/quotes\/b\.spec\.ts<\/a><\/li>/);
+  });
+
+  it("list in a view of their own the blocks the tests to review create or change, each leading to its test, and mark a block a change waits for", () => {
+    const review = [
+      {
+        application: "billing",
+        name: "payOrder",
+        path: "apps/billing/blocks/pay.ts",
+        title: "Pay an order",
+        change: "new" as const,
+        proposal: { id: "t1", title: "Pay" },
+      },
+      {
+        application: REQUEST_QUOTE.application,
+        name: REQUEST_QUOTE.name,
+        path: REQUEST_QUOTE.path,
+        change: "update" as const,
+        proposal: { id: "t2", title: "Fix quotes" },
+      },
+    ];
+    const at = (hash: string, catalog: BlockCatalog = CATALOG) =>
+      render(createElement(BlocksScreen, { project: "lakeside-tests", filter: blocksFilterOf(parseRoute(hash)), catalog: { value: catalog }, review }));
+    const all = at("#/blocks");
+    assert.match(textOf(all), /Tous 3 .* À relire 2/);
+    assert.equal(all.match(/>à relire</g)?.length, 1);
+    const listed = at("#/blocks?view=review");
+    assert.match(
+      textOf(listed),
+      /À relire 2 Les blocs que des tests encore à relire créent ou modifient .* Pay an order payOrder Voir « Pay » billing proposé par l’agent requestQuote requestQuote Voir « Fix quotes » customer-self-service modification à relire/,
+    );
+    assert.ok(linksOf(listed).includes("#/review?id=t1"));
+    assert.ok(linksOf(listed).includes("#/review?view=updates&id=t2"));
+    assert.doesNotMatch(listed, /role="search"/);
+    assert.match(listed, /class="chip on" href="#\/blocks\?view=review" aria-current="page"/);
+    // A new block shows in the view though the catalogue holds no block yet.
+    assert.match(textOf(at("#/blocks?view=review", { items: [], anomalies: [], journeys: [] })), /Tous 0 À relire 2 .* Pay an order/);
+    // Without a block to review, the view says so, and the catalogue offers no view of them.
+    const none = render(
+      createElement(BlocksScreen, { project: "lakeside-tests", filter: blocksFilterOf(parseRoute("#/blocks?view=review")), catalog: { value: CATALOG } }),
+    );
+    assert.match(textOf(none), /Aucun bloc à relire Aucun test en relecture ne crée ni ne modifie de bloc\./);
+    assert.doesNotMatch(textOf(screen("#/blocks")), /À relire/);
   });
 
   it("narrow the blocks with the search form of the person", () => {

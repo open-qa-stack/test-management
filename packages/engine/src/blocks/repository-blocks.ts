@@ -62,8 +62,8 @@ export class RepositoryBlocks {
     let catalog: BlockCatalog = { items: [], anomalies: [], journeys: [] };
     if (repository !== undefined && revision !== undefined) {
       const { appsDir, blocksDir, journeysDir } = { ...DEFAULT_REPOSITORY, ...revision.document.repository };
-      const { files, importers, journeys } = await blockSources(repository, { appsDir, blocksDir, journeysDir });
-      catalog = blockCatalog(files, importers, journeys);
+      const { files, importers, journeys, tests } = await blockSources(repository, { appsDir, blocksDir, journeysDir });
+      catalog = blockCatalog(files, importers, journeys, tests);
     }
     const readAt = now().toISOString();
     await catalogs.keep(catalog, readAt);

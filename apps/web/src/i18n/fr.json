@@ -2400,7 +2400,21 @@
       "unused": "Aucun test ni parcours ne l’utilise encore.",
       "others_one": "voir l’autre",
       "others_other": "voir les {{count}} autres",
-      "warning": "Modifier ce bloc relance {{tests}} test(s) et {{journeys}} parcours. La correction passe par une demande de fusion, comme un test."
+      "warning": "Modifier ce bloc relance {{tests}} test(s) et {{journeys}} parcours. La correction passe par une demande de fusion, comme un test.",
+      "requires": "Pré-requis",
+      "noRequirement": "Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc.",
+      "requirement": "donne {{input}}",
+      "requiresNote": "Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée."
+    },
+    "review": {
+      "view": "À relire",
+      "lead": "Les blocs que des tests encore à relire créent ou modifient : ils entrent dans le dépôt, ou y changent, quand le test est validé.",
+      "none": "Aucun bloc à relire",
+      "noneNote": "Aucun test en relecture ne crée ni ne modifie de bloc.",
+      "new": "proposé par l’agent",
+      "update": "modification à relire",
+      "proposal": "Voir « {{title}} »",
+      "badge": "à relire"
     }
   },
   "journey": {

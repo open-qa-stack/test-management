@@ -338,7 +338,7 @@ const STATUS_WORDS: Readonly<Record<ReviewStatus, string>> = {
 
 /** A test of a design as the queue lists it, with where it stands and the version of what a person decided of it. */
 function listed(designed: DesignedProposal, status: ReviewStatus, decision: TestDecision | undefined, blocks: readonly UpdatedBlocks[]): ReviewedTest {
-  const { id, path, title, application, domain, feature, level, kind, branch, designedAt, verdict, runs, reviewed, remarkCount, update } = designed;
+  const { id, path, title, application, domain, feature, level, kind, branch, designedAt, verdict, runs, reviewed, remarkCount, update, newBlocks } = designed;
   return {
     id,
     path,
@@ -358,6 +358,7 @@ function listed(designed: DesignedProposal, status: ReviewStatus, decision: Test
     version: decision?.version ?? 0,
     ...(update === undefined ? {} : { update }),
     ...(blocks.length === 0 ? {} : { blocks }),
+    ...(newBlocks === undefined ? {} : { newBlocks }),
   };
 }
 

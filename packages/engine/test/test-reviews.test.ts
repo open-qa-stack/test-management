@@ -249,6 +249,15 @@ describe("the review of the tests the agents wrote", () => {
     const reviews = reviewsOf(repository(false, true), await configured(), new MemoryTestDecisionStore(), IDLE);
     const listing = await reviews.proposal(LIST);
     assert.deepEqual([listing.newBlocks, listing.borrowed, listing.applications], [[CART], undefined, undefined]);
+    // The queue tells them too, which tells the blocks to review.
+    const queued = (await reviews.queue()).tests;
+    assert.deepEqual(
+      queued.map(({ id, newBlocks }) => [id, newBlocks]),
+      [
+        [LIST, [CART]],
+        [OPEN, undefined],
+      ],
+    );
     const opening = await reviews.proposal(OPEN);
     assert.deepEqual(
       [opening.reusedBlocks, opening.borrowed, opening.applications],

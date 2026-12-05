@@ -1,10 +1,11 @@
 import type { FormEventHandler, ReactNode } from "react";
-import type { Block, BlockAnomaly, BlockCatalog, RepositoryTest } from "@open-qa-stack/domain/sessions";
+import type { Block, BlockAnomaly, BlockCatalog, BlockInReview, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { HOME_PATH } from "../shell/navigation.ts";
 import { dateText, momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
+import { reviewHref } from "../review/review-paths.ts";
 import { hrefTo } from "../routing/route.ts";
 import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
@@ -28,6 +29,8 @@ export interface BlocksScreenProps {
   readonly catalog: PolledState<BlockCatalog>;
   /** The tests of the repository, which name those that use a block; none while the instance has not told them. */
   readonly tests?: readonly RepositoryTest[];
+  /** The blocks the tests to review create or change; none while the instance has not told them. */
+  readonly review?: readonly BlockInReview[];
   readonly controls?: BlocksControls;
 }
 
@@ -60,7 +63,7 @@ function State({ block }: { readonly block: Block }): ReactNode {
 }
 
 /** A block of the table, which opens it in the panel; the one opened is marked. */
-function Row({ block, filter }: { readonly block: Block; readonly filter: BlocksFilter }): ReactNode {
+function Row({ block, filter, pending }: { readonly block: Block; readonly filter: BlocksFilter; readonly pending: boolean }): ReactNode {
   const opened = filter.opened?.path === block.path && filter.opened.name === block.name;
   const uses = block.usedBy.tests.length + block.usedBy.journeys.length;
   return (
@@ -76,8 +79,52 @@ function Row({ block, filter }: { readonly block: Block; readonly filter: Blocks
       <td className="blocks-uses">{t("blocks.uses", { count: uses })}</td>
       <td>
         <State block={block} />
+        {pending && (
+          <>
+            {" "}
+            <Badge tone="warn">{t("blocks.review.badge")}</Badge>
+          </>
+        )}
       </td>
     </tr>
+  );
+}
+
+/** The blocks the tests to review create or change, each with the test that proposes it, in the review. */
+function Review({ review }: { readonly review: readonly BlockInReview[] }): ReactNode {
+  if (review.length === 0) return <EmptyState title={t("blocks.review.none")}>{t("blocks.review.noneNote")}</EmptyState>;
+  return (
+    <>
+      <p className="small muted">{t("blocks.review.lead")}</p>
+      <div className="card blocks-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t("blocks.columns.block")}</th>
+              <th scope="col">{t("blocks.columns.application")}</th>
+              <th scope="col">{t("blocks.columns.state")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {review.map(({ application, name, path, title, change, proposal }) => (
+              <tr key={`${proposal.id}:${path}:${name}`}>
+                <td>
+                  <b>{title ?? name}</b> <span className="mono small muted">{name}</span>
+                  <br />
+                  <a className="small" href={reviewHref({ view: change === "new" ? "new" : "updates", id: proposal.id })}>
+                    {t("blocks.review.proposal", { title: proposal.title })}
+                  </a>
+                </td>
+                <td>{applicationName(application)}</td>
+                <td>
+                  <Badge tone={change === "new" ? "ai" : "warn"}>{t(`blocks.review.${change}`)}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -100,7 +147,8 @@ function Anomalies({ anomalies }: { readonly anomalies: readonly BlockAnomaly[] 
 
 /**
  * The screen of the blocks of the test repository: the business actions the tests compose, which the agents look for
- * before writing one. A view per application, each with how many it holds, and a search, which the address keeps;
+ * before writing one. A view per application, each with how many it holds, a view of the blocks the tests to review
+ * create or change, and a search, which the address keeps;
  * a table of the blocks — each with what it takes and gives back, how many tests and journeys use it, and how it last
  * ended —, when the files were last read, and the block chosen in a panel. What the catalogue keeps apart is listed under it. A new block is asked of
  * the agent, or made of a navigation recorded on a browser.
@@ -108,7 +156,7 @@ function Anomalies({ anomalies }: { readonly anomalies: readonly BlockAnomaly[] 
  * @param props - The name of the project, what the address keeps, what the instance told of the blocks and of the tests, and what narrows the blocks.
  * @returns The screen.
  */
-export function BlocksScreen({ project, filter, catalog, tests = [], controls }: BlocksScreenProps): ReactNode {
+export function BlocksScreen({ project, filter, catalog, tests = [], review = [], controls }: BlocksScreenProps): ReactNode {
   const title = t("blocks.title");
   const crumbs = [{ label: project }, { label: title }];
   const actions = (
@@ -129,10 +177,12 @@ export function BlocksScreen({ project, filter, catalog, tests = [], controls }:
   const inView = items.filter((block) => filter.application === undefined || block.application === filter.application);
   const shown = inView.filter((block) => matches(block, filter.search ?? ""));
   const opened = items.find((block) => block.path === filter.opened?.path && block.name === filter.opened.name);
+  const reviewing = filter.review === true;
   const views: readonly { readonly key: string | undefined; readonly label: string; readonly count: number }[] = [
     { key: undefined, label: t("blocks.all"), count: items.length },
     ...applications.map((id) => ({ key: id, label: applicationName(id), count: items.filter((block) => block.application === id).length })),
   ];
+  const pending = new Set(review.filter(({ change }) => change === "update").map(({ path, name }) => `${path}#${name}`));
   return (
     <Page crumbs={crumbs} title={title} hint={t("blocks.lead")} actions={actions}>
       {catalog.unread !== undefined && (
@@ -141,27 +191,41 @@ export function BlocksScreen({ project, filter, catalog, tests = [], controls }:
         </p>
       )}
       {readAt !== undefined && <p className="small muted">{t("blocks.readAt", { moment: momentText(readAt) })}</p>}
-      {items.length === 0 ? (
-        <EmptyState title={t("blocks.none")}>{t("blocks.noneNote")}</EmptyState>
-      ) : (
-        <>
-          <div className="blocks-toolbar">
-            <nav className="blocks-views" aria-label={t("blocks.views")}>
-              {views.map(({ key, label, count }) => (
+      {(items.length > 0 || review.length > 0) && (
+        <div className="blocks-toolbar">
+          <nav className="blocks-views" aria-label={t("blocks.views")}>
+            {views.map(({ key, label, count }) => {
+              const on = !reviewing && key === filter.application;
+              return (
                 <a
                   key={key ?? ""}
-                  className={key === filter.application ? "chip on" : "chip"}
+                  className={on ? "chip on" : "chip"}
                   href={blocksHref({ application: key, search: filter.search })}
-                  aria-current={key === filter.application ? "page" : undefined}
+                  aria-current={on ? "page" : undefined}
                 >
                   {label} <span className="muted">{count}</span>
                 </a>
-              ))}
-            </nav>
+              );
+            })}
+            {review.length > 0 && (
+              <a className={reviewing ? "chip on" : "chip"} href={blocksHref({ review: true })} aria-current={reviewing ? "page" : undefined}>
+                {t("blocks.review.view")} <span className="muted">{review.length}</span>
+              </a>
+            )}
+          </nav>
+          {!reviewing && (
             <form className="blocks-search" role="search" onSubmit={controls?.search}>
               <input type="search" name="q" defaultValue={filter.search} aria-label={t("blocks.search")} placeholder={t("blocks.search")} />
             </form>
-          </div>
+          )}
+        </div>
+      )}
+      {reviewing ? (
+        <Review review={review} />
+      ) : items.length === 0 ? (
+        <EmptyState title={t("blocks.none")}>{t("blocks.noneNote")}</EmptyState>
+      ) : (
+        <>
           {shown.length === 0 ? (
             <EmptyState title={t("blocks.noMatch")}>
               <a href={blocksHref({ application: filter.application })}>{t("blocks.clear")}</a>
@@ -182,7 +246,7 @@ export function BlocksScreen({ project, filter, catalog, tests = [], controls }:
                 </thead>
                 <tbody>
                   {shown.map((block) => (
-                    <Row key={`${block.path}:${block.name}`} block={block} filter={filter} />
+                    <Row key={`${block.path}:${block.name}`} block={block} filter={filter} pending={pending.has(`${block.path}#${block.name}`)} />
                   ))}
                 </tbody>
               </table>

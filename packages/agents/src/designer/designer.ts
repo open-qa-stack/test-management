@@ -586,7 +586,7 @@ export class Designer {
       for (const file of await pages.files()) await written.write(file.path, file.content);
       // The blocks of the repository, which the test of each scenario imports rather than write their actions again.
       const sources = await blockSources(repositoryRoot, config.repository);
-      const { items: blocks } = blockCatalog(sources.files, sources.importers);
+      const { items: blocks } = blockCatalog(sources.files, sources.importers, sources.journeys, sources.tests);
       const proposals = new TestProposals(
         {
           repositoryRoot,

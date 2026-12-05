@@ -156,6 +156,44 @@ describe("the catalogue of the blocks", () => {
     assert.deepEqual(blockCatalog([file("quote", [QUOTE])], []).journeys, []);
   });
 
+  it("tells what each block needs before it, from the tests and the journeys that give it an output of another", () => {
+    const accept: ExportedFunction = { ...QUOTE, name: "acceptQuote", title: "Accept a quote", inputs: [{ name: "quoteId", type: "string", parameter: 1 }] };
+    const code = [
+      { kind: "call" as const, module: "../../blocks/quote.ts", name: "requestQuote", arguments: [], outputs: ["quoteId"] },
+      {
+        kind: "call" as const,
+        module: "../../blocks/quote.ts",
+        name: "acceptQuote",
+        arguments: [
+          { expression: "page", root: "page" },
+          { expression: "quoteId", root: "quoteId" },
+        ],
+        outputs: [],
+      },
+    ];
+    const catalog = blockCatalog([file("quote", [QUOTE, accept])], [], [], [{ path: "apps/customer-self-service/tests/quotes/accept.spec.ts", code }]);
+    assert.deepEqual(
+      catalog.items.map(({ name, requires }) => [name, requires]),
+      [
+        ["requestQuote", undefined],
+        [
+          "acceptQuote",
+          [
+            {
+              application: "customer-self-service",
+              name: "requestQuote",
+              title: "Request a quote",
+              path: "apps/customer-self-service/blocks/quote.ts",
+              input: "quoteId",
+              data: "quoteId",
+            },
+          ],
+        ],
+      ],
+    );
+    assert.deepEqual(catalog.journeys, []);
+  });
+
   it("names a block file a syntax error keeps from being read as an anomaly", () => {
     const catalog = blockCatalog([{ ...file("quote", []), unreadable: true }], []);
     assert.deepEqual(catalog.anomalies, [{ kind: "unreadable", path: "apps/customer-self-service/blocks/quote.ts" }]);

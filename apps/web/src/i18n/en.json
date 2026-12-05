@@ -2400,7 +2400,21 @@
       "unused": "No test nor journey uses it yet.",
       "others_one": "see the other one",
       "others_other": "see the {{count}} others",
-      "warning": "Changing this block runs {{tests}} test(s) and {{journeys}} journey(s) again. The fix goes through a merge request, as a test does."
+      "warning": "Changing this block runs {{tests}} test(s) and {{journeys}} journey(s) again. The fix goes through a merge request, as a test does.",
+      "requires": "Requires",
+      "noRequirement": "None: no test or journey gives it the output of another block.",
+      "requirement": "gives {{input}}",
+      "requiresNote": "Read in the tests and journeys that call it: a requirement always comes in by an input."
+    },
+    "review": {
+      "view": "To review",
+      "lead": "The blocks tests still to review create or change: they enter the repository, or change there, once the test is validated.",
+      "none": "No block to review",
+      "noneNote": "No test in review creates or changes a block.",
+      "new": "proposed by the agent",
+      "update": "change to review",
+      "proposal": "See “{{title}}”",
+      "badge": "to review"
     }
   },
   "journey": {

@@ -1,5 +1,6 @@
 import type { Block, BlockAnomaly, BlockCatalog, BlockFile, ImportingFile } from "./block.ts";
 import type { JourneyCode } from "./journey.ts";
+import { blockRequirements } from "./block-requirements.ts";
 import { importedBlocks } from "./imported-blocks.ts";
 import { journeyChain } from "./journey-chain.ts";
 
@@ -19,11 +20,14 @@ const TEST_FILE = /\.(?:spec|test)\.[mc]?[jt]s$/;
  * @param files - The files of the blocks folders, in the order of their paths.
  * @param importers - The files of tests and of journeys.
  * @param journeys - The files of journeys, each with what its code does, none for one that cannot be read; none by default.
+ * @param tests - The files of tests of the applications, each with what its code does, none for one that cannot be read; none
+ * by default. With the journeys, they tell what each block needs before it.
  */
 export function blockCatalog(
   files: readonly BlockFile[],
   importers: readonly ImportingFile[],
   journeys: readonly { readonly path: string; readonly code: JourneyCode | undefined }[] = [],
+  tests: readonly { readonly path: string; readonly code: JourneyCode | undefined }[] = [],
 ): BlockCatalog {
   const anomalies: BlockAnomaly[] = [];
   const found: Omit<Block, "usedBy">[] = [];
@@ -57,13 +61,16 @@ export function blockCatalog(
       shared.add(id);
     }
   const users = importers.map(({ path, kind, imports }) => ({ path, kind, blocks: new Set(importedBlocks(path, imports, found)) }));
+  const chains = journeys.map(({ path, code }) => journeyChain(path, code, found));
+  const requirements = blockRequirements([...chains, ...tests.map(({ path, code }) => journeyChain(path, code, found))]);
   const items = found.map((block) => {
     const using = users.filter((user) => user.blocks.has(block));
+    const requires = requirements.get(`${block.path}#${block.name}`);
     const tests = using.filter(({ kind }) => kind === "test").map(({ path }) => path);
     const journeys = using.filter(({ kind }) => kind === "journey").map(({ path }) => path);
     // An identifier two blocks bear names neither.
     const { id, ...unnamed } = block;
-    return { ...(id === undefined || shared.has(id) ? unnamed : block), usedBy: { tests, journeys } };
+    return { ...(id === undefined || shared.has(id) ? unnamed : block), usedBy: { tests, journeys }, ...(requires === undefined ? {} : { requires }) };
   });
-  return { items, anomalies, journeys: journeys.map(({ path, code }) => journeyChain(path, code, found)) };
+  return { items, anomalies, journeys: chains };
 }
