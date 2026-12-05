@@ -545,7 +545,10 @@ export const configSchema = {
               type: "object",
               additionalProperties: false,
               properties: {
-                maxTests: { ...positiveInteger, description: "Tests a batch may write; 40 by default." },
+                maxTests: {
+                  ...positiveInteger,
+                  description: "Tests a batch may write, when the person sets a limit; without one, the batch ends once rounds bring no new test.",
+                },
                 maxIdleRounds: { ...positiveInteger, description: "Rounds in a row that may bring no new test before a batch ends; 3 by default." },
               },
             },

@@ -6,7 +6,7 @@ import { ConfigurationScreen, FORM_ID, partHref } from "../../src/configuration/
 import { configurationAfter, INITIAL_CONFIGURATION, type ConfigurationAction, type ConfigurationState } from "../../src/configuration/configuration-state.ts";
 import { at, linksOf, render, textOf } from "../render.ts";
 import { BARE, DOCUMENT, REVISIONS, VIEW } from "./configuration-fixture.ts";
-import { bears } from "./fields.ts";
+import { bears, fieldsNamed } from "./fields.ts";
 import { UNCALLED_CONTROLS } from "./uncalled-controls.ts";
 
 /** What the person does on the screen, which a static rendering never calls. */
@@ -82,7 +82,7 @@ describe("the screen of the configuration", () => {
     assert.match(html, /<input type="radio" id="config-autonomy-level-autonomous" data-kind="level" name="\/autonomy\/level" value="autonomous"\/>/);
     assert.ok(bears(html, "/autonomy/task/maxMinutes", 'value="10"'));
     assert.ok(bears(html, "/autonomy/guardrailMinutes", 'value="60"', 'placeholder="120"'));
-    assert.ok(bears(html, "/autonomy/batch/maxTests", 'value="20"', 'placeholder="40"'));
+    assert.ok(bears(html, "/autonomy/batch/maxTests", 'value="20"'));
     assert.ok(bears(html, "/design/levels", 'data-member="smoke"', 'checked=""', 'data-defaults="smoke,functional,business"'));
     assert.ok(!bears(html, "/design/levels", 'data-member="functional"', 'checked=""'));
     assert.ok(bears(html, "/repository/appsDir", 'value="tests"', 'placeholder="apps"'));
@@ -90,10 +90,14 @@ describe("the screen of the configuration", () => {
     assert.ok(bears(html, "/repository/blocksDir", 'value=""', 'placeholder="blocks"'));
   });
 
-  it("lays out the defaults of a bare configuration: the bounded level, ten minutes a task, the two-hour guardrail, 40 tests and 3 idle rounds", () => {
+  it("lays out the defaults of a bare configuration: the bounded level, ten minutes a task, the two-hour guardrail, no limit of tests and 3 idle rounds", () => {
     const html = screen(stateAfter([], BARE));
     assert.ok(bears(html, "/autonomy/guardrailMinutes", 'value=""', 'placeholder="120"'));
-    assert.ok(bears(html, "/autonomy/batch/maxTests", 'value=""', 'placeholder="40"'));
+    assert.ok(
+      fieldsNamed(html, "/autonomy/batch/maxTests").some(
+        (field) => field.includes('value=""') && !field.some((attribute) => attribute.startsWith("placeholder=")),
+      ),
+    );
     assert.ok(bears(html, "/autonomy/batch/maxIdleRounds", 'value=""', 'placeholder="3"'));
     assert.ok(bears(html, "/autonomy/task/maxMinutes", 'value="10"'));
     assert.match(html, /checked="" value="bounded"/);

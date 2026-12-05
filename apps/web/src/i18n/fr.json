@@ -536,7 +536,7 @@
         "maxIterations": "Appels au modèle par tâche",
         "maxActions": "Actions du navigateur par tâche",
         "maxTests": "Nouveaux tests par run",
-        "maxTestsHint": "La conception s’arrête quand un run en a écrit autant.",
+        "maxTestsHint": "Vide : aucune limite, la conception s’arrête quand des tours n’apportent plus de test. Rempli : elle s’arrête aussi quand un run en a écrit autant.",
         "maxIdleRounds": "Tours sans nouveau test",
         "maxIdleRoundsHint": "La conception s’arrête après autant de tours d’affilée sans rien de nouveau ; chaque tour coûte des appels au modèle."
       },

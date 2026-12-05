@@ -1,6 +1,5 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import {
-  DEFAULT_BATCH_TESTS,
   DEFAULT_GUARDRAIL_MINUTES,
   DEFAULT_IDLE_ROUNDS,
   DEFAULT_LANGUAGE,
@@ -94,7 +93,6 @@ export function AutonomyCard({
                 label={t("configuration.settings.autonomy.maxTests")}
                 value={autonomy.batch?.maxTests}
                 numeric
-                placeholder={String(DEFAULT_BATCH_TESTS)}
                 hint={t("configuration.settings.autonomy.maxTestsHint")}
               />
               <InputField

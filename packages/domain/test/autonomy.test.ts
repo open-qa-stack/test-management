@@ -17,7 +17,7 @@ describe("autonomy, criterion 1 — a file without autonomy is valid, with the l
   it("gives the bounded level, ten minutes per task, forty tests per batch and the two-hour guardrail; the autonomous level no limit per task nor per batch, and the same guardrail", () => {
     assert.deepEqual(limitsOf(undefined), {
       level: "bounded",
-      limits: { task: { maxIterations: null, maxMinutes: 10, maxActions: null }, batch: { maxTests: 40, maxIdleRounds: 3 }, guardrailMinutes: 120 },
+      limits: { task: { maxIterations: null, maxMinutes: 10, maxActions: null }, batch: { maxTests: null, maxIdleRounds: 3 }, guardrailMinutes: 120 },
     });
     assert.deepEqual(limitsOf({ level: "autonomous" }), {
       level: "autonomous",
@@ -46,7 +46,7 @@ describe("autonomy, criterion 2 — bounded with one criterion is valid, the oth
       assert.equal(level, "bounded");
       assert.deepEqual(limits, {
         task: { maxIterations: null, maxMinutes: null, maxActions: null, [criterion]: value },
-        batch: { maxTests: 40, maxIdleRounds: 3 },
+        batch: { maxTests: null, maxIdleRounds: 3 },
         guardrailMinutes: 120,
       });
     });
@@ -85,8 +85,8 @@ describe("autonomy — a bounded level sets what ends a batch, each limit with i
 
   it("keeps the default of the limit the file leaves out, an empty batch too", () => {
     assert.deepEqual(limitsOf({ level: "bounded", task, batch: { maxTests: 5 } }).limits.batch, { maxTests: 5, maxIdleRounds: 3 });
-    assert.deepEqual(limitsOf({ level: "bounded", task, batch: { maxIdleRounds: 2 } }).limits.batch, { maxTests: 40, maxIdleRounds: 2 });
-    assert.deepEqual(limitsOf({ level: "bounded", task, batch: {} }).limits.batch, { maxTests: 40, maxIdleRounds: 3 });
+    assert.deepEqual(limitsOf({ level: "bounded", task, batch: { maxIdleRounds: 2 } }).limits.batch, { maxTests: null, maxIdleRounds: 2 });
+    assert.deepEqual(limitsOf({ level: "bounded", task, batch: {} }).limits.batch, { maxTests: null, maxIdleRounds: 3 });
   });
 
   it("refuses a batch on the autonomous level, and an unknown limit", () => {

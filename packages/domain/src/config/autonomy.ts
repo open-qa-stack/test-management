@@ -6,9 +6,6 @@ export const DEFAULT_GUARDRAIL_MINUTES = 120;
 /** How long a task of the bounded level may last when the level is the default, in minutes. */
 export const DEFAULT_TASK_MINUTES = 10;
 
-/** The tests a batch of the bounded level may write when the file gives no other count. */
-export const DEFAULT_BATCH_TESTS = 40;
-
 /** The rounds in a row that may bring no new test before a batch ends, when the file gives no other count, and at the autonomous level. */
 export const DEFAULT_IDLE_ROUNDS = 3;
 
@@ -41,7 +38,7 @@ export function resolveLimits(autonomy: Autonomy): ResolvedLimits {
   const { task, batch } = autonomy;
   return {
     task: { maxIterations: task.maxIterations ?? null, maxMinutes: task.maxMinutes ?? null, maxActions: task.maxActions ?? null },
-    batch: { maxTests: batch?.maxTests ?? DEFAULT_BATCH_TESTS, maxIdleRounds: batch?.maxIdleRounds ?? DEFAULT_IDLE_ROUNDS },
+    batch: { maxTests: batch?.maxTests ?? null, maxIdleRounds: batch?.maxIdleRounds ?? DEFAULT_IDLE_ROUNDS },
     guardrailMinutes: autonomy.guardrailMinutes ?? DEFAULT_GUARDRAIL_MINUTES,
   };
 }
