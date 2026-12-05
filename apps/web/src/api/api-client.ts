@@ -3,6 +3,7 @@ import type {
   Gesture,
   Recording,
   RecordingSummary,
+  StepMark,
   SharedBrowser,
   Campaign,
   CampaignLaunchScope,
@@ -770,6 +771,16 @@ export class ApiClient {
   /** @returns A recording, with its steps and the code of each. */
   public recording(id: string): Promise<Recording> {
     return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Marks the value of a step of a recording: a secret a variable gives, or data the tests vary; or takes its mark away.
+   *
+   * @returns The recording, its steps as they are now kept.
+   */
+  public markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
+    const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/marking`;
+    return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
   }
 
   /** The answer of the instance to a call, once it is a success. */

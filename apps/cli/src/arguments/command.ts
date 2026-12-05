@@ -1,4 +1,5 @@
 import type {
+  StepMark,
   AgentKey,
   DomainChange,
   CampaignDetails,
@@ -55,6 +56,8 @@ export type Command =
   | { readonly name: "recordings"; readonly action: "show"; readonly id: string }
   /** Write the Playwright trace of a recording to a file. */
   | { readonly name: "recordings"; readonly action: "trace"; readonly id: string; readonly file: string }
+  /** Mark the value of a step of a recording, a secret or data to vary; without a mark, take its mark away. */
+  | { readonly name: "recordings"; readonly action: "mark"; readonly id: string; readonly number: number; readonly mark?: StepMark }
   /** `oqas blocks`: the catalogue of the blocks of the test repository, with what keeps some apart. */
   | { readonly name: "blocks" }
   | { readonly name: "agents"; readonly action: "list" }

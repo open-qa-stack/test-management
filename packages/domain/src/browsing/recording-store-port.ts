@@ -1,4 +1,4 @@
-import type { Recording, RecordingSummary } from "./shared-browser.ts";
+import type { RecordedStep, Recording, RecordingSummary } from "./shared-browser.ts";
 
 /** The port of the store of the recordings of navigations. */
 export interface RecordingStorePort {
@@ -10,4 +10,7 @@ export interface RecordingStorePort {
 
   /** @returns The recording of the identifier; `undefined` when none is kept under it. */
   get(id: string): Promise<Recording | undefined>;
+
+  /** Replaces the steps of a recording kept; does nothing when none is kept under the identifier. */
+  replaceSteps(id: string, steps: readonly RecordedStep[]): Promise<void>;
 }

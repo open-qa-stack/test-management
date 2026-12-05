@@ -9,7 +9,8 @@ import { linesOr, print } from "./print.ts";
 
 /**
  * `oqas recordings`: lists the navigations a person recorded on a browser of the instance; with show, tells one with
- * the code of its steps; with trace, writes its Playwright trace to a file.
+ * the code of its steps; with trace, writes its Playwright trace to a file; with mark, marks the value of one of its
+ * steps.
  */
 export async function recorded(
   { browsers }: Pick<Operations, "browsers">,
@@ -31,6 +32,11 @@ export async function recorded(
       const file = resolve(printing.io.cwd, command.file);
       await writeFile(file, await browsers.trace(command.id));
       print(printing, `The trace of the recording ${command.id} is written to ${file}: npx playwright show-trace opens it.`, { id: command.id, file });
+      return ExitCode.passed;
+    }
+    case "mark": {
+      const recording = await browsers.markStep(command.id, command.number, command.mark);
+      print(printing, recordingLines(recording).join("\n"), recording);
       return ExitCode.passed;
     }
   }

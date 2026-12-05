@@ -93,6 +93,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.close": { client: "closeBrowser" },
   "SharedBrowsers.recordings": { client: "recordings" },
   "SharedBrowsers.recording": { client: "recording" },
+  "SharedBrowsers.markStep": { client: "markStep" },
   "SharedBrowsers.trace": { address: "/recordings/", in: "src/browser/browser-paths.ts" },
 };
 

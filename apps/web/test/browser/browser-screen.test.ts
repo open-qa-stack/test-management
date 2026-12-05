@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, it } from "vitest";
-import type { OqasConfig, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { OqasConfig, RecordedStep, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
 import { browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
 import { LiveScreen, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
+import { StepMarking } from "../../src/browser/step-marking.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
 
@@ -119,6 +120,53 @@ describe("the screen of a recording", () => {
     );
     (form!["onSubmit"] as (event: unknown) => void)(submitted("  Vary the amounts. "));
     assert.deepEqual(started, ["Vary the amounts."]);
+  });
+});
+
+describe("the marks of the values of the steps of a recording", () => {
+  const TYPED: RecordedStep = { ...RECORDING.steps[0]!, number: 3, kind: "type", value: "Lyon", code: 'await page.keyboard.type("Lyon");' };
+  const { value: _value, ...PASSWORD } = TYPED;
+  const marks: [number, StepMark | undefined][] = [];
+  const controls = { mark: (number: number, mark?: StepMark) => void marks.push([number, mark]) };
+  const marking = (step: RecordedStep, pending = false) => createElement(StepMarking, { step, controls: { ...controls, pending } });
+
+  it("are offered on a step that gives a value, as data to vary or a secret, and drawn once made", () => {
+    assert.equal(render(marking(RECORDING.steps[0]!)), "");
+    assert.equal(textOf(render(marking(TYPED))), "À varier Rendre secret");
+    // A password typed keeps no value: only a secret names it; an option chosen is no secret.
+    assert.equal(textOf(render(marking({ ...PASSWORD, kind: "fill" }))), "Rendre secret");
+    assert.equal(textOf(render(marking({ ...TYPED, kind: "select", value: "car" }))), "À varier");
+    assert.equal(textOf(render(marking({ ...TYPED, mark: { kind: "varied" } }))), "À varier Ne plus varier");
+    assert.equal(textOf(render(marking({ ...TYPED, mark: { kind: "secret", variable: "SHOP_CITY" } }))), "Secret · SHOP_CITY");
+    assert.match(render(marking(TYPED, true)), /disabled/);
+  });
+
+  it("mark the step as the person asks, or take its mark away", () => {
+    const [vary] = elementsOf(marking(TYPED), "button");
+    (vary!["onClick"] as () => void)();
+    const [form] = elementsOf(marking(TYPED), "form");
+    (form!["onSubmit"] as (event: unknown) => void)(submitted(" SHOP_CITY "));
+    const [unvary] = elementsOf(marking({ ...TYPED, mark: { kind: "varied" } }), "button");
+    (unvary!["onClick"] as () => void)();
+    assert.deepEqual(marks, [
+      [3, { kind: "varied" }],
+      [3, { kind: "secret", variable: "SHOP_CITY" }],
+      [3, undefined],
+    ]);
+  });
+
+  it("are offered on the screen of a recording, which says why the instance refused the last", () => {
+    const html = render(
+      createElement(RecordingScreen, {
+        project: "lakeside",
+        recording: { value: { ...RECORDING, steps: [...RECORDING.steps, TYPED] } },
+        marking: { ...controls, refusal: "Step 3 keeps no value." },
+      }),
+    );
+    assert.match(
+      textOf(html),
+      /secrète, le test la lit d’une variable .* Step 3 keeps no value\. 1\. Quotes .* 3\. Quotes À varier Rendre secret await page\.keyboard/,
+    );
   });
 });
 

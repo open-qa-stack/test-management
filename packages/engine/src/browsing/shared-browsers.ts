@@ -6,6 +6,7 @@ import {
   DEFAULT_REPOSITORY,
   UnknownBrowserError,
   UnknownRecordingError,
+  markedSteps,
   type ConfigurationQueries,
   type Designation,
   type Gesture,
@@ -14,6 +15,7 @@ import {
   type RecordingSummary,
   type SharedBrowser,
   type StepAction,
+  type StepMark,
 } from "@open-qa-stack/domain";
 import { SharedPages, type ActedOn } from "@open-qa-stack/tools";
 import type { EnvironmentSource } from "../ports/environment-source.ts";
@@ -233,6 +235,23 @@ export class SharedBrowsers {
     const recording = await this.#options.recordings.get(id);
     if (recording === undefined) throw new UnknownRecordingError(id);
     return recording;
+  }
+
+  /**
+   * Marks the value of a step of a recording: a secret a variable gives, or data the tests vary; or takes its mark away.
+   *
+   * @param id - The identifier of the recording.
+   * @param number - The number of the step, from 1.
+   * @param mark - The mark; none to take the mark of the step away.
+   * @returns The recording, its steps as they are now kept.
+   * @throws {@link UnknownRecordingError} when no recording is kept under the identifier.
+   * @throws {@link BrowsingRefusedError} saying what to do, for a step the mark does not suit.
+   */
+  async markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
+    const recording = await this.recording(id);
+    const steps = markedSteps(recording.steps, number, mark);
+    await this.#options.recordings.replaceSteps(id, steps);
+    return { ...recording, steps };
   }
 
   /**

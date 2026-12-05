@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { Recording, StepMark } from "@open-qa-stack/domain/sessions";
 import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
@@ -37,7 +38,21 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       (error: ApiError) => setStarting({ refusal: error.message }),
     );
   };
-  return <RecordingScreen project={project} recording={recording} controls={{ start, ...starting }} />;
+  // A step marked is drawn at once, before the next reading of the recording tells it too.
+  const [marked, setMarked] = useState<Recording>();
+  const [marking, setMarking] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
+  const mark = (number: number, stepMark?: StepMark): void => {
+    setMarking({ pending: true });
+    api.markStep(id, number, stepMark).then(
+      (kept) => {
+        setMarked(kept);
+        setMarking({});
+      },
+      (error: ApiError) => setMarking({ refusal: error.message }),
+    );
+  };
+  const shown = marked === undefined ? recording : { ...recording, value: marked };
+  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, ...marking }} />;
 }
 
 /**

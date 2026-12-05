@@ -2168,6 +2168,16 @@
       "of": "{{application}} · {{environment}}, from {{start}} to {{stop}}",
       "reading": "Reading the recording",
       "back": "Browser",
+      "marks": {
+        "hint": "Mark the value of a step: to vary, the tests try others; secret, the test reads it from a variable and the recording forgets it.",
+        "vary": "Vary",
+        "unvary": "Stop varying",
+        "varied": "Varied",
+        "secret": "Secret · {{variable}}",
+        "variable": "Variable of the secret",
+        "variableHint": "In capitals, digits and _, from a capital.",
+        "makeSecret": "Make secret"
+      },
       "ask": {
         "title": "Ask the agents",
         "hint": "They start from this navigation: they make it the preamble of the tests and use it as context, reusing the blocks that already do a part of it.",

@@ -453,8 +453,9 @@ const page = await new Executions(instance.executions).page({ limit: 25 });
 | `startRecording(id)`, `stopRecording(id)` | Starts a recording, whose first step opens the page where it is; stops it and keeps it, with the Playwright trace of the page while it ran. |
 | `close(id)`, `closeAll()` | Closes a browser, or every one as the process stops, keeping the recording that runs. |
 | `recordings()`, `recording(id)`, `trace(id)` | The recordings kept, one with its steps, and its trace. |
+| `markStep(id, number, mark?)` | Marks the value of a step of a recording kept — a secret a variable gives, or data the tests vary —, or takes its mark away. |
 
-The rules — what a gesture is, the code of a step, the steps merged — are functions of the domain: `gestureOf`, `stepOf` and `withStep`. A refusal is `BrowsingRefusedError`, a browser not open `UnknownBrowserError`, a recording not kept `UnknownRecordingError`. The page itself, recorded by rrweb and driven by Playwright, is `SharedPage` of `@open-qa-stack/tools`.
+The rules — what a gesture is, the code of a step, the steps merged, the marks of their values — are functions of the domain: `gestureOf`, `stepOf`, `withStep` and `markedSteps`. A refusal is `BrowsingRefusedError`, a browser not open `UnknownBrowserError`, a recording not kept `UnknownRecordingError`. The page itself, recorded by rrweb and driven by Playwright, is `SharedPage` of `@open-qa-stack/tools`.
 
 [The API](../../../apps/api/docs/browsers.md) says it in HTTP.
 

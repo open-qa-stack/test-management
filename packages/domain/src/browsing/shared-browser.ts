@@ -111,7 +111,15 @@ export interface RecordedStep {
   readonly value?: string;
   /** The line of a Playwright test that does the same. */
   readonly code: string;
+  /** What the person marked of its value since, when they did. */
+  readonly mark?: StepMark;
 }
+
+/**
+ * What a person marks of the value of a step of a recording: a secret, which a test reads from a variable and the
+ * recording forgets, or a value the tests vary.
+ */
+export type StepMark = { readonly kind: "secret"; readonly variable: string } | { readonly kind: "varied" };
 
 /** A recording of a navigation: its steps, and the Playwright trace of the browser while it ran. */
 export interface Recording {
