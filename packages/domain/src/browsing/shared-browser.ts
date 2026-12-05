@@ -87,6 +87,18 @@ export interface Designation {
   readonly code?: string;
 }
 
+/** What the agents are shown of a browser of the instance: its application, where its page is, the element designated on it, and what it shows. */
+export interface BrowserContext {
+  readonly application: string;
+  readonly environment: string;
+  /** Where the page is. */
+  readonly page: BrowsedPage;
+  /** The element a person designated on it, when they did: how a test finds it, with nothing when no locator tells it apart. */
+  readonly designated?: Omit<Designation, "page">;
+  /** What the page shows, as its accessibility tree, with the locator of each element one acts on. */
+  readonly snapshot: string;
+}
+
 /** What a step of a recording does. */
 export type StepKind = "open" | "goto" | "click" | "fill" | "select" | "type" | "press" | "back" | "forward" | "reload";
 

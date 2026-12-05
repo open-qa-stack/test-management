@@ -1,9 +1,9 @@
 import { requestBody } from "./request-body.ts";
 import { SessionError } from "./session-error.ts";
-import type { SessionOpening, SessionScope, TestLevel } from "@open-qa-stack/domain/sessions";
+import { designatedNodeOf, type SessionOpening, type SessionScope, type TestLevel } from "@open-qa-stack/domain/sessions";
 
 /** The fields a client may send; the type keeps the list to those of an opening. */
-const FIELDS = ["request", "environment", "scope", "interactive", "recording"] as const satisfies readonly (keyof SessionOpening)[];
+const FIELDS = ["request", "environment", "scope", "interactive", "recording", "browser"] as const satisfies readonly (keyof SessionOpening)[];
 
 /** The lists a scope may hold. */
 const SCOPE_FIELDS = ["applications", "domains", "levels"] as const satisfies readonly (keyof SessionScope)[];
@@ -38,7 +38,7 @@ function isText(value: unknown): value is string {
  * {@link MAX_REQUEST_LENGTH}, `environment` or `recording` that is given and is not a text, is empty or starts with `--`.
  */
 export function sessionOpeningOf(body: unknown): SessionOpening {
-  const { request, environment, scope, interactive, recording } = requestBody(body, FIELDS, "a request to open a session");
+  const { request, environment, scope, interactive, recording, browser } = requestBody(body, FIELDS, "a request to open a session");
   if (interactive !== undefined && typeof interactive !== "boolean")
     throw new SessionError("invalid_request", "interactive must be true or false when it is given.");
   if (recording !== undefined && !isText(recording))
@@ -47,6 +47,7 @@ export function sessionOpeningOf(body: unknown): SessionOpening {
     ...(scope === undefined ? {} : { scope: scopeOf(scope) }),
     ...(interactive === true ? { interactive: true as const } : {}),
     ...(recording === undefined ? {} : { recording }),
+    ...(browser === undefined ? {} : { browser: browserOf(browser) }),
   };
   if (!isText(request)) throw new SessionError("invalid_request", "request must be a text that is not empty and does not start with --.");
   if (request.length > MAX_REQUEST_LENGTH) throw new SessionError("invalid_request", `request must not be longer than ${MAX_REQUEST_LENGTH} characters.`);
@@ -55,6 +56,24 @@ export function sessionOpeningOf(body: unknown): SessionOpening {
     throw new SessionError("invalid_request", "environment must be a text that is not empty and does not start with -- when it is given.");
   }
   return { request, environment, ...scoped };
+}
+
+/** The fields of the browser an opening is asked from. */
+const BROWSER_FIELDS = ["id", "element"] as const satisfies readonly (keyof NonNullable<SessionOpening["browser"]>)[];
+
+/**
+ * Reads the browser an opening is asked from: its identifier, and the element designated on it.
+ *
+ * @throws {@link SessionError} `invalid_request` naming the field at fault.
+ */
+function browserOf(browser: unknown): NonNullable<SessionOpening["browser"]> {
+  const { id, element } = requestBody(browser, BROWSER_FIELDS, "a browser");
+  if (!isText(id)) throw new SessionError("invalid_request", "browser.id must be the identifier of a browser of the instance, as GET /browsers lists them.");
+  if (element === undefined) return { id };
+  const designated = designatedNodeOf(element);
+  if (designated === undefined)
+    throw new SessionError("invalid_request", "browser.element must give the generation and the node of the element designated, each a whole number from 0.");
+  return { id, element: designated };
 }
 
 /**

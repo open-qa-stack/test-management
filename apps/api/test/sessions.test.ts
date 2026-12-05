@@ -194,6 +194,17 @@ describe("a request to open a session", () => {
       [unnamed.failure, unnamed.message],
       ["invalid_request", "recording must be the identifier of a recording, as GET /recordings lists them, when it is given."],
     );
+    assert.deepEqual(sessionOpeningOf({ request: "cover", browser: { id: "b-1" } }), { request: "cover", browser: { id: "b-1" } });
+    assert.deepEqual(sessionOpeningOf({ request: "cover", browser: { id: "b-1", element: { generation: 2, node: 7 } } }), {
+      request: "cover",
+      browser: { id: "b-1", element: { generation: 2, node: 7 } },
+    });
+    for (const [browser, message] of [
+      [{ id: "" }, "browser.id must be the identifier of a browser of the instance, as GET /browsers lists them."],
+      [{ id: "b-1", element: { node: 7 } }, "browser.element must give the generation and the node of the element designated, each a whole number from 0."],
+      [{ id: "b-1", page: "/" }, "page is not a field of a browser."],
+    ] as const)
+      assert.equal(refusalOf(() => sessionOpeningOf({ request: "cover", browser })).message, message);
   });
 
   it("is read by the pipe of the route as it is by itself", () => {

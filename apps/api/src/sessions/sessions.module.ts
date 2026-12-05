@@ -1,5 +1,5 @@
 import { Logger, Module } from "@nestjs/common";
-import { Configuration, Secrets, Sessions } from "@open-qa-stack/engine";
+import { Configuration, Secrets, Sessions, SharedBrowsers } from "@open-qa-stack/engine";
 import {
   BlockCatalogStore,
   DocumentStore,
@@ -13,6 +13,7 @@ import {
   TestCatalogStore,
   TestStore,
 } from "@open-qa-stack/store";
+import { BrowsersModule } from "../browsers/browsers.module.ts";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
@@ -32,7 +33,7 @@ import { StreamPace } from "./stream-pace.ts";
  * rule of the sessions: each calls one operation.
  */
 @Module({
-  imports: [DatabaseModule, RepositoryConfigurationModule],
+  imports: [BrowsersModule, DatabaseModule, RepositoryConfigurationModule],
   controllers: [LaunchesController, ProjectController, RemapController, SessionsController],
   providers: [
     EventStreams,
@@ -54,6 +55,7 @@ import { StreamPace } from "./stream-pace.ts";
         TestStore,
         ReviewCatalogStore,
         RecordingStore,
+        SharedBrowsers,
         ApiConfiguration,
         RunEnvironment,
         Secrets,
@@ -71,6 +73,7 @@ import { StreamPace } from "./stream-pace.ts";
         identities: TestStore,
         reviewCatalog: ReviewCatalogStore,
         recordings: RecordingStore,
+        browsers: SharedBrowsers,
         { repository }: ApiConfiguration,
         { runs }: RunEnvironment,
         secrets: Secrets,
@@ -91,6 +94,7 @@ import { StreamPace } from "./stream-pace.ts";
           testCatalog: { catalogs, identities },
           reviewCatalog,
           recordings,
+          browsers,
           repository,
           takesOver: true,
           logger: new Logger("Sessions"),

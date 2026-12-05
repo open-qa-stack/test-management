@@ -74,6 +74,7 @@ function fakePage(listener: SharedPageListener) {
       asked.push(`designate ${generation}/${node}`),
       { page: where, element: { role: "button", name: "Ask" }, code: ASK }
     ),
+    snapshot: async () => (asked.push("snapshot"), '- button "Ask"'),
     startTrace: async () => void asked.push("trace"),
     stopTrace: async (path: string) => {
       asked.push("trace stopped");
@@ -235,6 +236,19 @@ describe("the browsers of the instance a person drives", () => {
     assert.deepEqual(await browsers.designate(id, 1, 1), { page: { url: UI, title: "Shop" }, element: { role: "button", name: "Ask" }, code: ASK });
     assert.deepEqual(asked.slice(1), ["designate 1/1"]);
     await assert.rejects(browsers.designate("nope", 1, 1), UnknownBrowserError);
+  });
+
+  it("tell the agents a browser is asked from: its application, its page, the element designated, and what the page shows", async () => {
+    const browsers = browsersOf();
+    const { id } = await browsers.open("shop", "local");
+    const shown = { application: "shop", environment: "local", page: { url: UI, title: "Shop" }, snapshot: '- button "Ask"' };
+    assert.deepEqual(await browsers.context(id), shown);
+    assert.deepEqual(await browsers.context(id, { generation: 1, node: 1 }), {
+      ...shown,
+      designated: { element: { role: "button", name: "Ask" }, code: ASK },
+    });
+    assert.deepEqual(asked.slice(1), ["snapshot", "designate 1/1", "snapshot"]);
+    await assert.rejects(browsers.context("nope"), UnknownBrowserError);
   });
 
   it("refuse a credential of an account the application does not declare, or one whose variable is not set, and a gesture the page refuses", async () => {

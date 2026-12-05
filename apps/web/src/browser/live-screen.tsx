@@ -21,6 +21,9 @@ const SEPARATOR = "\n";
 /** The fields of a test account a credential fills. */
 const FIELDS = ["username", "password"] as const;
 
+/** What the next click on the page designates its element for: to forbid it the agents, or to ask them something of it. */
+export type Designating = "forbid" | "ask";
+
 /** What the person does on a browser, besides the gestures on its page, which a static rendering of the screen has none of. */
 export interface LiveControls {
   readonly goto: (url: string) => void;
@@ -29,8 +32,10 @@ export interface LiveControls {
   readonly stop: () => void;
   /** Chooses the credential the next click fills, or none. */
   readonly arm: (credential: ArmedCredential | undefined) => void;
-  /** Has the next click designate its element, to forbid it the agents, or acts again. */
-  readonly designate: (designating: boolean) => void;
+  /** Has the next click designate its element, for what is given, or acts again. */
+  readonly designate: (designating: Designating | undefined) => void;
+  /** Asks the agents something of the page whole, with no element designated. */
+  readonly askPage: () => void;
   readonly close: () => void;
 }
 
@@ -54,8 +59,8 @@ export interface LiveScreenProps {
   readonly pending?: boolean;
   /** Why the instance refused the last gesture, when it did. */
   readonly refusal?: string;
-  /** Whether the next click designates its element, to forbid it the agents. */
-  readonly designating?: boolean;
+  /** What the next click designates its element for, when it does. */
+  readonly designating?: Designating;
   /** How many areas the agents are forbidden in its application; none while they are read. */
   readonly forbidden?: number;
   /** The panel open over the screen, when one is. */
@@ -123,7 +128,11 @@ function Toolbar({
           {t("browser.live.stop")}
         </button>
       )}
-      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate(true)}>
+      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("ask")}>
+        <Icon name="agent" />
+        {t("browser.live.ask")}
+      </button>
+      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("forbid")}>
         <Icon name="shield" />
         {t("browser.live.forbid")}
       </button>
@@ -188,11 +197,16 @@ export function LiveScreen({
       <Toolbar browser={browser} accounts={accounts} forbidden={forbidden} controls={controls} />
       <p className={`browser-state small ${state}`} role="status">
         {pending === true ? t("browser.live.pending") : t(`browser.live.state.${state}`)}
-        {designating === true && (
+        {designating !== undefined && (
           <>
             {" "}
-            <strong>{t("browser.live.designating")}</strong>{" "}
-            <button type="button" className="btn sm" onClick={() => controls?.designate(false)}>
+            <strong>{t(`browser.live.designating.${designating}`)}</strong>{" "}
+            {designating === "ask" && (
+              <button type="button" className="btn sm" onClick={() => controls?.askPage()}>
+                {t("browser.live.wholePage")}
+              </button>
+            )}{" "}
+            <button type="button" className="btn sm" onClick={() => controls?.designate(undefined)}>
               {t("browser.live.disarm")}
             </button>
           </>
