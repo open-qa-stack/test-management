@@ -116,6 +116,8 @@ describe("a session that is opened", () => {
     const unfollow = await hosted.sessions.screen(first.id, (event) => ended.push(event));
     unfollow();
     assert.deepEqual(ended, [{ kind: "ended" }]);
+    // An element of the page of the agents is designated only while they drive one in this process.
+    await assert.rejects(hosted.sessions.designate(first.id, "web", 1, 4), /The agents have no page of web open here/);
     await assert.rejects(
       hosted.sessions.screen("nope", () => undefined),
       UnknownSessionError,
