@@ -202,6 +202,11 @@ describe("the tokens of a task", () => {
     budget.countCachedTokens(8);
     budget.countCachedTokens(2);
     assert.deepEqual(budget.counters, { iterations: 0, actions: 0, elapsedMs: 0, inputTokens: 14, outputTokens: 3, cachedTokens: 10 });
+    // So are those written to it, once a call wrote some.
+    budget.countCacheWriteTokens(0);
+    assert.equal("cacheWriteTokens" in budget.counters, false);
+    budget.countCacheWriteTokens(5);
+    assert.deepEqual(budget.counters, { iterations: 0, actions: 0, elapsedMs: 0, inputTokens: 14, outputTokens: 3, cachedTokens: 10, cacheWriteTokens: 5 });
   });
 });
 

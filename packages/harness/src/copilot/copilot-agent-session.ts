@@ -83,7 +83,7 @@ export class CopilotAgentSession implements AgentSession {
       case "assistant.turn_start":
         return this.countCall();
       case "assistant.usage":
-        return this.countTokens(event.data.inputTokens, event.data.outputTokens, event.data.cacheReadTokens);
+        return this.countTokens(event.data);
       case "session.error":
         this.pendingError =
           this.wiring.channel === undefined
@@ -105,12 +105,13 @@ export class CopilotAgentSession implements AgentSession {
     if (budget.stopped) void this.session.abort();
   }
 
-  /** Counts the tokens of a call the SDK makes itself, cache read included; a gateway counts those of the calls it sees. */
-  private countTokens(input: number | undefined, output: number | undefined, cached: number | undefined): void {
+  /** Counts the tokens of a call the SDK makes itself, those its cache read and wrote included; a gateway counts those of the calls it sees. */
+  private countTokens(usage: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number }): void {
     const budget = this.wiring.budget;
     if (this.wiring.channel !== undefined || budget === undefined) return;
-    budget.countTokens(input ?? 0, output ?? 0);
-    budget.countCachedTokens(cached ?? 0);
+    budget.countTokens(usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+    budget.countCachedTokens(usage.cacheReadTokens ?? 0);
+    budget.countCacheWriteTokens(usage.cacheWriteTokens ?? 0);
   }
 
   private reportCall(callId: string, tool: string, args: unknown): void {
