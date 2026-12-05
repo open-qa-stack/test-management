@@ -12,6 +12,18 @@ export function checkable(text: string): boolean {
 }
 
 /**
+ * Whether a text is put together from parts each of which was seen, such as a full name from a first and a last name.
+ *
+ * @param text - The text.
+ * @param seen - Whether a part was seen.
+ * @returns `true` when the text holds two checkable parts or more, cut at spaces and commas, each seen; a part too short to check, such as a house number, is left aside.
+ */
+export function assembled(text: string, seen: (part: string) => boolean): boolean {
+  const parts = text.split(/[\s,]+/).filter(checkable);
+  return parts.length > 1 && parts.every(seen);
+}
+
+/**
  * Whether a text was observed in what the tools returned: spaces collapsed and case aside, it is part of one
  * of their texts. Every gate that asks whether something was seen or read asks it this way.
  *

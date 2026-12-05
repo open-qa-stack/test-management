@@ -14,7 +14,7 @@ import {
 import { redactText, scopedToolName, secretForms, WRITING_METHODS, type ApiMethod } from "@open-qa-stack/tools";
 import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
-import { checkable, observed, sameText } from "./observed.ts";
+import { assembled, checkable, observed, sameText } from "./observed.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
 import { apiPlanTool, apiRefusals, withoutScreen } from "./api-plan-checks.ts";
@@ -917,8 +917,10 @@ export class PlanProposal {
     const tool = (source: string) => (screens.watches(source) ? scopedToolName(source, "goto") : reads.firstTool(source));
     const read = (source: string) => (screens.watches(source) ? screens.looks(source) > 0 : tool(source) === undefined || reads.read(source));
     // What the agent typed in a field is no value the application gave; the address a click led to is one, such as an identifier no line shows.
-    const showed = (source: string, text: string) =>
+    const shownWhole = (source: string, text: string) =>
       screens.watches(source) ? screens.showsUntyped(source, text) || screens.reached(source, text) : tool(source) === undefined || reads.shows(source, text);
+    // A value a test puts together from the fields its source showed apart, such as a first and a last name, was read too.
+    const showed = (source: string, text: string) => shownWhole(source, text) || assembled(text, (part) => shownWhole(source, part));
     const anywhere = (text: string) => applications.some((application) => screens.shows(application, text)) || reads.shows(undefined, text);
     const unread = [...new Set(scenario.sources.map((cited) => cited.source))]
       .filter((source) => !read(source))
