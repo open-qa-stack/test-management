@@ -76,6 +76,8 @@ export interface ReviewedTest {
   readonly update?: true;
   /** For an update, the files of blocks it changes, each with how many tests follow it; none when it changes none. */
   readonly blocks?: readonly UpdatedBlocks[];
+  /** The blocks its design created for it, which enter the repository with it. */
+  readonly newBlocks?: readonly NewBlock[];
 }
 
 /** A remark of an agent that reviewed a test: on its coherence with its scenario, or on its code. */
@@ -129,8 +131,6 @@ export interface TestProposal extends ReviewedTest {
   readonly replayed?: readonly ReplayedTest[];
   /** The applications a journey goes through, for a test that acts on several; none for a test of one application. */
   readonly applications?: readonly string[];
-  /** The blocks its design created for it, which enter the repository with it. */
-  readonly newBlocks?: readonly NewBlock[];
   /** The blocks it uses that its design did not create for it, each as `<application>/<name>`. */
   readonly reusedBlocks?: readonly string[];
   /** The blocks it uses that its design created for another test to review, with where that one stands: validated first. */

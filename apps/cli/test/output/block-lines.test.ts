@@ -23,6 +23,14 @@ describe("the lines of a block", () => {
     assert.equal(blockLines({ ...BLOCK, usedBy: { tests: [], journeys: ["c.spec.ts"] } }).at(-2), "  used by 1 journey");
   });
 
+  it("name the blocks it needs before it, with the input each gives", () => {
+    const requires = [
+      { application: "shop", name: "signIn", title: "Sign in", path: "apps/shop/blocks/session.ts", input: "session", data: "session" },
+      { application: "desk", name: "openOrder", title: "Open an order", path: "apps/desk/blocks/orders.ts", input: "order", data: "orderId" },
+    ];
+    assert.equal(blockLines({ ...BLOCK, requires })[1], "  needs before it shop/signIn, which gives session; desk/openOrder, which gives order");
+  });
+
   it("say how it last ended, and that it never ran without a state", () => {
     assert.equal(blockLines(BLOCK).at(-1), "  never run");
     assert.equal(

@@ -249,10 +249,15 @@ export const signOut = (page: Page) => test.step("Sign out", async () => {});
         { path: "journeys/order.spec.ts", kind: "journey", imports: ["../apps/shop/blocks/cart.ts"] },
       ],
       journeys: [{ path: "journeys/order.spec.ts", code: [] }],
+      tests: [
+        { path: "apps/shop/blocks/cart.spec.ts", code: [] },
+        { path: "apps/shop/tests/cart/add.spec.ts", code: [] },
+        { path: "apps/shop/tests/cart/broken.spec.ts", code: undefined },
+      ],
     });
   });
 
   it("gives nothing for a repository without applications", async () => {
-    assert.deepEqual(await blockSources(await repository({}), LAYOUT), { files: [], importers: [], journeys: [] });
+    assert.deepEqual(await blockSources(await repository({}), LAYOUT), { files: [], importers: [], journeys: [], tests: [] });
   });
 });

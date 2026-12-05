@@ -29,6 +29,17 @@ describe("the blocks the sheet of a scenario tells", () => {
     ]);
   });
 
+  it("tell the blocks each needs before it, whose outputs give its inputs", () => {
+    const requires = [
+      { application: "shop", name: "signIn", title: "Sign in", path: "apps/shop/blocks/signIn.ts", input: "session", data: "session" },
+      { application: "shop", name: "openCart", title: "Open the cart", path: "apps/shop/blocks/openCart.ts", input: "id", data: "cartId" },
+    ];
+    assert.match(
+      blockSheet("apps/shop/tests/a.spec.ts", ["shop"], [{ ...BLOCKS[0]!, requires }])[1]!,
+      /Opens an order\. \(needs before it: signIn, whose output gives session; openCart, whose output gives id\)$/,
+    );
+  });
+
   it("are none when no application of the scenario has a block", () => {
     assert.deepEqual(blockSheet("apps/crm/tests/a.spec.ts", ["crm"], BLOCKS), []);
   });

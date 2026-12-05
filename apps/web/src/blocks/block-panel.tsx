@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { journeyHref } from "../journeys/journey-paths.ts";
+import { blocksHref } from "./blocks-paths.ts";
 import type { Block } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
@@ -39,7 +40,7 @@ function Uses({ block, titles }: { readonly block: Block; readonly titles: Reado
 
 /**
  * A block in a panel at the right of the table: its title and its application, where it is written, its identifier, what it does,
- * what it takes and gives back, the steps it goes through, how a test calls it, the tests and the journeys that use it, how many of them a
+ * what it takes, the blocks it needs before it, and what it gives back, the steps it goes through, how a test calls it, the tests and the journeys that use it, how many of them a
  * change of it runs again, and its code, folded and read only: a change of it is made and reviewed as that of a test is.
  *
  * @param props - The block, the title of each test by its path, and the link that closes the panel.
@@ -73,6 +74,24 @@ export function BlockPanel({
             ))}
           </ul>
         )}
+      </section>
+      <section className="block-part">
+        <h3>{t("blocks.panel.requires")}</h3>
+        {block.requires === undefined ? (
+          <p className="small muted">{t("blocks.panel.noRequirement")}</p>
+        ) : (
+          <ul className="block-uses">
+            {block.requires.map(({ path, name, title, application, input }) => (
+              <li key={`${path}#${name}#${input}`} className="small">
+                <a href={blocksHref({ opened: { path, name } })}>{title}</a>{" "}
+                <span className="muted">
+                  ({applicationName(application)}) · {t("blocks.panel.requirement", { input })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="small muted">{t("blocks.panel.requiresNote")}</p>
       </section>
       <section className="block-part">
         <h3>{t("blocks.panel.output")}</h3>

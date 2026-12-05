@@ -2,9 +2,9 @@ import type { Block, BlockAnomaly } from "@open-qa-stack/domain";
 
 /**
  * @param block - A block of the catalogue.
- * @returns The line that names it, with its signature and its title, then its description, what uses it and how it last ended.
+ * @returns The line that names it, with its signature and its title, then its description, the blocks it needs before it, what uses it and how it last ended.
  */
-export function blockLines({ application, name, title, inputs, output, description, path, usedBy, state }: Block): string[] {
+export function blockLines({ application, name, title, inputs, output, description, path, usedBy, requires, state }: Block): string[] {
   const signature = `${name}(${inputs.map((input) => `${input.name}: ${input.type}`).join(", ")})${output === undefined ? "" : `: ${output}`}`;
   const used = [
     ...(usedBy.tests.length === 0 ? [] : [`${usedBy.tests.length} ${usedBy.tests.length === 1 ? "test" : "tests"}`]),
@@ -13,6 +13,9 @@ export function blockLines({ application, name, title, inputs, output, descripti
   return [
     `${application}  ${signature}  "${title}"  ${path}`,
     ...(description === undefined ? [] : [`  ${description}`]),
+    ...(requires === undefined
+      ? []
+      : [`  needs before it ${requires.map((needed) => `${needed.application}/${needed.name}, which gives ${needed.input}`).join("; ")}`]),
     `  used by ${used.length === 0 ? "nothing" : used.join(" and ")}`,
     `  ${state === undefined ? "never run" : `last ${state.result} in execution ${state.execution} at ${state.ranAt}`}`,
   ];

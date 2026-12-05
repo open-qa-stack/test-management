@@ -286,6 +286,7 @@ export type { TestDecisionStorePort } from "./test-review/test-decision-store-po
 export type { DesignedProposal, ReviewCatalogStorePort } from "./test-review/review-catalog-store-port.ts";
 export { UnknownProposalError } from "./test-review/unknown-proposal-error.ts";
 export { updatedBlocks, type UpdatedBlocks } from "./test-review/updated-blocks.ts";
+export { blocksInReview, type BlockInReview } from "./test-review/blocks-in-review.ts";
 export { blockOrderRefusal, borrowedBlocks, followersOf, type BlockedProposal, type BorrowedBlock, type NewBlock } from "./test-review/block-order.ts";
 export {
   DEFECT_SEVERITIES,
@@ -381,6 +382,7 @@ export type {
   WrittenExpression,
 } from "./blocks/journey.ts";
 export { journeyChain, type ChainableBlock } from "./blocks/journey-chain.ts";
+export { blockRequirements, type BlockRequirement } from "./blocks/block-requirements.ts";
 export { additionRequest, additionSources, sameSource, type AdditionSource, type JourneyAddition } from "./blocks/journey-addition.ts";
 export { journeyPassage } from "./blocks/journey-passage.ts";
 export { UnknownJourneyError } from "./blocks/unknown-journey-error.ts";

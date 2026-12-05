@@ -66,6 +66,7 @@ export type { FileState } from "../configuration-life/file-state.ts";
 export type { DocumentList, StoredDocument, StoredDocumentSummary } from "../knowledge-documents/stored-document.ts";
 export type { RepositoryTest, RepositoryTestAnomaly, RepositoryTestList } from "../repository-tests/repository-test.ts";
 export type { Block, BlockAnomaly, BlockCatalog, BlockInput, BlockUse } from "../blocks/block.ts";
+export type { BlockRequirement } from "../blocks/block-requirements.ts";
 export type { ChainedBlock, ChainedRelay, CrossedApplication, InputSource, JourneyData, JourneyReading, LinkPassage, PassedLink } from "../blocks/journey.ts";
 export { additionRequest, additionSources, sameSource, type AdditionSource, type JourneyAddition } from "../blocks/journey-addition.ts";
 export type { RepositorySyncReport } from "../repository/repository-sync-report.ts";
@@ -154,6 +155,7 @@ export {
 } from "../defects/defect.ts";
 export { SET_ASIDE_REASONS } from "../test-review/test-review.ts";
 export type { UpdatedBlocks } from "../test-review/updated-blocks.ts";
+export { blocksInReview, type BlockInReview } from "../test-review/blocks-in-review.ts";
 export type { BorrowedBlock, NewBlock } from "../test-review/block-order.ts";
 export { defectMovesFrom } from "../defects/defect-life.ts";
 export {

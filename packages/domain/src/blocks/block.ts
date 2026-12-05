@@ -1,3 +1,4 @@
+import type { BlockRequirement } from "./block-requirements.ts";
 import type { Journey } from "./journey.ts";
 
 /** A value a block takes, beside the page, the context or the client it acts with. */
@@ -62,6 +63,8 @@ export interface Block {
   readonly code: string;
   /** The tests and the journeys that import it. */
   readonly usedBy: BlockUse;
+  /** The blocks it needs before it, whose outputs the tests and the journeys that call it give to its inputs; none for a block given none. */
+  readonly requires?: readonly BlockRequirement[];
   /** How it last ended; none for a block no execution kept ran, or whose title another block bears. */
   readonly state?: BlockState;
 }
