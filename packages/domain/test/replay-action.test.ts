@@ -79,7 +79,7 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(() => replayActionOf(step("click"))).toThrow(
       new BrowsingRefusedError("Step 3 acts on an element no locator tells apart: cut it out of the recording, or record it again."),
     );
-    expect(() => replayActionOf(step("click", { locator: 'page.locator("#pay")' }))).toThrow(BrowsingRefusedError);
+    expect(() => replayActionOf(step("click", { locator: 'page.locator("#pay").focus()' }))).toThrow(BrowsingRefusedError);
     // A step on the tab of another application acts on its tab, which its locator names.
     expect(() => replayActionOf(step("click", { locator: CITY, application: "desk" }))).toThrow(BrowsingRefusedError);
     expect(() => replayActionOf(step("fill", { locator: CITY, code: "// A password was typed." }))).toThrow(

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import type { TracedAction, TracedLocator } from "@open-qa-stack/domain";
+import type { TextPattern, TracedAction, TracedLocator } from "@open-qa-stack/domain";
 
 /** What the bundle of Playwright gives that a trace is read with: its archives, and its locators as a list of parts. */
 interface CoreBundle {
@@ -37,14 +37,28 @@ interface Where {
   readonly url: string;
 }
 
-/** The locator of a selector of the trace, as a list of parts; none for a selector it cannot read. */
+/**
+ * The locator of a selector of the trace, as a list of parts; none for a selector it cannot read.
+ *
+ * @remarks
+ * Playwright writes the parts as JSON, where a regular expression is an empty object: while it writes them, a pattern
+ * writes its source and its flags instead, so that a text or a name found by one is kept.
+ */
 function locatorOf(selector: unknown): TracedLocator | undefined {
   if (typeof selector !== "string") return undefined;
+  Object.defineProperty(RegExp.prototype, "toJSON", { configurable: true, value: patternJson });
   try {
     return JSON.parse(iso.asLocator("jsonl", selector)) as TracedLocator;
   } catch {
     return undefined;
+  } finally {
+    Reflect.deleteProperty(RegExp.prototype, "toJSON");
   }
+}
+
+/** A regular expression as JSON, its source and its flags. */
+function patternJson(this: RegExp): TextPattern {
+  return { pattern: this.source, flags: this.flags };
 }
 
 /** What one context of the browser did, from the lines of its file, each action at its time on the monotonic clock. */

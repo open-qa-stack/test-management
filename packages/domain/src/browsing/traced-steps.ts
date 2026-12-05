@@ -1,15 +1,16 @@
 import { baseUrlVariable } from "../config/base-url-variable.ts";
 import { tabVariable } from "../test-repository/tab-variable.ts";
 import { PRESSED_KEYS, type PressedKey, type RecordedStep } from "./shared-browser.ts";
+import type { TextMatch } from "./locator-element.ts";
 import { stepOf, type StepAction } from "./step-code.ts";
 
 /** A locator as the trace of a run names it, a part after the other: its kind, what it looks for, and how. */
 export interface TracedLocator {
-  /** `role`, `label`, `test-id`, `text`, or another kind no recording writes. */
+  /** `role`, `label`, `test-id`, `text`, `default` for a selector, a filter, or another kind no recording writes. */
   readonly kind: string;
-  /** The role, the label, the test id or the text. */
-  readonly body: string;
-  readonly options: { readonly name?: string; readonly exact?: boolean };
+  /** The role, the label, the test id, the text or the pattern, the selector, or the locator of an element held as the trace writes it. */
+  readonly body: TextMatch;
+  readonly options: { readonly name?: TextMatch; readonly exact?: boolean };
   /** The part it is looked for in. */
   readonly next?: TracedLocator;
 }
@@ -46,25 +47,38 @@ const SECRET = /pass|secret|token|mot de passe/i;
 /** A string as a recording writes it. */
 const quote = (text: string) => JSON.stringify(text);
 
-/** An element by its role, label, test id or text, as a recording writes it; none for another kind. */
+/** A text as a recording writes it: quoted, or a pattern as JavaScript writes it. */
+const textCode = (text: TextMatch) => (typeof text === "string" ? quote(text) : `/${text.pattern}/${text.flags}`);
+
+/** The text a locator looks for, for a text: none for a pattern. */
+const textOf = (text: TextMatch | undefined) => (typeof text === "string" ? text : "");
+
+/** A selector of the trace that is one of CSS: none written for another engine, such as XPath, or for a part of a locator Playwright writes as a selector. */
+const CSS_SELECTOR = /^(?![a-z-]+=|internal:|\/|\.\.|\()(?!.*>>)/;
+
+/** An element by its role, label, test id, text or CSS selector, as a recording writes it; none for another kind, or a pattern. */
 function elementCode({ kind, body, options }: TracedLocator): string | undefined {
+  const { name } = options;
+  if (typeof body !== "string" || (name !== undefined && typeof name !== "string")) return undefined;
   switch (kind) {
     case "role":
-      if (options.name === undefined) return `getByRole(${quote(body)})`;
-      return `getByRole(${quote(body)}, { name: ${quote(options.name)}${options.exact === true ? ", exact: true" : ""} })`;
+      if (name === undefined) return `getByRole(${quote(body)})`;
+      return `getByRole(${quote(body)}, { name: ${quote(name)}${options.exact === true ? ", exact: true" : ""} })`;
     case "label":
       return `getByLabel(${quote(body)}, { exact: true })`;
     case "test-id":
       return `getByTestId(${quote(body)})`;
     case "text":
       return `getByText(${quote(body)}, { exact: true })`;
+    case "default":
+      return CSS_SELECTOR.test(body) ? `locator(${quote(body)})` : undefined;
     default:
       return undefined;
   }
 }
 
 /** The kinds of the parts of a traced locator that narrow what the part before finds. */
-const FILTERS = new Set(["first", "last", "nth", "has-text"]);
+const FILTERS = new Set(["first", "last", "nth", "has-text", "has-not-text", "has", "hasNot", "visible", "filter-visible"]);
 
 /** A part that narrows what the part before finds, as a recording writes it; none for one it does not write. */
 function filterCode({ kind, body, options }: TracedLocator): string | undefined {
@@ -74,32 +88,57 @@ function filterCode({ kind, body, options }: TracedLocator): string | undefined 
     case "last":
       return "last()";
     case "nth":
-      return /^\d+$/.test(body) ? `nth(${body})` : undefined;
+      return /^\d+$/.test(body as string) ? `nth(${body as string})` : undefined;
+    case "visible":
+      return "filter({ visible: true })";
+    case "filter-visible":
+      return `filter({ visible: ${body === "true"} })`;
+    case "has":
+    case "hasNot": {
+      const held = heldCode(JSON.parse(body as string) as TracedLocator);
+      return held === undefined ? undefined : `filter({ ${kind}: page.${held} })`;
+    }
     default:
-      // A text held, whatever its case, as the filter of a locator matches one; a pattern, or a text matched in its case, is none.
-      return typeof body === "string" && options.exact !== true ? `filter({ hasText: ${quote(body)} })` : undefined;
+      // A text held or not whatever its case, or a pattern, as the filter of a locator matches one; a text matched in its case is none.
+      return options.exact === true ? undefined : `filter({ ${kind === "has-text" ? "hasText" : "hasNotText"}: ${textCode(body)} })`;
   }
 }
 
+/** The parts of a traced locator, each with the filters that narrow it, in order. */
+function groupsOf(locator: TracedLocator): { readonly part: TracedLocator; readonly filters: TracedLocator[] }[] {
+  const groups: { readonly part: TracedLocator; readonly filters: TracedLocator[] }[] = [];
+  // The first part is never a filter: a trace starts with what it looks for.
+  for (let part: TracedLocator | undefined = locator; part !== undefined; part = part.next)
+    if (FILTERS.has(part.kind)) groups.at(-1)!.filters.push(part);
+    else groups.push({ part, filters: [] });
+  return groups;
+}
+
+/** The code of an element each element found holds or not, after `page.`: one part, whose filters hold no element in turn; none for another. */
+function heldCode(locator: TracedLocator): string | undefined {
+  const [group, ...others] = groupsOf(locator);
+  if (others.length > 0 || group!.filters.some(({ kind }) => kind === "has" || kind === "hasNot")) return undefined;
+  const parts = [elementCode(group!.part), ...group!.filters.map(filterCode)];
+  return parts.includes(undefined) ? undefined : parts.join(".");
+}
+
 /**
- * The locator of a recording that finds what a traced one does: an element by its role and name, label, test id or
- * text, inside a part of the page by its role and name when it is looked for in one, each narrowed to the first, the
- * last or the nth of those found, or to those that hold a text.
+ * The locator of a recording that finds what a traced one does: an element by its role and name, label, test id, text
+ * or CSS selector, inside a part of the page by its role and name when it is looked for in one, each narrowed to the
+ * first, the last or the nth of those found, to those that hold a text or a pattern or not, to those that hold an
+ * element or not, or to those visible or not.
  *
  * @remarks
- * A recording finds a label or a text whole, as its replay does. Any other locator — a CSS selector, another filter, a
- * chain of more parts — gives none: the step says no locator tells its element apart.
+ * A recording finds a label or a text whole, as its replay does. Any other locator — a selector of another engine than
+ * CSS, a name or a text found by a pattern, a chain of more parts — gives none: the step says no locator tells its
+ * element apart.
  *
  * @param locator - The locator, as the trace names it.
  * @returns Its code, such as `page.getByRole("row").filter({ hasText: "Lyon" }).getByRole("button", { name: "Pay" })`;
  * none for a locator a recording does not write.
  */
 export function tracedLocatorCode(locator: TracedLocator): string | undefined {
-  const groups: { readonly part: TracedLocator; readonly filters: TracedLocator[] }[] = [];
-  // The first part is never a filter: a trace starts with what it looks for.
-  for (let part: TracedLocator | undefined = locator; part !== undefined; part = part.next)
-    if (FILTERS.has(part.kind)) groups.at(-1)!.filters.push(part);
-    else groups.push({ part, filters: [] });
+  const groups = groupsOf(locator);
   if (groups.length > 2 || (groups.length === 2 && locator.kind !== "role")) return undefined;
   // The part of the page an element is looked in is found by its role and name, its name held.
   const parts = groups.flatMap(({ part, filters }, at) => [
@@ -164,7 +203,7 @@ function actionOf(action: TracedAction, opened: boolean, credentials: ReadonlyMa
       const variable = typeof value === "string" ? credentials.get(value) : undefined;
       if (variable !== undefined) return { kind: "credential", ...on, variable };
       // A secret typed by a test is kept by no recording: its value is left out, as a password typed on a browser is.
-      const secret = typeof value !== "string" || SECRET.test(`${action.locator?.body ?? ""} ${action.locator?.options.name ?? ""}`);
+      const secret = typeof value !== "string" || SECRET.test(`${textOf(action.locator?.body)} ${textOf(action.locator?.options.name)}`);
       return { kind: "fill", ...on, ...(secret ? {} : { value }) };
     }
     case "selectOption": {

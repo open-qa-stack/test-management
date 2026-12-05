@@ -387,7 +387,15 @@ export { cutSteps } from "./browsing/cut-steps.ts";
 export { MAX_BLOCK_TITLE, recordingBlock, type WrittenBlock } from "./browsing/recording-block.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
 export { MAX_EXPECTED_TEXT, stepOf, type Shown, type StepAction } from "./browsing/step-code.ts";
-export { locatorElement, type LocatedElement, type LocatorFilter } from "./browsing/locator-element.ts";
+export {
+  locatorElement,
+  type FoundElement,
+  type HeldElement,
+  type LocatedElement,
+  type LocatorFilter,
+  type TextMatch,
+  type TextPattern,
+} from "./browsing/locator-element.ts";
 export { tracedLocatorCode, tracedSteps, type TracedAction, type TracedLocator, type TracedTab } from "./browsing/traced-steps.ts";
 export { replayActionOf, type Given, type ReplayAction, type Shows } from "./browsing/replay-action.ts";
 export type { AgentScreenEvent } from "./browsing/agent-screen.ts";

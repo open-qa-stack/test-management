@@ -1,4 +1,4 @@
-import type { LocatorFilter } from "@open-qa-stack/domain";
+import type { HeldElement, LocatedElement, LocatorFilter, TextMatch } from "@open-qa-stack/domain";
 import type { Locator, Page } from "playwright-core";
 
 /** The part of the page an element is looked for in, such as the row of a table that holds it: by role, and a part of its accessible name. */
@@ -57,32 +57,46 @@ export type NameMatch = "exact" | "part";
  * part that holds it as a part of its name.
  *
  * @param page - The page to search.
- * @param target - The element, by role and name, label, test id or text, inside a part of the page or not.
+ * @param target - The element, by role and name, label, test id, text or CSS selector, inside a part of the page or not.
  * @param match - How the name of a target found by role is matched; exactly by default.
  * @returns A locator for it.
  */
-export function locate(page: Page, target: Target, match: NameMatch = "exact"): Locator {
+export function locate(page: Page, target: Target | LocatedElement, match: NameMatch = "exact"): Locator {
   const scope = target.within;
   const base: Page | Locator =
-    scope === undefined ? page : narrowed(page.getByRole(scope.role as AriaRole, scope.name === undefined ? {} : { name: scope.name }), scope.filters);
-  if ("role" in target) {
-    return narrowed(
-      base.getByRole(target.role as AriaRole, target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) }),
-      target.filters,
-    );
-  }
-  if ("label" in target) return narrowed(base.getByLabel(target.label, { exact: true }), target.filters);
-  if ("testId" in target) return narrowed(base.getByTestId(target.testId), target.filters);
-  return narrowed(base.getByText(target.text, { exact: true }), target.filters);
+    scope === undefined ? page : narrowed(page, page.getByRole(scope.role as AriaRole, scope.name === undefined ? {} : { name: scope.name }), scope.filters);
+  return narrowed(page, found(base, target, match), target.filters);
 }
 
-/** What a locator finds, narrowed by each filter in turn: to the first, the last or the nth, or to those that hold a text. */
-function narrowed(locator: Locator, filters: readonly LocatorFilter[] = []): Locator {
-  return filters.reduce(
-    (found, filter) =>
-      "first" in filter ? found.first() : "last" in filter ? found.last() : "nth" in filter ? found.nth(filter.nth) : found.filter({ hasText: filter.hasText }),
-    locator,
-  );
+/** What a part of a locator finds, from the page or from the part that holds it. */
+function found(base: Page | Locator, target: Target | HeldElement, match: NameMatch): Locator {
+  if ("role" in target)
+    return base.getByRole(target.role as AriaRole, target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) });
+  if ("label" in target) return base.getByLabel(target.label, { exact: true });
+  if ("testId" in target) return base.getByTestId(target.testId);
+  if ("css" in target) return base.locator(target.css);
+  return base.getByText(target.text, { exact: true });
+}
+
+/** A text to match, or a pattern. */
+const matched = (text: TextMatch): string | RegExp => (typeof text === "string" ? text : new RegExp(text.pattern, text.flags));
+
+/**
+ * What a locator finds, narrowed by each filter in turn: to the first, the last or the nth, to those that hold a text or
+ * a pattern or not, to those that hold an element of the page or not, or to those visible or not.
+ */
+function narrowed(page: Page, locator: Locator, filters: readonly LocatorFilter[] = []): Locator {
+  const held = (element: HeldElement) => narrowed(page, found(page, element, "exact"), element.filters);
+  return filters.reduce((kept, filter) => {
+    if ("first" in filter) return kept.first();
+    if ("last" in filter) return kept.last();
+    if ("nth" in filter) return kept.nth(filter.nth);
+    if ("hasText" in filter) return kept.filter({ hasText: matched(filter.hasText) });
+    if ("hasNotText" in filter) return kept.filter({ hasNotText: matched(filter.hasNotText) });
+    if ("has" in filter) return kept.filter({ has: held(filter.has) });
+    if ("hasNot" in filter) return kept.filter({ hasNot: held(filter.hasNot) });
+    return kept.filter({ visible: filter.visible });
+  }, locator);
 }
 
 /**

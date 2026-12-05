@@ -201,6 +201,22 @@ describe("a page a person drives from the console", () => {
       { kind: "expect", element: { role: "option", name: "Car", within: { role: "combobox", filters: [{ first: true }] } }, shows: { count: 1 } },
       valueOf,
     );
+    // By a CSS selector, a pattern held or not, an element held or not, and whether it is visible.
+    await page.replay({ kind: "expect", element: { css: "button", filters: [{ hasText: { pattern: "^as", flags: "i" } }] }, shows: { count: 1 } }, valueOf);
+    await page.replay(
+      { kind: "expect", element: { role: "button", filters: [{ hasNotText: "Ask" }, { hasNotText: { pattern: "ock", flags: "" } }] }, shows: { count: 0 } },
+      valueOf,
+    );
+    await page.replay(
+      {
+        kind: "expect",
+        element: { css: "select", filters: [{ has: { role: "option", name: "Car", filters: [{ last: true }] } }, { hasNot: { css: "optgroup" } }] },
+        shows: { count: 1 },
+      },
+      valueOf,
+    );
+    await page.replay({ kind: "expect", element: { text: "Plain", filters: [{ visible: true }] }, shows: { count: 2 } }, valueOf);
+    await page.replay({ kind: "expect", element: { css: "div", filters: [{ visible: false }] }, shows: { count: 0 } }, valueOf);
     // Or that it does not: an element hidden, a text it does not show, so many elements or any other number.
     const PLAIN = { text: "Plain" };
     await page.replay({ kind: "expect", element: { text: "Nowhere" }, not: true }, valueOf);

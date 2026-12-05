@@ -129,6 +129,25 @@ describe("the actions a run did, as its trace keeps them", () => {
     ]);
   });
 
+  it("keep the pattern a text is found by, as its source and its flags", async () => {
+    const selector = "internal:role=row >> internal:has-text=/ly\\/on/i";
+    const file = await archive("pattern.zip", {
+      "trace.trace": jsonl(
+        { type: "before", callId: "c@1", startTime: 100, method: "click", params: { selector } },
+        snapshot("c@1", "after", "http://localhost:3000/"),
+      ),
+    });
+    const [action] = await traceActions(file);
+    assert.deepEqual(action?.locator, {
+      kind: "role",
+      body: "row",
+      options: { attrs: [] },
+      next: { kind: "has-text", body: { pattern: "ly\\/on", flags: "i" }, options: {} },
+    });
+    // Patterns are written so only while the trace is read.
+    assert.equal(JSON.stringify(/x/), "{}");
+  });
+
   it("are refused for a file that is no archive", async () => {
     const file = join(workspace, "not.zip");
     writeFileSync(file, "zip");
