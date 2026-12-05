@@ -362,7 +362,7 @@ export class TestProposals {
           blocks: {
             type: "array",
             description:
-              'The block files the test creates, given again with each run: for a business action of an application the scenario acts on that no block of the sheet does. Each exported function is a block whose body returns its step, await test.step("<what it does>", async () => { … }), of a name and a title no other block has; the test imports it. A test that repairs one the repository has may also give again, changed, a block file that test imports, under its name: every test that uses its blocks follows.',
+              'The block files the test creates, given again with each run: for a business action of an application the scenario acts on that no block of the sheet does. Each exported function is a block whose body returns its step, await test.step("<what it does>", async () => { … }), of a name and a title no other block has; the test imports it. A block acts and asserts nothing: the relay and the assertions of each step stay in the test, after its call. A test that repairs one the repository has may also give again, changed, a block file that test imports, under its name: every test that uses its blocks follows.',
             items: {
               type: "object",
               properties: {

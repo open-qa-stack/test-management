@@ -153,4 +153,20 @@ describe("the outline of a test", () => {
       ["page.goto", "page.getByRole", "page.keyboard.press", "signIn", "search.fill", "request.get", "seed", "deskApi.post"],
     );
   });
+
+  it("reads a block given a fixture the test takes as an action, such as the one of another application of a journey", async () => {
+    const text = [
+      `test("Journey", async ({ page, customerSelfService, ledger: books }, testInfo) => {`,
+      `  await signIn(customerSelfService);`,
+      `  await openBooks(books.page, "2026");`,
+      `  log(customerSelfService.name());`,
+      `  note(testInfo);`,
+      `});`,
+    ].join("\n");
+    const outline = await outlineOf(text);
+    assert.deepEqual(
+      outline.actions.map((start) => text.slice(start).split("(")[0]),
+      ["signIn", "openBooks"],
+    );
+  });
 });

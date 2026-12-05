@@ -217,7 +217,7 @@ describe("the gates of a test of an API", () => {
     );
   });
 
-  it("refuses a test that opens a browser, and one that drops a status or a value the plan expects; any matcher of equality holds", async () => {
+  it("refuses a test that opens a browser, and one that drops a status or a value the plan expects; any matcher of equality and any name holds", async () => {
     const proposals = opened("passed");
     const browsing = String(
       ((await run(proposals, content.replace("async ({ request }, testInfo)", "async ({ request, page: tab }, testInfo)"))) as { error: string }).error,
@@ -242,6 +242,9 @@ describe("the gates of a test of an API", () => {
     assert.match(dropped, /Refused \(TEST-ANSWER\): step 2 must assert expect\(response2\.status\(\)\)\.toBe\(200\);/);
     const equal = content.replace("expect(body1.customer.active).toBe(true);", "expect( body1.customer.active ).toStrictEqual(true)");
     assert.match(String(await run(proposals, equal)), /^Run of the file: passed\./);
+    // The test may name the response and the body of a call as it likes.
+    const renamed = content.replace(/\bbody1\b/g, "created").replace(/\bresponse1\b/g, "createdResponse");
+    assert.match(String(await run(proposals, renamed)), /^Run of the file: passed\./);
   });
 
   it("leaves a step the test lacks, and one that makes no call, to the gates of every test", async () => {
