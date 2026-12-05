@@ -109,10 +109,14 @@ describe("the screens of the browser are covered in full", () => {
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
       if (request.path === "/api/sessions" && request.method === "POST") {
-        openings.push(JSON.parse(request.body!));
-        return openings.length === 1
-          ? { status: 404, body: JSON.stringify({ code: "unknown_recording", detail: "No such recording." }) }
-          : answer({ id: "s-1" });
+        const opening = JSON.parse(request.body!) as object;
+        openings.push(opening);
+        // Each first opening of a screen is refused, and the next opens.
+        if (openings.length % 2 === 1)
+          return "recording" in opening
+            ? { status: 404, body: JSON.stringify({ code: "unknown_recording", detail: "No such recording." }) }
+            : refused("The page changed since it was shown.");
+        return answer({ id: "s-1" });
       }
       if (request.path === "/api/configuration") return answer(configuration);
       if (request.path === "/api/configuration/revisions") {
@@ -258,6 +262,29 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByText("Someone saved another revision.").waitFor();
         await page.getByRole("button", { name: "Retirer" }).click();
         await page.getByText("Rien n’est interdit aux agents dans cette application.").waitFor();
+
+        // The person asks the agents something of an element, once refused, then of the page whole.
+        await page.goto("http://console.test/#/browser?id=b-1");
+        await page.getByRole("button", { name: "Demander aux agents" }).click();
+        await page.getByText("Cliquez l’élément ou la zone sur lequel porte votre demande.").waitFor();
+        await frame.getByRole("button", { name: "Ask" }).click();
+        await page.waitForURL(/panel=ask$/);
+        await page.getByText("Élément désigné :").waitFor();
+        await page.getByLabel("Votre demande").fill("Pourquoi ce bouton ?");
+        await page.getByRole("button", { name: "Lancer" }).click();
+        await page.getByText("The page changed since it was shown.").waitFor();
+        await page.goto("http://console.test/#/browser?id=b-1");
+        await page.getByRole("button", { name: "Demander aux agents" }).click();
+        await page.getByRole("button", { name: "Toute la page" }).click();
+        await page.waitForURL(/panel=ask$/);
+        await page.getByText("Page :").waitFor();
+        await page.getByLabel("Votre demande").fill("Teste cette page.");
+        await page.getByRole("button", { name: "Lancer" }).click();
+        await page.waitForURL(/#\/agent\/sessions\/s-1$/);
+        assert.deepEqual(openings.slice(2), [
+          { request: "Pourquoi ce bouton ?", browser: { id: "b-1", element: { generation: 1, node: 8 } } },
+          { request: "Teste cette page.", browser: { id: "b-1" } },
+        ]);
 
         // Back on the browser, which the person closes; then one closed elsewhere.
         await page.goto("http://console.test/#/browser?id=b-1");

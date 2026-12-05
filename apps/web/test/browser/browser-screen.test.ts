@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, it } from "vitest";
 import type { OqasConfig, RecordedStep, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
-import { browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
+import { askHref, browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
-import { LiveScreen, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
+import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
+import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
 import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
 import { StepMarking } from "../../src/browser/step-marking.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
@@ -181,7 +182,7 @@ describe("the screen of a browser open", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -192,7 +193,7 @@ describe("the screen of a browser open", () => {
     const html = live({ browser: IDLE, state: "reconnecting" });
     assert.match(
       textOf(html),
-      /Enregistrer Interdire aux agents Interdictions Fermer le navigateur Connexion perdue, nouvelle tentative… Étapes enregistrées Lancez « Enregistrer »/,
+      /Enregistrer Demander aux agents Interdire aux agents Interdictions Fermer le navigateur Connexion perdue, nouvelle tentative… Étapes enregistrées Lancez « Enregistrer »/,
     );
     assert.doesNotMatch(textOf(html), /Insérer un identifiant/);
     assert.match(
@@ -235,8 +236,9 @@ describe("what the person does on the screens of the browsers", () => {
       arm: (credential) => done.push(["arm", credential]),
       close: () => done.push("close"),
       designate: (designating) => done.push(["designate", designating]),
+      askPage: () => done.push("askPage"),
     };
-    const screen = (browser: SharedBrowser) =>
+    const screen = (browser: SharedBrowser, designating: Designating = "forbid") =>
       createElement(LiveScreen, {
         project: "lakeside",
         browser,
@@ -244,11 +246,11 @@ describe("what the person does on the screens of the browsers", () => {
         steps: [],
         accounts: ["agent"],
         armed: { account: "agent", field: "username" },
-        designating: true,
+        designating,
         stage: null,
         controls,
       });
-    for (const button of [...elementsOf(screen(IDLE), "button"), ...elementsOf(screen(BROWSER), "button")])
+    for (const button of [...elementsOf(screen(IDLE, "ask"), "button"), ...elementsOf(screen(BROWSER), "button")])
       if (button["type"] === "button") (button["onClick"] as () => void)();
     const node = screen(BROWSER);
     (elementsOf(node, "form")[0]!["onSubmit"] as (event: unknown) => void)(submitted("/second"));
@@ -263,17 +265,20 @@ describe("what the person does on the screens of the browsers", () => {
       "forward",
       "reload",
       "record",
-      ["designate", true],
+      ["designate", "ask"],
+      ["designate", "forbid"],
       "close",
-      ["designate", false],
+      "askPage",
+      ["designate", undefined],
       ["arm", undefined],
       "back",
       "forward",
       "reload",
       "stop",
-      ["designate", true],
+      ["designate", "ask"],
+      ["designate", "forbid"],
       "close",
-      ["designate", false],
+      ["designate", undefined],
       ["arm", undefined],
       ["goto", "/second"],
       ["arm", { account: "agent", field: "password" }],
@@ -287,12 +292,13 @@ describe("what the agents are forbidden, from the screen of a browser", () => {
     render(createElement(ForbiddenPanel, { close: "#/browser?id=b-1", environment: "local", path: "/quotes", ...props }));
 
   it("counts the areas of the application in the bar, leads to their panel, and asks for the element while the person designates it", () => {
-    const html = live({ forbidden: 2, designating: true, panel: createElement("aside", { id: "panel" }) });
+    const html = live({ forbidden: 2, designating: "forbid", panel: createElement("aside", { id: "panel" }) });
     assert.match(
       textOf(html),
-      /Interdire aux agents 2 interdictions Fermer le navigateur En direct Cliquez l’élément ou la zone à interdire aux agents\. Annuler/,
+      /Demander aux agents Interdire aux agents 2 interdictions Fermer le navigateur En direct Cliquez l’élément ou la zone à interdire aux agents\. Annuler/,
     );
     assert.ok(linksOf(html).includes(forbiddenHref("b-1")));
+    assert.equal(askHref("b 1"), "#/browser?id=b+1&panel=ask");
     assert.match(html, /<aside id="panel"><\/aside>/);
   });
 
@@ -376,5 +382,34 @@ describe("what the agents are forbidden, from the screen of a browser", () => {
       { name: "Delete", page: "/quotes/*" },
       0,
     ]);
+  });
+});
+
+describe("what the agents are asked, from the screen of a browser", () => {
+  /** The inside of the panel: the side panel holds its dialog in a hook, so what it shows is read without it. */
+  const inside = (props: Partial<AskPanelProps> = {}) =>
+    (AskPanel({ close: "#/browser?id=b-1", page: BROWSER.page, ...props }) as ReactElement<{ children: ReactNode }>).props.children;
+
+  it("says what the request is about: the page, the element designated, or one no locator tells apart, and whether it starts, or why it was refused", () => {
+    assert.match(
+      textOf(render(createElement("div", null, inside()))),
+      /Les agents voient la page.* Page : http:\/\/localhost:3000\/quotes Votre demande Lancer$/,
+    );
+    const element = { page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' } as const;
+    assert.match(
+      textOf(render(createElement("div", null, inside({ designation: element, pending: true })))),
+      /Élément désigné : page\.getByRole.* Lancement…$/,
+    );
+    assert.match(
+      textOf(render(createElement("div", null, inside({ designation: { page: BROWSER.page }, refusal: "The page changed." })))),
+      /Aucun localisateur ne distingue .* Lancer The page changed\.$/,
+    );
+  });
+
+  it("starts a session with what the person writes", () => {
+    const started: string[] = [];
+    const [form] = elementsOf(inside({ controls: { start: (request) => started.push(request) } }), "form");
+    (form!["onSubmit"] as (event: unknown) => void)(submitted("  Why is it grey? "));
+    assert.deepEqual(started, ["Why is it grey?"]);
   });
 });

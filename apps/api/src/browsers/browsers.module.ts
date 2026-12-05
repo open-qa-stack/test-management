@@ -29,5 +29,7 @@ import { RecordingsController } from "./recordings.controller.ts";
         new SharedBrowsers({ repository, configuration, recordings, env }),
     },
   ],
+  // The sessions are asked from a browser a person shows the agents.
+  exports: [SharedBrowsers],
 })
 export class BrowsersModule {}

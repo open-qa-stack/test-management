@@ -82,7 +82,7 @@ describe("a page a person drives from the console", () => {
     await page.close();
   });
 
-  it("designates an element by its node without acting on it, telling how a test finds it, when a locator tells it apart", async () => {
+  it("designates an element by its node without acting on it, telling how a test finds it, when a locator tells it apart, and tells what the page shows", async () => {
     const ask = nodeOf("button");
     assert.deepEqual(await page.designate(ask.generation, ask.node), {
       page: { url: `${site.origin}/`, title: "/" },
@@ -91,6 +91,7 @@ describe("a page a person drives from the console", () => {
     });
     const plain = nodeOf("div");
     assert.deepEqual(await page.designate(plain.generation, plain.node), { page: { url: `${site.origin}/`, title: "/" } });
+    assert.match(await page.snapshot(), /- button "Ask" \[ref=e\d+\] .*→ page\.getByRole\("button", \{ name: "Ask", exact: true \}\)/);
     await page.close();
   });
 
