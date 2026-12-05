@@ -63,28 +63,50 @@ function elementCode({ kind, body, options }: TracedLocator): string | undefined
   }
 }
 
+/** The kinds of the parts of a traced locator that narrow what the part before finds. */
+const FILTERS = new Set(["first", "last", "nth", "has-text"]);
+
+/** A part that narrows what the part before finds, as a recording writes it; none for one it does not write. */
+function filterCode({ kind, body, options }: TracedLocator): string | undefined {
+  switch (kind) {
+    case "first":
+      return "first()";
+    case "last":
+      return "last()";
+    case "nth":
+      return /^\d+$/.test(body) ? `nth(${body})` : undefined;
+    default:
+      // A text held, whatever its case, as the filter of a locator matches one; a pattern, or a text matched in its case, is none.
+      return typeof body === "string" && options.exact !== true ? `filter({ hasText: ${quote(body)} })` : undefined;
+  }
+}
+
 /**
  * The locator of a recording that finds what a traced one does: an element by its role and name, label, test id or
- * text, inside a part of the page by its role and name when it is looked for in one.
+ * text, inside a part of the page by its role and name when it is looked for in one, each narrowed to the first, the
+ * last or the nth of those found, or to those that hold a text.
  *
  * @remarks
- * A recording finds a label or a text whole, as its replay does. Any other locator — a CSS selector, a filter, a
+ * A recording finds a label or a text whole, as its replay does. Any other locator — a CSS selector, another filter, a
  * chain of more parts — gives none: the step says no locator tells its element apart.
  *
  * @param locator - The locator, as the trace names it.
- * @returns Its code, such as `page.getByRole("button", { name: "Pay" })`; none for a locator a recording does not write.
+ * @returns Its code, such as `page.getByRole("row").filter({ hasText: "Lyon" }).getByRole("button", { name: "Pay" })`;
+ * none for a locator a recording does not write.
  */
 export function tracedLocatorCode(locator: TracedLocator): string | undefined {
-  const { next } = locator;
-  if (next === undefined) {
-    const element = elementCode(locator);
-    return element === undefined ? undefined : `page.${element}`;
-  }
-  if (locator.kind !== "role" || next.next !== undefined) return undefined;
-  const element = elementCode(next);
-  const scope =
-    locator.options.name === undefined ? `getByRole(${quote(locator.body)})` : `getByRole(${quote(locator.body)}, { name: ${quote(locator.options.name)} })`;
-  return element === undefined ? undefined : `page.${scope}.${element}`;
+  const groups: { readonly part: TracedLocator; readonly filters: TracedLocator[] }[] = [];
+  // The first part is never a filter: a trace starts with what it looks for.
+  for (let part: TracedLocator | undefined = locator; part !== undefined; part = part.next)
+    if (FILTERS.has(part.kind)) groups.at(-1)!.filters.push(part);
+    else groups.push({ part, filters: [] });
+  if (groups.length > 2 || (groups.length === 2 && locator.kind !== "role")) return undefined;
+  // The part of the page an element is looked in is found by its role and name, its name held.
+  const parts = groups.flatMap(({ part, filters }, at) => [
+    elementCode(at === 0 && groups.length === 2 ? { ...part, options: part.options.name === undefined ? {} : { name: part.options.name } } : part),
+    ...filters.map(filterCode),
+  ]);
+  return parts.includes(undefined) ? undefined : `page.${parts.join(".")}`;
 }
 
 /** The text an expectation of a trace gives, its first, and whether it is held or whole; none for a pattern, or a text matched whatever its case. */
