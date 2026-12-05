@@ -53,7 +53,14 @@ describe("the code of the console is covered in full", () => {
     let down = true;
     // A test to review proposes a block the catalogue does not hold yet.
     const queue = {
-      tests: [{ id: "t1", title: "Pay an order", status: "in_review", newBlocks: [{ application: "billing", name: "payOrder", title: "Pay", path: "apps/billing/blocks/pay.ts", reason: "None pays." }] }],
+      tests: [
+        {
+          id: "t1",
+          title: "Pay an order",
+          status: "in_review",
+          newBlocks: [{ application: "billing", name: "payOrder", title: "Pay", path: "apps/billing/blocks/pay.ts", reason: "None pays." }],
+        },
+      ],
       counts: { inReview: 1, setAside: 0, updates: 0 },
     };
     const api: Api = (request) => {
@@ -71,7 +78,10 @@ describe("the code of the console is covered in full", () => {
         await refused;
         down = false;
         await page.getByText("Request a quote").waitFor();
-        await page.getByRole("navigation", { name: "Vues des blocs" }).getByRole("link", { name: /^À relire/ }).click();
+        await page
+          .getByRole("navigation", { name: "Vues des blocs" })
+          .getByRole("link", { name: /^À relire/ })
+          .click();
         await page.getByText("proposé par l’agent").waitFor();
         await page.getByRole("link", { name: /^policy-management/ }).click();
         await page.waitForURL(/#\/blocks\?app=policy-management$/);
