@@ -36,10 +36,13 @@
 }
 
 @media (min-width: 720px) {
-  /* From a tablet the title and what the page is for stand at the left, its actions at the right of both. */
+  /*
+   * From a tablet the title and what the page is for stand at the left, its actions at the right of both.
+   * The title keeps room to be read: when the actions do not fit beside it on one line, they wrap.
+   */
   .ph {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min(16rem, 100%), 1fr) minmax(0, max-content);
     align-items: start;
     padding-top: 0;
   }

@@ -257,7 +257,7 @@
     "notes_other": "{{count}} notes du harnais",
     "yourMessage": "Votre message : ",
     "yourRequest": "Votre demande : ",
-    "context": "Ce que voient les agents",
+    "context": "Contexte transmis aux agents",
     "deliveredTo": "remis à {{name}}",
     "agentsWork": "Les agents travaillent",
     "agentWorks": "{{name}} travaille",
