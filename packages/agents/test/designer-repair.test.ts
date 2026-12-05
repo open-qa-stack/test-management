@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "vitest";
 import {
@@ -8,6 +8,7 @@ import {
   FakeTestRunner,
   MODEL,
   broken,
+  close,
   design,
   firstMessage,
   git,
@@ -150,6 +151,44 @@ describe("a design that repairs tests the repository has", () => {
       [false, true],
     );
     assert.doesNotMatch(request, /the person says it fails/);
+  });
+
+  it("changes a block the repaired test imports, and runs again every test that uses it, kept with the design", async () => {
+    const root = await designed();
+    const BLOCK = "apps/shop/blocks/orders.ts";
+    const OTHER = specsOf(root).find((path) => path !== LISTING && path !== GONE)!;
+    const blockText = (title: string) =>
+      `import { test } from "@playwright/test";\n\n/** Opens the orders. */\nexport function openOrders(page: { goto(url: string): Promise<void> }): Promise<void> {\n  return test.step("${title}", async () => {\n    await page.goto("/orders");\n  });\n}\n`;
+    const importing = (text: string) => `import { openOrders } from "../../../blocks/orders.ts";\n${text}`;
+    mkdirSync(join(root, "apps/shop/blocks"), { recursive: true });
+    writeFileSync(join(root, BLOCK), blockText("Open the orders"));
+    writeFileSync(join(root, LISTING), importing(broken("list-orders")));
+    writeFileSync(join(root, OTHER), importing(readFileSync(join(root, OTHER), "utf8")));
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "test: share the opening of the orders");
+    const asIs = readFileSync(join(root, LISTING), "utf8").trimEnd();
+    const planning = [{ body: toolCalls(MODEL, [repair("fix", LISTING)]) }, { body: toolCalls(MODEL, []) }];
+    const fixed: Call = {
+      id: "r1",
+      name: "run_test",
+      arguments: {
+        content: importing(spec("list-orders")),
+        blocks: [{ application: "shop", file: "orders.ts", content: blockText("Open the list of the orders"), reason: "The orders are a list now." }],
+      },
+    };
+    const runner = new FakeTestRunner();
+    const writing = [[run(asIs, "r0")], [look("l0")], [fixed], [close("c1")], DONE];
+    const { outcome } = await design([...planning, ...replies(writing)], { root, runner, plan: false, branch: null, continued: BRANCH });
+    assert.equal(outcome.ok, true, messages(outcome));
+    assert.match(git(root, "show", `${BRANCH}:${BLOCK}`), /"Open the list of the orders"/);
+    // Once the design is over, every test that uses the block runs again, with no agent: the one repaired with its new text.
+    const state = JSON.parse(readFileSync(outcome.statePath!, "utf8")) as { blockReplay?: unknown };
+    assert.deepEqual(state.blockReplay, {
+      blocks: [BLOCK],
+      tests: [LISTING, OTHER].sort().map((path) => ({ path, verdict: "passed" })),
+    });
+    assert.match(messages(outcome), /Blocks changed: apps\/shop\/blocks\/orders\.ts\. The tests that use them, run again: /);
+    assert.ok(runner.runs.some((test) => test.path === OTHER && test.replaces === true));
   });
 
   it("leaves the test as the repository has it when its repair does not pass", async () => {

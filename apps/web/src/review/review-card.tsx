@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import type { TestProposal } from "@open-qa-stack/domain/sessions";
+import type { ReplayedTest, TestProposal } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
-import { levelName } from "../i18n/vocabulary.ts";
+import { levelName, statusCount, statusName } from "../i18n/vocabulary.ts";
 import { blocksHref } from "../blocks/blocks-paths.ts";
 import { Badge } from "../ui/badge.tsx";
 import { Code } from "../ui/code.tsx";
@@ -81,6 +81,34 @@ function Gestures({ gestures }: { readonly gestures: ReviewGestures | undefined 
   );
 }
 
+/** The verdicts a replay counts, in the order its counts read. */
+const REPLAY_VERDICTS = ["failed", "blocked", "indeterminate", "skipped", "not_run", "passed"] as const;
+
+/** How the tests that use the blocks an update changed went when they ran again: the counts, then each test, those that did not pass first. */
+function Replay({ replayed }: { readonly replayed: readonly ReplayedTest[] }): ReactNode {
+  const counts = REPLAY_VERDICTS.flatMap((verdict) => {
+    const count = replayed.filter((test) => test.verdict === verdict).length;
+    return count === 0 ? [] : [statusCount(verdict, count)];
+  });
+  const shown = [...replayed.filter((test) => test.verdict !== "passed"), ...replayed.filter((test) => test.verdict === "passed")];
+  return (
+    <section className="review-section" aria-labelledby="review-replay">
+      <h3 id="review-replay">{t("review.replay.title")}</h3>
+      <p className="small">
+        {t("review.replay.lead", { count: replayed.length })} {counts.join(" · ")}
+      </p>
+      <ul className="review-replay small">
+        {shown.map(({ path, verdict, failedStep }) => (
+          <li key={path}>
+            <Badge tone={verdict === "passed" ? "ok" : "ko"}>{statusName(verdict)}</Badge> <span className="mono">{path}</span>
+            {failedStep === undefined ? "" : ` — ${failedStep}`}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The card of a test the agents wrote, which a person reads to decide of it: what it is, why it was written and what it
  * verifies first, then what the agents that reviewed it said, and its code, folded, last; then, for a test to review, the
@@ -154,6 +182,7 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
           {t("review.sources")} {proposal.sources.map(({ source, item }) => (item === undefined ? source : `${source} — ${item}`)).join(", ")}
         </p>
       </section>
+      {proposal.replayed !== undefined && <Replay replayed={proposal.replayed} />}
       <section className="review-section" aria-labelledby="review-verifies">
         <h3 id="review-verifies">{t("review.verifies")}</h3>
         <ol className="review-steps">

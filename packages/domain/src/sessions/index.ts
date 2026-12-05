@@ -180,6 +180,7 @@ export type {
   ReviewedTest,
   ReviewQueue,
   ReviewRemark,
+  ReplayedTest,
   ReviewStatus,
   SetAsideReason,
   TestDecision,

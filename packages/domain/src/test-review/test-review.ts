@@ -98,6 +98,15 @@ export interface ProposedFile {
   readonly added: number;
 }
 
+/** A test that uses a block an update changed, as it went when it ran again, with no agent, once the design was over. */
+export interface ReplayedTest {
+  /** Its path, relative to the root of the test repository. */
+  readonly path: string;
+  readonly verdict: Verdict;
+  /** The step it failed at, when it failed at one. */
+  readonly failedStep?: string;
+}
+
 /** A test the agents wrote, with what a person reads to decide of it. */
 export interface TestProposal extends ReviewedTest {
   /** What the person asked of the design, in their words, when they asked something. */
@@ -115,6 +124,8 @@ export interface TestProposal extends ReviewedTest {
   readonly files: readonly ProposedFile[];
   /** For an update, the text of its file when its design started, which it rewrites. */
   readonly before?: string;
+  /** For an update that changes blocks, each test that uses them as it went when it ran again: the effect of the change. */
+  readonly replayed?: readonly ReplayedTest[];
   /** What the person decided, once they did. */
   readonly decision?: TestDecision;
 }

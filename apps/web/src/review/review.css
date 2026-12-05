@@ -291,3 +291,13 @@
   display: grid;
   gap: var(--space-4);
 }
+
+/* The tests a block update ran again: one a line, those that did not pass first. */
+.review-replay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

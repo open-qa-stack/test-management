@@ -70,6 +70,7 @@ import { sessionTools, type SessionTools } from "./session-tools.ts";
 import { declaredAddresses, declaredSecrets, forbiddenByApplication, runVariables, TEST_MODULE, testPackages } from "./spec-rules.ts";
 import { PageObjects } from "./page-objects.ts";
 import { reusedBlocks } from "./reused-blocks.ts";
+import { replayBlocks } from "./block-replay.ts";
 import {
   coveringTests,
   earlierScenarios,
@@ -696,6 +697,13 @@ export class Designer {
           "info",
           `Blocks the tests create: ${creating.map((test) => `${test.path} (${test.createdBlocks!.map((block) => `${block.application}/${block.name} in ${block.path}: ${block.reason}`).join("; ")})`).join("; ")}.`,
         );
+      // A block a repair changed is followed by every test that uses it: each runs again, with no agent.
+      const blockReplay = await replayBlocks(this.options.runner, repositoryRoot, proposals.changedBlocks, blocks, tests);
+      if (blockReplay !== undefined)
+        journal.record(
+          "info",
+          `Blocks changed: ${blockReplay.blocks.join(", ")}. The tests that use them, run again: ${blockReplay.tests.map(({ path, verdict }) => `${path} ${verdict}`).join("; ")}.`,
+        );
       const reusing = kept.filter((test) => test.blocks !== undefined);
       if (reusing.length > 0)
         journal.record("info", `Blocks the tests reuse: ${reusing.map((test) => `${test.path} (${test.blocks!.join(", ")})`).join("; ")}.`);
@@ -728,6 +736,7 @@ export class Designer {
         model: modelOrigin(config.model),
         run: used,
         tests: kept,
+        ...(blockReplay === undefined ? {} : { blockReplay }),
       };
       const statePath = posix.join(config.repository.stateDir, DESIGNS_FOLDER, `${id}.json`);
       await this.write(repository, state, statePath, record, tests, written.paths, journal);

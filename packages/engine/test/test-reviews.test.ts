@@ -130,6 +130,8 @@ function repository(updated = false): string {
     branch: "oqas/design-20261127T090000Z",
     base,
     tests,
+    // The tests that use a block the design changed ran again once it was over.
+    blockReplay: { blocks: ["apps/shop/blocks/orders.ts"], tests: [{ path: `${FOLDER}/list-orders.spec.ts`, verdict: "failed", failedStep: "1. Open" }] },
   };
   written(root, ".oqas/designs/design-20261127T090000Z.json", JSON.stringify(state));
   return root;
@@ -229,6 +231,9 @@ describe("the review of the tests the agents wrote", () => {
     );
     assert.deepEqual((await reviews.proposal(LIST)).blocks, changed);
     assert.equal((await reviews.proposal(OPEN)).blocks, undefined);
+    // Only an update tells how the tests that use the blocks it changed went when they ran again.
+    assert.deepEqual((await reviews.proposal(LIST)).replayed, [{ path: `${FOLDER}/list-orders.spec.ts`, verdict: "failed", failedStep: "1. Open" }]);
+    assert.equal((await reviews.proposal(OPEN)).replayed, undefined);
   });
 
   it("tells an update apart: a test the repository had when its design started, with its text then, counted apart among those to review", async () => {

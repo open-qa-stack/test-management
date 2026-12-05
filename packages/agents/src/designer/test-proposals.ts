@@ -253,6 +253,11 @@ export class TestProposals {
     return this.created.catalog;
   }
 
+  /** The paths of the files of blocks of the repository the tests kept changed. */
+  public get changedBlocks(): string[] {
+    return this.created.changed;
+  }
+
   /** Writes the blocks the tests kept created, and puts back the files of those they did not keep. */
   public async flushBlocks(): Promise<void> {
     await this.created.flush();
@@ -1093,7 +1098,7 @@ function findingText(finding: TestFinding): string {
 }
 
 /** The verdict of a file: `passed` when each of its tests passed, the first other verdict otherwise, and `not_run` without any test. */
-function verdictOf(trial: TestTrial): Verdict {
+export function verdictOf(trial: TestTrial): Verdict {
   return trial.tests.find((test) => test.verdict !== "passed")?.verdict ?? (trial.tests.length === 0 ? "not_run" : "passed");
 }
 

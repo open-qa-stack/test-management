@@ -53,5 +53,13 @@ describe("the lines of the review", () => {
       "It changes the blocks openOrders, closeOrders of apps/shop/blocks/orders.ts: 3 tests follow them.",
       "It changes the blocks openCart of apps/shop/blocks/cart.ts: 1 test follows them.",
     ]);
+    const replayed = [
+      { path: "apps/shop/tests/a.spec.ts", verdict: "passed" as const },
+      { path: "apps/shop/tests/b.spec.ts", verdict: "failed" as const, failedStep: "2. Pay" },
+    ];
+    assert.deepEqual(proposalLines({ ...UPDATE, blocks, replayed }).slice(-2), [
+      "Run again: apps/shop/tests/a.spec.ts passed",
+      "Run again: apps/shop/tests/b.spec.ts failed at 2. Pay",
+    ]);
   });
 });
