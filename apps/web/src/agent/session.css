@@ -575,6 +575,31 @@
   white-space: pre-wrap;
 }
 
+/* What the agents were shown with the request, folded under its bubble: the page or the navigation, as they read it. */
+.request-context {
+  align-self: flex-end;
+  max-width: min(88%, var(--measure));
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.request-context summary {
+  color: var(--text-3);
+  cursor: pointer;
+  text-align: right;
+}
+
+.request-context pre {
+  max-height: 24rem;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-inner);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* What the person said since, and under it where that message is, under the text of the bubble. */
 .sent {
   display: flex;

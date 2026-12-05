@@ -52,7 +52,13 @@ export type SayingCode =
   | "planRefused"
   | "planRefusedByHarness"
   | "planUncovered"
-  | "noTestWritten";
+  | "noTestWritten"
+  | "configurationRefused"
+  | "variableMissingApiKey"
+  | "variableMissingUsername"
+  | "variableMissingPassword"
+  | "variableMissingConnection"
+  | "variableMissingModelKey";
 
 /** What the harness said, as a code and the values its text named, such as a source or a scenario. */
 export interface Saying {
@@ -62,6 +68,12 @@ export interface Saying {
 
 /** An identifier, a file or a branch: no space in it. */
 const ID = String.raw`\S+`;
+
+/** What a refusal says of a variable that is not set, before what it is read as. */
+const NOT_SET = "is not set where the instance runs, and the configuration reads it as";
+
+/** What a refusal says to do of a variable that is not set. */
+const SET_IT = String.raw`Set it, then start the instance again, or change the configuration\.`;
 
 /** Each form the harness writes in, and its code; the values are the named groups of the form. */
 const FORMS: readonly (readonly [SayingCode, RegExp])[] = [
@@ -128,6 +140,24 @@ const FORMS: readonly (readonly [SayingCode, RegExp])[] = [
   ["planRefused", /^The plan was refused$/],
   ["planUncovered", /^The plan does not cover what the brief asks$/],
   ["noTestWritten", /^No test was written$/],
+  // A variable the configuration reads, which is not set where the instance runs: what it is read as, and what to do.
+  ["configurationRefused", /^The configuration was refused$/],
+  [
+    "variableMissingApiKey",
+    new RegExp(
+      `^The variable (?<name>${ID}) ${NOT_SET} the key of the API (?<api>.+) of (?<application>.+), in the environment (?<environment>.+)\\. ${SET_IT}$`,
+    ),
+  ],
+  [
+    "variableMissingUsername",
+    new RegExp(`^The variable (?<name>${ID}) ${NOT_SET} the user name of the account (?<account>.+) of (?<application>.+)\\. ${SET_IT}$`),
+  ],
+  [
+    "variableMissingPassword",
+    new RegExp(`^The variable (?<name>${ID}) ${NOT_SET} the password of the account (?<account>.+) of (?<application>.+)\\. ${SET_IT}$`),
+  ],
+  ["variableMissingConnection", new RegExp(`^The variable (?<name>${ID}) ${NOT_SET} the connection string of the source (?<source>${ID})\\. ${SET_IT}$`)],
+  ["variableMissingModelKey", new RegExp(`^The variable (?<name>${ID}) ${NOT_SET} the key of the model\\. ${SET_IT}$`)],
 ];
 
 /**

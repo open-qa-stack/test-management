@@ -448,11 +448,21 @@ function Message({ turn }: { readonly turn: Extract<Turn<ShownStep>, { kind: "me
 /** One turn of the thread, as its kind shows it. */
 function TurnView({ turn, back }: { readonly turn: Turn<ShownStep>; readonly back: Back }): ReactNode {
   if (turn.kind === "request") {
+    const { step } = turn.shown;
+    const context = step.kind === "say" ? step.context : undefined;
     return (
-      <div className="request">
-        <span className="sr-only">{t("thread.yourRequest")}</span>
-        {turn.shown.written}
-      </div>
+      <>
+        <div className="request">
+          <span className="sr-only">{t("thread.yourRequest")}</span>
+          {turn.shown.written}
+        </div>
+        {context !== undefined && (
+          <details className="request-context">
+            <summary>{t("thread.context")}</summary>
+            <pre>{context}</pre>
+          </details>
+        )}
+      </>
     );
   }
   if (turn.kind === "message") return <Message turn={turn} />;

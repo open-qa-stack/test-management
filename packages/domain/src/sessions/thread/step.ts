@@ -21,6 +21,8 @@ export interface SayStep extends StepBase {
   readonly thinking?: boolean;
   /** The number of a message the person sent while the session was going on; none for what opened it. */
   readonly number?: number;
+  /** What the agents were told with what opened the session, after the words of the person; none when nothing more was. */
+  readonly context?: string;
 }
 
 /** A message the person sent while the session was going on reached an agent. */

@@ -197,13 +197,26 @@ describe("a session that is opened", () => {
     hosted = await Hosted.create([], { host: { recordings: { get: async (id) => (id === recording.id ? recording : undefined) } } });
     const opened = await hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1" });
     await hosted.ended(opened.id);
-    assert.equal(opened.request, navigationBrief(REQUEST, recording));
-    assert.deepEqual((await hosted.events(opened.id))[0], { id: 1, at: opened.openedAt, type: "user_message", text: navigationBrief(REQUEST, recording) });
+    // The session keeps the words of the person; the navigation is told apart, after them.
+    assert.equal(opened.request, REQUEST);
+    assert.deepEqual((await hosted.events(opened.id))[0], {
+      id: 1,
+      at: opened.openedAt,
+      type: "user_message",
+      text: REQUEST,
+      context: navigationBrief(recording),
+    });
     await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-2" }), UnknownRecordingError);
     // A step the person points at is told after the navigation; one the recording does not have is refused.
     const pointed = await hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 1 });
     await hosted.ended(pointed.id);
-    assert.equal(pointed.request, navigationBrief(REQUEST, recording, 1));
+    assert.deepEqual((await hosted.events(pointed.id))[0], {
+      id: 1,
+      at: pointed.openedAt,
+      type: "user_message",
+      text: REQUEST,
+      context: navigationBrief(recording, 1),
+    });
     await assert.rejects(hosted.sessions.open({ ...STOPPED_AT_ONCE, recording: "r-1", step: 2 }), BrowsingRefusedError);
     await hosted.close();
     // A host that keeps no recording knows none.
@@ -234,7 +247,8 @@ describe("a session that is opened", () => {
     // The environment of the browser, which the test repository does not declare, stops the run at once.
     const opened = await hosted.sessions.open({ request: REQUEST, browser: { id: "b-1", element: { generation: 2, node: 7 } } });
     await hosted.ended(opened.id);
-    assert.deepEqual([opened.request, opened.environment, opened.browser], [browserBrief(REQUEST, shown), "nowhere", "b-1"]);
+    assert.deepEqual([opened.request, opened.environment, opened.browser], [REQUEST, "nowhere", "b-1"]);
+    assert.deepEqual((await hosted.events(opened.id))[0], { id: 1, at: opened.openedAt, type: "user_message", text: REQUEST, context: browserBrief(shown) });
     await assert.rejects(hosted.sessions.open({ request: REQUEST, browser: { id: "b-2" } }), UnknownBrowserError);
     assert.deepEqual(asked, [
       ["b-1", { generation: 2, node: 7 }],

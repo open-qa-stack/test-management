@@ -103,6 +103,11 @@ interface EventBase {
 export interface UserMessageEvent extends EventBase {
   readonly type: "user_message";
   readonly text: string;
+  /**
+   * What the agents are told with what opened the session, after the words of the person: the navigation they recorded,
+   * or the browser they asked from; left out when nothing more was told.
+   */
+  readonly context?: string;
   /** The number of a message sent while the session was going on, from 1; left out for what opened or resumed it. */
   readonly number?: number;
 }

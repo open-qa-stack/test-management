@@ -35,10 +35,16 @@ function resultText(result: SessionResult): string {
  * @returns The brief of the run, and the branch it goes on with.
  */
 export function sessionTurn(request: string | undefined, events: readonly SessionEvent[]): SessionTurn {
-  const asked = events.flatMap((event) => (event.type === "user_message" && event.number === undefined ? [event.text] : []));
+  // What the person asked comes with what the agents were told after their words, when they were told more.
+  const asked = events.flatMap((event) =>
+    event.type === "user_message" && event.number === undefined ? [event.context === undefined ? event.text : `${event.text}\n\n${event.context}`] : [],
+  );
   const [first, ...since] = asked;
   const now = since.at(-1);
-  if (first === undefined || now === undefined) return request === undefined ? {} : { brief: request };
+  if (now === undefined) {
+    const brief = first ?? request;
+    return brief === undefined ? {} : { brief };
+  }
   const delivered = new Set(events.flatMap((event) => (event.type === "message_delivered" ? [event.message] : [])));
   const messages = events.flatMap((event) => (event.type === "user_message" && event.number !== undefined && delivered.has(event.number) ? [event.text] : []));
   const results = events.flatMap((event) => (event.type === "state_changed" && event.result !== undefined ? [event.result] : []));
