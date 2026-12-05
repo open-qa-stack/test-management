@@ -158,6 +158,16 @@ describe("the browsers of the instance, over HTTP", () => {
       ].map(async (response) => (await response).status),
     );
     assert.deepEqual(statuses, [422, 422, 400, 400, 404]);
+    const cut = await sent(`/recordings/${kept.id}/steps/2`, "DELETE");
+    assert.deepEqual([cut.status, ((await cut.json()) as Recording).steps.map(({ kind }) => kind)], [200, ["open", "fill"]]);
+    assert.deepEqual(
+      await Promise.all(
+        [sent(`/recordings/${kept.id}/steps/9`, "DELETE"), sent(`/recordings/${kept.id}/steps/x`, "DELETE"), sent("/recordings/nope/steps/1", "DELETE")].map(
+          async (response) => (await response).status,
+        ),
+      ),
+      [422, 400, 404],
+    );
 
     assert.equal((await sent(`/browsers/${browser.id}`, "DELETE")).status, 204);
     await stream.end();

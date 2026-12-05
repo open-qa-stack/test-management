@@ -380,5 +380,6 @@ export { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH, type Designa
 export { navigationBrief } from "./browsing/navigation-brief.ts";
 export { browserBrief } from "./browsing/browser-brief.ts";
 export { markedSteps, stepMarkOf } from "./browsing/step-mark.ts";
+export { cutSteps } from "./browsing/cut-steps.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "./browsing/step-code.ts";

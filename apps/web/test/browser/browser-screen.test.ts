@@ -8,6 +8,8 @@ import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forb
 import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
 import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
+import { RecordedSteps } from "../../src/browser/recorded-steps.tsx";
+import { StepCut } from "../../src/browser/step-cut.tsx";
 import { StepMarking } from "../../src/browser/step-marking.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
@@ -154,6 +156,22 @@ describe("the marks of the values of the steps of a recording", () => {
       [3, { kind: "secret", variable: "SHOP_CITY" }],
       [3, undefined],
     ]);
+  });
+
+  it("come with what cuts each step out, unless steps are not cut", () => {
+    const cuts: number[] = [];
+    const steps = createElement(RecordedSteps, {
+      steps: [RECORDING.steps[0]!, TYPED],
+      marking: { ...controls, cut: (number: number) => void cuts.push(number) },
+    });
+    assert.match(render(steps), /<button type="button" class="btn ghost sm" aria-label="Retirer l’étape 3">Retirer<\/button>/);
+    (elementsOf(createElement(StepCut, { number: 3, cut: (number: number) => void cuts.push(number) }), "button")[0]!["onClick"] as () => void)();
+    assert.deepEqual(cuts, [3]);
+    assert.doesNotMatch(render(createElement(RecordedSteps, { steps: [TYPED], marking: controls })), /Retirer/);
+    assert.match(
+      render(createElement(RecordedSteps, { steps: [TYPED], marking: { ...controls, cut: () => undefined, pending: true } })),
+      /disabled="" aria-label="Retirer l’étape 3"/,
+    );
   });
 
   it("are offered on the screen of a recording, which says why the instance refused the last", () => {

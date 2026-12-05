@@ -2178,6 +2178,10 @@
         "variableHint": "En capitales, chiffres et _, commençant par une capitale.",
         "makeSecret": "Rendre secret"
       },
+      "cut": {
+        "action": "Retirer",
+        "label": "Retirer l’étape {{number}}"
+      },
       "ask": {
         "title": "Demander aux agents",
         "hint": "Ils partent de cette navigation : ils en font le préambule des tests et s’en servent de contexte, en réutilisant les blocs qui en font déjà une partie.",

@@ -73,6 +73,8 @@ describe("oqas recordings", () => {
     assert.deepEqual(secret.out.split("\n").slice(3, 5), ["  3. Quotes  [secret SHOP_CITY]", "     await page.keyboard.type(process.env.SHOP_CITY!);"]);
     const refused = await terminal.oqas(["recordings", "mark", "rec-1", "1", "varied"]);
     assert.deepEqual([refused.code === 0, refused.err.includes("Step 1 gives no value to mark")], [false, true]);
+    const cut = await terminal.oqas(["recordings", "cut", "rec-1", "2"]);
+    assert.deepEqual(cut.out.split("\n").slice(1, 4), ["  1. Quotes", '     await page.goto("/quotes");', "  2. Quotes  [secret SHOP_CITY]"]);
   });
 
   it("tells each step with the page it was on and its code, line by line", () => {
@@ -90,9 +92,13 @@ describe("oqas recordings", () => {
 });
 
 describe("the arguments of oqas recordings", () => {
-  it("take nothing, show then a recording, trace then a recording and a file, mark then a step and its mark, and nothing of a session", () => {
+  it("take nothing, show then a recording, trace then a recording and a file, mark then a step and its mark, cut then a step, and nothing of a session", () => {
     const usage =
-      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; or mark then a recording, the number of a step and secret <VARIABLE>, varied or none.";
+      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; mark then a recording, the number of a step and secret <VARIABLE>, varied or none; or cut then a recording and the number of a step.";
+    assert.deepEqual(parseArguments(["recordings", "cut", "rec-1", "3"]), {
+      ok: true,
+      arguments: { command: { name: "recordings", action: "cut", id: "rec-1", number: 3 }, follow: false, output: "text" },
+    });
     assert.deepEqual(parseArguments(["recordings", "mark", "rec-1", "3", "none"]), {
       ok: true,
       arguments: { command: { name: "recordings", action: "mark", id: "rec-1", number: 3 }, follow: false, output: "text" },
@@ -107,6 +113,9 @@ describe("the arguments of oqas recordings", () => {
       ["mark", "rec-1", "3", "varied", "x"],
       ["mark", "rec-1", "3"],
       ["mark"],
+      ["cut", "rec-1"],
+      ["cut", "rec-1", "0"],
+      ["cut", "rec-1", "2", "x"],
     ])
       assert.deepEqual(parseArguments(["recordings", ...words]), { ok: false, error: usage });
     assert.deepEqual(parseArguments(["recordings", "--brief", "x"]), {

@@ -106,6 +106,7 @@ describe("the screens of the browser are covered in full", () => {
     let saveRefusal: string | undefined;
     const openings: unknown[] = [];
     const marks: unknown[] = [];
+    let cuts = 0;
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
       if (request.path === "/api/sessions" && request.method === "POST") {
@@ -133,6 +134,11 @@ describe("the screens of the browser are covered in full", () => {
         return answer({ page: BROWSER.page, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button", { name: "Ask", exact: true })' });
       if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
       if (request.path === "/api/recordings/r-1") return answer(TYPED);
+      if (request.path === "/api/recordings/r-1/steps/2" && request.method === "DELETE") {
+        cuts += 1;
+        if (cuts === 1) return refused("The recording has no step 2.");
+        return answer({ ...TYPED, steps: TYPED.steps.filter(({ number }) => number !== 2).map((step, rank) => ({ ...step, number: rank + 1 })) });
+      }
       if (request.path === "/api/recordings/r-1/steps/3/marking") {
         marks.push(request.method === "PUT" ? JSON.parse(request.body!) : request.method);
         if (marks.length === 1) return refused("Step 3 keeps no value to vary: mark it a secret to name its variable.");
@@ -236,6 +242,12 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Rendre secret" }).click();
         await page.getByText("Secret · SHOP_CITY").waitFor();
         assert.deepEqual(marks, [{ kind: "varied" }, { kind: "varied" }, "DELETE", { kind: "secret", variable: "SHOP_CITY" }]);
+
+        // The person cuts a step out, which a refusal may stop: the next ones move up a number.
+        await page.getByRole("button", { name: "Retirer l’étape 2" }).click();
+        await page.getByText("The recording has no step 2.").waitFor();
+        await page.getByRole("button", { name: "Retirer l’étape 2" }).click();
+        await page.getByRole("button", { name: "Retirer l’étape 3" }).waitFor({ state: "detached" });
 
         // From the recording, the person asks the agents something: a refusal says why, an opening leads to the session.
         await page.getByLabel("Consigne").fill("Fais-en un test de non-régression.");

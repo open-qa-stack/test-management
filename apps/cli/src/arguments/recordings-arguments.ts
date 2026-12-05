@@ -3,7 +3,7 @@ import type { Command } from "./command.ts";
 
 /** What `oqas recordings` takes after it, for what it is asked. */
 const USAGE =
-  "oqas recordings takes nothing; show then a recording; trace then a recording and a file; or mark then a recording, the number of a step and secret <VARIABLE>, varied or none.";
+  "oqas recordings takes nothing; show then a recording; trace then a recording and a file; mark then a recording, the number of a step and secret <VARIABLE>, varied or none; or cut then a recording and the number of a step.";
 
 /** The mark the words ask for: none to take it away; `undefined` for words that name no mark. */
 function markOf([kind, variable, ...rest]: readonly string[]): StepMark | "none" | undefined {
@@ -13,7 +13,8 @@ function markOf([kind, variable, ...rest]: readonly string[]): StepMark | "none"
 
 /**
  * What `oqas recordings` asks for, or why it is refused: the navigations recorded on a browser of the instance, one with
- * its steps, its trace written to a file, or the value of one of its steps marked; and nothing of a session.
+ * its steps, its trace written to a file, the value of one of its steps marked, or one of its steps cut out; and nothing of
+ * a session.
  *
  * @param words - The words after the name of the command.
  * @param ofASession - Whether the options name a session.
@@ -26,6 +27,7 @@ export function recordingsOf(words: readonly string[], ofASession: boolean): Com
   if (action === "show" && words.length === 2) return { name: "recordings", action, id: id! };
   if (action === "trace" && words.length === 3) return { name: "recordings", action, id: id!, file: file! };
   const number = /^[1-9]\d{0,3}$/.test(file ?? "") ? Number(file) : undefined;
+  if (action === "cut" && words.length === 3 && number !== undefined) return { name: "recordings", action, id: id!, number };
   const mark = markOf(words.slice(3));
   if (action === "mark" && id !== undefined && number !== undefined && mark !== undefined)
     return { name: "recordings", action, id, number, ...(mark === "none" ? {} : { mark }) };

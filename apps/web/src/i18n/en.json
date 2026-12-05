@@ -2178,6 +2178,10 @@
         "variableHint": "In capitals, digits and _, from a capital.",
         "makeSecret": "Make secret"
       },
+      "cut": {
+        "action": "Cut",
+        "label": "Cut step {{number}} out"
+      },
       "ask": {
         "title": "Ask the agents",
         "hint": "They start from this navigation: they make it the preamble of the tests and use it as context, reusing the blocks that already do a part of it.",

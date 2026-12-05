@@ -783,6 +783,15 @@ export class ApiClient {
     return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
   }
 
+  /**
+   * Cuts a step out of a recording: those after it move up a number.
+   *
+   * @returns The recording, its steps as they are now kept.
+   */
+  public cutStep(id: string, number: number): Promise<Recording> {
+    return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}/steps/${number}`, { method: "DELETE" });
+  }
+
   /** The answer of the instance to a call, once it is a success. */
   async #answer(path: string, init?: RequestInit): Promise<Response> {
     let response: Response;

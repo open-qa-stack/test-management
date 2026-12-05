@@ -18,6 +18,7 @@ A browser opens on the user interface of an application in one of its environmen
 | `GET /api/recordings/<id>` | One recording, with its steps. |
 | `PUT /api/recordings/<id>/steps/<number>/marking` | [Marks the value](#marks) of a step — `{ "kind": "varied" }` or `{ "kind": "secret", "variable" }` — and answers the recording. |
 | `DELETE /api/recordings/<id>/steps/<number>/marking` | Takes the mark to vary of a step away, and answers the recording. |
+| `DELETE /api/recordings/<id>/steps/<number>` | Cuts the step out of the recording, those after it moving up a number, and answers the recording. A step the recording does not have, and its only step, are refused, `422 browsing_refused`. |
 | `GET /api/recordings/<id>/trace` | The Playwright trace of the recording, `application/zip`, which the trace viewer the console serves opens. |
 
 The shapes of the bodies are the types of `@open-qa-stack/domain/sessions`. Every answer is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
