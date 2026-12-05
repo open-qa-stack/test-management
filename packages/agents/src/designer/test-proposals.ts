@@ -90,8 +90,8 @@ export interface ProposalRules {
   readonly testsDir: string;
   /**
    * Folder of the journeys across applications, relative to the root: the test of a scenario of the level
-   * cross-application or end-to-end goes there, under the application it starts in; with the tests of that
-   * application without it.
+   * cross-application or end-to-end on screens goes there, under the application it starts in, and calls blocks; with the tests of that
+   * application without it. A journey of APIs stays with the tests of the API it starts in.
    */
   readonly journeysDir?: string;
   /** The addresses no test may hold, as `declaredAddresses` gives them. */
@@ -142,6 +142,10 @@ interface Diagnosis {
   readonly evidence: string;
 }
 
+/** Why a journey that calls no block is refused, and what makes it pass. */
+const JOURNEY_WITHOUT_BLOCKS =
+  "a journey across applications is written with blocks, and this one calls none. Make each business action of an application a block of that application: import the blocks of the repository that do it, and give those it lacks in blocks of run_test.";
+
 /**
  * The tests of the scenarios of an accepted plan, written one scenario at a time, in the order of the plan.
  *
@@ -162,6 +166,8 @@ interface Diagnosis {
  *    other way round, an assertion that can only pass, a value typed that is none of the data, a locator that
  *    is none of the skeleton of the scenario and that no screen showed;
  * 4. the check given, when it finds something.
+ *
+ * Its blocks then pass their own gates, and a journey across applications that calls no block is refused with `JOURNEY-BLOCKS`.
  *
  * `propose_test` closes the scenario open with the text of its last run that gave a verdict: passed, it is
  * kept as passed; failed, it is kept unchanged, as failing, with the cause and the evidence the agent gives;
@@ -488,6 +494,8 @@ export class TestProposals {
     const changeable = repaired === undefined ? [] : await this.importedBlockFiles(repaired);
     const created = await this.created.propose([scenario.application, ...(scenario.applications ?? [])], path, content, blocks, changeable);
     if (created.length > 0) return this.refuse(what, created);
+    if (this.isJourney(scenario) && (await this.created.importedBy(path, content)).length === 0)
+      return this.refuse(what, [{ code: "JOURNEY-BLOCKS", message: JOURNEY_WITHOUT_BLOCKS }]);
     const looks = this.looks(scenarioScope(scenario));
     const proposed = { path, content, ...(repaired === undefined ? {} : { replaces: true as const }) };
     const first = await this.rules.runner.run(proposed);
@@ -937,10 +945,10 @@ export class TestProposals {
     if (repaired !== undefined) return repaired.path;
     const taken = (path: string) => this.kept.some((test) => test.path === path) || existsSync(join(this.rules.repositoryRoot, path));
     const { journeysDir } = this.rules;
-    const journey = journeysDir !== undefined && JOURNEY_LEVELS.has(scenario.level);
+    const journey = this.isJourney(scenario);
     const name = (rank: number) =>
       posix.join(
-        ...(journey ? [journeysDir, scenario.application] : [this.rules.appsDir, scenario.application, this.rules.testsDir]),
+        ...(journey ? [journeysDir!, scenario.application] : [this.rules.appsDir, scenario.application, this.rules.testsDir]),
         // The tests of an API are a Playwright project of their own, which opens no browser.
         ...(scenario.kind === "api" ? [API_TESTS_FOLDER] : []),
         scenario.domain,
@@ -950,6 +958,15 @@ export class TestProposals {
     let rank = 1;
     while (taken(name(rank))) rank += 1;
     return name(rank);
+  }
+
+  /**
+   * Whether the test of a scenario is a journey across applications on their screens: one of the levels of the journeys,
+   * where a project runs their folder. A journey of APIs stays with the tests of the API it starts in, which its project
+   * calls with its headers.
+   */
+  private isJourney(scenario: PlannedScenario): boolean {
+    return this.rules.journeysDir !== undefined && JOURNEY_LEVELS.has(scenario.level) && scenario.kind !== "api";
   }
 
   /** What the gates refuse in the text of a test, by tier: the first tier that refuses gives all its reasons. */
