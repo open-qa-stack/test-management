@@ -435,13 +435,8 @@ describe("the locators of a test", () => {
   });
 });
 
-describe("the blocks a test creates", () => {
-  const passing: TestRunner = {
-    run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }),
-  };
-  const first = scenario("ledger", []);
-  const second = { ...first, id: "close-ledger" };
-  const ENTRIES = `import { test } from "@playwright/test";
+/** A block of the ledger, which opens its entries. */
+const ENTRIES = `import { test } from "@playwright/test";
 
 /** Opens the entries of the ledger. */
 export function openEntries(page: { goto(url: string): Promise<void> }): Promise<void> {
@@ -450,8 +445,16 @@ export function openEntries(page: { goto(url: string): Promise<void> }): Promise
   });
 }
 `;
+/** The block given with a run that creates it. */
+const entries = { application: "ledger", file: "entries.ts", content: ENTRIES, reason: "No block opens the entries." };
+
+describe("the blocks a test creates", () => {
+  const passing: TestRunner = {
+    run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }),
+  };
+  const first = scenario("ledger", []);
+  const second = { ...first, id: "close-ledger" };
   const written = `import { openEntries } from "../../../blocks/entries.ts";\n${acted(skeleton(first, false))}`;
-  const entries = { application: "ledger", file: "entries.ts", content: ENTRIES, reason: "No block opens the entries." };
 
   it("are given with the run of the test, kept with it, and told to the next scenario", async () => {
     const own = mkdtempSync(join(tmpdir(), "oqas-created-"));
@@ -1101,9 +1104,17 @@ describe("the file of the test of a scenario", () => {
     const planned = { ...scenario("ledger", []), level };
     const paths: string[] = [];
     const runner: TestRunner = { run: async (test) => (paths.push(test.path), failing.run(test)) };
-    const proposals = new TestProposals({ ...rules(runner), ...(journeysDir === undefined ? {} : { journeysDir }) }, new Journal(), { scenarios: [planned] });
+    const own = mkdtempSync(join(tmpdir(), "oqas-journey-"));
+    const proposals = new TestProposals({ ...rules(runner), repositoryRoot: own, ...(journeysDir === undefined ? {} : { journeysDir }) }, new Journal(), {
+      scenarios: [planned],
+    });
     proposals.begin(BLIND);
-    await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
+    // A journey calls a block, which it gives with its run.
+    const journey = journeysDir !== undefined && level !== "functional";
+    const content = journey
+      ? `import { openEntries } from "../../../../apps/ledger/blocks/entries.ts";\n${acted(skeleton(planned, false))}`
+      : acted(skeleton(planned, false));
+    await proposals.trialTool().execute({ content, ...(journey ? { blocks: [entries] } : {}) });
     return paths;
   };
 
@@ -1112,6 +1123,28 @@ describe("the file of the test of a scenario", () => {
     assert.deepEqual(await ranFrom("end-to-end", "journeys"), ["journeys/ledger/ledger/listing/open-ledger.spec.ts"]);
     // Any other test is in the folder of the tests of its application.
     assert.deepEqual(await ranFrom("functional", "journeys"), ["apps/ledger/tests/ledger/listing/open-ledger.spec.ts"]);
+    // A journey of APIs stays with the tests of the API it starts in, which their project calls with its headers.
+    const api = { ...scenario("ledger", []), level: "cross-application" as const, kind: "api" as const };
+    const proposals = new TestProposals({ ...rules(failing), journeysDir: "journeys" }, new Journal(), { scenarios: [api] });
+    proposals.begin(BLIND);
+    assert.match(String(proposals.sheet), /apps\/ledger\/tests\/api\/ledger\/listing\/open-ledger\.spec\.ts/);
+  });
+
+  it("is refused for a journey that calls no block, which is told to make each business action a block", async () => {
+    const planned = { ...scenario("ledger", []), level: "cross-application" as const };
+    const paths: string[] = [];
+    const runner: TestRunner = { run: async (test) => (paths.push(test.path), failing.run(test)) };
+    const proposals = new TestProposals(
+      { ...rules(runner), repositoryRoot: mkdtempSync(join(tmpdir(), "oqas-journey-")), journeysDir: "journeys" },
+      new Journal(),
+      {
+        scenarios: [planned],
+      },
+    );
+    proposals.begin(BLIND);
+    const told = (await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) })) as { error: string };
+    assert.match(told.error, /^Refused \(JOURNEY-BLOCKS\): a journey across applications is written with blocks, and this one calls none\./);
+    assert.deepEqual(paths, []);
   });
 
   it("is with the tests of its application, for a journey, where no project runs the folder of the journeys", async () => {

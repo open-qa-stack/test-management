@@ -111,6 +111,18 @@ export class BlockProposals {
     return [...base, ...[...this.#changed.values()].flat(), ...this.#kept.map(({ reason: _reason, ...block }) => block)];
   }
 
+  /**
+   * The blocks a text of a test imports: of the repository, of the scenarios closed, and of the run of that text.
+   *
+   * @param testPath - The path of the test, relative to the root of the repository.
+   * @param test - The text of the test, as it was proposed with its blocks.
+   * @returns The blocks it imports, in the order of the catalogue.
+   */
+  public async importedBy(testPath: string, test: string): Promise<Block[]> {
+    const run = this.#runs.get(test);
+    return blocksImported(testPath, test, [...this.catalog, ...(run?.blocks ?? []), ...(run?.changed ?? [])]);
+  }
+
   /** The paths of the files of blocks of the repository the scenarios closed changed. */
   public get changed(): string[] {
     return [...this.#changed.keys()];
