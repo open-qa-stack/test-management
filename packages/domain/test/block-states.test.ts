@@ -24,6 +24,7 @@ const TWINS: BlockCatalog = {
     { kind: "duplicate_title", path: OPEN.path, name: OPEN.name, title: OPEN.title },
     { kind: "duplicate_title", path: TWIN.path, name: TWIN.name, title: TWIN.title },
   ],
+  journeys: [],
 };
 const ID = "0b5f3c6e-2d4a-4c1e-9f7a-6b8d2e1c3a40";
 const OTHER = "5d2a9e1f-7c3b-4a8e-b6d0-1f9e2c4a7b35";
@@ -33,11 +34,11 @@ describe("the state of a block", () => {
   it("is the latest result of the title of its step", () => {
     const latest = new Map([["Open the orders", FAILED]]);
     assert.deepEqual(
-      blockStates({ items: [OPEN, READ], anomalies: [] }, latest).map((stated) => stated.state),
+      blockStates({ items: [OPEN, READ], anomalies: [], journeys: [] }, latest).map((stated) => stated.state),
       [FAILED, undefined],
     );
     // A block without a state is given as it is.
-    assert.equal(blockStates({ items: [READ], anomalies: [] }, latest)[0], READ);
+    assert.equal(blockStates({ items: [READ], anomalies: [], journeys: [] }, latest)[0], READ);
   });
 
   it("is none for a block whose title another bears, which is no title to ask for", () => {
@@ -46,13 +47,13 @@ describe("the state of a block", () => {
       [undefined, undefined, undefined],
     );
     assert.deepEqual(stateTitles(TWINS), ["Read an order"]);
-    assert.deepEqual(stateTitles({ items: [OPEN, READ, { ...READ, application: "desk" }], anomalies: [] }), ["Open the orders", "Read an order"]);
+    assert.deepEqual(stateTitles({ items: [OPEN, READ, { ...READ, application: "desk" }], anomalies: [], journeys: [] }), ["Open the orders", "Read an order"]);
   });
 
   it("follows a block of an identifier under the titles it was kept with before, the latest result telling", () => {
     const renamed = { ...OPEN, id: ID, title: "Show the orders" };
     const titles = new Map([[ID, ["Open the orders", "List the orders", "Show the orders"]]]);
-    const catalog = { items: [renamed, READ], anomalies: [] };
+    const catalog = { items: [renamed, READ], anomalies: [], journeys: [] };
     assert.deepEqual(stateTitles(catalog, titles), ["Show the orders", "Open the orders", "List the orders", "Read an order"]);
     const passed: BlockState = { result: "passed", execution: "e1", ranAt: "2026-12-03T10:00:00.000Z" };
     assert.deepEqual(
@@ -87,7 +88,7 @@ describe("the state of a block", () => {
       [ID, ["Read an order", "List the orders", "Show the orders"]],
       [OTHER, ["List the orders"]],
     ]);
-    const catalog = { items: [renamed, READ], anomalies: [] };
+    const catalog = { items: [renamed, READ], anomalies: [], journeys: [] };
     assert.deepEqual(stateTitles(catalog, titles), ["Show the orders", "Read an order"]);
     assert.deepEqual(
       blockStates(
@@ -101,6 +102,6 @@ describe("the state of a block", () => {
       [undefined, FAILED],
     );
     // A block of an identifier never kept has its own title only.
-    assert.deepEqual(stateTitles({ items: [{ ...READ, id: OTHER }], anomalies: [] }, new Map()), ["Read an order"]);
+    assert.deepEqual(stateTitles({ items: [{ ...READ, id: OTHER }], anomalies: [], journeys: [] }, new Map()), ["Read an order"]);
   });
 });

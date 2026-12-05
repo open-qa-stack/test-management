@@ -59,11 +59,11 @@ export class RepositoryBlocks {
   async refresh(): Promise<BlockCatalog> {
     const { repository, configuration, catalogs, now = () => new Date() } = this.#options;
     const revision = await configuration.inForce();
-    let catalog: BlockCatalog = { items: [], anomalies: [] };
+    let catalog: BlockCatalog = { items: [], anomalies: [], journeys: [] };
     if (repository !== undefined && revision !== undefined) {
       const { appsDir, blocksDir, journeysDir } = { ...DEFAULT_REPOSITORY, ...revision.document.repository };
-      const { files, importers } = await blockSources(repository, { appsDir, blocksDir, journeysDir });
-      catalog = blockCatalog(files, importers);
+      const { files, importers, journeys } = await blockSources(repository, { appsDir, blocksDir, journeysDir });
+      catalog = blockCatalog(files, importers, journeys);
     }
     const readAt = now().toISOString();
     await catalogs.keep(catalog, readAt);

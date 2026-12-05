@@ -358,8 +358,22 @@ export type { BlockCatalogStorePort } from "./blocks/block-catalog-store-port.ts
 export { executionSteps, type ExecutionStep } from "./executions/execution-steps.ts";
 export { capturedIn, executionViews, type ExecutionView, type ExecutionViews, type HeldCapture } from "./executions/execution-views.ts";
 export type { RepositorySyncReport } from "./repository/repository-sync-report.ts";
-export { blockCatalog, importedBlocks, importedModule } from "./blocks/block-catalog.ts";
+export { blockCatalog } from "./blocks/block-catalog.ts";
+export { importedBlocks, importedModule } from "./blocks/imported-blocks.ts";
 export { relayOf, relayTitle, type RelayLink } from "./blocks/relay-title.ts";
+export type {
+  CalledArgument,
+  ChainedBlock,
+  ChainedRelay,
+  ImportedCall,
+  InputSource,
+  Journey,
+  JourneyCode,
+  JourneyData,
+  RelayStep,
+  WrittenExpression,
+} from "./blocks/journey.ts";
+export { journeyChain, type ChainableBlock } from "./blocks/journey-chain.ts";
 export {
   PRESSED_KEYS,
   type BrowsedPage,

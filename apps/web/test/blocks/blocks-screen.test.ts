@@ -41,7 +41,10 @@ describe("the blocks of the test repository", () => {
   });
 
   it("say there are none yet, and where a block is written", () => {
-    assert.match(textOf(screen("#/blocks", { value: { items: [], anomalies: [] } })), /Aucun bloc pour l’instant Un bloc est une fonction du dossier blocks/);
+    assert.match(
+      textOf(screen("#/blocks", { value: { items: [], anomalies: [], journeys: [] } })),
+      /Aucun bloc pour l’instant Un bloc est une fonction du dossier blocks/,
+    );
   });
 
   it("list a view per application with how many it holds, and each block with what it takes and gives back, its uses and how it last ended, and when the catalogue was read", () => {
@@ -66,7 +69,7 @@ describe("the blocks of the test repository", () => {
   it("narrow to an application and to the words searched, in the name, the flow or the types, and say when none matches", () => {
     assert.match(textOf(screen("#/blocks?app=policy-management")), /Bloc Application .* Open a policy openPolicy/);
     assert.doesNotMatch(textOf(screen("#/blocks?app=policy-management")), /Request a quote/);
-    assert.doesNotMatch(textOf(screen("#/blocks", { value: { ...CATALOG, anomalies: [] } })), /Tenus à l’écart/);
+    assert.doesNotMatch(textOf(screen("#/blocks", { value: { ...CATALOG, anomalies: [], journeys: [] } })), /Tenus à l’écart/);
     const searched = textOf(screen("#/blocks?q=CAR%20%20quote"));
     assert.match(searched, /Request a quote/);
     assert.doesNotMatch(searched, /Sign in signIn/);

@@ -18,8 +18,10 @@ export class BlockCatalogStore implements BlockCatalogStorePort {
 
   /** @returns The catalogue last kept, with when it was read; `undefined` before one is kept. */
   async current(): Promise<BlockCatalog | undefined> {
-    const row = await this.#database.selectFrom("block_catalog").select(["items", "anomalies", "read_at"]).where("id", "=", ROW).executeTakeFirst();
-    return row === undefined ? undefined : { items: jsonOf(row.items), anomalies: jsonOf(row.anomalies), readAt: instant(row.read_at) };
+    const row = await this.#database.selectFrom("block_catalog").select(["items", "anomalies", "journeys", "read_at"]).where("id", "=", ROW).executeTakeFirst();
+    if (row === undefined) return undefined;
+    const journeys = row.journeys === null ? [] : jsonOf(row.journeys);
+    return { items: jsonOf(row.items), anomalies: jsonOf(row.anomalies), journeys, readAt: instant(row.read_at) };
   }
 
   /** @returns Each title the blocks of each identifier were kept with, by identifier. */
@@ -31,8 +33,8 @@ export class BlockCatalogStore implements BlockCatalogStorePort {
   }
 
   /** Keeps the catalogue in place of the one before, and the title of each block of an identifier. */
-  async keep({ items, anomalies }: BlockCatalog, readAt: string): Promise<void> {
-    const kept = { items: storedJson(items), anomalies: storedJson(anomalies), read_at: instant(readAt) };
+  async keep({ items, anomalies, journeys }: BlockCatalog, readAt: string): Promise<void> {
+    const kept = { items: storedJson(items), anomalies: storedJson(anomalies), journeys: storedJson(journeys), read_at: instant(readAt) };
     const titles = items.flatMap(({ id, title }) => (id === undefined ? [] : [{ block_id: id, title }]));
     await this.#database.transaction().execute(async (transaction) => {
       await transaction
