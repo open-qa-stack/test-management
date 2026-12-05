@@ -193,6 +193,25 @@ describe("a page a person drives from the console", () => {
       page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Asked" } }, valueOf),
       (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects "Asked".',
     );
+    // Or that it does not: an element hidden, a text it does not show, so many elements or any other number.
+    const PLAIN = { text: "Plain" };
+    await page.replay({ kind: "expect", element: { text: "Nowhere" }, not: true }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Asked" }, not: true }, valueOf);
+    await assert.rejects(
+      page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { contains: "As" }, not: true }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects anything but "As".',
+    );
+    await page.replay({ kind: "expect", element: PLAIN, shows: { count: 2 } }, valueOf);
+    await page.replay({ kind: "expect", element: { text: "Nowhere" }, shows: { count: 0 } }, valueOf);
+    await page.replay({ kind: "expect", element: PLAIN, shows: { count: 3 }, not: true }, valueOf);
+    await assert.rejects(
+      page.replay({ kind: "expect", element: PLAIN, shows: { count: 1 } }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === "The page shows 2 of the element, where the recording expects 1.",
+    );
+    await assert.rejects(
+      page.replay({ kind: "expect", element: PLAIN, shows: { count: 2 }, not: true }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === "The page shows 2 of the element, where the recording expects any other number.",
+    );
     assert.equal((await page.replay({ kind: "goto", url: "/second" }, valueOf)).url, `${site.origin}/second`);
     assert.equal((await page.replay({ kind: "back" }, valueOf)).url, `${site.origin}/`);
     await assert.rejects(page.replay({ kind: "goto", url: "mailto:someone@example.com" }, valueOf), /is no address of a page/);

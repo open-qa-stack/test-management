@@ -75,11 +75,11 @@ export function tracedLocatorCode(locator: TracedLocator): string | undefined {
   return element === undefined ? undefined : `page.${scope}.${element}`;
 }
 
-/** The text an expectation of a trace gives, its first. */
-function expectedText(params: TracedAction["params"]): string | undefined {
+/** The text an expectation of a trace gives, its first, and whether it is held or whole; none for a pattern, or a text matched whatever its case. */
+function expectedText(params: TracedAction["params"]): { readonly text: string; readonly held: boolean } | undefined {
   const [first] = Array.isArray(params["expectedText"]) ? (params["expectedText"] as unknown[]) : [];
-  const text = (first as { string?: unknown } | undefined)?.string;
-  return typeof text === "string" ? text : undefined;
+  const { string: text, matchSubstring, ignoreCase } = (first ?? {}) as { string?: unknown; matchSubstring?: unknown; ignoreCase?: unknown };
+  return typeof text === "string" && ignoreCase !== true ? { text, held: matchSubstring === true } : undefined;
 }
 
 /** The option a traced choice gives, its first: by its value or label. */
@@ -93,16 +93,21 @@ function chosen(params: TracedAction["params"]): string | undefined {
 /** What a traced expectation expects, as a recording keeps it; none for one a recording does not write. */
 function expectation(action: TracedAction, locator: string | undefined): StepAction | undefined {
   const { params } = action;
-  if (params["isNot"] === true) return undefined;
+  const not = params["isNot"] === true;
   const on = locator === undefined ? {} : { locator };
-  const text = expectedText(params);
+  const expected = expectedText(params);
+  const count = params["expectedNumber"];
   switch (params["expression"]) {
     case "to.be.visible":
-      return { kind: "expect", ...on, shown: undefined };
+      return { kind: "expect", ...on, shown: undefined, not };
+    case "to.be.hidden":
+      return { kind: "expect", ...on, shown: undefined, not: !not };
     case "to.have.text":
-      return text === undefined ? undefined : { kind: "expect", ...on, shown: { text } };
+      return expected === undefined ? undefined : { kind: "expect", ...on, shown: expected.held ? { contains: expected.text } : { text: expected.text }, not };
     case "to.have.value":
-      return text === undefined ? undefined : { kind: "expect", ...on, shown: { value: text } };
+      return expected === undefined ? undefined : { kind: "expect", ...on, shown: { value: expected.text }, not };
+    case "to.have.count":
+      return typeof count === "number" ? { kind: "expect", ...on, shown: { count }, not } : undefined;
     default:
       return undefined;
   }
@@ -155,9 +160,9 @@ function actionOf(action: TracedAction, opened: boolean, credentials: ReadonlyMa
  * @remarks
  * The page is the one the run acted on first: what it did on another page — of another application, most often — is
  * left out, a recording being of one application. Of what it did there, the steps keep the moves of the page, the
- * clicks, the values given and chosen, the keys pressed that a recording knows, and what it expected visible, or to
- * hold a text or a value; any other action is left out. The value of a field whose label or name says a secret is
- * kept by none: the step says a password was typed, which a test reads from a variable. A value that is a credential of
+ * clicks, the values given and chosen, the keys pressed that a recording knows, and what it expected visible or
+ * hidden, to hold a text or a value, to contain a text, or to find so many elements — or not to —; any other action is
+ * left out. The value of a field whose label or name says a secret is kept by none: the step says a password was typed, which a test reads from a variable. A value that is a credential of
  * a test account of the application is typed from the variable that holds it, as a credential typed on a browser.
  *
  * @param actions - What the run did, in order.

@@ -37,12 +37,25 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(replayActionOf(step("type", { mark: { kind: "secret", variable: "CODE" } }))).toEqual({ kind: "type", text: { variable: "CODE" } });
   });
 
-  it("checks what an element shows as the line of the step expects it, or only that it is visible", () => {
+  it("checks what an element shows as the line of the step expects it, or only that it is visible or hidden, or that it does not show it", () => {
     const expecting = (code: string, value?: string) => replayActionOf(step("expect", { locator: CITY, code, ...(value === undefined ? {} : { value }) }));
     expect(expecting(`await expect(${CITY}).toHaveValue("Lyon");`, "Lyon")).toEqual({ kind: "expect", element: { label: "City" }, shows: { value: "Lyon" } });
     expect(expecting(`await expect(${CITY}).toHaveText("Lyon");`, "Lyon")).toEqual({ kind: "expect", element: { label: "City" }, shows: { text: "Lyon" } });
     expect(expecting(`await expect(${CITY}).toContainText("Ly");`, "Ly")).toEqual({ kind: "expect", element: { label: "City" }, shows: { contains: "Ly" } });
     expect(expecting(`await expect(${CITY}).toBeVisible();`)).toEqual({ kind: "expect", element: { label: "City" } });
+    expect(expecting(`await expect(${CITY}).toHaveCount(2);`, "2")).toEqual({ kind: "expect", element: { label: "City" }, shows: { count: 2 } });
+    expect(expecting(`await expect(${CITY}).toBeHidden();`)).toEqual({ kind: "expect", element: { label: "City" }, not: true });
+    // A check expected not to hold, whatever the locator says.
+    const named = 'page.getByRole("button", { name: ".toHaveText(" })';
+    expect(replayActionOf(step("expect", { locator: named, code: `await expect(${named}).not.toHaveText("Saved");`, value: "Saved" }))).toEqual({
+      kind: "expect",
+      element: { role: "button", name: ".toHaveText(" },
+      shows: { text: "Saved" },
+      not: true,
+    });
+    expect(expecting(`await expect(${CITY}).not.toHaveValue("Lyon");`, "Lyon")).toMatchObject({ shows: { value: "Lyon" }, not: true });
+    expect(expecting(`await expect(${CITY}).not.toContainText("Ly");`, "Ly")).toMatchObject({ shows: { contains: "Ly" }, not: true });
+    expect(expecting(`await expect(${CITY}).not.toHaveCount(0);`, "0")).toMatchObject({ shows: { count: 0 }, not: true });
   });
 
   it("types, presses and moves in the history", () => {
