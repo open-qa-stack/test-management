@@ -130,7 +130,8 @@ function exportedFunctions(root: string, paths: readonly string[]): Map<string, 
 
 /** The function an exported symbol declares, as a block would be; `undefined` for another export. */
 function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | undefined {
-  const declaration = functionOf(symbol.valueDeclaration?.resolve());
+  const declared = symbol.valueDeclaration?.resolve();
+  const declaration = functionOf(declared);
   if (declaration === undefined) return undefined;
   const [signature] = checker.getSignaturesOfType(checker.getTypeOfSymbol(symbol)!, SignatureKind.Call);
   const parameters = signature!.getParameters().map((parameter, index) => ({
@@ -154,7 +155,13 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
     inputs,
     ...(output === "void" ? {} : { output }),
     ...(description === "" ? {} : { description }),
+    code: statementOf(declared!).getText(),
   };
+}
+
+/** The statement that declares a function: itself, or that of the variable it is given to. */
+function statementOf(node: Node): Node {
+  return isVariableDeclaration(node) ? node.parent.parent : node;
 }
 
 /** The function a declaration gives: a function declared, or one a variable is given. */

@@ -10,6 +10,7 @@ const block = (name: string, title: string, path = "apps/shop/blocks/orders.ts")
   signature: "(page: Page) => Promise<void>",
   inputs: [],
   path,
+  code: "export function block() {}",
   usedBy: { tests: [], journeys: [] },
 });
 

@@ -3,6 +3,7 @@ import type { Block } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { testHref } from "../tests/tests-paths.ts";
+import { Code } from "../ui/code.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 
 /** How many of the tests and the journeys that use a block the panel lists before folding the others. */
@@ -33,9 +34,8 @@ function Uses({ block }: { readonly block: Block }): ReactNode {
 
 /**
  * A block in a panel at the right of the table: its title and its application, where it is written, its identifier, what it does,
- * what it takes and gives back, how a test calls it, the tests and the journeys that use it, and how many of them a
- * change of it runs again. Its code is read in the editor of the person, where a change of it is made and reviewed as a
- * test is.
+ * what it takes and gives back, how a test calls it, the tests and the journeys that use it, how many of them a
+ * change of it runs again, and its code, folded and read only: a change of it is made and reviewed as that of a test is.
  *
  * @param props - The block, and the link that closes the panel.
  * @returns The panel.
@@ -78,6 +78,10 @@ export function BlockPanel({ block, close }: { readonly block: Block; readonly c
           {t("blocks.panel.warning", { tests: block.usedBy.tests.length, journeys: block.usedBy.journeys.length })}
         </p>
       )}
+      <details className="config-advanced block-code">
+        <summary>{t("blocks.panel.code")}</summary>
+        <Code lines={block.code.split("\n")} className="block-code-lines" />
+      </details>
     </SidePanel>
   );
 }

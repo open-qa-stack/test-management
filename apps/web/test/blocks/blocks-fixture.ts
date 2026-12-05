@@ -11,6 +11,7 @@ export const REQUEST_QUOTE: Block = {
   output: "string",
   description: "Fills the form of a quote and sends it.",
   path: "apps/customer-self-service/blocks/quotes.ts",
+  code: 'export function requestQuote(page: Page, type: "car" | "home") {\n  return test.step("Request a quote", async () => type);\n}',
   usedBy: {
     tests: [
       "apps/customer-self-service/tests/quotes/a.spec.ts",
@@ -30,6 +31,7 @@ export const OPEN_POLICY: Block = {
   signature: "(page: Page) => Promise<void>",
   inputs: [],
   path: "apps/policy-management/blocks/policies.ts",
+  code: 'export const openPolicy = (page: Page) => test.step("Open a policy", async () => {});',
   usedBy: { tests: [], journeys: [] },
   state: { result: "failed", execution: "e1", ranAt: "2026-11-26T09:00:00.000Z" },
 };
@@ -42,6 +44,7 @@ export const SIGN_IN: Block = {
   signature: "(page: Page, email: string) => Promise<void>",
   inputs: [{ name: "email", type: "string" }],
   path: "apps/customer-self-service/blocks/session.ts",
+  code: 'export const signIn = (page: Page, email: string) => test.step("Sign in", async () => {});',
   usedBy: { tests: ["apps/customer-self-service/tests/session/sign-in.spec.ts"], journeys: [] },
 };
 

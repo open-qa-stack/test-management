@@ -2373,6 +2373,7 @@
       "output": "Output",
       "noOutput": "Nothing: the block returns no value.",
       "call": "Call in a test",
+      "code": "Code of the block",
       "usedBy": "Used by {{tests}} test(s) · {{journeys}} journey(s)",
       "unused": "No test nor journey uses it yet.",
       "others_one": "see the other one",

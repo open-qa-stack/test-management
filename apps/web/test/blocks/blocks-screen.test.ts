@@ -69,7 +69,7 @@ describe("the blocks of the test repository", () => {
     assert.ok(linksOf(none).includes("#/blocks?app=policy-management"));
   });
 
-  it("open a block in a panel: where it lives, what it does, takes and gives back, how a test calls it, who uses it and what a change runs again", () => {
+  it("open a block in a panel: where it lives, what it does, takes and gives back, how a test calls it, who uses it, what a change runs again, and its code folded", () => {
     const html = screen(`#/blocks?app=customer-self-service&q=quote&file=${encodeURIComponent(REQUEST_QUOTE.path)}&block=requestQuote`);
     const text = textOf(html);
     assert.match(text, /Request a quote Bloc de customer-self-service, une fonction TypeScript de apps\/customer-self-service\/blocks\/quotes\.ts/);
@@ -79,15 +79,17 @@ describe("the blocks of the test repository", () => {
     );
     assert.match(
       text,
-      /Utilisé par 3 test\(s\) · 1 parcours .*a\.spec\.ts .*b\.spec\.ts .*c\.spec\.ts voir l’autre journeys\/quote-to-policy\.spec\.ts Modifier ce bloc relance 3 test\(s\) et 1 parcours\./,
+      /Utilisé par 3 test\(s\) · 1 parcours .*a\.spec\.ts .*b\.spec\.ts .*c\.spec\.ts voir l’autre journeys\/quote-to-policy\.spec\.ts Modifier ce bloc relance 3 test\(s\) et 1 parcours\. .* Code du bloc export function requestQuote/,
     );
+    assert.match(html, /<details class="config-advanced block-code"><summary>Code du bloc<\/summary><pre class="block-code-lines code mono">/);
+    assert.match(text, /return test\.step\("Request a quote", async \(\) => type\);/);
     assert.ok(linksOf(html).includes("#/blocks?app=customer-self-service&q=quote"));
     assert.equal(html.match(/<tr class="on">/g)?.length, 1);
     assert.match(html, /aria-current="true"/);
     const unused = textOf(screen(`#/blocks?file=${encodeURIComponent(OPEN_POLICY.path)}&block=openPolicy`));
     assert.match(
       unused,
-      /Entrées Aucune, en dehors de la page\. Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\.$/,
+      /Entrées Aucune, en dehors de la page\. Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\. Code du bloc export const openPolicy/,
     );
     assert.doesNotMatch(unused, /Modifier ce bloc|Identifiant/);
     assert.doesNotMatch(textOf(screen(`#/blocks?file=${encodeURIComponent(SIGN_IN.path)}&block=signIn`)), /voir l/);

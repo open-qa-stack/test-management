@@ -25,6 +25,7 @@ const CATALOG: BlockCatalog = {
       inputs: [{ name: "item", type: "string" }],
       output: "number",
       path: "apps/shop/blocks/cart.ts",
+      code: "export function block() {}",
       usedBy: { tests: ["apps/shop/tests/cart.spec.ts"], journeys: [] },
     },
   ],

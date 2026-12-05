@@ -238,6 +238,7 @@ describe("the block a person makes of a recording", () => {
       signature: "(page: Page) => Promise<void>",
       inputs: [],
       path: "apps/shop/blocks/ask-a-quote.ts",
+      code: "export const block = () => {};",
       usedBy: { tests: [], journeys: [] },
     };
     assert.match(

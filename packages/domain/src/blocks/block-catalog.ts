@@ -55,7 +55,7 @@ export function blockCatalog(files: readonly BlockFile[], importers: readonly Im
   const found: Omit<Block, "usedBy">[] = [];
   for (const { path, application, functions, imports, unreadable } of files) {
     if (unreadable === true) anomalies.push({ kind: "unreadable", path });
-    for (const { name, id, title, signature, inputs, output, description } of functions) {
+    for (const { name, id, title, signature, inputs, output, description, code } of functions) {
       if (title === undefined) anomalies.push({ kind: "not_a_step", path, name });
       else
         found.push({
@@ -68,6 +68,7 @@ export function blockCatalog(files: readonly BlockFile[], importers: readonly Im
           ...(output === undefined ? {} : { output }),
           ...(description === undefined ? {} : { description }),
           path,
+          code,
         });
     }
     for (const imported of imports) if (TEST_FILE.test(imported)) anomalies.push({ kind: "imports_test", path, imported });
