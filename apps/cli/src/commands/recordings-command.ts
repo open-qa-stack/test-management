@@ -10,10 +10,10 @@ import { linesOr, print } from "./print.ts";
 /**
  * `oqas recordings`: lists the navigations a person recorded on a browser of the instance; with show, tells one with
  * the code of its steps; with trace, writes its Playwright trace to a file; with mark, marks the value of one of its
- * steps.
+ * steps; with block, makes a block of it in the test repository.
  */
 export async function recorded(
-  { browsers }: Pick<Operations, "browsers">,
+  { browsers, recordingBlocks }: Pick<Operations, "browsers" | "recordingBlocks">,
   command: Extract<Command, { name: "recordings" }>,
   printing: Pick<Asked<"recordings">, "options" | "io">,
 ): Promise<ExitCodeValue> {
@@ -37,6 +37,11 @@ export async function recorded(
     case "mark": {
       const recording = await browsers.markStep(command.id, command.number, command.mark);
       print(printing, recordingLines(recording).join("\n"), recording);
+      return ExitCode.passed;
+    }
+    case "block": {
+      const block = await recordingBlocks.make(command.id, command.title);
+      print(printing, `The block ${block.name}, "${block.title}", is written to ${block.path} and committed: ${block.signature}`, block);
       return ExitCode.passed;
     }
   }

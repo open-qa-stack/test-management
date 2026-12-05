@@ -68,6 +68,8 @@ export async function runPrinting(
       await operations.blocks.refresh();
       return blocked(await operations.blocks.catalog(), { options, io });
     case "recordings":
+      // A block goes where the configuration of oqas.json says the blocks of its application are.
+      if (command.action === "block") await configuration.inForce();
       return await recorded(operations, command, { options, io });
     case "project":
       return projected(await sessions.project(), { options, io });

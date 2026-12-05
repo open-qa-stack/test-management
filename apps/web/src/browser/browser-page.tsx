@@ -7,6 +7,7 @@ import { hrefTo, type Route } from "../routing/route.ts";
 import { browserHref } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
+import type { BlockControls } from "./block-making.tsx";
 import { RecordingScreen } from "./recording-screen.tsx";
 import { useBrowsable } from "./use-browsable.ts";
 
@@ -52,7 +53,15 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
     );
   };
   const shown = marked === undefined ? recording : { ...recording, value: marked };
-  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, ...marking }} />;
+  const [making, setMaking] = useState<Omit<BlockControls, "make">>({});
+  const make = (title: string): void => {
+    setMaking({ pending: true });
+    api.makeBlock(id, title).then(
+      (made) => setMaking({ made }),
+      (error: ApiError) => setMaking({ refusal: error.message }),
+    );
+  };
+  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, ...marking }} blocks={{ make, ...making }} />;
 }
 
 /**

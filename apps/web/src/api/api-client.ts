@@ -1,4 +1,5 @@
 import type {
+  Block,
   Designation,
   Gesture,
   Recording,
@@ -781,6 +782,15 @@ export class ApiClient {
   public markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
     const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/marking`;
     return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
+  }
+
+  /**
+   * Makes a block of a recording, written to the test repository and committed.
+   *
+   * @returns The block, as the catalogue gives it.
+   */
+  public makeBlock(id: string, title: string): Promise<Block> {
+    return this.#ask<Block>(`/recordings/${encodeURIComponent(id)}/block`, posting({ title }));
   }
 
   /** The answer of the instance to a call, once it is a success. */

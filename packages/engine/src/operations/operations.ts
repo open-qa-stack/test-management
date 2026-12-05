@@ -25,6 +25,7 @@ import type { RepositoryTests } from "../tests/repository-tests.ts";
 import type { TestReadings } from "../tests/test-readings.ts";
 import type { TestSources } from "../tests/test-sources.ts";
 import type { SharedBrowsers } from "../browsing/shared-browsers.ts";
+import type { RecordingBlocks } from "../browsing/recording-blocks.ts";
 
 /** The classes of the engine whose methods a client or a host calls, by name. */
 export interface EngineClasses {
@@ -40,6 +41,7 @@ export interface EngineClasses {
   readonly KnowledgeMapping: KnowledgeMapping;
   readonly RepositoryTests: RepositoryTests;
   readonly RepositoryBlocks: RepositoryBlocks;
+  readonly RecordingBlocks: RecordingBlocks;
   readonly RepositorySync: RepositorySync;
   readonly TestReviews: TestReviews;
   readonly DesignedTests: DesignedTests;
