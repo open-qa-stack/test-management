@@ -137,6 +137,15 @@ describe("the plan of a pass of the API", () => {
     );
   });
 
+  it("refuses a step that cites a call of the API of another application, and says to plan it in a scenario of that application", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/c1" });
+    const told = await submitted(proposal, scenario({ application: "desk", steps: [step([1], 200)] }));
+    assert.match(
+      (told as { error: string }).error,
+      /Refused \(API-CALLS\): scenario read-customer, step 1, "Read the customer", cites 1, calls of the API of ledger: a scenario of an API calls the API of its application alone, desk\. Plan the calls of ledger in a scenario of its own, whose application is ledger\./,
+    );
+  });
+
   it("refuses a status or a value the last call of the step did not answer, and says what it answered", async () => {
     const { proposal } = await called({ method: "GET", path: "/customers/c1" });
     const told = await submitted(
