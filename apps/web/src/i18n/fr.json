@@ -158,6 +158,8 @@
     },
     "stopAsked": "arrêt demandé…",
     "stop": "Arrêter la session",
+    "holdAgents": "Mettre les agents en pause",
+    "releaseAgents": "Laisser reprendre les agents",
     "reconnecting": "connexion au flux interrompue, nouvelle tentative…",
     "replay": "Rejouer",
     "pause": "Pause",
@@ -2187,6 +2189,10 @@
         "variableHint": "En capitales, chiffres et _, commençant par une capitale.",
         "makeSecret": "Rendre secret"
       },
+      "cut": {
+        "action": "Retirer",
+        "label": "Retirer l’étape {{number}}"
+      },
       "ask": {
         "title": "Demander aux agents",
         "hint": "Ils partent de cette navigation : ils en font le préambule des tests et s’en servent de contexte, en réutilisant les blocs qui en font déjà une partie.",
@@ -2200,6 +2206,15 @@
       "replay": {
         "action": "Rejouer",
         "opening": "Ouverture d’un navigateur…"
+      },
+      "block": {
+        "title": "Faire un bloc",
+        "hint": "Le bloc rejoint le dépôt de tests, où les tests et les agents le réutilisent : les étapes à varier deviennent ses paramètres, les secrets sont lus de leur variable.",
+        "name": "Titre du bloc",
+        "placeholder": "Par exemple : Demander un devis",
+        "submit": "Faire le bloc",
+        "making": "Écriture…",
+        "made": "Bloc « {{title}} » écrit dans {{path}} et commité."
       }
     },
     "live": {
@@ -2237,8 +2252,10 @@
       "wholePage": "Toute la page",
       "designating": {
         "forbid": "Cliquez l’élément ou la zone à interdire aux agents.",
-        "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande."
+        "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande.",
+        "expect": "Cliquez l’élément dont la valeur ou le texte est attendu : l’enregistrement le vérifie."
       },
+      "expect": "Vérifier une valeur",
       "replay": {
         "pending": "Rejeu de l’enregistrement…",
         "done": "Enregistrement rejoué jusqu’au bout : {{of}} étapes.",

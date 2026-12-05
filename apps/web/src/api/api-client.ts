@@ -1,4 +1,5 @@
 import type {
+  Block,
   Designation,
   Gesture,
   Recording,
@@ -192,6 +193,17 @@ export class ApiClient {
    */
   public async interrupt(id: string): Promise<void> {
     await this.#answer(`/sessions/${encodeURIComponent(id)}/interruption`, { method: "POST" });
+  }
+
+  /**
+   * Holds the agents of a session that goes on before their next action, whichever process runs it, or lets them act again.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents hold.
+   * @returns The session, as the instance keeps it now.
+   */
+  public pause(id: string, paused: boolean): Promise<Session> {
+    return this.#ask<Session>(`/sessions/${encodeURIComponent(id)}/pause`, { method: paused ? "PUT" : "DELETE" });
   }
 
   /** @returns The configuration of the instance as it is now: the revision in force, and how its file stands to it. */
@@ -791,6 +803,24 @@ export class ApiClient {
    */
   public replay(id: string, recording: string): Promise<Replay> {
     return this.#ask<Replay>(`${browserPath(id)}/replay`, posting({ recording }));
+  }
+
+  /**
+   * Cuts a step out of a recording: those after it move up a number.
+   *
+   * @returns The recording, its steps as they are now kept.
+   */
+  public cutStep(id: string, number: number): Promise<Recording> {
+    return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}/steps/${number}`, { method: "DELETE" });
+  }
+
+  /**
+   * Makes a block of a recording, written to the test repository and committed.
+   *
+   * @returns The block, as the catalogue gives it.
+   */
+  public makeBlock(id: string, title: string): Promise<Block> {
+    return this.#ask<Block>(`/recordings/${encodeURIComponent(id)}/block`, posting({ title }));
   }
 
   /** The answer of the instance to a call, once it is a success. */

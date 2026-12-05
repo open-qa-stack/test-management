@@ -17,6 +17,8 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`. A cl
 | `POST /api/sessions/:id/messages` | Sends a message to a session that goes on. |
 | `POST /api/sessions/:id/resumption` | Resumes a session that ended, for a new turn on a message. |
 | `POST /api/sessions/:id/interruption` | Interrupts a session that goes on. |
+| `PUT /api/sessions/:id/pause` | Holds the agents of a session that goes on before their next action. |
+| `DELETE /api/sessions/:id/pause` | Lets them act again. |
 
 The configuration of the instance has routes of its own, under `/api/configuration`: see [the configuration](configuration.md).
 
@@ -60,6 +62,7 @@ cache-control: no-store
 | `openedAt` | When the session was opened, as an ISO 8601 date. |
 | `lastEventAt` | When its last event happened. |
 | `state` | See below. |
+| `paused` | `true` while a person holds the agents of a session that goes on; left out otherwise. |
 | `result` | What the last turn of the session came to; present once it is `completed`. |
 
 | State | Meaning |
@@ -300,6 +303,23 @@ The request has no body, and neither has the answer. A session that waits its tu
 | `409` | `session_ended` | The session is `completed` or `interrupted` already. |
 | `503` | `unavailable` | The database of the instance cannot be reached. |
 
+
+## Pausing a session
+
+```http
+PUT /api/sessions/session-2026-11-16T08-12-45-120Z-4be07d1a/pause
+
+HTTP/1.1 200 OK
+Cache-Control: no-store
+```
+
+The request has no body; the answer is the session, `paused`. Its agents finish what they are doing — a call to the model, a tool under way — and hold before their next action, whichever process runs it: one another process runs reads the pause at its next beat. A person reads the page, answers, or interrupts the session meanwhile: a question the agents ask is answered whatever the pause, and an interruption ends it. `DELETE` on the same address lets them act again, and answers the session without `paused`. A session that waits its turn starts held when it is paused; one that ends is no longer paused.
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `unknown_session` | The session does not exist. |
+| `409` | `session_ended` | The session is `completed` or `interrupted` already. |
+
 ## Problems
 
 Every answer of the API that is not a success — of these routes, of a route that does not exist, of a body that cannot be read — is a problem, as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) describes one, served as `application/problem+json`. The readiness route alone keeps [a body of its own](running.md#readiness).
@@ -357,6 +377,7 @@ The routes hold no rule of the sessions. Each calls one operation of `Sessions`,
 | `POST /api/sessions/:id/messages` | `say(id, message)` |
 | `POST /api/sessions/:id/resumption` | `resume(id, message)` |
 | `POST /api/sessions/:id/interruption` | `interrupt(id)` |
+| `PUT` and `DELETE /api/sessions/:id/pause` | `pause(id, paused)` |
 
 The operations keep the sessions in [the database](../../../packages/store/docs/database.md#tables) of the instance — each change is one command of [the life of a session](../../../packages/store/docs/database.md#the-life-of-a-session) — and run each session opened here with the engine, in the test repository the API [was started with](running.md#configuration). What a session tells is written to the database, then the streams open on it are woken in the memory of the process: nothing listens to the database, and nothing polls it for a session the API runs. The identifier of an event is its rank in its session, given once when the event is written and never changed: a client that resumes a stream after an identifier gets the same events whatever happened since.
 

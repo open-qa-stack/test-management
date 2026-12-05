@@ -158,6 +158,10 @@ export function LivePage({
   const designate = useCallback(
     (generation: number, node: number) => {
       setDesignating(undefined);
+      if (designating === "expect") {
+        send({ kind: "expect", generation, node });
+        return;
+      }
       ask(api.designate(id, generation, node), (designated) => {
         if (designating === "ask") {
           setAsked({ element: { generation, node }, designation: designated });
@@ -168,7 +172,7 @@ export function LivePage({
         }
       });
     },
-    [ask, designating, id],
+    [ask, designating, id, send],
   );
   const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
   return (

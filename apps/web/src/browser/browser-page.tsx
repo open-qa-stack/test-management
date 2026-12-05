@@ -7,6 +7,7 @@ import { hrefTo, type Route } from "../routing/route.ts";
 import { browserHref, replayHref } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
+import type { BlockControls } from "./block-making.tsx";
 import { RecordingScreen } from "./recording-screen.tsx";
 import { useBrowsable } from "./use-browsable.ts";
 
@@ -61,13 +62,32 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       (error: ApiError) => setReplaying({ refusal: error.message }),
     );
   };
+  const cut = (number: number): void => {
+    setMarking({ pending: true });
+    api.cutStep(id, number).then(
+      (kept) => {
+        setMarked(kept);
+        setMarking({});
+      },
+      (error: ApiError) => setMarking({ refusal: error.message }),
+    );
+  };
   const shown = marked === undefined ? recording : { ...recording, value: marked };
+  const [making, setMaking] = useState<Omit<BlockControls, "make">>({});
+  const make = (title: string): void => {
+    setMaking({ pending: true });
+    api.makeBlock(id, title).then(
+      (made) => setMaking({ made }),
+      (error: ApiError) => setMaking({ refusal: error.message }),
+    );
+  };
   return (
     <RecordingScreen
       project={project}
       recording={shown}
       controls={{ start, ...starting }}
-      marking={{ mark, ...marking }}
+      marking={{ mark, cut, ...marking }}
+      blocks={{ make, ...making }}
       replaying={{ replay, ...replaying }}
     />
   );

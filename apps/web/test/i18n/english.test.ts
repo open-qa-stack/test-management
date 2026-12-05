@@ -81,7 +81,7 @@ describe("the console in English", () => {
   it("asks before it stops a session that goes on", async () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?stop=ask"), live: liveOf(RUNNING), project: "p" }));
-    assert.match(text, /Live Watch the browser Stop the session .*Stop this session\? Its agents stop as soon as they hand over/);
+    assert.match(text, /Live Watch the browser Pause the agents Stop the session .*Stop this session\? Its agents stop as soon as they hand over/);
     assert.match(text, /Cancel Stop the session Writer is working · /);
   });
 

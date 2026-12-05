@@ -6,7 +6,7 @@
  * method of its classes but those a host calls.
  */
 export const OPERATIONS = {
-  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "events", "thread", "launch", "launches", "remap", "screen"],
+  Sessions: ["project", "sessions", "session", "open", "resume", "say", "interrupt", "pause", "events", "thread", "launch", "launches", "remap", "screen"],
   Configuration: ["view", "revisions", "check", "synchronise", "save", "restore"],
   ModelConnection: ["check"],
   EnvironmentAddresses: ["check"],
@@ -18,6 +18,7 @@ export const OPERATIONS = {
   KnowledgeMapping: ["state"],
   RepositoryTests: ["listed"],
   RepositoryBlocks: ["catalog"],
+  RecordingBlocks: ["make"],
   RepositorySync: ["sync"],
   TestReviews: ["queue", "proposal", "decide", "restore", "correct"],
   Defects: ["list", "report", "change"],
@@ -42,6 +43,7 @@ export const OPERATIONS = {
     "recording",
     "markStep",
     "replay",
+    "cutStep",
     "trace",
   ],
 } as const;

@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
-import { Configuration, Secrets, SharedBrowsers } from "@open-qa-stack/engine";
+import { Configuration, RecordingBlocks, RepositoryBlocks, Secrets, SharedBrowsers } from "@open-qa-stack/engine";
 import { RecordingStore } from "@open-qa-stack/store";
 import { ApiConfiguration } from "../config/api-configuration.ts";
+import { BlocksModule } from "../blocks/blocks.module.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
 import { StreamPace } from "../sessions/stream-pace.ts";
@@ -15,7 +16,7 @@ import { RecordingsController } from "./recordings.controller.ts";
  * that run, when it stops. The routes hold no rule of their own.
  */
 @Module({
-  imports: [DatabaseModule, RepositoryConfigurationModule],
+  imports: [DatabaseModule, RepositoryConfigurationModule, BlocksModule],
   controllers: [BrowsersController, RecordingsController],
   providers: [
     BrowserStreams,
@@ -27,6 +28,12 @@ import { RecordingsController } from "./recordings.controller.ts";
       inject: [ApiConfiguration, Configuration, RecordingStore, Secrets],
       useFactory: ({ repository }: ApiConfiguration, configuration: Configuration, recordings: RecordingStore, env: Secrets) =>
         new SharedBrowsers({ repository, configuration, recordings, env }),
+    },
+    {
+      provide: RecordingBlocks,
+      inject: [ApiConfiguration, Configuration, RecordingStore, RepositoryBlocks],
+      useFactory: ({ repository }: ApiConfiguration, configuration: Configuration, recordings: RecordingStore, blocks: RepositoryBlocks) =>
+        new RecordingBlocks({ repository, configuration, recordings, blocks }),
     },
   ],
   // The sessions are asked from a browser a person shows the agents.

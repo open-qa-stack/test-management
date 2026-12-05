@@ -22,7 +22,7 @@ import type { Operations } from "./operations.ts";
 import type { PrintingCommand } from "./printing-command.ts";
 import { projected, stood, synced } from "./project-commands.ts";
 import { valued } from "./secrets-command.ts";
-import { listed, shown, stopped } from "./session-commands.ts";
+import { listed, paused, shown, stopped } from "./session-commands.ts";
 import { tested } from "./tests-command.ts";
 
 /**
@@ -68,6 +68,8 @@ export async function runPrinting(
       await operations.blocks.refresh();
       return blocked(await operations.blocks.catalog(), { options, io });
     case "recordings":
+      // A block goes where the configuration of oqas.json says the blocks of its application are.
+      if (command.action === "block") await configuration.inForce();
       return await recorded(operations, command, { options, io });
     case "project":
       return projected(await sessions.project(), { options, io });
@@ -93,6 +95,9 @@ export async function runPrinting(
       return await shown({ sessions, command, options, io });
     case "stop":
       return await stopped({ sessions, command, options, io });
+    case "pause":
+    case "unpause":
+      return await paused({ sessions, command, options, io });
     case "tests":
       // The tests are read with the configuration of oqas.json, which says where the applications and the runs are.
       await configuration.inForce();

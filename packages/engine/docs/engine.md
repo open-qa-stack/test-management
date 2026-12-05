@@ -177,6 +177,7 @@ const leave = events.subscribe({ event: (event) => show(event), ended: () => don
 | `say(id, message)` | Has the store take the message, which numbers it and tells it in the thread, then drops it in the inbox of the execution of the session when it runs here. |
 | `resume(id, message)` | Has the store resume a session that ended for a new turn on what the person says, then starts it at once when none runs, as `open` does: it is returned `running`, or `queued`. Raises `SessionStateError` for a session that goes on, which takes a message instead, and `NoRepositoryError` on a host without a test repository. |
 | `interrupt(id)` | Asks a session that runs here to stop; interrupts at once one that waits; leaves in the store the interruption of one another process runs. |
+| `pause(id, paused)` | Has the store keep that a person holds the agents of a session that goes on, or no longer does, and holds or releases them at once when it runs here: they finish the action under way and wait before the next one. |
 | `project()` | The project: named after the test repository, with the applications of the revision in force of the configuration, so that a change saved names them at once; for a host without a test repository, as the store keeps it. |
 | `sessions()`, `session(id)` | Read what the store keeps. |
 | `thread(id)` | Reads the events of a session so far. |
@@ -219,6 +220,7 @@ A beat is a handful of short statements. One the store does not answer is report
 | --- | --- | --- |
 | `say(id, message)` | The message, numbered and told in the thread, pending. | At its next beat: within `beatMs`, the message is in the inbox, and the agent at work finds it at its next step. |
 | `interrupt(id)` of a session that runs | The date the interruption was asked, on the session. | At its next beat: within `beatMs`, the run is asked to stop, and the session is told interrupted once it did. |
+| `pause(id, paused)` | The date the pause was asked, on the session, or none. | At its next beat: within `beatMs`, the agents hold before their next action, or act again; a session that waits starts held. A question asked of a person releases them while it waits for its answer. |
 | `interrupt(id)` of a session that waits, or whose host is silent | The session, interrupted at once. | Its host finds it ended when its turn comes, and passes over it. |
 | `events(id, after)` | Nothing. | The follower reads the store again every `followMs`, half a second by default, until the session ended. |
 
@@ -413,6 +415,8 @@ const { items, anomalies } = await blocks.catalog();
 | `catalog()` | The blocks kept, in the order of their files, each with its application, its name, the title of its step, its inputs, its output, its description, the tests and journeys that import it and its state; then what keeps some apart. Read from the files when none is kept yet. None for a host without a repository, or before a revision is in force. |
 | `refresh()` | Reads the blocks from the files as they are now, and keeps them in place of the catalogue before. A host calls it, not a person. |
 
+`RecordingBlocks` makes a block of a recording: `make(id, title)` writes it to the blocks folder of the application of the recording, commits that file alone to the branch the test repository is on, reads the catalogue again and gives the block from it. The text of the block is `recordingBlock` of `@open-qa-stack/domain`, and the rules it is refused by are said in [the browsers](../../../apps/api/docs/browsers.md#blocks).
+
 `RepositorySync` brings the database back in step with the test repository, for when they drifted apart: `sync()` reads the tests, those the designs wrote and the catalogue of the blocks again, keeps the runs `PastRuns` finds, and gives the executions kept without their tests in steps what their report tells; it says how many of each. A person asks for it: `POST /api/repository/sync`, `oqas repository sync`, and the card of the test repository in the console.
 
 `DesignedTests` gives the tests the designs wrote for a person to review, as the database of the instance keeps them (`ReviewCatalogStorePort`): each with its scenario, its runs, the remarks of the agents that reviewed it, and the files its design wrote for it. They are read from the state of the designs, their plans and their branches once, then kept: they are read again when the host starts, when a session ends, and by `RepositorySync`. `TestReviews` lists them with what a person decided of each, and takes a test validated into the working branch: no request reads the test repository, and only a decision writes in it.
@@ -460,6 +464,7 @@ const page = await new Executions(instance.executions).page({ limit: 25 });
 | `recordings()`, `recording(id)`, `trace(id)` | The recordings kept, one with its steps, and its trace. |
 | `markStep(id, number, mark?)` | Marks the value of a step of a recording kept — a secret a variable gives, or data the tests vary —, or takes its mark away. |
 | `replay(id, recording)` | Replays a recording on a browser of its application, step by step, by the locators of the elements, a secret read from its variable; tells the steps done, until the first that cannot be, with why. |
+| `cutStep(id, number)` | Cuts a step out of a recording kept: those after it move up a number. Its only step is refused. |
 
 The rules — what a gesture is, the code of a step, the steps merged, the marks of their values — are functions of the domain: `gestureOf`, `stepOf`, `withStep` and `markedSteps`. A refusal is `BrowsingRefusedError`, a browser not open `UnknownBrowserError`, a recording not kept `UnknownRecordingError`. The page itself, recorded by rrweb and driven by Playwright, is `SharedPage` of `@open-qa-stack/tools`.
 

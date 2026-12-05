@@ -31,6 +31,7 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScr
   "Sessions.resume": ["say", "s", "Go on."],
   "Sessions.say": ["say", "s", "Look at refunds."],
   "Sessions.interrupt": ["stop", "s"],
+  "Sessions.pause": ["pause", "s"],
   "Sessions.events": ["attach", "s"],
   "Sessions.thread": ["show", "s"],
   "Sessions.launch": ["launch", "--environment", "local"],
@@ -58,6 +59,7 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScr
   "KnowledgeMapping.state": ["knowledge", "mapping"],
   "RepositoryTests.listed": ["tests"],
   "RepositoryBlocks.catalog": ["blocks"],
+  "RecordingBlocks.make": ["recordings", "block", "r", "Ask a quote"],
   "RepositorySync.sync": ["repository", "sync"],
   "TestReviews.queue": ["reviews"],
   "TestReviews.proposal": ["reviews", "show", "r"],
@@ -108,6 +110,7 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScr
   "SharedBrowsers.recording": ["recordings", "show", "r"],
   "SharedBrowsers.markStep": ["recordings", "mark", "r", "2", "varied"],
   "SharedBrowsers.replay": ON_SCREEN,
+  "SharedBrowsers.cutStep": ["recordings", "cut", "r", "2"],
   "SharedBrowsers.trace": ["recordings", "trace", "r", "trace.zip"],
 };
 
@@ -129,6 +132,7 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "Sessions.resume": { itself: "what is typed to a session that ended goes on with it" },
   "Sessions.say": { itself: "what is typed to a session that goes on is said to its agents" },
   "Sessions.interrupt": { slash: "stop" },
+  "Sessions.pause": { slash: "pause" },
   "Sessions.events": { itself: "the session followed is shown live" },
   "Sessions.thread": { itself: "a session reopened shows its thread so far" },
   "Sessions.launch": { typed: "/launch --environment local" },
@@ -156,6 +160,7 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "KnowledgeMapping.state": { typed: "/knowledge mapping" },
   "RepositoryTests.listed": { typed: "/tests" },
   "RepositoryBlocks.catalog": { typed: "/blocks" },
+  "RecordingBlocks.make": { typed: "/recordings block r Ask a quote" },
   "RepositorySync.sync": { typed: "/repository sync" },
   "TestReviews.queue": { typed: "/reviews" },
   "TestReviews.proposal": { typed: "/reviews show r" },
@@ -206,6 +211,7 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "SharedBrowsers.recording": { typed: "/recordings show r" },
   "SharedBrowsers.markStep": { typed: "/recordings mark r 2 secret SHOP_QUERY" },
   "SharedBrowsers.replay": ON_SCREEN,
+  "SharedBrowsers.cutStep": { typed: "/recordings cut r 2" },
   "SharedBrowsers.trace": { typed: "/recordings trace r trace.zip" },
 };
 

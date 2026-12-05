@@ -37,6 +37,14 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(replayActionOf(step("type", { mark: { kind: "secret", variable: "CODE" } }))).toEqual({ kind: "type", text: { variable: "CODE" } });
   });
 
+  it("checks what an element shows as the line of the step expects it, or only that it is visible", () => {
+    const expecting = (code: string, value?: string) => replayActionOf(step("expect", { locator: CITY, code, ...(value === undefined ? {} : { value }) }));
+    expect(expecting(`await expect(${CITY}).toHaveValue("Lyon");`, "Lyon")).toEqual({ kind: "expect", element: { label: "City" }, shows: { value: "Lyon" } });
+    expect(expecting(`await expect(${CITY}).toHaveText("Lyon");`, "Lyon")).toEqual({ kind: "expect", element: { label: "City" }, shows: { text: "Lyon" } });
+    expect(expecting(`await expect(${CITY}).toContainText("Ly");`, "Ly")).toEqual({ kind: "expect", element: { label: "City" }, shows: { contains: "Ly" } });
+    expect(expecting(`await expect(${CITY}).toBeVisible();`)).toEqual({ kind: "expect", element: { label: "City" } });
+  });
+
   it("types, presses and moves in the history", () => {
     expect(replayActionOf(step("type", { value: "abc" }))).toEqual({ kind: "type", text: { value: "abc" } });
     expect(replayActionOf(step("press", { value: "Enter" }))).toEqual({ kind: "press", key: "Enter" });

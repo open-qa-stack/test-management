@@ -170,7 +170,7 @@ export class PlayedInstance {
       const items = [...(this.opened === undefined ? [] : [this.opened]), ...(this.listed ? [this.session] : [])];
       return { body: JSON.stringify({ items } satisfies SessionList) };
     }
-    const [, id, part] = /^\/api\/sessions\/([^/]+)(\/events|\/messages|\/resumption|\/interruption)?$/.exec(path) ?? [];
+    const [, id, part] = /^\/api\/sessions\/([^/]+)(\/events|\/messages|\/resumption|\/interruption|\/pause)?$/.exec(path) ?? [];
     const session = id === SESSION_ID ? this.session : id === OPENED_ID ? this.opened : undefined;
     if (session === undefined) return problem("unknown_session", 404, "No session has this identifier.");
     if (part === undefined) return { body: JSON.stringify(session) };
@@ -196,6 +196,14 @@ export class PlayedInstance {
       const { result: _turn, ...going } = session;
       this.session = { ...going, state: "running" };
       return { status: 202, body: JSON.stringify(this.session) };
+    }
+    if (part === "/pause") {
+      // Its agents hold before their next action, or act again: the session is kept as it is, with or without the mark.
+      const { paused: _held, ...going } = session;
+      const kept: Session = method === "PUT" ? { ...going, paused: true } : going;
+      if (id === SESSION_ID) this.session = kept;
+      else this.opened = kept;
+      return { body: JSON.stringify(kept) };
     }
     if (part === "/interruption") {
       await this.hold;

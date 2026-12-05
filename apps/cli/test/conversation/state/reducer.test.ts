@@ -247,6 +247,22 @@ describe("the end of the session on screen", () => {
   });
 });
 
+describe("the session on screen once its agents are held or let go on", () => {
+  it("tells it, and keeps the session as the instance gives it", () => {
+    const asked = after([{ type: "submitted", request: { kind: "pause", session: RUNNING.id, paused: true } }], LIVE);
+    assert.equal(asked.notice, "The agents of the session hold before their next action: /pause lets them act again.");
+    const going = after([{ type: "submitted", request: { kind: "pause", session: RUNNING.id, paused: false } }], LIVE);
+    assert.equal(going.notice, "The agents of the session act again.");
+    const held = after([{ type: "paused", session: { ...RUNNING, paused: true } }], LIVE);
+    assert.equal(held.shown?.session.paused, true);
+  });
+
+  it("is ignored when it is of another session than the one on screen, or when none is", () => {
+    assert.equal(conversationReducer(LIVE, { type: "paused", session: FAILED }), LIVE);
+    assert.equal(conversationReducer(HOME, { type: "paused", session: COMPLETED }), HOME);
+  });
+});
+
 describe("the session on screen once it is resumed", () => {
   it("goes on with its thread for a new turn, which this process runs, and is followed anew", () => {
     const picked = after([{ type: "opened", session: FAILED, hosted: false }, ...endOf(FAILED)]);

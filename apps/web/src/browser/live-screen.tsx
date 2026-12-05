@@ -21,8 +21,11 @@ const SEPARATOR = "\n";
 /** The fields of a test account a credential fills. */
 const FIELDS = ["username", "password"] as const;
 
-/** What the next click on the page designates its element for: to forbid it the agents, or to ask them something of it. */
-export type Designating = "forbid" | "ask";
+/**
+ * What the next click on the page designates its element for: to forbid it the agents, to ask them something of it, or
+ * to have the recording expect what it shows.
+ */
+export type Designating = "forbid" | "ask" | "expect";
 
 /** What the person does on a browser, besides the gestures on its page, which a static rendering of the screen has none of. */
 export interface LiveControls {
@@ -148,10 +151,16 @@ function Toolbar({
           {t("browser.live.record")}
         </button>
       ) : (
-        <button type="button" className="btn sm danger" disabled={off} onClick={() => controls?.stop()}>
-          <Icon name="stop" />
-          {t("browser.live.stop")}
-        </button>
+        <>
+          <button type="button" className="btn sm danger" disabled={off} onClick={() => controls?.stop()}>
+            <Icon name="stop" />
+            {t("browser.live.stop")}
+          </button>
+          <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("expect")}>
+            <Icon name="check" />
+            {t("browser.live.expect")}
+          </button>
+        </>
       )}
       <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("ask")}>
         <Icon name="agent" />

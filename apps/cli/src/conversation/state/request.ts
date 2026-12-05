@@ -21,6 +21,8 @@ export type Request =
   | { readonly kind: "resume"; readonly session: string; readonly text: string }
   | { readonly kind: "pick"; readonly session: Session }
   | { readonly kind: "stop"; readonly session: string }
+  /** Holds the agents of the session on screen before their next action, or lets them act again. */
+  | { readonly kind: "pause"; readonly session: string; readonly paused: boolean }
   | { readonly kind: "confirm-stop"; readonly session: string }
   | { readonly kind: "sessions" }
   | { readonly kind: "new" }
@@ -58,6 +60,12 @@ function commandOf(state: ConversationState, line: string): Request {
     case "stop": {
       const session = state.shown?.session;
       return session === undefined || hasEnded(session.state) ? { kind: "refused", why: t("requests.nothingToStop") } : { kind: "stop", session: session.id };
+    }
+    case "pause": {
+      const session = state.shown?.session;
+      return session === undefined || hasEnded(session.state)
+        ? { kind: "refused", why: t("requests.nothingToPause") }
+        : { kind: "pause", session: session.id, paused: session.paused !== true };
     }
     case "ui":
       if (value === undefined) return { kind: "ui", port: UI_PORT };

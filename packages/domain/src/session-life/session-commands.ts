@@ -131,6 +131,18 @@ export interface SessionCommands {
   requestInterruption(id: string, silentForMs: number): Promise<void>;
 
   /**
+   * Holds the agents of a session that goes on between two actions, or lets them go on, from any process: its host
+   * reads it at its next beat. A session that waits starts held; one that ends, or is resumed, is held no more.
+   *
+   * @param id - The identifier of the session.
+   * @param paused - Whether its agents are held.
+   * @returns The session, as it is now.
+   * @throws `UnknownSessionError` when there is no such session.
+   * @throws `SessionEndedError` when the session no longer goes on.
+   */
+  pause(id: string, paused: boolean): Promise<Session>;
+
+  /**
    * Tells that a host is alive: each session it hosts that goes on bears the date of this beat.
    *
    * @param host - What names the process.

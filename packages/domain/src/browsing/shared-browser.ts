@@ -63,12 +63,13 @@ export type PressedKey = (typeof PRESSED_KEYS)[number];
 /**
  * What a person does on a shared browser: an element they designate, by its node in the generation of the page they
  * saw; a text typed or a key pressed where the page has its focus; a credential of a test account, typed without
- * being seen; a scroll; or a move of the page.
+ * being seen; what an element shows, which a recording expects; a scroll; or a move of the page.
  */
 export type Gesture =
   | { readonly kind: "click"; readonly generation: number; readonly node: number }
   | { readonly kind: "select"; readonly generation: number; readonly node: number; readonly value: string }
   | { readonly kind: "credential"; readonly generation: number; readonly node: number; readonly account: string; readonly field: "username" | "password" }
+  | { readonly kind: "expect"; readonly generation: number; readonly node: number }
   | { readonly kind: "type"; readonly text: string }
   | { readonly kind: "press"; readonly key: PressedKey }
   | { readonly kind: "scroll"; readonly x: number; readonly y: number }
@@ -100,7 +101,7 @@ export interface BrowserContext {
 }
 
 /** What a step of a recording does. */
-export type StepKind = "open" | "goto" | "click" | "fill" | "select" | "type" | "press" | "back" | "forward" | "reload";
+export type StepKind = "open" | "goto" | "click" | "fill" | "select" | "type" | "press" | "expect" | "back" | "forward" | "reload";
 
 /**
  * A step of a recording: what the person did, where, and the line of a Playwright test that does the same.

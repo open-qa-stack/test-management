@@ -1,7 +1,16 @@
-import type { Browser, BrowserContext, ElementHandle, Page } from "playwright-core";
-import { BrowsingRefusedError, type BrowsedPage, type Designation, type Given, type PressedKey, type ReplayAction } from "@open-qa-stack/domain";
+import type { Browser, BrowserContext, ElementHandle, Locator, Page } from "playwright-core";
+import {
+  BrowsingRefusedError,
+  type BrowsedPage,
+  type Designation,
+  type Given,
+  type PressedKey,
+  type ReplayAction,
+  type Shown,
+  type Shows,
+} from "@open-qa-stack/domain";
 import { PageRecording, type SharedPageListener } from "./page-recorder.ts";
-import { focusedElement, heldValue, recordAgain, recordedNode } from "./page-scripts.ts";
+import { focusedElement, heldValue, recordAgain, recordedNode, shownValue } from "./page-scripts.ts";
 import { pageSnapshot } from "./page-snapshot.ts";
 import { elementTarget } from "./recommended-target.ts";
 import { locate, targetCode, type Target } from "./target.ts";
@@ -16,6 +25,11 @@ export type { SharedPageListener } from "./page-recorder.ts";
 export interface ActedOn {
   readonly page: BrowsedPage;
   readonly locator?: string;
+}
+
+/** What an element shows, which a recording expects: where the page is, how a test finds the element, and what it shows. */
+export interface Expected extends ActedOn {
+  readonly shown: Shown;
 }
 
 /** What a text typed did: where the page is, the field that has the focus, and what it holds when it shows it. */
@@ -107,6 +121,16 @@ export class SharedPage {
       // What designates the element is kept, without what only tells how a tool matches it.
       const { exact: _exact, ...element } = target;
       return { page: await this.where(), element, code: targetCode(target) };
+    });
+  }
+
+  /** Reads what an element shows, which a recording expects, without acting on it: the value of a field but a password, else its text. */
+  public expectation(generation: number, node: number): Promise<Expected> {
+    return this.#onNode(generation, node, async (element, target) => {
+      const value = await element.evaluate(shownValue);
+      const text = value === null ? (await element.innerText()).replaceAll(/\s+/g, " ").trim() : "";
+      const shown: Shown = value !== null ? { value } : text === "" ? undefined : { text };
+      return { page: await this.where(), ...(target === undefined ? {} : { locator: targetCode(target) }), shown };
     });
   }
 
@@ -257,7 +281,20 @@ export class SharedPage {
         return keyboard.type(valueOf(action.text));
       case "press":
         return keyboard.press(action.key);
+      case "expect":
+        return this.#expected(locate(this.#page, action.element), action.shows);
     }
+  }
+
+  /** Checks that an element is visible, and shows what a step expects of it. */
+  async #expected(element: Locator, shows: Shows | undefined): Promise<void> {
+    await element.waitFor({ state: "visible" });
+    if (shows === undefined) return;
+    const value = await element.evaluate(shownValue);
+    const shown = value ?? (await element.innerText()).replaceAll(/\s+/g, " ").trim();
+    const expected = "value" in shows ? shows.value : "text" in shows ? shows.text : shows.contains;
+    if ("contains" in shows ? shown.includes(expected) : shown === expected) return;
+    throw new BrowsingRefusedError(`The element shows ${JSON.stringify(shown)}, where the recording expects ${JSON.stringify(expected)}.`);
   }
 
   /** Opens an address, absolute or relative to the user interface. */

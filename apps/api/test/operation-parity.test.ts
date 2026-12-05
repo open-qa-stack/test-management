@@ -22,6 +22,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Sessions.resume": "POST /sessions/s/resumption",
   "Sessions.say": "POST /sessions/s/messages",
   "Sessions.interrupt": "POST /sessions/s/interruption",
+  "Sessions.pause": "PUT /sessions/s/pause",
   "Sessions.events": "GET /sessions/s/events",
   "Sessions.screen": "GET /sessions/s/screen",
   // The stream of the events starts with the thread so far.
@@ -51,6 +52,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "KnowledgeMapping.state": "GET /knowledge/mapping",
   "RepositoryTests.listed": "GET /tests",
   "RepositoryBlocks.catalog": "GET /blocks",
+  "RecordingBlocks.make": "POST /recordings/r/block",
   "RepositorySync.sync": "POST /repository/sync",
   "TestReviews.queue": "GET /reviews",
   "TestReviews.proposal": "GET /reviews/r",
@@ -100,6 +102,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.recording": "GET /recordings/r",
   "SharedBrowsers.markStep": "PUT /recordings/r/steps/1/marking",
   "SharedBrowsers.replay": "POST /browsers/b/replay",
+  "SharedBrowsers.cutStep": "DELETE /recordings/r/steps/1",
   "SharedBrowsers.trace": "GET /recordings/r/trace",
 };
 

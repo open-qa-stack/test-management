@@ -244,6 +244,7 @@ function pressed(changes: Partial<Playback> = {}, query = ""): string[] {
     skip: () => calls.push("skip"),
     follow: () => calls.push("follow"),
     stop: () => calls.push("stop"),
+    pause: () => calls.push("pause"),
   };
   const buttons = elementsOf(screenOf(query, { ...liveOf(RUNNING, changes), controls }), "button").filter((button) => button["type"] === "button");
   for (const button of buttons) (button["onClick"] as () => void)();
@@ -1239,6 +1240,21 @@ describe("the composer of a session", () => {
 /** What a session holds before it started: what was asked. */
 const ASKED = numbered([{ type: "user_message", text: "tester la recherche d'un client" }]);
 
+describe("the pause of a session", () => {
+  it("is offered while the session goes on, pressed once its agents hold, and never once it ended", () => {
+    assert.match(
+      screen("", liveOf(RUNNING)),
+      /<button type="button" class="btn" aria-pressed="false"><svg [^>]*>.*?<\/svg> Mettre les agents en pause<\/button>/,
+    );
+    assert.match(
+      screen("", liveOf({ ...RUNNING, paused: true })),
+      /<button type="button" class="btn" aria-pressed="true"><svg [^>]*>.*?<\/svg> Laisser reprendre les agents<\/button>/,
+    );
+    for (const session of [COMPLETED, INTERRUPTED, STOPPED])
+      assert.doesNotMatch(screen("", liveOf(session)), /Mettre les agents en pause|Laisser reprendre/, session.state);
+  });
+});
+
 describe("the stop of a session", () => {
   const STOP = "?stop=ask";
   const stoppedWith = (stopping: LiveSession["stopping"], query = STOP, session: Session = RUNNING) => screen(query, { ...liveOf(session), stopping });
@@ -1255,14 +1271,14 @@ describe("the stop of a session", () => {
     }
     assert.match(
       screen("", liveOf(RUNNING, { following: false, tick: 30 })),
-      /<div class="actions"><a class="btn" href="[^"]+\?screen=on"><svg [^>]*>.*?<\/svg> Voir le navigateur<\/a><a id="session-stop" class="btn danger" href="[^"]+\?stop=ask">/,
+      /<div class="actions"><a class="btn" href="[^"]+\?screen=on"><svg [^>]*>.*?<\/svg> Voir le navigateur<\/a><button type="button" class="btn" aria-pressed="false"><svg [^>]*>.*?<\/svg> Mettre les agents en pause<\/button><a id="session-stop" class="btn danger" href="[^"]+\?stop=ask">/,
     );
   });
 
   it("stops nothing by itself: the screen holds no button that stops until the address opens the confirmation", () => {
     assert.doesNotMatch(screen(), /class="session-stop"/);
-    assert.deepEqual(pressed(), []);
-    assert.deepEqual(pressed({}, STOP), ["stop"]);
+    assert.deepEqual(pressed(), ["pause"]);
+    assert.deepEqual(pressed({}, STOP), ["pause", "stop"]);
   });
 
   it("is confirmed at the head of the session: what stopping does, the way out first, then the button that stops", () => {
@@ -1290,7 +1306,7 @@ describe("the stop of a session", () => {
       const html = stoppedWith({ state: "asked" }, query);
       assert.match(
         html,
-        /<div class="actions"><a class="btn" href="[^"]+screen=on">.*?<\/a><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/,
+        /<div class="actions"><a class="btn" href="[^"]+screen=on">.*?<\/a><button type="button" class="btn" aria-pressed="false">.*?<\/button><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/,
       );
       assert.doesNotMatch(html, /class="session-stop"|Arrêter/);
     }
@@ -1399,7 +1415,7 @@ describe("the screen of a session", () => {
   });
 
   it("offers to replay an ended session, and to pick up one that stopped without ending, once nothing is on its way", () => {
-    assert.deepEqual(pressed({}, ""), []);
+    assert.deepEqual(pressed({}, ""), ["pause"]);
     const interrupted = screen("", liveOf(INTERRUPTED));
     assert.match(
       interrupted,
@@ -1452,7 +1468,7 @@ describe("the screen of a session", () => {
   });
 
   it("ties each button of a replay to its control", () => {
-    assert.deepEqual(pressed({ following: false, tick: 30 }), ["toggle", "skip", "faster", "follow"]);
+    assert.deepEqual(pressed({ following: false, tick: 30 }), ["pause", "toggle", "skip", "faster", "follow"]);
   });
 
   it("leads from a replay back to the live session, or to the whole of an ended one", () => {

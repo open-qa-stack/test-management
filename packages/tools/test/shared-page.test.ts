@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { BrowsingRefusedError } from "@open-qa-stack/domain";
 import { closedPort, testSite, type TestSite } from "@open-qa-stack/testing";
 import { readRole } from "../src/browser/element-role.ts";
-import { focusedElement, heldValue, recordAgain, recordedNode } from "../src/browser/page-scripts.ts";
+import { focusedElement, heldValue, recordAgain, recordedNode, shownValue } from "../src/browser/page-scripts.ts";
 import { SharedPage, SharedPages } from "../src/index.ts";
 
 const site: TestSite = await testSite({
@@ -95,6 +95,24 @@ describe("a page a person drives from the console", () => {
     await page.close();
   });
 
+  it("reads what an element shows, which a recording expects: the value of a field but a password, its text, or nothing", async () => {
+    const city = nodeOf("input", ["id", "city"]);
+    await page.fill(city.generation, city.node, "Lyon");
+    const where = { url: `${site.origin}/`, title: "/" };
+    assert.deepEqual(await page.expectation(city.generation, city.node), {
+      page: where,
+      locator: 'page.getByRole("textbox", { name: "City", exact: true })',
+      shown: { value: "Lyon" },
+    });
+    const ask = nodeOf("button");
+    assert.deepEqual((await page.expectation(ask.generation, ask.node)).shown, { text: "Ask" });
+    const password = nodeOf("input", ["type", "password"]);
+    assert.equal((await page.expectation(password.generation, password.node)).shown, undefined);
+    const out = nodeOf("p", ["id", "out"]);
+    assert.deepEqual(await page.expectation(out.generation, out.node), { page: where, shown: undefined });
+    await page.close();
+  });
+
   it("fills, selects, types where the focus is, but shows no password, and presses keys", async () => {
     const city = nodeOf("input", ["id", "city"]);
     assert.equal((await page.fill(city.generation, city.node, "Ly")).locator, 'page.getByRole("textbox", { name: "City", exact: true })');
@@ -159,6 +177,15 @@ describe("a page a person drives from the console", () => {
     await page.replay({ kind: "press", key: "End" }, valueOf);
     await page.replay({ kind: "type", text: { value: "!" } }, valueOf);
     assert.equal(await page.snapshot().then((tree) => tree.includes("<CITY>!")), true);
+    // What a step expects an element to show is checked: its value, its text whole or in part, or that it is visible.
+    await page.replay({ kind: "expect", element: { label: "City" }, shows: { value: "<CITY>!" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Ask" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { contains: "As" } }, valueOf);
+    await page.replay({ kind: "expect", element: { role: "button", name: "Ask" } }, valueOf);
+    await assert.rejects(
+      page.replay({ kind: "expect", element: { role: "button", name: "Ask" }, shows: { text: "Asked" } }, valueOf),
+      (error) => error instanceof BrowsingRefusedError && error.message === 'The element shows "Ask", where the recording expects "Asked".',
+    );
     assert.equal((await page.replay({ kind: "goto", url: "/second" }, valueOf)).url, `${site.origin}/second`);
     assert.equal((await page.replay({ kind: "back" }, valueOf)).url, `${site.origin}/`);
     await assert.rejects(page.replay({ kind: "goto", url: "mailto:someone@example.com" }, valueOf), /is no address of a page/);
@@ -267,5 +294,14 @@ describe("what runs in the page a person drives", () => {
     assert.equal(heldValue({ value: "Lyon" }), "Lyon");
     assert.equal(heldValue({ type: "password", value: "secret" }), null);
     assert.equal(heldValue({ textContent: "Ask" }), undefined);
+    assert.deepEqual(
+      [
+        shownValue({ tagName: "SELECT", value: "car" }),
+        shownValue({ tagName: "INPUT", type: "password", value: "x" }),
+        shownValue({ tagName: "BUTTON", value: "" }),
+        shownValue({ tagName: "TEXTAREA" }),
+      ],
+      ["car", null, null, null],
+    );
   });
 });

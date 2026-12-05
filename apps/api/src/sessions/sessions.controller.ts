@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, HttpStatus, Param, Post, Query, Res, Sse } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, HttpStatus, Param, Post, Put, Query, Res, Sse } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { endWith, interval, map, merge, type Observable, startWith, takeWhile } from "rxjs";
 import { Sessions } from "@open-qa-stack/engine";
@@ -13,7 +13,7 @@ import type { MessageReceipt, Session, SessionList, SessionMessage, SessionOpeni
 
 /**
  * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `GET /sessions/:id/screen`, `POST /sessions`, `POST /sessions/:id/messages`,
- * `POST /sessions/:id/resumption` and `POST /sessions/:id/interruption`: each route is one operation on the
+ * `POST /sessions/:id/resumption`, `POST /sessions/:id/interruption`, and `PUT` and `DELETE /sessions/:id/pause`: each route is one operation on the
  * sessions, said in HTTP.
  */
 @Controller("sessions")
@@ -138,5 +138,22 @@ export class SessionsController {
   @HttpCode(HttpStatus.ACCEPTED)
   interrupt(@Param("id") id: string): Promise<void> {
     return this.#sessions.interrupt(id);
+  }
+
+  /**
+   * Holds the agents of a session that goes on between two actions, answered with the session, `paused`: whichever
+   * process runs it obeys. An unknown session is answered with `404`, one that ended with `409`.
+   */
+  @Put(":id/pause")
+  @Header("Cache-Control", "no-store")
+  pause(@Param("id") id: string): Promise<Session> {
+    return this.#sessions.pause(id, true);
+  }
+
+  /** Lets the agents of a session that goes on act again, answered with the session. */
+  @Delete(":id/pause")
+  @Header("Cache-Control", "no-store")
+  unpause(@Param("id") id: string): Promise<Session> {
+    return this.#sessions.pause(id, false);
   }
 }

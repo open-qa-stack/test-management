@@ -155,6 +155,8 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     assert.deepEqual(await opened.client.markStep("r 1", 3, { kind: "varied" }), browser);
     assert.deepEqual(await opened.client.markStep("r 1", 3), browser);
     assert.deepEqual(await opened.client.replay("b 1", "r 1"), browser);
+    assert.deepEqual(await opened.client.cutStep("r 1", 2), browser);
+    assert.deepEqual(await opened.client.makeBlock("r 1", "Sign in"), browser);
     assert.deepEqual(
       opened.calls.map(([path, init]) => [path, init?.method, init?.body]),
       [
@@ -169,6 +171,8 @@ describe("the client of the API, for the documents of the knowledge sources", ()
         ["/api/recordings/r%201/steps/3/marking", "PUT", '{"kind":"varied"}'],
         ["/api/recordings/r%201/steps/3/marking", "DELETE", undefined],
         ["/api/browsers/b%201/replay", "POST", '{"recording":"r 1"}'],
+        ["/api/recordings/r%201/steps/2", "DELETE", undefined],
+        ["/api/recordings/r%201/block", "POST", '{"title":"Sign in"}'],
       ],
     );
     const closed = clientOf(() => new Response(null, { status: 204 }));
@@ -469,6 +473,19 @@ describe("the client of the API", () => {
       throw new TypeError("Failed to fetch");
     });
     assert.deepEqual(await failureOf(down.client.interrupt("oqas-1")), { message: "L’instance ne répond pas.", status: 0, code: "unreachable" });
+  });
+
+  it("holds the agents of a session by a put on its pause, and lets them act by a delete", async () => {
+    const { client, calls } = clientOf(() => json(RUNNING));
+    assert.deepEqual(await client.pause("a/b", true), RUNNING);
+    assert.deepEqual(await client.pause("a/b", false), RUNNING);
+    assert.deepEqual(
+      calls.map(([path, init]) => [path, init?.method]),
+      [
+        ["/api/sessions/a%2Fb/pause", "PUT"],
+        ["/api/sessions/a%2Fb/pause", "DELETE"],
+      ],
+    );
   });
 
   it("says a session that just ended takes no more message", async () => {

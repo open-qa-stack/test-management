@@ -8,6 +8,9 @@ import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forb
 import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
 import { RecordingScreen, type ReplayControls, type StartControls } from "../../src/browser/recording-screen.tsx";
+import { RecordedSteps } from "../../src/browser/recorded-steps.tsx";
+import { StepCut } from "../../src/browser/step-cut.tsx";
+import { BlockMaking } from "../../src/browser/block-making.tsx";
 import { StepMarking } from "../../src/browser/step-marking.tsx";
 import { elementsOf, linksOf, render, textOf } from "../render.ts";
 import { APPLICATIONS, BROWSER, IDLE, RECORDING } from "./browser-fixture.ts";
@@ -103,7 +106,7 @@ describe("the screen of a recording", () => {
     const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }));
     assert.match(
       textOf(html),
-      /Enregistrement Rejouer Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
+      /Enregistrement Rejouer Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
     );
     assert.ok(linksOf(html).includes(recordingTraceSrc("r-1")));
   });
@@ -182,6 +185,22 @@ describe("the marks of the values of the steps of a recording", () => {
     ]);
   });
 
+  it("come with what cuts each step out, unless steps are not cut", () => {
+    const cuts: number[] = [];
+    const steps = createElement(RecordedSteps, {
+      steps: [RECORDING.steps[0]!, TYPED],
+      marking: { ...controls, cut: (number: number) => void cuts.push(number) },
+    });
+    assert.match(render(steps), /<button type="button" class="btn ghost sm" aria-label="Retirer l’étape 3">Retirer<\/button>/);
+    (elementsOf(createElement(StepCut, { number: 3, cut: (number: number) => void cuts.push(number) }), "button")[0]!["onClick"] as () => void)();
+    assert.deepEqual(cuts, [3]);
+    assert.doesNotMatch(render(createElement(RecordedSteps, { steps: [TYPED], marking: controls })), /Retirer/);
+    assert.match(
+      render(createElement(RecordedSteps, { steps: [TYPED], marking: { ...controls, cut: () => undefined, pending: true } })),
+      /disabled="" aria-label="Retirer l’étape 3"/,
+    );
+  });
+
   it("are offered on the screen of a recording, which says why the instance refused the last", () => {
     const html = render(
       createElement(RecordingScreen, {
@@ -197,6 +216,39 @@ describe("the marks of the values of the steps of a recording", () => {
   });
 });
 
+describe("the block a person makes of a recording", () => {
+  const made: string[] = [];
+  const making = (controls: Omit<Parameters<typeof BlockMaking>[0]["controls"] & object, "make"> = {}) =>
+    createElement(BlockMaking, { controls: { make: (title: string) => void made.push(title), ...controls } });
+
+  it("is asked under a title, says it is written or why it is refused, and waits while it is made", () => {
+    assert.match(textOf(render(createElement(BlockMaking, { controls: undefined }))), /^Faire un bloc .* Titre du bloc Faire le bloc$/);
+    assert.match(render(createElement(BlockMaking, { controls: undefined })), /<button type="submit" class="btn" disabled="">/);
+    assert.match(render(making({ pending: true })), /disabled="">Écriture…<\/button>/);
+    const block = {
+      application: "shop",
+      name: "askAQuote",
+      title: "Ask a quote",
+      signature: "(page: Page) => Promise<void>",
+      inputs: [],
+      path: "apps/shop/blocks/ask-a-quote.ts",
+      usedBy: { tests: [], journeys: [] },
+    };
+    assert.match(
+      render(making({ made: block })),
+      /<p class="small" role="status">Bloc « Ask a quote » écrit dans apps\/shop\/blocks\/ask-a-quote\.ts et commité\.<\/p>/,
+    );
+    assert.match(render(making({ refusal: "No configuration." })), /<p class="browser-refusal small" role="alert">No configuration\.<\/p>/);
+    const [form] = elementsOf(making(), "form");
+    (form!["onSubmit"] as (event: unknown) => void)(submitted("  Ask a quote "));
+    assert.deepEqual(made, ["Ask a quote"]);
+  });
+
+  it("is offered on the screen of a recording", () => {
+    assert.match(textOf(render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }))), /Lancer Faire un bloc/);
+  });
+});
+
 describe("the screen of a browser open", () => {
   it("says it is read, why it cannot be, or that it is no longer open", () => {
     assert.match(textOf(live({ browser: null })), /Lecture des navigateurs/);
@@ -208,7 +260,7 @@ describe("the screen of a browser open", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -309,6 +361,7 @@ describe("what the person does on the screens of the browsers", () => {
       "forward",
       "reload",
       "stop",
+      ["designate", "expect"],
       ["designate", "ask"],
       ["designate", "forbid"],
       "close",

@@ -158,6 +158,8 @@
     },
     "stopAsked": "stop asked…",
     "stop": "Stop the session",
+    "holdAgents": "Pause the agents",
+    "releaseAgents": "Let the agents act again",
     "reconnecting": "connection to the stream lost, trying again…",
     "replay": "Replay",
     "pause": "Pause",
@@ -2187,6 +2189,10 @@
         "variableHint": "In capitals, digits and _, from a capital.",
         "makeSecret": "Make secret"
       },
+      "cut": {
+        "action": "Cut",
+        "label": "Cut step {{number}} out"
+      },
       "ask": {
         "title": "Ask the agents",
         "hint": "They start from this navigation: they make it the preamble of the tests and use it as context, reusing the blocks that already do a part of it.",
@@ -2200,6 +2206,15 @@
       "replay": {
         "action": "Replay",
         "opening": "Opening a browser…"
+      },
+      "block": {
+        "title": "Make a block",
+        "hint": "The block joins the test repository, where the tests and the agents reuse it: the steps to vary become its parameters, the secrets are read from their variable.",
+        "name": "Title of the block",
+        "placeholder": "For instance: Request a quote",
+        "submit": "Make the block",
+        "making": "Writing…",
+        "made": "Block “{{title}}” written to {{path}} and committed."
       }
     },
     "live": {
@@ -2237,8 +2252,10 @@
       "wholePage": "The whole page",
       "designating": {
         "forbid": "Click the element or the area to forbid the agents.",
-        "ask": "Click the element or the area your request is about."
+        "ask": "Click the element or the area your request is about.",
+        "expect": "Click the element whose value or text is expected: the recording checks it."
       },
+      "expect": "Expect a value",
       "replay": {
         "pending": "Replaying the recording…",
         "done": "Recording replayed to the end: {{of}} steps.",

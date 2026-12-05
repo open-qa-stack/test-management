@@ -18,7 +18,7 @@ import type { Theme } from "./view/palette.ts";
 const TICK_MS = 1000;
 
 /** The operations on sessions the conversation calls. */
-export type ConversationSessions = Pick<Sessions, "open" | "say" | "resume" | "interrupt" | "sessions" | "session" | "events" | "remap">;
+export type ConversationSessions = Pick<Sessions, "open" | "say" | "resume" | "interrupt" | "pause" | "sessions" | "session" | "events" | "remap">;
 
 /** How the person left the conversation. */
 /** The connection to the model, as the conversation reads, tests and sets it. */
@@ -182,6 +182,8 @@ export function Conversation({ sessions, context, latest, theme, now, serve, rea
         return void sessions.resume(request.session, { text: request.text }).then((session) => dispatch({ type: "resumed", session }), fail);
       case "confirm-stop":
         return void sessions.interrupt(request.session).catch(fail);
+      case "pause":
+        return void sessions.pause(request.session, request.paused).then((session) => dispatch({ type: "paused", session }), fail);
       case "pick":
         return dispatch({ type: "opened", session: request.session, hosted: false });
       case "sessions":

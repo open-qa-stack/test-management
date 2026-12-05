@@ -5,7 +5,8 @@ import type { PressedKey, RecordedStep } from "./shared-browser.ts";
 
 /**
  * What a browser does to replay a step of a recording: open an address, act on an element by its locator, type or
- * press where the page has its focus, or move in its history. A value kept secret is read from the variable that holds it.
+ * press where the page has its focus, check what an element shows, or move in its history. A value kept secret is read
+ * from the variable that holds it.
  */
 export type ReplayAction =
   | { readonly kind: "goto"; readonly url: string }
@@ -14,7 +15,14 @@ export type ReplayAction =
   | { readonly kind: "fill"; readonly element: DesignatedElement; readonly value: Given }
   | { readonly kind: "type"; readonly text: Given }
   | { readonly kind: "press"; readonly key: PressedKey }
+  | { readonly kind: "expect"; readonly element: DesignatedElement; readonly shows?: Shows }
   | { readonly kind: "back" | "forward" | "reload" };
+
+/** What an element is expected to show: the value of a field, its text whole, or a text it holds; it is only expected visible otherwise. */
+export type Shows = { readonly value: string } | { readonly text: string } | { readonly contains: string };
+
+/** The check of the line of a step that expects what an element shows. */
+const CHECK = /\.(toHaveValue|toHaveText|toContainText)\(/;
 
 /** A value a step gives: as it was recorded, or read from the variable that holds it. */
 export type Given = { readonly value: string } | { readonly variable: string };
@@ -45,6 +53,8 @@ export function replayActionOf(step: RecordedStep): ReplayAction {
       return { kind: "type", text: givenOf(step) };
     case "press":
       return { kind: "press", key: step.value as PressedKey };
+    case "expect":
+      return { kind: "expect", element: elementOf(step), ...showsOf(step) };
     default:
       return { kind: step.kind };
   }
@@ -65,4 +75,12 @@ function givenOf(step: RecordedStep): Given {
   if (variable === undefined)
     throw new BrowsingRefusedError(`Step ${step.number} typed a password the recording does not keep: mark it a secret, read from a variable, then replay it.`);
   return { variable };
+}
+
+/** What a step that expects what an element shows checks, as its line says it. */
+function showsOf(step: RecordedStep): { readonly shows?: Shows } {
+  const check = CHECK.exec(step.code)?.[1];
+  const value = step.value!;
+  if (check === undefined) return {};
+  return { shows: check === "toHaveValue" ? { value } : check === "toHaveText" ? { text: value } : { contains: value } };
 }

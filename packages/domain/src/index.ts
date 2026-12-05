@@ -381,8 +381,10 @@ export { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH, type Designa
 export { navigationBrief } from "./browsing/navigation-brief.ts";
 export { browserBrief } from "./browsing/browser-brief.ts";
 export { markedSteps, stepMarkOf } from "./browsing/step-mark.ts";
+export { cutSteps } from "./browsing/cut-steps.ts";
+export { MAX_BLOCK_TITLE, recordingBlock, type WrittenBlock } from "./browsing/recording-block.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
-export { stepOf, type StepAction } from "./browsing/step-code.ts";
+export { MAX_EXPECTED_TEXT, stepOf, type Shown, type StepAction } from "./browsing/step-code.ts";
 export { locatorElement } from "./browsing/locator-element.ts";
-export { replayActionOf, type Given, type ReplayAction } from "./browsing/replay-action.ts";
+export { replayActionOf, type Given, type ReplayAction, type Shows } from "./browsing/replay-action.ts";
 export type { AgentScreenEvent } from "./browsing/agent-screen.ts";
