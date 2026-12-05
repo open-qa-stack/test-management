@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import type { BrowsingEvent, Gesture, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { Api, ApiAnswer } from "./built-console.ts";
+import { BROWSER, IDLE, RECORDING } from "./browser/browser-fixture.ts";
+import { builtConsole } from "./in-browser.ts";
+
+const app = builtConsole();
+
+/** The configuration in force: the shop, with a user interface in its local environment and a test account. */
+const CONFIGURATION = {
+  revision: {
+    document: {
+      language: "fr",
+      applications: [
+        {
+          id: "shop",
+          name: "Shop",
+          environments: [{ name: "local", uiUrl: "http://localhost:3000/" }],
+          authentication: { accounts: [{ name: "agent", usernameEnv: "AGENT_USER", passwordEnv: "AGENT_PASSWORD" }] },
+        },
+      ],
+    },
+  },
+};
+
+/** The page as rrweb records it whole: a form with a field and a button. */
+const PAGE: readonly BrowsingEvent[] = [
+  { kind: "page", generation: 1, event: { type: 4, data: { href: "http://localhost:3000/quotes", width: 1280, height: 800 }, timestamp: 1 } },
+  {
+    kind: "page",
+    generation: 1,
+    event: {
+      type: 2,
+      timestamp: 2,
+      data: {
+        initialOffset: { left: 0, top: 0 },
+        node: {
+          type: 0,
+          id: 1,
+          childNodes: [
+            { type: 1, id: 2, name: "html", publicId: "", systemId: "" },
+            {
+              type: 2,
+              id: 3,
+              tagName: "html",
+              attributes: {},
+              childNodes: [
+                { type: 2, id: 4, tagName: "head", attributes: {}, childNodes: [] },
+                {
+                  type: 2,
+                  id: 5,
+                  tagName: "body",
+                  attributes: {},
+                  childNodes: [
+                    {
+                      type: 2,
+                      id: 6,
+                      tagName: "form",
+                      attributes: {},
+                      childNodes: [
+                        { type: 2, id: 7, tagName: "input", attributes: { name: "who" }, childNodes: [] },
+                        { type: 2, id: 8, tagName: "button", attributes: {}, childNodes: [{ type: 3, id: 9, textContent: "Ask" }] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  },
+];
+
+/** A stream of events, as the instance sends them. */
+function stream(events: readonly BrowsingEvent[]): ApiAnswer {
+  return { contentType: "text/event-stream", body: `: events\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
+}
+
+/** A refusal of the browser, with why. */
+function refused(detail: string): ApiAnswer {
+  return { status: 422, body: JSON.stringify({ code: "browsing_refused", detail }) };
+}
+
+describe("the screens of the browser are covered in full", () => {
+  it("runs every line of the browser pages in Chromium: open one, act on its page, record, close it", async () => {
+    let open: SharedBrowser[] = [];
+    let events: readonly BrowsingEvent[] = PAGE;
+    let refusal: string | undefined = "The user interface at http://localhost:3000/ cannot be loaded.";
+    let listing: ApiAnswer | undefined;
+    const gestures: Gesture[] = [];
+    const api: Api = (request) => {
+      const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
+      if (request.path === "/api/configuration") return answer(CONFIGURATION);
+      if (request.path === "/api/recordings") return answer([{ ...RECORDING, steps: undefined, stepCount: RECORDING.steps.length }]);
+      if (request.path === "/api/recordings/r-1") return answer(RECORDING);
+      if (request.path === "/api/browsers" && request.method === "GET") return listing ?? answer(open);
+      if (request.path === "/api/browsers") {
+        if (refusal !== undefined) {
+          const why = refused(refusal);
+          refusal = undefined;
+          return why;
+        }
+        open = [IDLE];
+        return answer(IDLE);
+      }
+      if (request.path === "/api/browsers/b-1/events") return stream(events);
+      if (request.path === "/api/browsers/b-1/gestures") {
+        const gesture = JSON.parse(request.body!) as Gesture;
+        gestures.push(gesture);
+        if (gesture.kind === "forward") return refused("There is no page forward.");
+        return answer(BROWSER);
+      }
+      if (request.path === "/api/browsers/b-1/recording") return answer(request.method === "POST" ? BROWSER : RECORDING);
+      if (request.path === "/api/browsers/b-1") {
+        open = [];
+        return { status: 204, body: "" };
+      }
+      return undefined;
+    };
+    const sources = ["src/browser/browser-page.tsx", "src/browser/live-page.tsx", "src/browser/live-view.tsx", "src/browser/use-browsable.ts"];
+    const measured = await app().measure(
+      sources,
+      async (page) => {
+        // A browser the instance cannot open says why; one it opens shows its page live.
+        await page.goto("http://console.test/#/browser");
+        await page.getByText("Voir les étapes").first().waitFor();
+        await page.getByRole("button", { name: "Ouvrir" }).click();
+        await page.getByText("cannot be loaded").waitFor();
+        await page.getByRole("button", { name: "Ouvrir" }).click();
+        await page.waitForURL(/#\/browser\?id=b-1$/);
+
+        // The page shows live; the person acts on it.
+        const frame = page.frameLocator(".browser-frame iframe");
+        await frame.getByRole("button", { name: "Ask" }).waitFor();
+        await page.getByRole("button", { name: "Enregistrer" }).click();
+        await page.getByRole("button", { name: "Arrêter l’enregistrement" }).waitFor();
+        await frame.getByRole("button", { name: "Ask" }).click();
+        await assertEventually(() => gestures.some(({ kind }) => kind === "click"));
+        // An element rrweb did not rebuild names no node of the page: a click on it sends nothing.
+        const sent = gestures.length;
+        await page.evaluate(() => {
+          const shown = document.querySelector<HTMLIFrameElement>(".browser-frame iframe")!.contentDocument!;
+          shown.body.append(shown.createElement("i"));
+          shown.querySelector<HTMLElement>("i")!.click();
+        });
+        await page.getByLabel("Insérer un identifiant…").selectOption({ label: "agent · identifiant" });
+        await frame.locator("input").click();
+        await frame.locator("input").pressSequentially("ann");
+        await frame.locator("input").press("Enter");
+        await frame.locator("body").hover();
+        await page.mouse.wheel(0, 120);
+        await page.getByRole("button", { name: "Précédente" }).click();
+        await page.getByRole("button", { name: "Suivante" }).click();
+        await page.getByText("There is no page forward.").waitFor();
+        await page.getByLabel("Adresse").fill("/claims");
+        await page.getByRole("button", { name: "Aller" }).click();
+        const kinds = (): string[] => gestures.map(({ kind }) => kind);
+        assert.ok(
+          gestures.slice(sent).every(({ kind }) => kind !== "click"),
+          "a click on no node of the page sends nothing",
+        );
+        await assertEventually(() => ["click", "credential", "type", "press", "scroll", "back", "forward", "goto"].every((kind) => kinds().includes(kind)));
+
+        // Where the page moved, a step recorded and the closing come with the events of the browser.
+        events = [
+          ...PAGE,
+          { kind: "moved", page: { url: "http://localhost:3000/claims", title: "Claims" } },
+          { kind: "step", step: RECORDING.steps[0]! },
+          { kind: "step", step: RECORDING.steps[1]! },
+        ];
+        await page.getByText('await page.getByRole("button", { name: "Ask", exact: true }).click();').waitFor({ timeout: 10_000 });
+        await page.getByRole("button", { name: "Arrêter l’enregistrement" }).click();
+        await page.waitForURL(/#\/browser\?recording=r-1$/);
+        await page.getByText("Enregistrement").first().waitFor();
+
+        // Back on the browser, which the person closes; then one closed elsewhere.
+        events = PAGE;
+        await page.goto("http://console.test/#/browser?id=b-1");
+        await page.getByRole("button", { name: "Fermer le navigateur" }).click();
+        await page.waitForURL(/#\/browser$/);
+        open = [IDLE];
+        await page.goto("http://console.test/#/browser?id=b-1");
+        await frame.getByRole("button", { name: "Ask" }).waitFor();
+        events = [{ kind: "closed" }];
+        await page.getByText("Ce navigateur n’est plus ouvert").waitFor({ timeout: 10_000 });
+        await page.goto("http://console.test/#/browser?id=nope");
+        await page.getByText("Ce navigateur n’est plus ouvert").waitFor();
+        listing = { status: 503, body: JSON.stringify({ code: "unavailable" }) };
+        await page.goto("http://console.test/#/browser?id=other");
+        await page.locator(".browser-refusal").waitFor();
+      },
+      api,
+    );
+    measured.forEach((file, index) => {
+      assert.ok(file.lines.length > 0, `${sources[index]} is in the build`);
+      assert.deepEqual(file.uncovered, [], sources[index]);
+    });
+  });
+});
+
+/** Waits until a condition holds, for some seconds. */
+async function assertEventually(holds: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 100 && !holds(); tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(holds());
+}

@@ -1,0 +1,46 @@
+import { useState, type ReactNode } from "react";
+import type { ApiError } from "../api/api-error.ts";
+import { api } from "../api/instance-api.ts";
+import { usePolled } from "../api/use-polled.ts";
+import type { Route } from "../routing/route.ts";
+import { browserHref } from "./browser-paths.ts";
+import { BrowserScreen } from "./browser-screen.tsx";
+import { LivePage } from "./live-page.tsx";
+import { RecordingScreen } from "./recording-screen.tsx";
+import { useBrowsable } from "./use-browsable.ts";
+
+/** The screen of the browsers, in a browser: it keeps them and the recordings in step with the instance, and opens one as the person asks. */
+function HomePage({ project }: { readonly project: string }): ReactNode {
+  const [opening, setOpening] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
+  const applications = useBrowsable();
+  const browsers = usePolled(() => api.browsers(), "browsers");
+  const recordings = usePolled(() => api.recordings(), "recordings");
+  const open = (application: string, environment: string): void => {
+    setOpening({ pending: true });
+    api.openBrowser(application, environment).then(
+      (opened) => (window.location.hash = browserHref(opened.id)),
+      (error: ApiError) => setOpening({ refusal: error.message }),
+    );
+  };
+  return <BrowserScreen project={project} applications={applications} browsers={browsers} recordings={recordings} controls={{ open, ...opening }} />;
+}
+
+/** The screen of a recording, in a browser. */
+function RecordingPage({ project, id }: { readonly project: string; readonly id: string }): ReactNode {
+  const recording = usePolled(() => api.recording(id), `recording:${id}`);
+  return <RecordingScreen project={project} recording={recording} />;
+}
+
+/**
+ * The screens of the browsers of the instance in a browser, as the address names them: their list, one open, or a
+ * recording.
+ *
+ * @param props - The name of the project, and where the console is.
+ * @returns The screen of the route.
+ */
+export function BrowserPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
+  const { id, recording } = route.query;
+  if (recording !== undefined) return <RecordingPage key={recording} project={project} id={recording} />;
+  if (id !== undefined) return <LivePage key={id} project={project} id={id} />;
+  return <HomePage project={project} />;
+}

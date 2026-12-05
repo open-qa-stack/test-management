@@ -1,0 +1,146 @@
+/* The screen of the browsers: what opens one, those open and the recordings, one under another. */
+.browser-home {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.browser-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.browser-open label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.browser-opened {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browser-opened li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.browser-gestures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-2);
+}
+
+.browser-refusal {
+  margin: 0;
+  color: var(--ko);
+}
+
+/* A browser open: its bar, then its page beside the steps recorded, the steps under the page on a narrow screen. */
+.browser-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.browser-address {
+  display: flex;
+  flex: 1 1 320px;
+  gap: var(--space-2);
+}
+
+.browser-address input {
+  flex: 1;
+  min-width: 0;
+}
+
+.browser-state {
+  margin: var(--space-2) 0;
+  color: var(--text-3);
+}
+
+.browser-state.open {
+  color: var(--ok);
+}
+
+.browser-state.reconnecting,
+.browser-state.ended {
+  color: var(--warn);
+}
+
+.browser-live {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .browser-live {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+
+/* The page keeps the proportions of the window the instance opens, scaled to the width of the stage. */
+.browser-stage {
+  overflow: hidden;
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.browser-frame {
+  position: relative;
+  aspect-ratio: 1280 / 800;
+  overflow: hidden;
+}
+
+.browser-frame .replayer-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.browser-frame iframe {
+  display: block;
+  border: 0;
+}
+
+/* The pointer of the person is their own: the one the recording replays is not drawn. */
+.browser-frame .replayer-mouse,
+.browser-frame .replayer-mouse-tail {
+  display: none;
+}
+
+.browser-recorded {
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.browser-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browser-steps li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.browser-code {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

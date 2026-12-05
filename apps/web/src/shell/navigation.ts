@@ -53,7 +53,13 @@ export interface NavigationGroup {
  * executions of its tests, and the knowledge and the configuration of the project.
  */
 export const NAVIGATION: readonly NavigationGroup[] = [
-  { key: "work", entries: [{ icon: "agent", key: "agent", path: "/agent" }] },
+  {
+    key: "work",
+    entries: [
+      { icon: "agent", key: "agent", path: "/agent" },
+      { icon: "eye", key: "browser", path: "/browser" },
+    ],
+  },
   {
     key: "repository",
     entries: [

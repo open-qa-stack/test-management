@@ -1,4 +1,8 @@
 import type {
+  Gesture,
+  Recording,
+  RecordingSummary,
+  SharedBrowser,
   Campaign,
   CampaignLaunchScope,
   CampaignList,
@@ -89,6 +93,11 @@ export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 /** What a call that posts a JSON body is made with. */
 function posting(body: unknown): RequestInit {
   return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+}
+
+/** The path of a browser of the instance. */
+function browserPath(id: string): string {
+  return `/browsers/${encodeURIComponent(id)}`;
 }
 
 /** The path of the documents of a knowledge source. */
@@ -703,6 +712,54 @@ export class ApiClient {
    */
   public changeDomain(id: string, change: DomainChange): Promise<KnowledgeDomain> {
     return this.#ask<KnowledgeDomain>(`/knowledge/domains/${encodeURIComponent(id)}`, { ...posting(change), method: "PATCH" });
+  }
+
+  /** @returns The browsers of the instance open, the first opened first. */
+  public browsers(): Promise<readonly SharedBrowser[]> {
+    return this.#ask<readonly SharedBrowser[]>("/browsers");
+  }
+
+  /**
+   * Opens a browser of the instance on the user interface of an application in one of its environments.
+   *
+   * @returns The browser, its page loaded; the failure carries the code `browsing_refused` when it cannot be opened, and why.
+   */
+  public openBrowser(application: string, environment: string): Promise<SharedBrowser> {
+    return this.#ask<SharedBrowser>("/browsers", posting({ application, environment }));
+  }
+
+  /**
+   * Does a gesture of the person on the page of a browser.
+   *
+   * @returns The browser, where its page is now; the failure carries the code `browsing_refused` when it cannot be done, and why.
+   */
+  public act(id: string, gesture: Gesture): Promise<SharedBrowser> {
+    return this.#ask<SharedBrowser>(`${browserPath(id)}/gestures`, posting(gesture));
+  }
+
+  /** @returns The browser, with the recording it starts. */
+  public startRecording(id: string): Promise<SharedBrowser> {
+    return this.#ask<SharedBrowser>(`${browserPath(id)}/recording`, { method: "POST" });
+  }
+
+  /** @returns The recording the browser stops, as the instance keeps it. */
+  public stopRecording(id: string): Promise<Recording> {
+    return this.#ask<Recording>(`${browserPath(id)}/recording`, { method: "DELETE" });
+  }
+
+  /** Closes a browser, keeping the recording that runs. */
+  public async closeBrowser(id: string): Promise<void> {
+    await this.#answer(browserPath(id), { method: "DELETE" });
+  }
+
+  /** @returns The navigations recorded, the latest first, each with how many steps it kept. */
+  public recordings(): Promise<readonly RecordingSummary[]> {
+    return this.#ask<readonly RecordingSummary[]>("/recordings");
+  }
+
+  /** @returns A recording, with its steps and the code of each. */
+  public recording(id: string): Promise<Recording> {
+    return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}`);
   }
 
   /** The answer of the instance to a call, once it is a success. */

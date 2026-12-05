@@ -1,0 +1,59 @@
+import type { OqasConfig } from "@open-qa-stack/domain/sessions";
+import { API_BASE } from "../api/api-client.ts";
+import { TRACE_VIEWER } from "../executions/executions-paths.ts";
+import { hrefTo } from "../routing/route.ts";
+
+/** The path of the screen of the browsers of the instance. */
+export const BROWSER_PATH = "/browser";
+
+/** An application a browser opens on: its environments that have a user interface, and its test accounts. */
+export interface BrowsableApplication {
+  readonly id: string;
+  readonly name: string;
+  readonly environments: readonly string[];
+  readonly accounts: readonly string[];
+}
+
+/**
+ * The link to the screen of the browsers, or to one of them.
+ *
+ * @param id - The identifier of the browser shown; the list of them when left out.
+ * @returns The fragment to put in an `href`.
+ */
+export function browserHref(id?: string): string {
+  return hrefTo(BROWSER_PATH, id === undefined ? {} : { id });
+}
+
+/**
+ * The link to a recording, with its steps.
+ *
+ * @param id - The identifier of the recording.
+ * @returns The fragment to put in an `href`.
+ */
+export function recordingHref(id: string): string {
+  return hrefTo(BROWSER_PATH, { recording: id });
+}
+
+/**
+ * The address of the trace viewer of Playwright opened on the trace of a recording, as the instance serves both.
+ *
+ * @param id - The identifier of the recording.
+ * @returns The address, on the origin of the console.
+ */
+export function recordingTraceSrc(id: string): string {
+  const trace = `${API_BASE}/recordings/${encodeURIComponent(id)}/trace`;
+  return `${TRACE_VIEWER}?${new URLSearchParams({ trace }).toString()}`;
+}
+
+/**
+ * The applications a browser can open on, as the configuration in force declares them.
+ *
+ * @param document - The configuration in force; none before one was recorded.
+ * @returns Each application with an environment that has a user interface, in the order of the configuration.
+ */
+export function browsableApplications(document: OqasConfig | undefined): BrowsableApplication[] {
+  return (document?.applications ?? []).flatMap(({ id, name, environments, authentication }) => {
+    const shown = environments.filter(({ uiUrl }) => uiUrl !== undefined).map(({ name: environment }) => environment);
+    return shown.length === 0 ? [] : [{ id, name, environments: shown, accounts: (authentication.accounts ?? []).map(({ name: account }) => account) }];
+  });
+}
