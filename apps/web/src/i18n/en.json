@@ -2373,6 +2373,8 @@
       "noInput": "None, besides the page.",
       "output": "Output",
       "noOutput": "Nothing: the block returns no value.",
+      "steps_one": "What the block does · {{count}} step",
+      "steps_other": "What the block does · {{count}} steps",
       "call": "Call in a test",
       "code": "Code of the block",
       "usedBy": "Used by {{tests}} test(s) · {{journeys}} journey(s)",

@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { blockIdOf, type BlockFile, type BlockInput, type ExportedFunction, type ImportingFile } from "@open-qa-stack/domain";
-import type { ConciseBody, Expression, FunctionLikeDeclaration, Node, ParameterDeclaration } from "typescript/unstable/ast";
+import type { ConciseBody, FunctionLikeDeclaration, Node, ParameterDeclaration } from "typescript/unstable/ast";
 import {
   isArrowFunction,
   isAwaitExpression,
@@ -142,7 +142,8 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
   const inputs = parameters.flatMap(({ symbol: parameter, type, declaration: declared }) => inputsOf(checker, type, parameter.name, declared));
   const returned = checker.typeToString(checker.getReturnTypeOfSignature(signature!)!);
   const output = PROMISE.exec(returned)?.[1] ?? returned;
-  const title = stepTitle(declaration.body);
+  const step = returnedStep(declaration.body);
+  const steps = innerSteps(step?.body);
   const description = checker.getDocumentationCommentOfSymbol(symbol);
   const id = blockIdOf(checker.getJsDocTagsOfSymbol(symbol));
   // What a test writes to call it: each parameter as declared, the page first, with its type as the compiler infers it.
@@ -150,11 +151,12 @@ function exportedFunction(checker: Checker, symbol: Symbol): ExportedFunction | 
   return {
     name: symbol.name,
     ...(id === undefined ? {} : { id }),
-    ...(title === undefined ? {} : { title }),
+    ...(step === undefined ? {} : { title: step.title }),
     signature: `(${written.join(", ")}) => ${returned}`,
     inputs,
     ...(output === "void" ? {} : { output }),
     ...(description === "" ? {} : { description }),
+    ...(steps.length === 0 ? {} : { steps }),
     code: statementOf(declared!).getText(),
   };
 }
@@ -183,20 +185,38 @@ function inputsOf(checker: Checker, type: Type, name: string, parameter: Paramet
   });
 }
 
-/** The title of the step a body returns last, written as a text; `undefined` for a body that returns none. */
-function stepTitle(body: ConciseBody | undefined): string | undefined {
+/** A step a block calls: `test.step("…", body)`, with a written title. */
+interface CalledStep {
+  readonly title: string;
+  /** What it runs, the function given after its title; none when the call gives none. */
+  readonly body: Node | undefined;
+}
+
+/** The step a body returns last; `undefined` for a body that returns none. */
+function returnedStep(body: ConciseBody | undefined): CalledStep | undefined {
   if (body === undefined) return undefined;
   if (!isBlock(body)) return stepCalled(body);
   const last = body.statements.at(-1);
   return last !== undefined && isReturnStatement(last) && last.expression !== undefined ? stepCalled(last.expression) : undefined;
 }
 
-/** The title of the step an expression calls, awaited or not: `test.step("…", …)`. */
-function stepCalled(expression: Expression): string | undefined {
-  const call = isAwaitExpression(expression) ? expression.expression : expression;
+/** The step a node calls, awaited or not: `test.step("…", …)`; `undefined` for another node, or a title not written as a text. */
+function stepCalled(node: Node): CalledStep | undefined {
+  const call = isAwaitExpression(node) ? node.expression : node;
   if (!isCallExpression(call) || !isPropertyAccessExpression(call.expression)) return undefined;
   const { expression: object, name } = call.expression;
   if (!isIdentifier(object) || object.text !== "test" || name.getText() !== "step") return undefined;
-  const [title] = call.arguments;
-  return title !== undefined && (isStringLiteral(title) || isNoSubstitutionTemplateLiteral(title)) ? title.text : undefined;
+  const [title, body] = call.arguments;
+  return title !== undefined && (isStringLiteral(title) || isNoSubstitutionTemplateLiteral(title)) ? { title: title.text, body } : undefined;
+}
+
+/** The titles of the steps a node calls, in the order of the code, without those these steps call in turn. */
+function innerSteps(node: Node | undefined): string[] {
+  const titles: string[] = [];
+  node?.forEachChild((child) => {
+    const step = stepCalled(child);
+    titles.push(...(step === undefined ? innerSteps(child) : [step.title]));
+    return undefined;
+  });
+  return titles;
 }

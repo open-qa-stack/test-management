@@ -145,6 +145,37 @@ describe("the files of the blocks", () => {
     ]);
   });
 
+  it("gives a block the titles of the steps its step calls, in order, without those they call in turn", async () => {
+    const root = await repository({
+      "fixtures.ts": PLAYWRIGHT,
+      "apps/shop/blocks/order.ts": `import { test, type Page } from "../../../fixtures.ts";
+
+export function placeOrder(page: Page, item: string) {
+  return test.step("Place an order", async () => {
+    await test.step("Open the shop", async () => {
+      await test.step("Accept the cookies", async () => {});
+    });
+    for (const _ of [item]) await test.step(\`Add \${item}\`, async () => {});
+    if (item !== "") await test.step(\`Pay\`, async () => {});
+    return test.step("Read the number", async () => 1);
+  });
+}
+
+export const empty = (page: Page) => test.step("Nothing inside", async () => {});
+export const bare = (page: Page) => test.step("No body");
+`,
+    });
+    const [file] = (await blockSources(root, LAYOUT)).files;
+    assert.deepEqual(
+      file?.functions.map(({ name, steps }) => [name, steps]),
+      [
+        ["placeOrder", ["Open the shop", "Pay", "Read the number"]],
+        ["empty", undefined],
+        ["bare", undefined],
+      ],
+    );
+  });
+
   it("reads the identifier a block bears as the tag @oqas-id of its documentation comment, a UUID", async () => {
     const root = await repository({
       "fixtures.ts": PLAYWRIGHT,

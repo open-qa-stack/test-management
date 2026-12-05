@@ -38,7 +38,7 @@ function Uses({ block, titles }: { readonly block: Block; readonly titles: Reado
 
 /**
  * A block in a panel at the right of the table: its title and its application, where it is written, its identifier, what it does,
- * what it takes and gives back, how a test calls it, the tests and the journeys that use it, how many of them a
+ * what it takes and gives back, the steps it goes through, how a test calls it, the tests and the journeys that use it, how many of them a
  * change of it runs again, and its code, folded and read only: a change of it is made and reviewed as that of a test is.
  *
  * @param props - The block, the title of each test by its path, and the link that closes the panel.
@@ -77,6 +77,18 @@ export function BlockPanel({
         <h3>{t("blocks.panel.output")}</h3>
         <p className={block.output === undefined ? "small muted" : "mono small"}>{block.output ?? t("blocks.panel.noOutput")}</p>
       </section>
+      {block.steps !== undefined && (
+        <section className="block-part">
+          <h3>{t("blocks.panel.steps", { count: block.steps.length })}</h3>
+          <ol className="block-steps">
+            {block.steps.map((step, index) => (
+              <li key={index} className="small">
+                {step}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <section className="block-part">
         <h3>{t("blocks.panel.call")}</h3>
         <p className="mono small block-signature">
