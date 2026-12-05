@@ -1,5 +1,6 @@
 import type { DesignatedElement } from "../config/types.ts";
 import { BrowsingRefusedError } from "./browsing-errors.ts";
+import { tabVariable } from "../test-repository/tab-variable.ts";
 import { locatorElement } from "./locator-element.ts";
 import type { PressedKey, RecordedStep } from "./shared-browser.ts";
 
@@ -38,14 +39,10 @@ const CREDENTIAL = /process\.env\.([A-Z][A-Z0-9_]*)!/;
  *
  * @param step - The step.
  * @returns What to do.
- * @throws {@link BrowsingRefusedError} saying what to do, for a step on an element no locator tells apart, a password
- * the recording does not keep, and a step done on the tab of another application.
+ * @throws {@link BrowsingRefusedError} saying what to do, for a step on an element no locator tells apart, and for a
+ * password the recording does not keep.
  */
 export function replayActionOf(step: RecordedStep): ReplayAction {
-  if (step.application !== undefined)
-    throw new BrowsingRefusedError(
-      `Step ${step.number} is done on the tab of ${step.application}, and a browser replays one application: ask the agents from the recording for a test of the journey.`,
-    );
   switch (step.kind) {
     case "open":
     case "goto":
@@ -67,9 +64,10 @@ export function replayActionOf(step: RecordedStep): ReplayAction {
   }
 }
 
-/** The element a step acts on, read back from its locator. */
+/** The element a step acts on, read back from its locator, on the page or on the tab of another application. */
 function elementOf(step: RecordedStep): DesignatedElement {
-  const element = step.locator === undefined ? undefined : locatorElement(step.locator);
+  const tab = step.application === undefined ? "page" : tabVariable(step.application);
+  const element = step.locator?.startsWith(`${tab}.`) ? locatorElement(`page${step.locator.slice(tab.length)}`) : undefined;
   if (element === undefined)
     throw new BrowsingRefusedError(`Step ${step.number} acts on an element no locator tells apart: cut it out of the recording, or record it again.`);
   return element;

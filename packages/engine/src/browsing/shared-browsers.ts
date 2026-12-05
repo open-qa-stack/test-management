@@ -16,6 +16,7 @@ import {
   type Designation,
   type Gesture,
   type Given,
+  type RecordedStep,
   type Recording,
   type Replay,
   type RecordingStorePort,
@@ -177,8 +178,11 @@ export class SharedBrowsers {
 
   /**
    * Replays a recording on a browser of its application, in any of its environments, step by step, as a test does: by
-   * the locators of the elements, with the values recorded and those of the variables that hold the secrets. The steps
-   * are not added to the recording the browser keeps, if it keeps one.
+   * the locators of the elements, with the values recorded and those of the variables that hold the secrets. A step on
+   * the tab of another application is done on a tab of the browser opened on its user interface in the same
+   * environment, as a test of several applications does; the tabs are closed once the replay ends, and the person
+   * following the browser is shown its page alone. The steps are not added to the recording the browser keeps, if it
+   * keeps one.
    *
    * @param id - The identifier of the browser.
    * @param recordingId - The identifier of the recording.
@@ -199,14 +203,34 @@ export class SharedBrowsers {
       if (value === "") throw new BrowsingRefusedError(`The variable ${given.variable} is not set: give it its value in the settings, then replay.`);
       return value;
     };
-    for (const step of steps)
-      try {
-        session.moved(await session.page.replay(replayActionOf(step), valueOf), this.#at(), undefined);
-      } catch (failure) {
-        if (!(failure instanceof BrowsingRefusedError)) throw failure;
-        return { browser: session.view(), replayed: step.number - 1, of: steps.length, failure: { step: step.number, reason: failure.message } };
-      }
-    return { browser: session.view(), replayed: steps.length, of: steps.length };
+    const { environment } = session.view();
+    const revision = await this.#options.configuration.inForce();
+    // A step on the tab of another application is done on its user interface in the environment of the browser.
+    const tabOf = ({ number, application: other }: RecordedStep) => {
+      if (other === undefined) return undefined;
+      // The browser opened on a configuration in force, which stays one.
+      const uiUrl = revision!.document.applications.find(({ id }) => id === other)?.environments.find(({ name }) => name === environment)?.uiUrl;
+      if (uiUrl === undefined)
+        throw new BrowsingRefusedError(
+          `Step ${number} is done on the tab of ${other}, which has no address of its user interface in ${environment}: give it one in the configuration, then replay.`,
+        );
+      return uiUrl;
+    };
+    try {
+      for (const step of steps)
+        try {
+          const tab = tabOf(step);
+          const where = await session.page.replay(replayActionOf(step), valueOf, tab);
+          // The person following the browser is shown its page, not the tabs.
+          if (tab === undefined) session.moved(where, this.#at(), undefined);
+        } catch (failure) {
+          if (!(failure instanceof BrowsingRefusedError)) throw failure;
+          return { browser: session.view(), replayed: step.number - 1, of: steps.length, failure: { step: step.number, reason: failure.message } };
+        }
+      return { browser: session.view(), replayed: steps.length, of: steps.length };
+    } finally {
+      await session.page.closeTabs();
+    }
   }
 
   /**

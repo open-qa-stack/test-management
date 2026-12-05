@@ -25,7 +25,7 @@ const UI = "http://localhost:3000/";
 const ASK = 'page.getByRole("button", { name: "Ask", exact: true })';
 const CITY = 'page.getByLabel("City", { exact: true })';
 
-/** A configuration with a shop of two environments, one without a user interface, and a desk without accounts. */
+/** A configuration with a shop of two environments, one without a user interface, a desk without accounts, and a back office of another environment. */
 const DOCUMENT = {
   formatVersion: 1,
   applications: [
@@ -37,6 +37,13 @@ const DOCUMENT = {
       environments: [{ name: "local", uiUrl: UI }, { name: "api-only" }],
     },
     { id: "desk", name: "Desk", type: "web", authentication: { method: "none" }, environments: [{ name: "local", uiUrl: "http://localhost:3001/" }] },
+    {
+      id: "back-office",
+      name: "Back office",
+      type: "web",
+      authentication: { method: "none" },
+      environments: [{ name: "staging", uiUrl: "http://localhost:3002/" }],
+    },
   ],
   repository: { stateDir: ".state" },
   model: { mode: "provider-key", provider: "openai", baseUrl: "http://127.0.0.1:9/v1", model: "test-model" },
@@ -74,13 +81,14 @@ function fakePage(listener: SharedPageListener) {
       return acted();
     },
     history: async (move: string) => (asked.push(move), acted()),
-    replay: async (action: ReplayAction, valueOf: (given: Given) => string) => {
+    replay: async (action: ReplayAction, valueOf: (given: Given) => string, tab?: string) => {
       if (action.kind === "press") throw new Error("The browser crashed.");
       if (action.kind === "click" && "name" in action.element && action.element.name === "Gone")
         throw new BrowsingRefusedError("The step could not be replayed: no such element.");
-      asked.push(`replay ${action.kind}${action.kind === "fill" ? ` ${valueOf(action.value)}` : ""}`);
-      return where;
+      asked.push(`replay ${action.kind}${action.kind === "fill" ? ` ${valueOf(action.value)}` : ""}${tab === undefined ? "" : ` on ${tab}`}`);
+      return tab === undefined ? where : { url: tab, title: "Tab" };
     },
+    closeTabs: async () => void asked.push("tabs closed"),
     designate: async (generation: number, node: number) => (
       asked.push(`designate ${generation}/${node}`),
       { page: where, element: { role: "button", name: "Ask" }, code: ASK }
@@ -378,16 +386,32 @@ describe("the browsers of the instance a person drives", () => {
       code: "",
       ...rest,
     });
-    const kept = (steps: RecordedStep[]) =>
-      recordings.add({ id: `rec-${steps.length}`, application: "shop", environment: "api-only", startedAt: "", stoppedAt: "", steps });
+    const kept = (steps: RecordedStep[], id = `rec-${steps.length}`) =>
+      recordings.add({ id, application: "shop", environment: "api-only", startedAt: "", stoppedAt: "", steps });
     await kept([
       step(1, { kind: "open", value: "/" }),
       step(2, { kind: "fill", locator: CITY, value: "Lyon" }),
       step(3, { kind: "fill", locator: CITY, code: `await ${CITY}.fill(process.env.SHOP_PASSWORD!);` }),
     ]);
     assert.deepEqual(await browsers.replay(id, "rec-3"), { browser: browsers.list()[0], replayed: 3, of: 3 });
-    assert.deepEqual(asked.slice(-3), ["replay goto", "replay fill Lyon", "replay fill p@ss"]);
+    assert.deepEqual(asked.slice(-4), ["replay goto", "replay fill Lyon", "replay fill p@ss", "tabs closed"]);
     assert.equal(told.filter((event) => event.kind === "moved").length, 3);
+    // A step on the tab of another application is done on its user interface in the environment of the browser, which the person following it is not shown.
+    await kept([
+      step(1, { kind: "open", value: "/" }),
+      step(2, { kind: "open", value: "/desk", application: "desk" }),
+      step(3, { kind: "click", locator: 'deskPage.getByRole("button", { name: "Take" })', application: "desk" }),
+      step(4, { kind: "click", locator: 'backOfficePage.getByRole("button", { name: "Sign" })', application: "back-office" }),
+      step(5, {}),
+    ]);
+    assert.deepEqual((await browsers.replay(id, "rec-5")).failure, {
+      step: 4,
+      reason: "Step 4 is done on the tab of back-office, which has no address of its user interface in local: give it one in the configuration, then replay.",
+    });
+    assert.deepEqual(asked.slice(-4), ["replay goto", "replay goto on http://localhost:3001/", "replay click on http://localhost:3001/", "tabs closed"]);
+    assert.equal(told.filter((event) => event.kind === "moved").length, 4);
+    await kept([step(1, { kind: "open", value: "/", application: "nowhere" })], "rec-nowhere");
+    assert.match((await browsers.replay(id, "rec-nowhere")).failure!.reason, /Step 1 is done on the tab of nowhere, which has no address/);
     await kept([
       step(1, { kind: "open", value: "/" }),
       step(2, { kind: "fill", locator: CITY, mark: { kind: "secret", variable: "SHOP_CITY" } }),

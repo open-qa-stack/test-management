@@ -117,7 +117,7 @@ export class ApplicationPage {
     page.on("requestfailed", () => opened.pending--);
     await context.route("**/*", (route) => opened.guard(route));
     if (watcher !== undefined) {
-      const recording = await PageRecording.start(context, (event, generation) => watcher.told(scope.applicationId, event, generation));
+      const recording = await PageRecording.start(context, page, (event, generation) => watcher.told(scope.applicationId, event, generation));
       watcher.opened(
         scope.applicationId,
         () => page.evaluate(recordAgain),

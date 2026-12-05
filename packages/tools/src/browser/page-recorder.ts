@@ -2,7 +2,7 @@ import type { Designation } from "@open-qa-stack/domain";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import type { BrowserContext } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 
 /** The name of the function the page calls to hand over what rrweb records. */
 const EMIT = "__oqasEmit";
@@ -71,15 +71,18 @@ export class PageRecording {
   }
 
   /**
-   * Has the pages of a context record what they show, before any opens.
+   * Has the page of a context record what it shows, before its first document: another page of the context, such as
+   * the tab of another application a replay opens, is not told.
    *
    * @param context - The context.
+   * @param page - The page told.
    * @param listener - Who is told each event.
    * @returns The recording.
    */
-  public static async start(context: BrowserContext, listener: SharedPageListener): Promise<PageRecording> {
+  public static async start(context: BrowserContext, page: Page, listener: SharedPageListener): Promise<PageRecording> {
     const recording = new PageRecording();
-    await context.exposeBinding(EMIT, (_source, json: string) => {
+    await context.exposeBinding(EMIT, (source, json: string) => {
+      if (source.page !== page) return;
       const event = JSON.parse(json) as { readonly type?: unknown };
       if (event.type === META) recording.#generation++;
       // An event of the loading of the first document, before rrweb records it whole, belongs to none a person can be shown.
