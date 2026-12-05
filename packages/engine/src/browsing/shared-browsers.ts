@@ -25,6 +25,7 @@ import {
   type StepMark,
   tracedSteps,
   type TracedAction,
+  type TracedTab,
 } from "@open-qa-stack/domain";
 import { SharedPages, traceActions, type ActedOn } from "@open-qa-stack/tools";
 import type { EnvironmentSource } from "../ports/environment-source.ts";
@@ -287,12 +288,13 @@ export class SharedBrowsers {
   }
 
   /**
-   * Keeps as a recording what a run of a test did on its first page, from the Playwright trace the run kept: it is
-   * replayed, asked from and made a block of as a navigation a person recorded.
+   * Keeps as a recording what a run of a test did, from the Playwright trace the run kept: it is replayed, asked from
+   * and made a block of as a navigation a person recorded.
    *
    * @remarks
-   * The application and the environment of the recording are those whose user interface the page opened. The trace
-   * is kept as that of the recording.
+   * The application and the environment of the recording are those whose user interface the first page of the run
+   * opened. What the run did on a page of another application is kept as steps on the tab of that application, as a
+   * journey does them, which a replay and a block refuse. The trace is kept as that of the recording.
    *
    * @param trace - The archive of the trace of the run.
    * @returns The recording kept.
@@ -310,8 +312,8 @@ export class SharedBrowsers {
       const actions = await this.#options.readTrace(file).catch(() => {
         throw new BrowsingRefusedError("The trace of the run cannot be read: run the test again, then start from its new execution.");
       });
-      const { application, environment, uiUrl, accounts } = await this.#shownAt(actions);
-      const steps = tracedSteps(actions, uiUrl, await this.#credentialsOf(accounts));
+      const { application, environment, tabOf } = await this.#tabsOf(actions);
+      const steps = tracedSteps(actions, tabOf);
       if (steps.length === 0)
         throw new BrowsingRefusedError("The run did nothing on its page that a recording keeps: record the navigation on a browser instead.");
       const recording: Recording = { id, application, environment, startedAt: steps[0]!.at, stoppedAt: steps.at(-1)!.at, steps };
@@ -429,18 +431,37 @@ export class SharedBrowsers {
     return environment.uiUrl;
   }
 
-  /** The application and the environment whose user interface the first page of a run opened, with its address and the test accounts of the application. */
-  async #shownAt(actions: readonly TracedAction[]): Promise<{ application: string; environment: string; uiUrl: string; accounts: readonly Account[] }> {
-    const url = actions[0]?.url;
-    const origin = url === undefined || !URL.canParse(url) ? undefined : new URL(url).origin;
+  /**
+   * The application and the environment whose user interface the first page of a run opened, and the tab of each page
+   * of the run: the first is the page of the recording; a page that opened the user interface of another application
+   * is the tab of that application; any other is left out.
+   */
+  async #tabsOf(
+    actions: readonly TracedAction[],
+  ): Promise<{ application: string; environment: string; tabOf: (page: string, url: string) => TracedTab | undefined }> {
     const revision = await this.#options.configuration.inForce();
-    for (const application of revision?.document.applications ?? [])
-      for (const { name, uiUrl } of application.environments)
-        if (uiUrl !== undefined && origin !== undefined && new URL(uiUrl).origin === origin)
-          return { application: application.id, environment: name, uiUrl, accounts: application.authentication.accounts ?? [] };
-    throw new BrowsingRefusedError(
-      `No application of the configuration in force shows ${origin ?? "the page of the run"}: give its environment the address of its user interface, then start again.`,
-    );
+    const env = await this.#options.env.current();
+    const originOf = (url: string | undefined) => (url === undefined || !URL.canParse(url) ? undefined : new URL(url).origin);
+    const shown = (url: string | undefined) => {
+      const origin = originOf(url);
+      for (const application of revision?.document.applications ?? [])
+        for (const { name, uiUrl } of application.environments)
+          if (uiUrl !== undefined && origin !== undefined && new URL(uiUrl).origin === origin)
+            return { application: application.id, environment: name, uiUrl, credentials: credentialsOf(application.authentication.accounts ?? [], env) };
+      return undefined;
+    };
+    const [first] = actions;
+    const main = shown(first?.url);
+    if (main === undefined)
+      throw new BrowsingRefusedError(
+        `No application of the configuration in force shows ${originOf(first?.url) ?? "the page of the run"}: give its environment the address of its user interface, then start again.`,
+      );
+    const tabOf = (page: string, url: string): TracedTab | undefined => {
+      if (page === first!.page) return { uiUrl: main.uiUrl, credentials: main.credentials };
+      const other = shown(url);
+      return other === undefined || other.application === main.application ? undefined : other;
+    };
+    return { application: main.application, environment: main.environment, tabOf };
   }
 
   /** The variable that holds a credential of a test account of an application, and its value, which must be set. */
@@ -458,13 +479,6 @@ export class SharedBrowsers {
     return { variable, value };
   }
 
-  /** The credentials of test accounts that are set, each with the variable that holds it. */
-  async #credentialsOf(accounts: readonly Account[]): Promise<Map<string, string>> {
-    const env = await this.#options.env.current();
-    const variables = accounts.flatMap(({ usernameEnv, passwordEnv }) => [usernameEnv, passwordEnv]);
-    return new Map(variables.flatMap((variable) => (env[variable] ? [[env[variable], variable] as const] : [])));
-  }
-
   /** Where the trace of a recording is written, its folder made first when asked. */
   async #tracePath(id: string, make: boolean): Promise<string> {
     const { repository, configuration } = this.#options;
@@ -478,4 +492,10 @@ export class SharedBrowsers {
   #at(): string {
     return this.#options.now().toISOString();
   }
+}
+
+/** The credentials of test accounts that are set, each with the variable that holds it. */
+function credentialsOf(accounts: readonly Account[], env: Readonly<Record<string, string | undefined>>): Map<string, string> {
+  const variables = accounts.flatMap(({ usernameEnv, passwordEnv }) => [usernameEnv, passwordEnv]);
+  return new Map(variables.flatMap((variable) => (env[variable] ? [[env[variable], variable] as const] : [])));
 }

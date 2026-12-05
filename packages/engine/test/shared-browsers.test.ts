@@ -545,6 +545,21 @@ describe("a run of a test kept as a recording", () => {
         'await page.getByLabel("Email", { exact: true }).fill("");',
       ],
     );
+    // What the run did on a page of another application is kept on its tab; on another page of the same, or of none, it is left out.
+    const crossing = await browsersOf(undefined, true, [
+      done("goto", `${UI}orders`, 1),
+      done("goto", "http://localhost:3001/desk", 2, { page: "page@2" }),
+      done("goto", `${UI}orders`, 3, { page: "page@3" }),
+      done("goto", "http://localhost:9999/", 4, { page: "page@4" }),
+    ]).recordRun(Uint8Array.of(10));
+    assert.deepEqual(
+      crossing.steps.map(({ application, code }) => [application, code]),
+      [
+        [undefined, 'await page.goto("/orders");'],
+        ["desk", 'await deskPage.goto(new URL("/desk", process.env.OQAS_BASE_URL_DESK).href);'],
+      ],
+    );
+    assert.equal(crossing.application, "shop");
     // The page of another application is kept of that application.
     const desk = await browsersOf(undefined, true, [done("goto", "http://localhost:3001/desk", 1)]).recordRun(Uint8Array.of(8));
     assert.deepEqual([desk.application, desk.environment], ["desk", "local"]);

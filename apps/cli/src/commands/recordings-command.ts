@@ -11,7 +11,7 @@ import { linesOr, print } from "./print.ts";
  * `oqas recordings`: lists the navigations a person recorded on a browser of the instance; with show, tells one with
  * the code of its steps; with trace, writes its Playwright trace to a file; with mark, marks the value of one of its
  * steps; with cut, cuts one of its steps out; with block, makes a block of it in the test repository; with record, keeps
- * as one what the run of a test did on its first page, from the trace of an execution.
+ * as one what the run of a test did, a tab for each application, from the trace of an execution.
  */
 export async function recorded(
   { browsers, recordingBlocks, readings }: Pick<Operations, "browsers" | "recordingBlocks" | "readings">,

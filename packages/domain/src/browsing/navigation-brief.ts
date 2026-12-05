@@ -1,3 +1,4 @@
+import { tabVariable } from "../test-repository/tab-variable.ts";
 import { BrowsingRefusedError } from "./browsing-errors.ts";
 import type { Recording } from "./shared-browser.ts";
 
@@ -22,6 +23,7 @@ export function navigationBrief(recording: Recording, step?: number): string {
       "Take it as the preamble of the tests asked for, and as the context of what they do: reuse the blocks that already do a part of it, or propose new ones. " +
       "Its steps, as the lines of a Playwright test:",
     steps.map(({ number, code }) => `${number}. ${code}`).join("\n"),
+    ...crossed(steps),
     ...varied(steps),
     ...pointed(steps, step),
   ].join("\n\n");
@@ -34,6 +36,16 @@ function pointed(steps: Recording["steps"], number: number | undefined): string[
   if (step === undefined) throw new BrowsingRefusedError(`The recording has no step ${number}: point at one of steps 1 to ${steps.length}.`);
   const element = step.locator === undefined ? "" : `, on the element ${step.locator}`;
   return [`The person points at step ${number}, done on the page ${step.page.title || step.page.url}${element}: what they ask is about it first.`];
+}
+
+/** What the agents are told of the tabs of other applications the steps are done on; nothing when they are all on the page of the recording. */
+function crossed(steps: Recording["steps"]): string[] {
+  const tabs = [...new Set(steps.flatMap(({ application }) => (application === undefined ? [] : [application])))];
+  return tabs.length === 0
+    ? []
+    : [
+        `It crosses applications: the steps on ${tabs.map((application) => `${tabVariable(application)} are done on a tab of ${application}`).join(", ")}, opened with context.newPage(), as a journey does.`,
+      ];
 }
 
 /** What the agents are told of the steps whose value the person marked to vary; nothing when there is none. */

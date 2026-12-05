@@ -1,3 +1,5 @@
+import { baseUrlVariable } from "../config/base-url-variable.ts";
+import { tabVariable } from "../test-repository/tab-variable.ts";
 import { PRESSED_KEYS, type PressedKey, type RecordedStep } from "./shared-browser.ts";
 import { stepOf, type StepAction } from "./step-code.ts";
 
@@ -26,6 +28,16 @@ export interface TracedAction {
   readonly url: string;
   /** The element it acts on; none for an action on the page itself. */
   readonly locator?: TracedLocator;
+}
+
+/** A page of a run as a recording keeps it: the application of its tab, the address of its user interface, and the credentials of its test accounts. */
+export interface TracedTab {
+  /** The application of the tab, when it is not that of the recording; none for the page of the recording. */
+  readonly application?: string;
+  /** The address of the user interface of its application, whose paths the steps write. */
+  readonly uiUrl: string;
+  /** The credentials of the test accounts of its application, each with the variable that holds it. */
+  readonly credentials: ReadonlyMap<string, string>;
 }
 
 /** The words of a field whose value a recording keeps none of: a test reads it from a variable. */
@@ -155,27 +167,46 @@ function actionOf(action: TracedAction, opened: boolean, credentials: ReadonlyMa
 }
 
 /**
- * The steps of a recording that does what a run of a test did on its first page, as its Playwright trace keeps it.
+ * The steps of a recording that does what a run of a test did, as its Playwright trace keeps it.
  *
  * @remarks
- * The page is the one the run acted on first: what it did on another page — of another application, most often — is
- * left out, a recording being of one application. Of what it did there, the steps keep the moves of the page, the
- * clicks, the values given and chosen, the keys pressed that a recording knows, and what it expected visible or
- * hidden, to hold a text or a value, to contain a text, or to find so many elements — or not to —; any other action is
- * left out. The value of a field whose label or name says a secret is kept by none: the step says a password was typed, which a test reads from a variable. A value that is a credential of
- * a test account of the application is typed from the variable that holds it, as a credential typed on a browser.
+ * Each page the run acted on is a tab, which says its application: the first is the page of the recording, and a page
+ * of another application is the tab of that application, whose steps a test does on it, as a journey does — opened at
+ * an address of its user interface, which the variable of its base URL completes. What the run did on a page no tab is
+ * given for is left out. Of what it did, the steps keep the moves of the page, the clicks, the values given and chosen,
+ * the keys pressed that a recording knows, and what it expected visible or hidden, to hold a text or a value, to
+ * contain a text, or to find so many elements — or not to —; any other action is left out. The value of a field whose
+ * label or name says a secret is kept by none: the step says a password was typed, which a test reads from a variable.
+ * A value that is a credential of a test account of the application is typed from the variable that holds it, as a
+ * credential typed on a browser.
  *
  * @param actions - What the run did, in order.
- * @param uiUrl - The address of the user interface of the application of that page, whose paths the steps write.
- * @param credentials - The credentials of the test accounts of that application, each with the variable that holds it.
+ * @param tabOf - The tab of a page, by its identifier and the address it was at when first acted on; none to leave it out.
  * @returns The steps, numbered from 1; none when the run did nothing a recording keeps.
  */
-export function tracedSteps(actions: readonly TracedAction[], uiUrl: string, credentials: ReadonlyMap<string, string> = new Map()): RecordedStep[] {
-  const page = actions[0]?.page;
+export function tracedSteps(actions: readonly TracedAction[], tabOf: (page: string, url: string) => TracedTab | undefined): RecordedStep[] {
+  const tabs = new Map<string, TracedTab | undefined>();
+  const opened = new Set<string>();
   const steps: RecordedStep[] = [];
-  for (const action of actions.filter((candidate) => candidate.page === page)) {
-    const done = actionOf(action, steps.length > 0, credentials);
-    if (done !== undefined) steps.push({ number: steps.length + 1, ...stepOf(done, { url: action.url, title: "" }, action.at, uiUrl) });
+  for (const action of actions) {
+    if (!tabs.has(action.page)) tabs.set(action.page, tabOf(action.page, action.url));
+    const tab = tabs.get(action.page);
+    const done = tab === undefined ? undefined : actionOf(action, opened.has(action.page), tab.credentials);
+    if (tab === undefined || done === undefined) continue;
+    opened.add(action.page);
+    const step = stepOf(done, { url: action.url, title: "" }, action.at, tab.uiUrl);
+    steps.push({ number: steps.length + 1, ...(tab.application === undefined ? step : onTab(step, tab.application)) });
   }
   return steps;
+}
+
+/** A step done on the tab of another application: its locator and its line on that tab, and an address of its user interface opened from its base URL. */
+function onTab(step: Omit<RecordedStep, "number">, application: string): Omit<RecordedStep, "number"> {
+  const tab = tabVariable(application);
+  const path = /^await page\.goto\(("\/.*")\);$/.exec(step.code)?.[1];
+  const code =
+    path === undefined
+      ? step.code.replace(/(^await |expect\()page\./, `$1${tab}.`)
+      : `await ${tab}.goto(new URL(${path}, process.env.${baseUrlVariable(application)}).href);`;
+  return { ...step, ...(step.locator === undefined ? {} : { locator: step.locator.replace(/^page\./, `${tab}.`) }), code, application };
 }
