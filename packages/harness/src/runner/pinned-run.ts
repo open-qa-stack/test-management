@@ -250,7 +250,8 @@ export class PinnedRun {
     const version = prepared.version === undefined ? {} : { playwright: prepared.version };
     if (!prepared.ok) return { ...base, ...version, addresses: [], tests: tests.map((id) => ({ id, verdict: "not_run" as Verdict, reason: prepared.reason })) };
     const retries = this.options.retries === undefined ? [] : [`--retries=${this.options.retries}`];
-    const { reported: _reported, ...ran } = await this.runFiles(tests, runDir, retries);
+    // An execution keeps the trace of each test, passed or not: a recording is made from it, and a person reads it.
+    const { reported: _reported, ...ran } = await this.runFiles(tests, runDir, [...retries, "--trace=on"]);
     return { ...base, ...version, ...ran };
   }
 
