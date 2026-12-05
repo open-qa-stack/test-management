@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "vitest";
-import type { AgentRuntime, TaskLimits, TraceLine } from "@open-qa-stack/domain";
+import type { AgentRuntime, BrowserContext, TaskLimits, TraceLine } from "@open-qa-stack/domain";
 import { answer, closedPort, scriptedServer, toolCalls, KeptMemories } from "@open-qa-stack/testing";
 import { liveRuntime, Run } from "../src/index.ts";
 import {
@@ -128,6 +128,24 @@ describe("the edges of a run", () => {
     assert.match(run.err, /\[execution\] The tests to repair: apps\/shop\/tests\/orders\/listing\/test-2\.spec\.ts\./);
     assert.match(run.err, /\[execution\] 1 of the 1 tests repaired pass in the suite now\./);
     assert.equal(run.runner.finalRuns, 2);
+  });
+
+  it("offers the agents that plan and that write to read again the browser the session was asked from, as it is now", async () => {
+    let reads = 0;
+    const sharedBrowser = async (): Promise<BrowserContext> => {
+      reads += 1;
+      return { application: "shop", environment: "local", page: { url: "http://localhost:3000/orders", title: "Orders" }, snapshot: '- heading "Orders"' };
+    };
+    const reading = { body: toolCalls(MODEL, [submit("read_shared_browser", {}, "read")]) };
+    // The session that plans reads the browser first, then reads the orders as the chain has it.
+    const replies = chain();
+    const run = await ran([...replies.slice(0, 6), reading, ...replies.slice(6)], { environment: "local", sharedBrowser });
+    assert.equal(run.code, 0, run.err);
+    assert.equal(reads, 1);
+    const offered = run.server.requests.map((request) => JSON.stringify(request.body) ?? "");
+    assert.ok(offered.some((body) => body.includes('"read_shared_browser"') && body.includes('"propose_plan"')));
+    assert.ok(offered.some((body) => body.includes('"read_shared_browser"') && body.includes('"propose_test"')));
+    assert.ok(offered.some((body) => body.includes("http://localhost:3000/orders")));
   });
 
   it("offers the agents that plan and that write to ask a question, whose person it waits for when asked to", async () => {

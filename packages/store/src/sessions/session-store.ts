@@ -37,7 +37,20 @@ type SessionRow = Selectable<SessionsTable>;
 type SessionChange = Pick<Updateable<SessionsTable>, "state" | "result" | "host" | "host_seen_at" | "interruption_requested_at" | "paused_at">;
 
 /** A row of the sessions as the session it holds: what is absent is left out, dates are ISO 8601. */
-function sessionOf({ id, purpose, request, environment, scope, interactive, opened_at, last_event_at, state, result, paused_at }: SessionRow): Session {
+function sessionOf({
+  id,
+  purpose,
+  request,
+  environment,
+  scope,
+  interactive,
+  browser,
+  opened_at,
+  last_event_at,
+  state,
+  result,
+  paused_at,
+}: SessionRow): Session {
   return {
     id,
     ...(purpose === null ? {} : { purpose }),
@@ -45,6 +58,7 @@ function sessionOf({ id, purpose, request, environment, scope, interactive, open
     ...(environment === null ? {} : { environment }),
     ...(scope === null ? {} : { scope: jsonOf(scope) }),
     ...(interactive === 1 ? { interactive: true as const } : {}),
+    ...(browser === null ? {} : { browser }),
     openedAt: instant(opened_at),
     lastEventAt: instant(last_event_at),
     state,
@@ -205,12 +219,19 @@ export class SessionStore implements SessionStorePort {
       paused_at: null,
     };
     if ("purpose" in opening) {
-      const row = { ...asked, purpose: opening.purpose, request: null, scope: null, interactive: null };
+      const row = { ...asked, purpose: opening.purpose, request: null, scope: null, interactive: null, browser: null };
       await this.#database.insertInto("sessions").values(row).execute();
       return sessionOf(row);
     }
-    const { request, scope, interactive } = opening;
-    const row = { ...asked, purpose: null, request, scope: scope === undefined ? null : storedJson(scope), interactive: interactive === true ? 1 : null };
+    const { request, scope, interactive, browser } = opening;
+    const row = {
+      ...asked,
+      purpose: null,
+      request,
+      scope: scope === undefined ? null : storedJson(scope),
+      interactive: interactive === true ? 1 : null,
+      browser: browser?.id ?? null,
+    };
     await this.#database.transaction().execute(async (transaction) => {
       await transaction.insertInto("sessions").values(row).execute();
       await this.#rank(transaction, row.id, [{ at, type: "user_message", text: request }]);

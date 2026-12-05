@@ -53,6 +53,8 @@ export interface Session {
   readonly scope?: SessionScope;
   /** Whether its person asked to be questioned by the agents, before the arbiter answers in their place. */
   readonly interactive?: true;
+  /** The browser of the instance the session was asked from, which its agents read again as they work; none for one asked otherwise. */
+  readonly browser?: string;
   /** When the session was opened, as an ISO 8601 date. */
   readonly openedAt: string;
   /** When its last event happened, as an ISO 8601 date. */
