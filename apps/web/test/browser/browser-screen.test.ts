@@ -101,13 +101,13 @@ describe("the screen of a recording", () => {
     const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }));
     assert.match(
       textOf(html),
-      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
+      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
     );
     assert.ok(linksOf(html).includes(recordingTraceSrc("r-1")));
   });
 
   it("starts a session from it with what the person asks, and says it starts, or why the instance refused", () => {
-    const started: string[] = [];
+    const started: unknown[][] = [];
     const screen = (controls: StartControls) => createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING }, controls });
     assert.match(textOf(render(screen({ start: () => undefined, pending: true }))), /Lancement…/);
     assert.match(textOf(render(screen({ start: () => undefined, refusal: "No such recording." }))), /Lancer No such recording\./);
@@ -116,12 +116,17 @@ describe("the screen of a recording", () => {
       createElement(RecordingScreen, {
         project: "lakeside",
         recording: { value: { ...RECORDING, steps: [] } },
-        controls: { start: (request) => started.push(request) },
+        controls: { start: (...asked) => started.push(asked) },
       }),
       "form",
     );
-    (form!["onSubmit"] as (event: unknown) => void)(submitted("  Vary the amounts. "));
-    assert.deepEqual(started, ["Vary the amounts."]);
+    const asked = (fields: Readonly<Record<string, string>>) => ({
+      preventDefault: () => undefined,
+      currentTarget: { elements: { namedItem: (name: string) => ({ value: fields[name] }) } },
+    });
+    (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "  Vary the amounts. ", step: "0" }));
+    (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "Why this button?", step: "2" }));
+    assert.deepEqual(started, [["Vary the amounts."], ["Why this button?", 2]]);
   });
 });
 
@@ -216,7 +221,7 @@ describe("the screen of a browser open", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -309,6 +314,7 @@ describe("what the person does on the screens of the browsers", () => {
       "forward",
       "reload",
       "stop",
+      ["designate", "expect"],
       ["designate", "ask"],
       ["designate", "forbid"],
       "close",

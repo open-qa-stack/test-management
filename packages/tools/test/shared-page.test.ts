@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { BrowsingRefusedError } from "@open-qa-stack/domain";
 import { closedPort, testSite, type TestSite } from "@open-qa-stack/testing";
 import { readRole } from "../src/browser/element-role.ts";
-import { focusedElement, heldValue, recordAgain, recordedNode } from "../src/browser/page-scripts.ts";
+import { focusedElement, heldValue, recordAgain, recordedNode, shownValue } from "../src/browser/page-scripts.ts";
 import { SharedPage, SharedPages } from "../src/index.ts";
 
 const site: TestSite = await testSite({
@@ -92,6 +92,24 @@ describe("a page a person drives from the console", () => {
     const plain = nodeOf("div");
     assert.deepEqual(await page.designate(plain.generation, plain.node), { page: { url: `${site.origin}/`, title: "/" } });
     assert.match(await page.snapshot(), /- button "Ask" \[ref=e\d+\] .*→ page\.getByRole\("button", \{ name: "Ask", exact: true \}\)/);
+    await page.close();
+  });
+
+  it("reads what an element shows, which a recording expects: the value of a field but a password, its text, or nothing", async () => {
+    const city = nodeOf("input", ["id", "city"]);
+    await page.fill(city.generation, city.node, "Lyon");
+    const where = { url: `${site.origin}/`, title: "/" };
+    assert.deepEqual(await page.expectation(city.generation, city.node), {
+      page: where,
+      locator: 'page.getByRole("textbox", { name: "City", exact: true })',
+      shown: { value: "Lyon" },
+    });
+    const ask = nodeOf("button");
+    assert.deepEqual((await page.expectation(ask.generation, ask.node)).shown, { text: "Ask" });
+    const password = nodeOf("input", ["type", "password"]);
+    assert.equal((await page.expectation(password.generation, password.node)).shown, undefined);
+    const out = nodeOf("p", ["id", "out"]);
+    assert.deepEqual(await page.expectation(out.generation, out.node), { page: where, shown: undefined });
     await page.close();
   });
 
@@ -243,5 +261,14 @@ describe("what runs in the page a person drives", () => {
     assert.equal(heldValue({ value: "Lyon" }), "Lyon");
     assert.equal(heldValue({ type: "password", value: "secret" }), null);
     assert.equal(heldValue({ textContent: "Ask" }), undefined);
+    assert.deepEqual(
+      [
+        shownValue({ tagName: "SELECT", value: "car" }),
+        shownValue({ tagName: "INPUT", type: "password", value: "x" }),
+        shownValue({ tagName: "BUTTON", value: "" }),
+        shownValue({ tagName: "TEXTAREA" }),
+      ],
+      ["car", null, null, null],
+    );
   });
 });

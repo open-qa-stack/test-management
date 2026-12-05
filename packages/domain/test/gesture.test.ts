@@ -5,6 +5,7 @@ import { designatedNodeOf, gestureOf, MAX_SCROLL, MAX_TYPED_LENGTH } from "../sr
 describe("a gesture a client sends", () => {
   it("is read when its kind is known and its fields are whole", () => {
     assert.deepEqual(gestureOf({ kind: "click", generation: 2, node: 14, extra: 1 }), { kind: "click", generation: 2, node: 14 });
+    assert.deepEqual(gestureOf({ kind: "expect", generation: 2, node: 14 }), { kind: "expect", generation: 2, node: 14 });
     assert.deepEqual(gestureOf({ kind: "select", generation: 0, node: 3, value: "car" }), { kind: "select", generation: 0, node: 3, value: "car" });
     assert.deepEqual(gestureOf({ kind: "credential", generation: 1, node: 3, account: "agent", field: "password" }), {
       kind: "credential",

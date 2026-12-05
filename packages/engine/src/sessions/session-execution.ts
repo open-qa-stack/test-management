@@ -1,3 +1,4 @@
+import type { PageWatcher } from "@open-qa-stack/tools";
 import { journalLine, RunThread, traceLine, type RunLine } from "@open-qa-stack/domain";
 import type { Session, SessionResult } from "@open-qa-stack/domain/sessions";
 import { KnowledgeDomains } from "../knowledge/knowledge-domains.ts";
@@ -30,6 +31,8 @@ export interface ExecutionOptions {
   readonly abandoned: AbortSignal;
   /** Called each time the store took what the execution told: the session gained events. */
   readonly wrote: () => void;
+  /** Watches the pages the agents drive, as a person who follows the session sees them. */
+  readonly watch: PageWatcher;
 }
 
 /**
@@ -105,6 +108,7 @@ export class SessionExecution {
         env,
         journal,
         follow: (line) => tell(traceLine(JSON.stringify(line))),
+        watch: this.#options.watch,
         openInbox: () => inbox,
         store: kept,
         openRuntime: (config) => (this.#host.openRuntime ?? liveRuntime)(config, env),

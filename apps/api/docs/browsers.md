@@ -45,6 +45,7 @@ A gesture is an object of a `kind`. One on an element names it by the `generatio
 | `click` | `generation`, `node` | Clicks the element. |
 | `select` | `generation`, `node`, `value` | Chooses the option of the value in a list. |
 | `credential` | `generation`, `node`, `account`, `field` | Fills the element with the user name, `field: "username"`, or the password, `"password"`, of a test account the configuration declares for the application, read from its variable — the environment of the API, completed with the values saved in the settings. The value never travels: the person names the account. |
+| `expect` | `generation`, `node` | Does nothing to the page: the recording that runs keeps what the element shows as a step that expects it — the value of a field (`toHaveValue`), else its text (`toHaveText`; `toContainText` with its first 200 characters for a longer one), else the element itself (`toBeVisible`); a password is never kept. Refused, `422 browsing_refused`, when nothing is recorded. |
 | `type` | `text`, up to 2,000 characters | Types the text where the page has its focus. |
 | `press` | `key` | Presses a key where the page has its focus: one of `Enter`, `Tab`, `Escape`, `Backspace`, `Delete`, the arrows, `Home`, `End`, `PageUp` and `PageDown`; a space is typed. |
 | `scroll` | `x`, `y`, each up to 10,000 pixels either way | Scrolls the page from its middle. |

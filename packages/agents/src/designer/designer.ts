@@ -156,7 +156,7 @@ export interface DesignerOptions {
    */
   readonly continuedBranch?: string;
   /** How the browser starts and waits; a headless Chromium with the default waits otherwise. */
-  readonly browser?: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs">;
+  readonly browser?: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch">;
   /** Receives each line of the trace as it is written, to follow the design while it runs. */
   readonly observe?: (line: TraceLine) => void;
   /** The inbox of the run: the session that plans and that of each scenario are given the messages a person sends while they are open, and recalled those delivered earlier in the run. No session hears anyone without it. */

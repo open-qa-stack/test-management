@@ -26,6 +26,7 @@ import type { MessageReceipt, Project, Session, SessionEvent, SessionMessage, Se
 import { LaunchRun } from "../executions/launch-run.ts";
 import { liveRuntime } from "../runtime/live-runtime.ts";
 import { unmappedEnvironment } from "../knowledge/unmapped.ts";
+import { AgentScreens, type AgentScreenListener } from "./agent-screens.ts";
 import { EventNotifications } from "./event-notifications.ts";
 import { environmentOf } from "../secrets/environment-of.ts";
 import { NoRepositoryError } from "./no-repository-error.ts";
@@ -75,6 +76,7 @@ export class Sessions {
   readonly #waiting = new WaitingSessions();
   readonly #executions = new RunningExecutions();
   readonly #notifications = new EventNotifications();
+  readonly #screens = new AgentScreens();
   /** The launch of tests that runs in this process, with what settles once it ended; `undefined` when none runs. */
   #launching: { readonly run: LaunchRun; readonly ended: Promise<void> } | undefined;
   /** The last launch of tests that ended in this process; `undefined` until one did. */
@@ -287,6 +289,23 @@ export class Sessions {
   }
 
   /**
+   * Follows the pages the agents of a session drive, as rrweb records them, while its run goes on in this process.
+   *
+   * @param id - The identifier of the session.
+   * @param listener - Who is told each event, from the page of each application whole; then the end of the run.
+   * @returns What stops following.
+   * @throws {@link UnknownSessionError} when the store keeps no session under the identifier.
+   */
+  async screen(id: string, listener: AgentScreenListener): Promise<() => void> {
+    const session = await this.session(id);
+    if (hasEnded(session.state)) {
+      listener({ kind: "ended" });
+      return () => undefined;
+    }
+    return this.#screens.follow(id, listener);
+  }
+
+  /**
    * Gives the events of a session to follow.
    *
    * @param id - The identifier of the session.
@@ -333,12 +352,12 @@ export class Sessions {
       throw new DomainRefusedError(
         `The session is kept to what is excluded, ${excluded.map(({ id }) => id).join(", ")}: take it back in the discovery, or leave it out.`,
       );
-    const { recording: id, browser, ...opened } = opening;
+    const { recording: id, step, browser, ...opened } = opening;
     let told: typeof opened = opened;
     if (id !== undefined) {
       const recording = await this.#host.recordings?.get(id);
       if (recording === undefined) throw new UnknownRecordingError(id);
-      told = { ...told, request: navigationBrief(told.request, recording) };
+      told = { ...told, request: navigationBrief(told.request, recording, step) };
     }
     if (browser !== undefined) {
       if (this.#host.browsers === undefined) throw new UnknownBrowserError(browser.id);
@@ -538,11 +557,13 @@ export class Sessions {
     const ended = started
       .then(async (session) => {
         if (session === undefined) return;
-        await new SessionExecution(this.#host, { session, repository, inbox, stop, abandoned: this.#abandoned.signal, wrote }).run();
+        const watch = this.#screens.watcher(id);
+        await new SessionExecution(this.#host, { session, repository, inbox, stop, abandoned: this.#abandoned.signal, wrote, watch }).run();
         this.#host.logger.log(`The session ${id} is over.`);
       })
       .finally(() => {
         this.#executions.remove(id);
+        this.#screens.end(id);
         // Whoever follows the session reads its end, also when another process wrote it.
         this.#notifications.notify(id);
       })

@@ -204,3 +204,4 @@ export { stepMarkOf } from "../browsing/step-mark.ts";
 export { withStep } from "../browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "../browsing/step-code.ts";
 export { MAX_BLOCK_TITLE } from "../browsing/recording-block.ts";
+export type { AgentScreenEvent } from "../browsing/agent-screen.ts";

@@ -44,3 +44,4 @@ export type { WriterPace } from "./sessions/session-writer.ts";
 export { GESTURE_TIMEOUT_MS, SharedBrowsers, type SharedBrowsersOptions } from "./browsing/shared-browsers.ts";
 export { RecordingBlocks, type RecordingBlocksHost } from "./browsing/recording-blocks.ts";
 export type { BrowsingListener } from "./browsing/browsing-session.ts";
+export type { AgentScreenListener } from "./sessions/agent-screens.ts";

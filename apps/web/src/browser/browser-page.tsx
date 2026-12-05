@@ -32,9 +32,9 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
   const recording = usePolled(() => api.recording(id), `recording:${id}`);
   const [starting, setStarting] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
   // The form is drawn once the recording is told: the session works in its environment.
-  const start = (request: string): void => {
+  const start = (request: string, step?: number): void => {
     setStarting({ pending: true });
-    api.open({ request, environment: recording.value!.environment, recording: id }).then(
+    api.open({ request, environment: recording.value!.environment, recording: id, ...(step === undefined ? {} : { step }) }).then(
       (session) => window.location.assign(hrefTo(`/agent/sessions/${session.id}`)),
       (error: ApiError) => setStarting({ refusal: error.message }),
     );

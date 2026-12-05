@@ -1,5 +1,6 @@
 import type { Browser } from "playwright-core";
 import { ApplicationPage, type PageScope, type PageTimeouts } from "./application-page.ts";
+import type { PageWatcher } from "./page-recorder.ts";
 
 /**
  * The browser of an agent session, with one page per application, all opened on first use.
@@ -11,16 +12,19 @@ import { ApplicationPage, type PageScope, type PageTimeouts } from "./applicatio
 export class BrowserSession {
   private readonly launch: () => Promise<Browser>;
   private readonly timeouts: PageTimeouts;
+  private readonly watcher: PageWatcher | undefined;
   private browser: Promise<Browser> | undefined;
   private readonly pages = new Map<string, Promise<ApplicationPage>>();
 
   /**
    * @param launch - Starts the browser.
    * @param timeouts - How long pages wait.
+   * @param watcher - Who watches the pages as the agent drives them; none by default.
    */
-  public constructor(launch: () => Promise<Browser>, timeouts: PageTimeouts) {
+  public constructor(launch: () => Promise<Browser>, timeouts: PageTimeouts, watcher?: PageWatcher) {
     this.launch = launch;
     this.timeouts = timeouts;
+    this.watcher = watcher;
   }
 
   /**
@@ -33,7 +37,7 @@ export class BrowserSession {
   public page(scope: PageScope): Promise<ApplicationPage> {
     let page = this.pages.get(scope.applicationId);
     if (page === undefined) {
-      page = this.started().then((browser) => ApplicationPage.open(browser, scope, this.timeouts));
+      page = this.started().then((browser) => ApplicationPage.open(browser, scope, this.timeouts, this.watcher));
       this.pages.set(scope.applicationId, page);
       page.catch(() => this.pages.delete(scope.applicationId));
     }

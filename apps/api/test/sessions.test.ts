@@ -3,7 +3,17 @@ import { describe, it } from "vitest";
 import { BadRequestException, Logger, type MessageEvent, NotFoundException } from "@nestjs/common";
 import type { HttpAdapterHost } from "@nestjs/core";
 import { LaunchRefusedError, SessionEndedError, SessionStateError, UnknownSessionError } from "@open-qa-stack/domain";
-import type { MessageReceipt, Problem, ProblemCode, Project, Session, SessionEvent, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
+import type {
+  AgentScreenEvent,
+  MessageReceipt,
+  Problem,
+  ProblemCode,
+  Project,
+  Session,
+  SessionEvent,
+  SessionMessage,
+  SessionOpening,
+} from "@open-qa-stack/domain/sessions";
 import { type EventListener, NoRepositoryError, type SessionEventStream, type Sessions } from "@open-qa-stack/engine";
 import { DatabaseUnavailableError } from "@open-qa-stack/store";
 import { lastValueFrom, toArray } from "rxjs";
@@ -24,6 +34,7 @@ import { MAX_MESSAGE_LENGTH, sessionMessageOf } from "../src/sessions/session-me
 import { SessionMessagePipe } from "../src/sessions/session-message.pipe.ts";
 import { SessionOpeningPipe } from "../src/sessions/session-opening.pipe.ts";
 import { SessionsController } from "../src/sessions/sessions.controller.ts";
+import { AgentScreenStreams } from "../src/sessions/agent-screen-streams.ts";
 import { SessionsLifecycle } from "../src/sessions/sessions-lifecycle.ts";
 import { StreamPace } from "../src/sessions/stream-pace.ts";
 import { CapturedLogger } from "./support/captured-logger.ts";
@@ -77,6 +88,17 @@ class OneSession {
     } as unknown as SessionEventStream;
   }
 
+  /** Who follows the pages of the session, once one does. */
+  screened: ((event: AgentScreenEvent) => void) | undefined;
+
+  async screen(id: string, listener: (event: AgentScreenEvent) => void): Promise<() => void> {
+    this.asked.push(["screen", id]);
+    this.screened = listener;
+    // What the pages tell before the stream is subscribed to waits for it.
+    listener({ kind: "page", application: "shop", generation: 1, event: { type: 4 } });
+    return () => void this.asked.push(["left", id]);
+  }
+
   async open(opening: SessionOpening): Promise<Session> {
     this.asked.push(opening);
     return SESSION;
@@ -109,11 +131,15 @@ function refusalOf(action: () => unknown): SessionError {
 }
 
 /** A controller over the operations on one session, with the headers it sets on its answers. */
-function controllerOf(source: OneSession, pace = new StreamPace()): { controller: SessionsController; streams: EventStreams; headers: unknown[][] } {
+function controllerOf(
+  source: OneSession,
+  pace = new StreamPace(),
+): { controller: SessionsController; streams: EventStreams; screens: AgentScreenStreams; headers: unknown[][] } {
   const headers: unknown[][] = [];
   const adapterHost = { httpAdapter: { setHeader: (...args: unknown[]) => headers.push(args) } } as unknown as HttpAdapterHost;
   const streams = new EventStreams();
-  return { controller: new SessionsController(source.operations, streams, pace, adapterHost), streams, headers };
+  const screens = new AgentScreenStreams(source.operations);
+  return { controller: new SessionsController(source.operations, streams, pace, adapterHost, screens), streams, screens, headers };
 }
 
 describe("a request to open a session", () => {
@@ -189,6 +215,13 @@ describe("a request to open a session", () => {
     const refusal = refusalOf(() => sessionOpeningOf({ request: "cover", interactive: "yes" }));
     assert.deepEqual([refusal.failure, refusal.message], ["invalid_request", "interactive must be true or false when it is given."]);
     assert.deepEqual(sessionOpeningOf({ request: "cover", recording: "r-1" }), { request: "cover", recording: "r-1" });
+    assert.deepEqual(sessionOpeningOf({ request: "cover", recording: "r-1", step: 2 }), { request: "cover", recording: "r-1", step: 2 });
+    for (const [opening, message] of [
+      [{ request: "cover", step: 2 }, "step is the number of a step of the recording given: give recording with it."],
+      [{ request: "cover", recording: "r-1", step: 0 }, "step must be the number of a step of the recording, a whole number from 1, when it is given."],
+      [{ request: "cover", recording: "r-1", step: "2" }, "step must be the number of a step of the recording, a whole number from 1, when it is given."],
+    ] as const)
+      assert.equal(refusalOf(() => sessionOpeningOf(opening)).message, message);
     const unnamed = refusalOf(() => sessionOpeningOf({ request: "cover", recording: 1 }));
     assert.deepEqual(
       [unnamed.failure, unnamed.message],
@@ -423,6 +456,36 @@ describe("the controllers of the project and of the sessions", () => {
     assert.deepEqual(source.asked, [
       [SESSION.id, { text: "not that page" }],
       ["interrupt", SESSION.id],
+    ]);
+  });
+
+  it("stream the pages the agents drive, what came before the stream first, until the run ends or the API closes", async () => {
+    const source = new OneSession();
+    const { controller, screens } = controllerOf(source);
+    const messages = lastValueFrom((await controller.screen(SESSION.id)).pipe(toArray()));
+    source.screened!({ kind: "page", application: "shop", generation: 1, event: { type: 2 } });
+    source.screened!({ kind: "ended" });
+    assert.deepEqual(await messages, [
+      { data: { kind: "page", application: "shop", generation: 1, event: { type: 4 } } },
+      { data: { kind: "page", application: "shop", generation: 1, event: { type: 2 } } },
+      { data: { kind: "ended" } },
+    ] satisfies MessageEvent[]);
+    // A comment is sent at each heartbeat while the pages say nothing.
+    const quiet = controllerOf(source, { heartbeatMs: 5, retryMs: 100 });
+    const beating = lastValueFrom((await quiet.controller.screen(SESSION.id)).pipe(toArray()));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    source.screened!({ kind: "ended" });
+    assert.ok((await beating).some((message) => message.comment === "heartbeat"));
+    const closed = lastValueFrom((await controller.screen(SESSION.id)).pipe(toArray()));
+    screens.onModuleDestroy();
+    assert.equal((await closed).length, 1);
+    assert.deepEqual(source.asked, [
+      ["screen", SESSION.id],
+      ["left", SESSION.id],
+      ["screen", SESSION.id],
+      ["left", SESSION.id],
+      ["screen", SESSION.id],
+      ["left", SESSION.id],
     ]);
   });
 
