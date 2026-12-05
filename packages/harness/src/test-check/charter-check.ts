@@ -74,6 +74,13 @@ export class CharterCheck implements TestCheck {
     try {
       await mkdir(dirname(join(folder, path)), { recursive: true });
       await writeFile(join(folder, path), test.content);
+      // A file the test is given with, such as a block it creates, is read where the repository will hold it; one outside it is
+      // left for the gates of its own to refuse.
+      for (const companion of (test.companions ?? []).filter((file) => insideRepository(file.path))) {
+        const placed = join(folder, normalize(companion.path));
+        await mkdir(dirname(placed), { recursive: true });
+        await writeFile(placed, companion.content);
+      }
       await symlink(join(this.#repository, "node_modules"), join(folder, "node_modules"), "dir");
       // A test reads the environment the runner gives it; a repository without the types of Node.js has no name for it.
       const typed = await stat(join(this.#repository, "node_modules", "@types", "node")).then(
@@ -113,12 +120,15 @@ export class CharterCheck implements TestCheck {
 }
 
 function checkedPath(path: string): string {
+  if (!insideRepository(path)) throw new RangeError(`A proposed test needs a relative path to a .ts file inside the test repository: ${path}`);
+  return normalize(path);
+}
+
+/** Whether a path is relative, to a `.ts` file inside the test repository and out of its packages. */
+function insideRepository(path: string): boolean {
   const normal = normalize(path);
   const [first] = normal.split(sep);
-  if (isAbsolute(path) || first === ".." || first === "node_modules" || !normal.endsWith(".ts")) {
-    throw new RangeError(`A proposed test needs a relative path to a .ts file inside the test repository: ${path}`);
-  }
-  return normal;
+  return !isAbsolute(path) && first !== ".." && first !== "node_modules" && normal.endsWith(".ts");
 }
 
 function lint(folder: string, path: string): Promise<LinterOutput> {

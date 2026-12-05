@@ -124,6 +124,15 @@ describe("criterion 2 — a test that does not compile goes back with the error 
     const findings = await check.check({ path: PATH, content: spec(`  await import("./blocs/missing-block.ts");`) });
     assert.deepEqual(ruleIds(findings), ["TS2307"]);
   });
+
+  it("resolves a block given with the test that the repository does not hold yet, and leaves out one given outside the repository", async () => {
+    const content = spec(`  await import("./blocs/new-block.ts");`);
+    const block = { content: "export const created = true;\n" };
+    const given = await check.check({ path: PATH, content, companions: [{ path: join(dirname(PATH), "blocs", "new-block.ts"), ...block }] });
+    assert.deepEqual(given, []);
+    const outside = await check.check({ path: PATH, content, companions: [{ path: "../new-block.ts", ...block }] });
+    assert.deepEqual(ruleIds(outside), ["TS2307"]);
+  });
 });
 
 describe("criterion 3 — a conforming test has no finding", () => {

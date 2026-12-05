@@ -456,11 +456,14 @@ describe("the blocks a test creates", () => {
   const second = { ...first, id: "close-ledger" };
   const written = `import { openEntries } from "../../../blocks/entries.ts";\n${acted(skeleton(first, false))}`;
 
-  it("are given with the run of the test, kept with it, and told to the next scenario", async () => {
+  it("are given with the run of the test, read with it by the compiler, kept with it, and told to the next scenario", async () => {
     const own = mkdtempSync(join(tmpdir(), "oqas-created-"));
-    const proposals = new TestProposals({ ...rules(passing), repositoryRoot: own }, new Journal(), { scenarios: [first, second] });
+    const read: unknown[] = [];
+    const check: TestCheck = { check: async ({ companions }) => (read.push(companions), []) };
+    const proposals = new TestProposals({ ...rules(passing), repositoryRoot: own, check }, new Journal(), { scenarios: [first, second] });
     proposals.begin(BLIND);
     assert.match(String(await proposals.trialTool().execute({ content: written, blocks: [entries] })), /^Run of the file: passed\./);
+    assert.deepEqual(read, [[{ path: "apps/ledger/blocks/entries.ts", content: ENTRIES }]]);
     await proposals.tool().execute({});
     assert.deepEqual(proposals.accepted[0]!.createdBlocks, [
       { application: "ledger", name: "openEntries", title: "Open the entries", path: "apps/ledger/blocks/entries.ts", reason: "No block opens the entries." },
