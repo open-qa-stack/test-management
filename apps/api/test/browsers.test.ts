@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { firstValueFrom, toArray } from "rxjs";
-import type { Block, BrowsingEvent, Designation, Problem, Recording, RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { Block, BrowsingEvent, Designation, Problem, Recording, RecordingSummary, Replay, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { SharedBrowsers } from "@open-qa-stack/engine";
 import { testSite, type TestSite } from "@open-qa-stack/testing";
 import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
@@ -166,6 +166,22 @@ describe("the browsers of the instance, over HTTP", () => {
       ].map(async (response) => (await response).status),
     );
     assert.deepEqual(statuses, [422, 422, 400, 400, 404]);
+    const replayed = await sent(`/browsers/${browser.id}/replay`, "POST", { recording: kept.id });
+    assert.deepEqual(
+      [replayed.status, replayed.headers.get("cache-control"), { ...((await replayed.json()) as Replay), browser: undefined }],
+      [
+        200,
+        "no-store",
+        {
+          browser: undefined,
+          replayed: 2,
+          of: 3,
+          failure: { step: 3, reason: "The variable SHOP_LOGIN is not set: give it its value in the settings, then replay." },
+        },
+      ],
+    );
+    assert.equal((await sent(`/browsers/${browser.id}/replay`, "POST", { recording: "" })).status, 400);
+    assert.equal((await sent(`/browsers/${browser.id}/replay`, "POST", ["r"])).status, 400);
     const cut = await sent(`/recordings/${kept.id}/steps/2`, "DELETE");
     assert.deepEqual([cut.status, ((await cut.json()) as Recording).steps.map(({ kind }) => kind)], [200, ["open", "fill"]]);
     assert.deepEqual(

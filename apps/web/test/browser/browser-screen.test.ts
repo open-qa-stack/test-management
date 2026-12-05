@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, it } from "vitest";
 import type { OqasConfig, RecordedStep, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
-import { askHref, browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc } from "../../src/browser/browser-paths.ts";
+import { askHref, browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc, replayHref } from "../../src/browser/browser-paths.ts";
 import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
 import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
-import { RecordingScreen, type StartControls } from "../../src/browser/recording-screen.tsx";
+import { RecordingScreen, type ReplayControls, type StartControls } from "../../src/browser/recording-screen.tsx";
 import { RecordedSteps } from "../../src/browser/recorded-steps.tsx";
 import { StepCut } from "../../src/browser/step-cut.tsx";
 import { BlockMaking } from "../../src/browser/block-making.tsx";
@@ -31,7 +31,10 @@ const live = ({ browser = BROWSER, ...props }: Partial<Omit<LiveScreenProps, "br
 
 describe("the addresses of the browsers", () => {
   it("lead to their list, to one, to a recording, and to its trace in the trace viewer", () => {
-    assert.deepEqual([browserHref(), browserHref("b 1"), recordingHref("r 1")], ["#/browser", "#/browser?id=b+1", "#/browser?recording=r+1"]);
+    assert.deepEqual(
+      [browserHref(), browserHref("b 1"), recordingHref("r 1"), replayHref("b 1", "r 1")],
+      ["#/browser", "#/browser?id=b+1", "#/browser?recording=r+1", "#/browser?id=b+1&replay=r+1"],
+    );
     assert.equal(recordingTraceSrc("r 1"), "/trace-viewer/index.html?trace=%2Fapi%2Frecordings%2Fr%25201%2Ftrace");
   });
 
@@ -103,7 +106,7 @@ describe("the screen of a recording", () => {
     const html = render(createElement(RecordingScreen, { project: "lakeside", recording: { value: RECORDING } }));
     assert.match(
       textOf(html),
-      /Enregistrement Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
+      /Enregistrement Rejouer Ouvrir la trace shop · local, du .* au .* Demander aux agents · Ils partent de cette navigation .* Consigne Étape visée Toute la navigation 1\. Quotes 2\. http:\/\/localhost:3000\/quotes Lancer Faire un bloc .* Titre du bloc Faire le bloc 2 étapes 1\. Quotes await page\.goto\("\/quotes"\); 2\. http:\/\/localhost:3000\/quotes await page\.getByRole/,
     );
     assert.ok(linksOf(html).includes(recordingTraceSrc("r-1")));
   });
@@ -129,6 +132,24 @@ describe("the screen of a recording", () => {
     (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "  Vary the amounts. ", step: "0" }));
     (form!["onSubmit"] as (event: unknown) => void)(asked({ request: "Why this button?", step: "2" }));
     assert.deepEqual(started, [["Vary the amounts."], ["Why this button?", 2]]);
+  });
+
+  it("replays it on a browser of its application, and says the browser opens, or why the instance refused", () => {
+    let replayed = 0;
+    const screen = (replaying?: ReplayControls) =>
+      createElement(RecordingScreen, {
+        project: "lakeside",
+        recording: { value: { ...RECORDING, steps: [] } },
+        ...(replaying === undefined ? {} : { replaying }),
+      });
+    assert.match(render(screen()), /<button type="button" class="btn primary" disabled="">/);
+    assert.match(textOf(render(screen({ replay: () => undefined, pending: true }))), /Enregistrement Ouverture d’un navigateur… Ouvrir la trace/);
+    assert.match(textOf(render(screen({ replay: () => undefined, refusal: "No user interface." }))), /du .* No user interface\. Demander aux agents/);
+    const [button] = elementsOf(screen({ replay: () => void replayed++ }), "button");
+    (button!["onClick"] as () => void)();
+    const [idle] = elementsOf(screen(), "button");
+    (idle!["onClick"] as () => void)();
+    assert.equal(replayed, 1);
   });
 });
 
@@ -258,6 +279,14 @@ describe("the screen of a browser open", () => {
       /Geste en cours… Cliquez le champ à remplir avec agent · mot de passe\. Annuler The page changed\./,
     );
     assert.match(textOf(live()), /Étapes enregistrées Geste en cours…$/);
+  });
+
+  it("says a replay is under way, that it went to the end, or at which step it stopped and why", () => {
+    assert.match(textOf(live({ replay: { pending: true } })), /En direct Rejeu de l’enregistrement… Étapes/);
+    assert.match(textOf(live({ replay: { browser: BROWSER, replayed: 3, of: 3 } })), /En direct Enregistrement rejoué jusqu’au bout : 3 étapes\. Étapes/);
+    const stopped = live({ replay: { browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No such button." } } });
+    assert.match(textOf(stopped), /En direct Rejeu arrêté à l’étape 2 sur 3 : No such button\. Étapes/);
+    assert.match(stopped, /role="alert"/);
   });
 });
 

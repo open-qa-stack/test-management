@@ -45,6 +45,17 @@ export function askHref(id: string): string {
 }
 
 /**
+ * The link to a browser that replays a recording, once it is open.
+ *
+ * @param id - The identifier of the browser.
+ * @param recording - The identifier of the recording.
+ * @returns The fragment of the address.
+ */
+export function replayHref(id: string, recording: string): string {
+  return hrefTo(BROWSER_PATH, { id, replay: recording });
+}
+
+/**
  * The link to a recording, with its steps.
  *
  * @param id - The identifier of the recording.

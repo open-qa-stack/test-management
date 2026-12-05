@@ -3,6 +3,7 @@ import type {
   Designation,
   Gesture,
   Recording,
+  Replay,
   RecordingSummary,
   StepMark,
   SharedBrowser,
@@ -793,6 +794,15 @@ export class ApiClient {
   public markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
     const path = `/recordings/${encodeURIComponent(id)}/steps/${number}/marking`;
     return this.#ask<Recording>(path, mark === undefined ? { method: "DELETE" } : { ...posting(mark), method: "PUT" });
+  }
+
+  /**
+   * Replays a recording on a browser of its application, step by step.
+   *
+   * @returns The steps done, until the one that could not be, with why.
+   */
+  public replay(id: string, recording: string): Promise<Replay> {
+    return this.#ask<Replay>(`${browserPath(id)}/replay`, posting({ recording }));
   }
 
   /**

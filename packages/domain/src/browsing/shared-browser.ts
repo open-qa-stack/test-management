@@ -146,5 +146,16 @@ export interface Recording {
   readonly steps: readonly RecordedStep[];
 }
 
+/** What a recording replayed on a browser did: the steps done, in order, until the one that could not be, with why. */
+export interface Replay {
+  /** The browser, where its page is now. */
+  readonly browser: SharedBrowser;
+  /** How many steps were done, and how many the recording has. */
+  readonly replayed: number;
+  readonly of: number;
+  /** The step that could not be done, and why; none when every step was. */
+  readonly failure?: { readonly step: number; readonly reason: string };
+}
+
 /** A recording as a list gives it: without its steps, but their number. */
 export type RecordingSummary = Omit<Recording, "steps"> & { readonly stepCount: number };

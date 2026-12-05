@@ -101,6 +101,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.recordings": "GET /recordings",
   "SharedBrowsers.recording": "GET /recordings/r",
   "SharedBrowsers.markStep": "PUT /recordings/r/steps/1/marking",
+  "SharedBrowsers.replay": "POST /browsers/b/replay",
   "SharedBrowsers.cutStep": "DELETE /recordings/r/steps/1",
   "SharedBrowsers.trace": "GET /recordings/r/trace",
 };

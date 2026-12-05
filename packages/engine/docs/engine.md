@@ -463,6 +463,7 @@ const page = await new Executions(instance.executions).page({ limit: 25 });
 | `close(id)`, `closeAll()` | Closes a browser, or every one as the process stops, keeping the recording that runs. |
 | `recordings()`, `recording(id)`, `trace(id)` | The recordings kept, one with its steps, and its trace. |
 | `markStep(id, number, mark?)` | Marks the value of a step of a recording kept — a secret a variable gives, or data the tests vary —, or takes its mark away. |
+| `replay(id, recording)` | Replays a recording on a browser of its application, step by step, by the locators of the elements, a secret read from its variable; tells the steps done, until the first that cannot be, with why. |
 | `cutStep(id, number)` | Cuts a step out of a recording kept: those after it move up a number. Its only step is refused. |
 
 The rules — what a gesture is, the code of a step, the steps merged, the marks of their values — are functions of the domain: `gestureOf`, `stepOf`, `withStep` and `markedSteps`. A refusal is `BrowsingRefusedError`, a browser not open `UnknownBrowserError`, a recording not kept `UnknownRecordingError`. The page itself, recorded by rrweb and driven by Playwright, is `SharedPage` of `@open-qa-stack/tools`.

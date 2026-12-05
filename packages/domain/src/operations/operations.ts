@@ -42,6 +42,7 @@ export const OPERATIONS = {
     "recordings",
     "recording",
     "markStep",
+    "replay",
     "cutStep",
     "trace",
   ],
@@ -63,6 +64,7 @@ export const SCREEN_OPERATIONS: readonly OperationId[] = [
   "SharedBrowsers.designate",
   "SharedBrowsers.startRecording",
   "SharedBrowsers.stopRecording",
+  "SharedBrowsers.replay",
   "SharedBrowsers.close",
 ];
 

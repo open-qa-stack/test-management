@@ -2203,6 +2203,10 @@
         "step": "Étape visée",
         "whole": "Toute la navigation"
       },
+      "replay": {
+        "action": "Rejouer",
+        "opening": "Ouverture d’un navigateur…"
+      },
       "block": {
         "title": "Faire un bloc",
         "hint": "Le bloc rejoint le dépôt de tests, où les tests et les agents le réutilisent : les étapes à varier deviennent ses paramètres, les secrets sont lus de leur variable.",
@@ -2251,7 +2255,12 @@
         "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande.",
         "expect": "Cliquez l’élément dont la valeur ou le texte est attendu : l’enregistrement le vérifie."
       },
-      "expect": "Vérifier une valeur"
+      "expect": "Vérifier une valeur",
+      "replay": {
+        "pending": "Rejeu de l’enregistrement…",
+        "done": "Enregistrement rejoué jusqu’au bout : {{of}} étapes.",
+        "failed": "Rejeu arrêté à l’étape {{step}} sur {{of}} : {{reason}}"
+      }
     },
     "forbidden": {
       "title": "Interdit aux agents",

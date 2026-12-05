@@ -5,7 +5,7 @@ import { SharedBrowsers } from "@open-qa-stack/engine";
 import { StreamPace } from "../sessions/stream-pace.ts";
 import { BrowserStreams } from "./browser-streams.ts";
 import type { MessageEvent } from "@nestjs/common";
-import type { Designation, Recording, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { Designation, Recording, Replay, SharedBrowser } from "@open-qa-stack/domain/sessions";
 
 /** What a gesture the console sends is, for a body that is none. */
 const GESTURE = "A gesture is an object of a kind: click, select or credential on a generation and a node; type, press, scroll, goto, back, forward or reload.";
@@ -71,7 +71,7 @@ export class BrowsersController {
     return this.#browsers.act(id, gesture);
   }
 
-  /** @returns The browser, with the recording it starts. */
+  /** @returns How a test finds the element of the body, which nothing is done to. */
   @Post(":id/designation")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store")
@@ -82,6 +82,7 @@ export class BrowsersController {
     return this.#browsers.designate(id, designated.generation, designated.node);
   }
 
+  /** @returns The browser, with the recording it starts. */
   @Post(":id/recording")
   @Header("Cache-Control", "no-store")
   startRecording(@Param("id") id: string): Promise<SharedBrowser> {
@@ -93,6 +94,16 @@ export class BrowsersController {
   @Header("Cache-Control", "no-store")
   stopRecording(@Param("id") id: string): Promise<Recording> {
     return this.#browsers.stopRecording(id);
+  }
+
+  /** @returns The steps of the recording of the body replayed on the browser, until one that cannot be done, with why. */
+  @Post(":id/replay")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store")
+  replay(@Param("id") id: string, @Body() body: unknown): Promise<Replay> {
+    const recording = isRecord(body) ? body["recording"] : undefined;
+    if (typeof recording !== "string" || recording === "") throw new BadRequestException("Give the recording to replay: its identifier, as recording.");
+    return this.#browsers.replay(id, recording);
   }
 
   /** Closes a browser, keeping the recording that runs. */

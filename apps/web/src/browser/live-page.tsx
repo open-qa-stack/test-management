@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BrowsingEvent, DesignatedNode, Designation, Gesture, RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { ApiError } from "../api/api-error.ts";
 import type { StreamState } from "../api/event-stream.ts";
@@ -8,7 +8,7 @@ import { AskPanel } from "./ask-panel.tsx";
 import { askHref, browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
 import { ForbiddenPanel } from "./forbidden-panel.tsx";
 import type { ArmedCredential } from "./gesture-capture.ts";
-import { LiveScreen, type Designating } from "./live-screen.tsx";
+import { LiveScreen, type Designating, type ReplayState } from "./live-screen.tsx";
 import { LiveView } from "./live-view.tsx";
 import { useBrowsable } from "./use-browsable.ts";
 import { useForbidden, type Forbidden } from "./use-forbidden.ts";
@@ -73,12 +73,23 @@ function Asking({ id, browser, asked }: { readonly id: string; readonly browser:
  * one gesture after the other, and follows the recording under way, whose steps come with the events of the browser.
  *
  * The person may designate an element of the page, then forbid it the agents in the panel of the address `?panel=forbidden`,
- * or ask them something of it, or of the page whole, in the panel `?panel=ask`.
+ * or ask them something of it, or of the page whole, in the panel `?panel=ask`. A browser opened to replay a recording,
+ * `?replay=<id>`, replays it once it is told, and the address forgets it, so that loading it again replays nothing.
  *
- * @param props - The name of the project, the identifier of the browser, and the panel open.
+ * @param props - The name of the project, the identifier of the browser, the panel open, and the recording to replay.
  * @returns The screen.
  */
-export function LivePage({ project, id, panel }: { readonly project: string; readonly id: string; readonly panel?: string }): ReactNode {
+export function LivePage({
+  project,
+  id,
+  panel,
+  replay,
+}: {
+  readonly project: string;
+  readonly id: string;
+  readonly panel?: string;
+  readonly replay?: string;
+}): ReactNode {
   const [browser, setBrowser] = useState<SharedBrowser>();
   const [gone, setGone] = useState(false);
   const [state, setState] = useState<StreamState>("connecting");
@@ -114,6 +125,25 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
       )
       .finally(() => setPending((count) => count - 1));
   }, []);
+  const toReplay = useRef(replay);
+  const [replayed, setReplayed] = useState<ReplayState>();
+  useEffect(() => {
+    const recording = toReplay.current;
+    if (browser === undefined || recording === undefined) return;
+    toReplay.current = undefined;
+    window.history.replaceState(null, "", browserHref(id));
+    setReplayed({ pending: true });
+    api.replay(id, recording).then(
+      (done) => {
+        setReplayed(done);
+        setBrowser(done.browser);
+      },
+      (error: ApiError) => {
+        setReplayed(undefined);
+        setRefusal(error.message);
+      },
+    );
+  }, [browser, id]);
   const send = useCallback((gesture: Gesture) => ask(api.act(id, gesture), setBrowser), [ask, id]);
   const told = useCallback((event: Exclude<BrowsingEvent, { kind: "page" }>) => {
     // The page that tells where it moved is shown only with its browser.
@@ -158,6 +188,7 @@ export function LivePage({ project, id, panel }: { readonly project: string; rea
       {...(refusal === undefined ? {} : { refusal })}
       {...(designating === undefined ? {} : { designating })}
       {...(forbidden.areas === undefined ? {} : { forbidden: forbidden.areas.length })}
+      {...(replayed === undefined ? {} : { replay: replayed })}
       {...(browser === undefined
         ? {}
         : {
