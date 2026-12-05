@@ -1,5 +1,5 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
-import type { RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { RecordedStep, Replay, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { StreamState } from "../api/event-stream.ts";
 import { t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
@@ -39,6 +39,29 @@ export interface LiveControls {
   readonly close: () => void;
 }
 
+/** Where the replay of a recording on a browser is: under way, or what it did. */
+export type ReplayState = { readonly pending: true } | Replay;
+
+/** What the replay of a recording did, or that it is under way. */
+function ReplayNote({ replay }: { readonly replay: ReplayState }): ReactNode {
+  if ("pending" in replay)
+    return (
+      <p className="browser-state small" role="status">
+        {t("browser.live.replay.pending")}
+      </p>
+    );
+  const { of, failure } = replay;
+  return failure === undefined ? (
+    <p className="browser-state small open" role="status">
+      {t("browser.live.replay.done", { of })}
+    </p>
+  ) : (
+    <p className="browser-refusal small" role="alert">
+      {t("browser.live.replay.failed", { step: failure.step, of, reason: failure.reason })}
+    </p>
+  );
+}
+
 /** What the screen of a browser open is drawn from. */
 export interface LiveScreenProps {
   /** The name of the project. */
@@ -63,6 +86,8 @@ export interface LiveScreenProps {
   readonly designating?: Designating;
   /** How many areas the agents are forbidden in its application; none while they are read. */
   readonly forbidden?: number;
+  /** The replay of a recording on it, once one started. */
+  readonly replay?: ReplayState;
   /** The panel open over the screen, when one is. */
   readonly panel?: ReactNode;
   /** The page, shown live. */
@@ -166,6 +191,7 @@ export function LiveScreen({
   refusal,
   designating,
   forbidden,
+  replay,
   panel,
   stage,
   controls,
@@ -221,6 +247,7 @@ export function LiveScreen({
           </>
         )}
       </p>
+      {replay !== undefined && <ReplayNote replay={replay} />}
       {refusal !== undefined && (
         <p className="browser-refusal small" role="alert">
           {refusal}

@@ -195,6 +195,7 @@ export {
   type RecordedStep,
   type Recording,
   type RecordingSummary,
+  type Replay,
   type SharedBrowser,
   type StepKind,
   type StepMark,

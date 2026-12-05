@@ -5,6 +5,7 @@ import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
+import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { browserHref, recordingTraceSrc } from "./browser-paths.ts";
 import { RecordedSteps } from "./recorded-steps.tsx";
@@ -23,6 +24,16 @@ export interface StartControls {
   readonly refusal?: string;
 }
 
+/** How a person replays a recording on a browser, which a static rendering of the screen has none of. */
+export interface ReplayControls {
+  /** Opens a browser on its application and environment, which replays it. */
+  readonly replay: () => void;
+  /** Whether the browser is opening. */
+  readonly pending?: boolean;
+  /** Why the instance refused to open it, when it did. */
+  readonly refusal?: string;
+}
+
 /** What the screen of a recording is drawn from. */
 export interface RecordingScreenProps {
   /** The name of the project. */
@@ -32,6 +43,7 @@ export interface RecordingScreenProps {
   readonly controls?: StartControls;
   /** What marks the values of the steps, and why the instance refused the last mark, when it did. */
   readonly marking?: MarkControls & { readonly refusal?: string };
+  readonly replaying?: ReplayControls;
 }
 
 /**
@@ -82,10 +94,10 @@ function Ask({ controls, steps }: { readonly controls: StartControls | undefined
  * The screen of a recording: its application and environment, when it ran, what the person asks the agents from it,
  * its steps with their code and the marks of their values, and its trace.
  *
- * @param props - The name of the project, what the instance told of the recording, what starts a session from it, and what marks its steps.
+ * @param props - The name of the project, what the instance told of the recording, what starts a session from it, what marks its steps, and what replays it.
  * @returns The screen.
  */
-export function RecordingScreen({ project, recording, controls, marking }: RecordingScreenProps): ReactNode {
+export function RecordingScreen({ project, recording, controls, marking, replaying }: RecordingScreenProps): ReactNode {
   const title = t("browser.recording.title");
   const crumbs = [{ label: project }, { label: t("browser.recording.back"), href: browserHref() }, { label: title }];
   const { value } = recording;
@@ -104,11 +116,22 @@ export function RecordingScreen({ project, recording, controls, marking }: Recor
       title={title}
       hint={t("browser.recording.of", { application, environment, start: dateText(startedAt), stop: dateText(stoppedAt) })}
       actions={
-        <a className="btn" href={recordingTraceSrc(id)} target="_blank" rel="noreferrer">
-          {t("browser.recordings.trace")}
-        </a>
+        <>
+          <button type="button" className="btn primary" disabled={replaying === undefined || replaying.pending === true} onClick={() => replaying?.replay()}>
+            <Icon name="play" />
+            {replaying?.pending === true ? t("browser.recording.replay.opening") : t("browser.recording.replay.action")}
+          </button>
+          <a className="btn" href={recordingTraceSrc(id)} target="_blank" rel="noreferrer">
+            {t("browser.recordings.trace")}
+          </a>
+        </>
       }
     >
+      {replaying?.refusal !== undefined && (
+        <p className="browser-refusal small" role="alert">
+          {replaying.refusal}
+        </p>
+      )}
       <Ask controls={controls} steps={steps} />
       <Card title={t("browser.recordings.steps", { count: steps.length })} {...(marking === undefined ? {} : { hint: t("browser.recording.marks.hint") })}>
         {marking?.refusal !== undefined && (

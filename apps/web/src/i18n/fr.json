@@ -2196,6 +2196,10 @@
         "starting": "Lancement…",
         "step": "Étape visée",
         "whole": "Toute la navigation"
+      },
+      "replay": {
+        "action": "Rejouer",
+        "opening": "Ouverture d’un navigateur…"
       }
     },
     "live": {
@@ -2234,6 +2238,11 @@
       "designating": {
         "forbid": "Cliquez l’élément ou la zone à interdire aux agents.",
         "ask": "Cliquez l’élément ou la zone sur lequel porte votre demande."
+      },
+      "replay": {
+        "pending": "Rejeu de l’enregistrement…",
+        "done": "Enregistrement rejoué jusqu’au bout : {{of}} étapes.",
+        "failed": "Rejeu arrêté à l’étape {{step}} sur {{of}} : {{reason}}"
       }
     },
     "forbidden": {

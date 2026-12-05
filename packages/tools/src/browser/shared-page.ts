@@ -1,10 +1,10 @@
 import type { Browser, BrowserContext, ElementHandle, Page } from "playwright-core";
-import { BrowsingRefusedError, type BrowsedPage, type Designation, type PressedKey } from "@open-qa-stack/domain";
+import { BrowsingRefusedError, type BrowsedPage, type Designation, type Given, type PressedKey, type ReplayAction } from "@open-qa-stack/domain";
 import { PageRecording, type SharedPageListener } from "./page-recorder.ts";
 import { focusedElement, heldValue, recordAgain, recordedNode } from "./page-scripts.ts";
 import { pageSnapshot } from "./page-snapshot.ts";
 import { elementTarget } from "./recommended-target.ts";
-import { targetCode, type Target } from "./target.ts";
+import { locate, targetCode, type Target } from "./target.ts";
 import { shortText } from "./short-text.ts";
 
 /** The size of the page a person drives, in pixels: that of a laptop screen. */
@@ -150,10 +150,7 @@ export class SharedPage {
    */
   public goto(url: string): Promise<ActedOn> {
     return this.#serial(async () => {
-      const address = URL.parse(url, this.#uiUrl);
-      if (address === null || !["http:", "https:"].includes(address.protocol))
-        throw new BrowsingRefusedError(`${url} is no address of a page: give one that starts with http:// or https://, or a path of the application.`);
-      await this.#moved(() => this.#page.goto(address.href));
+      await this.#open(url);
       return { page: await this.where() };
     });
   }
@@ -161,8 +158,39 @@ export class SharedPage {
   /** Goes back, forward, or loads the page again. */
   public history(move: "back" | "forward" | "reload"): Promise<ActedOn> {
     return this.#serial(async () => {
-      await this.#moved(() => (move === "back" ? this.#page.goBack() : move === "forward" ? this.#page.goForward() : this.#page.reload()));
+      await this.#move(move);
       return { page: await this.where() };
+    });
+  }
+
+  /**
+   * Replays a step of a recording: by the locator of its element rather than by a node, as a test does.
+   *
+   * @param action - What to do.
+   * @param valueOf - The value given, as recorded or read from its variable.
+   * @returns Where the page is afterwards.
+   * @throws {@link BrowsingRefusedError} saying why, when the step cannot be done on the page as it is.
+   */
+  public replay(action: ReplayAction, valueOf: (given: Given) => string): Promise<BrowsedPage> {
+    return this.#serial(async () => {
+      switch (action.kind) {
+        case "goto":
+          await this.#open(action.url);
+          break;
+        case "back":
+        case "forward":
+        case "reload":
+          await this.#move(action.kind);
+          break;
+        default:
+          try {
+            await this.#replayed(action, valueOf);
+          } catch (failure) {
+            // A value its variable does not give says so itself.
+            throw failure instanceof BrowsingRefusedError ? failure : new BrowsingRefusedError(`The step could not be replayed: ${firstLine(failure)}`);
+          }
+      }
+      return this.where();
     });
   }
 
@@ -212,6 +240,37 @@ export class SharedPage {
     if (held === undefined) return {};
     const target = await elementTarget(this.#page, element);
     return { ...(target === undefined ? {} : { locator: targetCode(target) }), ...(held === null ? {} : { value: held }) };
+  }
+
+  /** Does a step on an element, or where the page has its focus. */
+  async #replayed(action: Exclude<ReplayAction, { kind: "goto" | "back" | "forward" | "reload" }>, valueOf: (given: Given) => string): Promise<void> {
+    const { keyboard } = this.#page;
+    switch (action.kind) {
+      case "click":
+        return locate(this.#page, action.element).click();
+      case "select":
+        await locate(this.#page, action.element).selectOption(action.value);
+        return;
+      case "fill":
+        return locate(this.#page, action.element).fill(valueOf(action.value));
+      case "type":
+        return keyboard.type(valueOf(action.text));
+      case "press":
+        return keyboard.press(action.key);
+    }
+  }
+
+  /** Opens an address, absolute or relative to the user interface. */
+  async #open(url: string): Promise<void> {
+    const address = URL.parse(url, this.#uiUrl);
+    if (address === null || !["http:", "https:"].includes(address.protocol))
+      throw new BrowsingRefusedError(`${url} is no address of a page: give one that starts with http:// or https://, or a path of the application.`);
+    await this.#moved(() => this.#page.goto(address.href));
+  }
+
+  /** Goes back, forward, or loads the page again. */
+  #move(move: "back" | "forward" | "reload"): Promise<void> {
+    return this.#moved(() => (move === "back" ? this.#page.goBack() : move === "forward" ? this.#page.goForward() : this.#page.reload()));
   }
 
   /** Moves the page, and says why when it does not load. */

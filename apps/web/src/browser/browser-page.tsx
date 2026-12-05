@@ -4,7 +4,7 @@ import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { browserHref } from "./browser-paths.ts";
+import { browserHref, replayHref } from "./browser-paths.ts";
 import { BrowserScreen } from "./browser-screen.tsx";
 import { LivePage } from "./live-page.tsx";
 import { RecordingScreen } from "./recording-screen.tsx";
@@ -51,8 +51,26 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       (error: ApiError) => setMarking({ refusal: error.message }),
     );
   };
+  // The button is drawn once the recording is told: the browser opens on its application and environment.
+  const [replaying, setReplaying] = useState<{ readonly pending?: boolean; readonly refusal?: string }>({});
+  const replay = (): void => {
+    const { application, environment } = recording.value!;
+    setReplaying({ pending: true });
+    api.openBrowser(application, environment).then(
+      (opened) => (window.location.hash = replayHref(opened.id, id)),
+      (error: ApiError) => setReplaying({ refusal: error.message }),
+    );
+  };
   const shown = marked === undefined ? recording : { ...recording, value: marked };
-  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, ...marking }} />;
+  return (
+    <RecordingScreen
+      project={project}
+      recording={shown}
+      controls={{ start, ...starting }}
+      marking={{ mark, ...marking }}
+      replaying={{ replay, ...replaying }}
+    />
+  );
 }
 
 /**
@@ -63,8 +81,9 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
  * @returns The screen of the route.
  */
 export function BrowserPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
-  const { id, recording, panel } = route.query;
+  const { id, recording, panel, replay } = route.query;
   if (recording !== undefined) return <RecordingPage key={recording} project={project} id={recording} />;
-  if (id !== undefined) return <LivePage key={id} project={project} id={id} {...(panel === undefined ? {} : { panel })} />;
+  if (id !== undefined)
+    return <LivePage key={id} project={project} id={id} {...(panel === undefined ? {} : { panel })} {...(replay === undefined ? {} : { replay })} />;
   return <HomePage project={project} />;
 }

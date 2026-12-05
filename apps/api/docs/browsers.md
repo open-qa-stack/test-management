@@ -13,6 +13,7 @@ A browser opens on the user interface of an application in one of its environmen
 | `POST /api/browsers/<id>/designation` | Tells how a test finds the element of a node, `{ "generation": 3, "node": 42 }`, without acting on it: `{ "page": …, "element": { "role": "button", "name": "Delete" }, "code": "page.getByRole(\"button\", { name: \"Delete\", exact: true })" }`, without `element` nor `code` when no locator tells it apart. The console designates so what the agents are forbidden. |
 | `POST /api/browsers/<id>/recording` | Starts to [record](#recordings) what the person does, and answers the browser with its `recording`. |
 | `DELETE /api/browsers/<id>/recording` | Stops the recording and keeps it, and answers it, the type `Recording`. |
+| `POST /api/browsers/<id>/replay` | [Replays](#replays) a recording of the application of the browser, `{ "recording": "<id>" }`, and answers what it did, the type `Replay`. |
 | `DELETE /api/browsers/<id>` | Closes the browser, keeping the recording that runs, and answers `204`. |
 | `GET /api/recordings` | The recordings kept, the latest started first, each without its steps but with how many: the type `RecordingSummary`. |
 | `GET /api/recordings/<id>` | One recording, with its steps. |
@@ -67,11 +68,15 @@ A person marks the value a step fills, types or chooses, once the recording is k
 
 A mark to vary is taken away; a secret is not, its value forgotten: the step is recorded again to keep one.
 
+### Replays
+
+A recording replays on a browser open on its application, in any of its environments, as a test runs it: each step finds its element by its locator, not by a node, and gives the value recorded, or reads a secret or a credential from its variable. The browser shows each step as it is done, and the answer comes once they all are, or at the first that cannot be: `{ "browser", "replayed": 2, "of": 3, "failure": { "step": 3, "reason": "…" } }`, without `failure` when every step was done. A step fails when its element is not found, when no locator told it apart, when its variable is not set, and for a password the recording does not keep; the reason says what to do. A recording of another application is refused, `422 browsing_refused`. The steps replayed are not added to the recording the browser keeps, if it keeps one.
+
 ## Problems
 
 | `code` | Status | When |
 |---|---|---|
-| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures; that of a designation names no node; that of a mark is none of the marks, or the number of its step is not one from 1. |
+| `invalid_request` | `400` | The body of an opening names no application or no environment; that of a gesture is none of the gestures; that of a designation names no node; that of a replay names no recording; that of a mark is none of the marks, or the number of its step is not one from 1. |
 | `unknown_browser` | `404` | No browser is open under the identifier: it was closed, or the instance started again. The detail says to list them with `GET /browsers`. |
 | `unknown_recording` | `404` | The instance keeps no recording under the identifier, or no trace of it. The detail says to list them with `GET /recordings`. |
 | `browsing_refused` | `422` | What was asked cannot be done, and the detail says what to do instead: an application, an environment or a user interface the configuration does not declare; a user interface that does not load; a node of a page that changed since, or no longer on it; a gesture the element does not take; an account the application does not declare, or a variable not set; an address that is not of a page, or that does not load; a recording started twice, or stopped when none runs; a recording on an instance with no test repository; a step that gives no value to mark, a value to vary that was not kept, an option made a secret, a secret whose mark is taken away. |

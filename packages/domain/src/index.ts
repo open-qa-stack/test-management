@@ -369,6 +369,7 @@ export {
   type PressedKey,
   type RecordedStep,
   type Recording,
+  type Replay,
   type RecordingSummary,
   type SharedBrowser,
   type StepKind,
@@ -382,4 +383,6 @@ export { browserBrief } from "./browsing/browser-brief.ts";
 export { markedSteps, stepMarkOf } from "./browsing/step-mark.ts";
 export { withStep } from "./browsing/recorded-steps.ts";
 export { stepOf, type StepAction } from "./browsing/step-code.ts";
+export { locatorElement } from "./browsing/locator-element.ts";
+export { replayActionOf, type Given, type ReplayAction } from "./browsing/replay-action.ts";
 export type { AgentScreenEvent } from "./browsing/agent-screen.ts";
