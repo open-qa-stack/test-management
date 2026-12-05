@@ -10,6 +10,7 @@ export const REQUEST_QUOTE: Block = {
   inputs: [{ name: "type", type: '"car" | "home"' }],
   output: "string",
   description: "Fills the form of a quote and sends it.",
+  steps: ["Open the form", "Choose the type", "Send it"],
   path: "apps/customer-self-service/blocks/quotes.ts",
   code: 'export function requestQuote(page: Page, type: "car" | "home") {\n  return test.step("Request a quote", async () => type);\n}',
   usedBy: {

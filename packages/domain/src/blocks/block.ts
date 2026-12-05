@@ -48,6 +48,8 @@ export interface Block {
   readonly output?: string;
   /** What it does, as its documentation comment says; none without one. */
   readonly description?: string;
+  /** The titles of the steps its step calls, in the order of its code, without those they call in turn; none for a step that calls none. */
+  readonly steps?: readonly string[];
   /** The path of its file, relative to the root of the test repository. */
   readonly path: string;
   /** Its code, as its file writes it, from its declaration to its end, without its documentation comment. */
@@ -91,6 +93,8 @@ export interface ExportedFunction {
   /** The type of what it gives back, its promise unwrapped; none for `void`. */
   readonly output?: string;
   readonly description?: string;
+  /** The titles of the steps the step its body returns calls, in order, without those they call in turn; none for a step that calls none. */
+  readonly steps?: readonly string[];
   /** Its code, from its declaration to its end, without its documentation comment: that of the variable it is given to, for an arrow function. */
   readonly code: string;
 }

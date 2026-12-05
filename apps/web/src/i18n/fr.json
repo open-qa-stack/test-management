@@ -2373,6 +2373,8 @@
       "noInput": "Aucune, en dehors de la page.",
       "output": "Sortie",
       "noOutput": "Rien : le bloc ne renvoie pas de valeur.",
+      "steps_one": "Ce que fait le bloc · {{count}} étape",
+      "steps_other": "Ce que fait le bloc · {{count}} étapes",
       "call": "Appel dans un test",
       "code": "Code du bloc",
       "usedBy": "Utilisé par {{tests}} test(s) · {{journeys}} parcours",

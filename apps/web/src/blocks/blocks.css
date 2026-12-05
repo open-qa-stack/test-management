@@ -74,6 +74,7 @@
 
 .blocks-anomalies ul,
 .block-uses,
+.block-steps,
 .block-inputs {
   margin: 0;
   padding-left: var(--space-4);

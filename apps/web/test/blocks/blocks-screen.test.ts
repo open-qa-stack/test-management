@@ -76,13 +76,13 @@ describe("the blocks of the test repository", () => {
     assert.ok(linksOf(none).includes("#/blocks?app=policy-management"));
   });
 
-  it("open a block in a panel: where it lives, what it does, takes and gives back, how a test calls it, who uses it, what a change runs again, and its code folded", () => {
+  it("open a block in a panel: where it lives, what it does, takes and gives back, its steps, how a test calls it, who uses it, what a change runs again, and its code folded", () => {
     const html = screen(`#/blocks?app=customer-self-service&q=quote&file=${encodeURIComponent(REQUEST_QUOTE.path)}&block=requestQuote`);
     const text = textOf(html);
     assert.match(text, /Request a quote Bloc de customer-self-service, une fonction TypeScript de apps\/customer-self-service\/blocks\/quotes\.ts/);
     assert.match(
       text,
-      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Sortie string Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
+      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Sortie string Ce que fait le bloc · 3 étapes Open the form Choose the type Send it Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
     );
     assert.match(
       text,
@@ -98,7 +98,7 @@ describe("the blocks of the test repository", () => {
       unused,
       /Entrées Aucune, en dehors de la page\. Sortie Rien : le bloc ne renvoie pas de valeur\. .* Aucun test ni parcours ne l’utilise encore\. Code du bloc export const openPolicy/,
     );
-    assert.doesNotMatch(unused, /Modifier ce bloc|Identifiant/);
+    assert.doesNotMatch(unused, /Modifier ce bloc|Identifiant|Ce que fait le bloc/);
     assert.doesNotMatch(textOf(screen(`#/blocks?file=${encodeURIComponent(SIGN_IN.path)}&block=signIn`)), /voir l/);
   });
 

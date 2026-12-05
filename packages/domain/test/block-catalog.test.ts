@@ -13,6 +13,7 @@ const QUOTE: ExportedFunction = {
   ],
   output: "string",
   description: "Requests a quote for an insurance.",
+  steps: ["Open the form", "Send it"],
   code: 'export function requestQuote(page, { type, deductible }) {\n  return test.step("Request a quote", async () => `${type}-${deductible}`);\n}',
 };
 
@@ -58,12 +59,12 @@ describe("the catalogue of the blocks", () => {
     ]);
   });
 
-  it("gives no output nor description to a block that has none", () => {
+  it("gives no output, description nor steps to a block that has none", () => {
     const [block] = blockCatalog(
       [file("quote", [{ name: "signIn", title: "Sign in", signature: "(page: Page) => Promise<void>", inputs: [], code: "export function signIn() {}" }])],
       [],
     ).items;
-    assert.equal(block !== undefined && ("output" in block || "description" in block), false);
+    assert.equal(block !== undefined && ("output" in block || "description" in block || "steps" in block), false);
   });
 
   it("names both blocks of one title as anomalies and keeps them", () => {
