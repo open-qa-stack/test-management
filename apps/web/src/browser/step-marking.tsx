@@ -24,7 +24,7 @@ export interface MarkControls {
 export function StepMarking({ step, controls }: { readonly step: RecordedStep; readonly controls: MarkControls }): ReactNode {
   const { number, kind, value, mark } = step;
   if (kind !== "fill" && kind !== "type" && kind !== "select") return null;
-  if (mark?.kind === "secret") return <Badge tone="ai">{t("browser.recording.marks.secret", { variable: mark.variable })}</Badge>;
+  if (mark?.kind === "secret") return <Badge tone="outline">{t("browser.recording.marks.secret", { variable: mark.variable })}</Badge>;
   const disabled = controls.pending === true;
   if (mark?.kind === "varied")
     return (
