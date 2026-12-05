@@ -56,14 +56,14 @@ export function locatorElement(code: string): LocatedElement | undefined {
   const match = LOCATOR.exec(code);
   if (match === null) return undefined;
   const [scopeRole, scopeName, scopeFilters, role, name, label, testId, text, filters] = match.slice(1);
-  const read = (quoted: string | undefined) => (quoted === undefined ? undefined : (JSON.parse(quoted) as string));
+  const read = (quoted: string) => JSON.parse(quoted) as string;
   const within =
     scopeRole === undefined
       ? {}
-      : { within: { role: read(scopeRole)!, ...(scopeName === undefined ? {} : { name: read(scopeName)! }), ...filtersOf(scopeFilters!) } };
+      : { within: { role: read(scopeRole), ...(scopeName === undefined ? {} : { name: read(scopeName) }), ...filtersOf(scopeFilters!) } };
   const narrowed = { ...within, ...filtersOf(filters!) };
-  if (role !== undefined) return { role: read(role)!, ...(name === undefined ? {} : { name: read(name)! }), ...narrowed };
-  if (label !== undefined) return { label: read(label)!, ...narrowed };
-  if (testId !== undefined) return { testId: read(testId)!, ...narrowed };
-  return { text: read(text)!, ...narrowed };
+  if (role !== undefined) return { role: read(role), ...(name === undefined ? {} : { name: read(name) }), ...narrowed };
+  if (label !== undefined) return { label: read(label), ...narrowed };
+  if (testId !== undefined) return { testId: read(testId), ...narrowed };
+  return { text: read(text!), ...narrowed };
 }
