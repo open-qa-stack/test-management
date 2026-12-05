@@ -20,7 +20,7 @@ The result is a knowledge base: domains, screens, endpoints and tables, each wit
 
 ## 2. Design, by rounds
 
-The design goes level by level — smoke, functional, business, cross-application, end-to-end, then visual — and starts again for a new round, until the batch holds 40 tests, or 3 rounds bring nothing new, or the time guardrail is reached.
+The design goes level by level — smoke, functional, business, cross-application, end-to-end, then visual — and starts again for a new round, until 3 rounds bring nothing new, or the time guardrail is reached, or the batch holds as many tests as you allowed, when you set a limit.
 
 - **The plan.** The **planner** explores the application and proposes scenarios. The harness checks every step against what was really seen: a value no screen showed, a locator that matches nothing or several elements, a sign-in the scenario does not make, a change of data said to be a read. A refused plan goes back to the planner with the reason. The **plan reviewer** then sets aside what an existing test already verifies.
 - **The writing.** For each scenario, the **writer** writes the test and its page objects, and runs it three times. The harness checks how it closes: a failure is blamed on the application or on the test with evidence, and a test is not given up before it has been repaired. The **coherence reviewer** checks the test does what its plan says, and the **code reviewer** checks it against your charter.

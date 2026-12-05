@@ -1581,7 +1581,7 @@
                 "maxTests": {
                   "type": "integer",
                   "minimum": 1,
-                  "description": "Tests a batch may write; 40 by default."
+                  "description": "Tests a batch may write, when the person sets a limit; without one, the batch ends once rounds bring no new test."
                 },
                 "maxIdleRounds": {
                   "type": "integer",
