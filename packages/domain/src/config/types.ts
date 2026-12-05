@@ -230,10 +230,16 @@ export interface RoleModel {
 /** The roles that have a model of their own; the others use the model of every one. */
 export type RoleModels = Partial<Record<ModelRole, RoleModel>>;
 
-/** A model served by an OpenAI-compatible server, reached with a provider key. */
+/**
+ * How a server of models is spoken to: `openai`, an OpenAI-compatible API, behind the gateway of the product; `anthropic`,
+ * the native API of Anthropic, which the runtime of the agents calls itself, with its prompt cache.
+ */
+export type ModelApi = "openai" | "anthropic";
+
+/** A model of a server reached with a provider key: an OpenAI-compatible server, or the API of Anthropic. */
 export interface ProviderKeyModel {
   mode: "provider-key";
-  provider: "openai";
+  provider: ModelApi;
   baseUrl: string;
   model: string;
   apiKeyEnv?: string;

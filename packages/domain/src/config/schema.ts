@@ -470,7 +470,11 @@ export const configSchema = {
           required: ["mode", "provider", "baseUrl", "model"],
           properties: {
             mode: { const: "provider-key" },
-            provider: { enum: ["openai"] },
+            provider: {
+              enum: ["openai", "anthropic"],
+              description:
+                "How the server is spoken to: `openai`, an OpenAI-compatible API, such as `https://api.openai.com/v1`; `anthropic`, the native API of Anthropic, at `https://api.anthropic.com`, with its prompt cache.",
+            },
             baseUrl: url,
             model: label,
             apiKeyEnv: envVar,
@@ -483,7 +487,7 @@ export const configSchema = {
               type: "integer",
               minimum: 1,
               description:
-                "Longest wait for the answer of the model to one request, in seconds; 120 by default. A request left without answer is sent once more.",
+                "Longest wait for the answer of the model to one request, in seconds; 120 by default. A request left without answer is sent once more. For an `openai` server only: the runtime bounds the requests to Anthropic itself.",
             },
             reasoningEffort: {
               ...label,

@@ -7,8 +7,9 @@ import type { OpenRuntime } from "../ports/open-runtime.ts";
 
 /**
  * Opens the runtime of the agents on the model the configuration names, with a folder of its own for the
- * sessions: through a gateway that forwards to a server with a provider key, or with the GitHub account of the
- * machine for a model of GitHub Copilot; the model reads images when the configuration declares
+ * sessions: through a gateway that forwards to an OpenAI-compatible server with a provider key; straight to the API
+ * of Anthropic with its key, which the runtime calls itself, with its prompt cache; or with the GitHub account of the
+ * machine for a model of GitHub Copilot. The model reads images when the configuration declares
  * that it does, and reasons as much as the configuration says when it says so.
  *
  * @param config - The resolved configuration.
@@ -26,6 +27,12 @@ export async function liveRuntime(config: ResolvedConfig, env: Readonly<Record<s
   }
   const apiKey = model.apiKeyEnv === undefined ? undefined : env[model.apiKeyEnv];
   const { baseUrl, reasoningEffort, requestTimeoutSeconds } = model;
+  if (model.provider === "anthropic") {
+    const provider = { type: "anthropic" as const, baseUrl, ...(apiKey === undefined ? {} : { apiKey }) };
+    const effort = reasoningEffort === undefined ? {} : { reasoningEffort };
+    const runtime = new CopilotAgentRuntime({ provider, model: model.model, homeDirectory: home, vision, ...effort });
+    return { runtime, close: () => closeAll(runtime, undefined, home) };
+  }
   const upstream = {
     baseUrl,
     ...(apiKey === undefined ? {} : { apiKey }),

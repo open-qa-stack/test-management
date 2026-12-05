@@ -54,6 +54,8 @@ describe("the setting of the connection to the model", () => {
       [named.step, named.text, named.draft],
       ["key", "MISTRAL_API_KEY", { mode: "provider-key", provider: "openai", baseUrl: "https://api.mistral.ai/v1", model: "" }],
     );
+    const anthropic = after(COPILOT, ...choosing(COPILOT, "Anthropic"));
+    assert.deepEqual(anthropic.draft, { mode: "provider-key", provider: "anthropic", baseUrl: "https://api.anthropic.com", model: "" });
     const same = after(OPENAI, { type: "chosen" });
     assert.deepEqual([same.text, same.draft.model], ["MY_KEY", "gpt-4.1"]);
   });

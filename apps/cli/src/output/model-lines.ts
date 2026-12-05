@@ -22,7 +22,7 @@ export function modelOfArguments(given: ModelArguments): Model {
   const { provider, keyEnv, model } = given;
   const named =
     MODEL_PROVIDERS.find(({ name }) => name.toLowerCase() === provider.toLowerCase()) ?? (URL.canParse(provider) ? providerOf(provider) : undefined);
-  if (named !== undefined) return { mode: "provider-key", provider: "openai", baseUrl: named.baseUrl, model, apiKeyEnv: keyEnv ?? named.apiKeyEnv };
+  if (named !== undefined) return { mode: "provider-key", provider: named.api, baseUrl: named.baseUrl, model, apiKeyEnv: keyEnv ?? named.apiKeyEnv };
   if (!URL.canParse(provider))
     throw new UsageError(
       `${provider} is no provider oqas knows nor the address of a server: name one of ${MODEL_PROVIDERS.map(({ name }) => name).join(", ")}, or give the address of an OpenAI-compatible server.`,

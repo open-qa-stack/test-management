@@ -104,7 +104,7 @@ function connectionChosen(chosen: SetupState): SetupState {
     inForce.mode === "provider-key" && (provider === undefined ? providerOf(inForce.baseUrl) === undefined : inForce.baseUrl === provider.baseUrl);
   const draft: Model = {
     mode: "provider-key",
-    provider: "openai",
+    provider: provider?.api ?? "openai",
     baseUrl: provider?.baseUrl ?? (sameServer ? inForce.baseUrl : ""),
     model: sameServer ? inForce.model : "",
   };

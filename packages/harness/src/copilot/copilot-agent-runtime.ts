@@ -8,6 +8,7 @@ import type { RequestGate } from "../model-gateway/request-gate.ts";
 import { guardTool } from "../tools/guard-tool.ts";
 import { SessionImages } from "../tools/session-images.ts";
 import { CopilotAgentSession } from "./copilot-agent-session.ts";
+import { DIRECT_PROVIDER_NAMES, type DirectProvider } from "./direct-provider.ts";
 import { EventRelay } from "./event-relay.ts";
 import { preToolUse, type RefusedCall } from "./pre-tool-use.ts";
 import { runtimeEnvironment } from "./runtime-environment.ts";
@@ -19,9 +20,14 @@ export interface CopilotRuntimeOptions {
    * model of GitHub Copilot with the GitHub account the machine signed in with.
    */
   readonly endpoint?: ModelEndpoint;
+  /**
+   * A server the SDK calls itself, without a gateway: the API of Anthropic, for its prompt cache. Ignored when an
+   * endpoint is given.
+   */
+  readonly provider?: DirectProvider;
   /** Model identifier, as the model server names it. */
   readonly model: string;
-  /** How much a model of GitHub Copilot reasons, in a word Copilot offers for it; a server behind a gateway is told by the gateway. */
+  /** How much the model reasons, in a word the SDK offers for it, for a model of GitHub Copilot or of a direct provider; a server behind a gateway is told by the gateway. */
   readonly reasoningEffort?: string;
   /** Directory where the Copilot runtime keeps its state, apart from any user installation. */
   readonly homeDirectory: string;
@@ -33,14 +39,17 @@ export interface CopilotRuntimeOptions {
 
 /**
  * AgentRuntime backed by the GitHub Copilot SDK: with a provider key on an OpenAI-compatible server, behind a
- * gateway, or with the GitHub account of the machine.
+ * gateway; with a provider key on the API of Anthropic, which the SDK calls itself; or with the GitHub account of
+ * the machine.
  *
  * @remarks
- * Behind a gateway, requests use the chat completions API, and no GitHub account is used. Without one, the
- * runtime signs in as the GitHub CLI or the Copilot CLI did on the machine, and reads no token itself; each
- * session then counts its calls to the model and their tokens from the events of the SDK, since no gateway
- * sees them. Sessions offer their own tools only: the built-in tools of the runtime are off. The runtime
- * process gets the few environment variables it needs, never a key.
+ * Behind a gateway, requests use the chat completions API, and no GitHub account is used. A direct provider is
+ * called by the SDK in its own API, which keeps its prompt cache, with the key the runtime is given for it. With
+ * neither, the runtime signs in as the GitHub CLI or the Copilot CLI did on the machine, and reads no token itself.
+ * Without a gateway, each session counts its calls to the model and their tokens from the events of the SDK, since
+ * no gateway sees them. Sessions offer their own tools only: the built-in tools of the runtime are off. The runtime
+ * process gets the few environment variables it needs, never a key: the key of a direct provider goes with the
+ * configuration of each session.
  *
  * Each session talks to its own gateway channel. A session with limits carries a task budget: its
  * channel counts each model call as an iteration and serves none once the task is stopped, and the SDK's pre-tool hook counts browser actions and refuses
@@ -60,7 +69,7 @@ export class CopilotAgentRuntime implements AgentRuntime {
   public constructor(options: CopilotRuntimeOptions) {
     this.options = options;
     this.client = new CopilotClient({
-      useLoggedInUser: options.endpoint === undefined,
+      useLoggedInUser: options.endpoint === undefined && options.provider === undefined,
       baseDirectory: options.homeDirectory,
       // The runtime works in its own folder: the agents reach the test repository through their tools alone, and the
       // runtime reads nothing of the folder the process runs in, such as its git repository.
@@ -79,7 +88,7 @@ export class CopilotAgentRuntime implements AgentRuntime {
     const refused = new Map<string, RefusedCall>();
     const browserTools = new Set(options.tools.filter((t) => t.browserAction === true).map((t) => t.name));
     const images = new SessionImages(this.options.vision === true);
-    const reach = modelReach(this.options.endpoint, budget, this.options.reasoningEffort);
+    const reach = modelReach(this.options.endpoint, budget, this.options.reasoningEffort, this.options.provider);
     const sdkSession = await this.client.createSession({
       model: this.options.model,
       ...reach.config,
@@ -108,24 +117,33 @@ export class CopilotAgentRuntime implements AgentRuntime {
 /** How a session reaches its model: what its configuration tells the SDK, and the channel it wires, when it has one. */
 export interface SessionReach {
   readonly config: Pick<SessionConfig, "provider" | "reasoningEffort">;
-  readonly wiring: { readonly channel?: ModelChannel };
+  readonly wiring: { readonly channel?: ModelChannel; readonly source?: string };
 }
 
 /**
  * How a session reaches its model: through a channel of the gateway, as an OpenAI-compatible server; or, with no
- * gateway, through the GitHub account of the machine, with the effort of reasoning asked for.
+ * gateway, straight to a direct provider, or through the GitHub account of the machine, with the effort of
+ * reasoning asked for.
  *
- * @param endpoint - The gateway, or `undefined` for a model of GitHub Copilot.
+ * @param endpoint - The gateway, or `undefined` when the SDK calls the model itself.
  * @param gate - What decides whether a request of the channel is served.
- * @param reasoningEffort - How much a model of GitHub Copilot reasons; a gateway tells its server itself.
- * @returns The part of the configuration of the session that says it, and the channel of the session.
+ * @param reasoningEffort - How much the model reasons when the SDK calls it itself; a gateway tells its server itself.
+ * @param provider - The server the SDK calls itself, or `undefined` for a model of GitHub Copilot.
+ * @returns The part of the configuration of the session that says it, the channel of the session, and who a failure names without one.
  */
-export function modelReach(endpoint: ModelEndpoint | undefined, gate: RequestGate | undefined, reasoningEffort: string | undefined): SessionReach {
+export function modelReach(
+  endpoint: ModelEndpoint | undefined,
+  gate: RequestGate | undefined,
+  reasoningEffort: string | undefined,
+  provider?: DirectProvider,
+): SessionReach {
   if (endpoint !== undefined) {
     const channel = endpoint.createChannel(gate);
     return { config: { provider: { type: "openai", wireApi: "completions", baseUrl: channel.baseUrl } }, wiring: { channel } };
   }
-  return { config: reasoningEffort === undefined ? {} : { reasoningEffort }, wiring: {} };
+  const effort = reasoningEffort === undefined ? {} : { reasoningEffort };
+  if (provider === undefined) return { config: effort, wiring: {} };
+  return { config: { provider: { ...provider }, ...effort }, wiring: { source: DIRECT_PROVIDER_NAMES[provider.type] } };
 }
 
 /**

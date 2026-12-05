@@ -9,11 +9,13 @@ import { runtimeError } from "./runtime-error.ts";
 /** What a session is wired to besides its SDK session. */
 export interface SessionWiring {
   /**
-   * The gateway channel of the session: where its model requests go, and why the latest one failed. Absent for
-   * a model of GitHub Copilot: the session then counts its calls and their tokens from the events of the SDK,
-   * and tells a failure as the SDK words it.
+   * The gateway channel of the session: where its model requests go, and why the latest one failed. Absent when
+   * the SDK calls the model itself, a model of GitHub Copilot or of a direct provider: the session then counts its
+   * calls and their tokens from the events of the SDK, and tells a failure as the SDK words it.
    */
   readonly channel?: ModelChannel;
+  /** Who the SDK calls when it calls the model itself, as a failure names it; GitHub Copilot when absent. */
+  readonly source?: string;
   /** Names of the tools the session offers. */
   readonly toolNames: ReadonlySet<string>;
   /** Budget of the task, if it has limits. */
@@ -84,7 +86,9 @@ export class CopilotAgentSession implements AgentSession {
         return this.countTokens(event.data.inputTokens, event.data.outputTokens, event.data.cacheReadTokens);
       case "session.error":
         this.pendingError =
-          this.wiring.channel === undefined ? new ModelResponseError(`GitHub Copilot: ${event.data.message}`) : runtimeError(this.wiring.channel.lastFailure);
+          this.wiring.channel === undefined
+            ? new ModelResponseError(`${this.wiring.source ?? "GitHub Copilot"}: ${event.data.message}`)
+            : runtimeError(this.wiring.channel.lastFailure);
         return;
       case "session.idle":
         return this.finishTurn();
@@ -93,7 +97,7 @@ export class CopilotAgentSession implements AgentSession {
     }
   }
 
-  /** Counts a call to a model of GitHub Copilot as an iteration of the task, and stops the session once a limit stopped the task. */
+  /** Counts a call the SDK makes itself as an iteration of the task, and stops the session once a limit stopped the task. */
   private countCall(): void {
     const budget = this.wiring.budget;
     if (this.wiring.channel !== undefined || budget === undefined) return;
@@ -101,7 +105,7 @@ export class CopilotAgentSession implements AgentSession {
     if (budget.stopped) void this.session.abort();
   }
 
-  /** Counts the tokens of a call to a model of GitHub Copilot; a gateway counts those of the calls it sees. */
+  /** Counts the tokens of a call the SDK makes itself, cache read included; a gateway counts those of the calls it sees. */
   private countTokens(input: number | undefined, output: number | undefined, cached: number | undefined): void {
     const budget = this.wiring.budget;
     if (this.wiring.channel !== undefined || budget === undefined) return;

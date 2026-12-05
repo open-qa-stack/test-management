@@ -130,6 +130,23 @@ describe("the check of an OpenAI-compatible server", () => {
     }
     assert.deepEqual(await checkProviderModels("http://127.0.0.1:9/v1", undefined), { state: "unreachable", url: "http://127.0.0.1:9/v1" });
   });
+
+  it("asks the API of Anthropic for its models with the key in x-api-key and the version of the API, or with no key", async () => {
+    const seen: unknown[] = [];
+    server = createServer((request, response) => {
+      seen.push([request.url, request.headers["x-api-key"], request.headers["anthropic-version"], request.headers.authorization]);
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ data: [{ id: "small-model" }] }));
+    });
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const models = [{ id: "small-model", name: "small-model", reasoningEfforts: [] }];
+    assert.deepEqual(await checkProviderModels(url, "sk-ant", "anthropic"), { state: "connected", models });
+    assert.deepEqual(await checkProviderModels(`${url}/`, undefined, "anthropic"), { state: "connected", models });
+    assert.deepEqual(seen, [
+      ["/v1/models", "sk-ant", "2023-06-01", undefined],
+      ["/v1/models", undefined, "2023-06-01", undefined],
+    ]);
+  });
 });
 
 describe("how a session reaches its model", () => {
@@ -145,6 +162,18 @@ describe("how a session reaches its model", () => {
     assert.deepEqual(gates, [gate]);
     assert.deepEqual(modelReach(undefined, gate, "high"), { config: { reasoningEffort: "high" }, wiring: {} });
     assert.deepEqual(modelReach(undefined, undefined, undefined), { config: {}, wiring: {} });
+  });
+
+  it("goes straight to a direct provider, which a failure names, with its key and the effort asked for", () => {
+    const provider = { type: "anthropic", baseUrl: "https://api.anthropic.com", apiKey: "sk-ant" } as const;
+    assert.deepEqual(modelReach(undefined, undefined, "low", provider), {
+      config: { provider: { type: "anthropic", baseUrl: "https://api.anthropic.com", apiKey: "sk-ant" }, reasoningEffort: "low" },
+      wiring: { source: "Anthropic" },
+    });
+    assert.deepEqual(modelReach(undefined, undefined, undefined, { type: "anthropic", baseUrl: "http://localhost:1" }), {
+      config: { provider: { type: "anthropic", baseUrl: "http://localhost:1" } },
+      wiring: { source: "Anthropic" },
+    });
   });
 });
 
@@ -224,6 +253,19 @@ describe("a session on a model of GitHub Copilot", () => {
     const last = told.at(-1)!;
     assert.equal(last.type, "error");
     assert.equal(last.type === "error" && last.error.message, "GitHub Copilot: Quota exceeded.");
+  });
+
+  it("names the provider it calls itself in a failure", async () => {
+    const played = new PlayedSession();
+    const session = new CopilotAgentSession(
+      played as unknown as CopilotSession,
+      new EventRelay(),
+      { source: "Anthropic", toolNames: new Set(), budget: undefined, refused: new Map() },
+      () => undefined,
+    );
+    const told = await turnOf(session, played, [["session.error", { errorType: "rate_limit", message: "Rate limited." }]]);
+    const last = told.at(-1)!;
+    assert.equal(last.type === "error" && last.error.message, "Anthropic: Rate limited.");
   });
 
   it("leaves the counting to the gateway when it has a channel", async () => {

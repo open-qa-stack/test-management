@@ -30,7 +30,7 @@ export function connectionOf(model: Model): string {
 export function modelFor(choice: string, model: Model): Model {
   if (choice === GITHUB_CHOICE) return { mode: "github", model: "" };
   const provider = MODEL_PROVIDERS.find(({ name }) => name === choice);
-  if (provider !== undefined) return { mode: "provider-key", provider: "openai", baseUrl: provider.baseUrl, model: "", apiKeyEnv: provider.apiKeyEnv };
+  if (provider !== undefined) return { mode: "provider-key", provider: provider.api, baseUrl: provider.baseUrl, model: "", apiKeyEnv: provider.apiKeyEnv };
   const kept = model.mode === "provider-key" && providerOf(model.baseUrl) === undefined ? model.baseUrl : "";
   return { mode: "provider-key", provider: "openai", baseUrl: kept, model: "" };
 }
