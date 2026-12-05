@@ -43,6 +43,8 @@ describe("what a browser does to replay a step of a recording", () => {
     expect(expecting(`await expect(${CITY}).toHaveText("Lyon");`, "Lyon")).toEqual({ kind: "expect", element: { label: "City" }, shows: { text: "Lyon" } });
     expect(expecting(`await expect(${CITY}).toContainText("Ly");`, "Ly")).toEqual({ kind: "expect", element: { label: "City" }, shows: { contains: "Ly" } });
     expect(expecting(`await expect(${CITY}).toBeVisible();`)).toEqual({ kind: "expect", element: { label: "City" } });
+    // A line that says no check it knows only expects the element visible.
+    expect(expecting(`// ${CITY} is expected`)).toEqual({ kind: "expect", element: { label: "City" } });
     expect(expecting(`await expect(${CITY}).toHaveCount(2);`, "2")).toEqual({ kind: "expect", element: { label: "City" }, shows: { count: 2 } });
     expect(expecting(`await expect(${CITY}).toBeHidden();`)).toEqual({ kind: "expect", element: { label: "City" }, not: true });
     // A check expected not to hold, whatever the locator says.
