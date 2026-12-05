@@ -60,7 +60,7 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
             name: "addToCart",
             title: "Add to the cart",
             signature: "(item: string) => Promise<void>",
-            inputs: [{ name: "item", type: "string" }],
+            inputs: [{ name: "item", type: "string", parameter: 0 }],
             description: "Adds an item to the cart.",
             path: "apps/shop/blocks/cart.ts",
             code: CART.split("\n")[2],
@@ -68,6 +68,7 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
           },
         ],
         anomalies: [{ kind: "not_a_step", path: "apps/shop/blocks/cart.ts", name: "total" }],
+        journeys: [],
         readAt: catalog.readAt,
       });
     });
