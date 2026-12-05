@@ -52,18 +52,18 @@
   "dependencies": {
     "@rrweb/replay": "2.3.1",
     "@rrweb/types": "2.3.1",
-    "i18next": "26.7.1",
+    "i18next": "27.2.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "17.1.11",
+    "react-i18next": "18.0.3",
     "shiki": "4.6.0"
   },
   "devDependencies": {
     "@open-qa-stack/domain": "workspace:*",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "playwright-core": "1.64.1",
-    "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "playwright-core": "1.65.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }
