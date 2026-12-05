@@ -71,6 +71,13 @@ describe("the code of the console is covered in full", () => {
         await page.waitForURL(/#\/blocks\?app=policy-management&q=open$/);
         await page.getByRole("link", { name: "Open a policy" }).click();
         await page.getByRole("dialog", { name: "Open a policy" }).waitFor();
+        // On a phone the blocks read as cards, and the panel as a sheet: nothing overflows, every target takes a thumb.
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await overflowOf(page), 0);
+        await page.goto("http://console.test/#/blocks");
+        await page.getByText("Request a quote").waitFor();
+        assert.equal(await overflowOf(page), 0);
+        assert.deepEqual(await tooSmallOf(page), []);
       },
       api,
     );
