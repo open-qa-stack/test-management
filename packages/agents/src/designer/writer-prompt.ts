@@ -153,6 +153,7 @@ function repairText({ path, content, suiteFailure, instruction }: RepairedTest, 
       : instruction === undefined
         ? personRepair(path, environment)
         : askedRepair(path, environment, instruction),
+    `When what fails is in a block the test imports, fix the block rather than work around it in the test: give its file again, whole and changed, in blocks with the run, under its name; every test that uses the block follows the change.`,
     `Its text now:\n\`\`\`ts\n${content.trimEnd()}\n\`\`\``,
   ].join("\n");
 }

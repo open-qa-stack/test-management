@@ -1,3 +1,4 @@
+import type { UpdatedBlocks } from "./updated-blocks.ts";
 import type { ScenarioKind, ScenarioLevel } from "../test/test-plan.ts";
 import type { Verdict } from "../test/verdict.ts";
 
@@ -72,6 +73,8 @@ export interface ReviewedTest {
   readonly version: number;
   /** Whether it rewrites a test the repository had when its design started, such as one the application changed under: validated, it takes its place. */
   readonly update?: true;
+  /** For an update, the files of blocks it changes, each with how many tests follow it; none when it changes none. */
+  readonly blocks?: readonly UpdatedBlocks[];
 }
 
 /** A remark of an agent that reviewed a test: on its coherence with its scenario, or on its code. */

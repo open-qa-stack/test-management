@@ -207,6 +207,7 @@ export async function openOperations(
       designs,
       lessons: instance.lessons,
       tests,
+      blocks: instance.blockCatalog,
     }),
     defects: new Defects(instance.defects, instance.executions, instance.campaigns),
     memory: new AgentMemory(instance.lessons, instance.memory),

@@ -39,4 +39,19 @@ describe("the lines of the review", () => {
     assert.equal(reviewLine(added), "t1  to review  List the orders  (shop › orders, functional; passed after 1 run; not reviewed)");
     assert.equal(proposalLines(added).at(-1), "Files: apps/shop/tests/orders.spec.ts (+1)");
   });
+
+  it("tell an update that changes blocks, and how many tests follow each file of them", () => {
+    const blocks = [
+      { path: "apps/shop/blocks/orders.ts", application: "shop", names: ["openOrders", "closeOrders"], tests: 3 },
+      { path: "apps/shop/blocks/cart.ts", application: "shop", names: ["openCart"], tests: 1 },
+    ];
+    assert.equal(
+      reviewLine({ ...UPDATE, blocks }),
+      "t1  to review, update of blocks  List the orders  (shop › orders, functional; passed after 1 run; not reviewed)",
+    );
+    assert.deepEqual(proposalLines({ ...UPDATE, blocks }).slice(-2), [
+      "It changes the blocks openOrders, closeOrders of apps/shop/blocks/orders.ts: 3 tests follow them.",
+      "It changes the blocks openCart of apps/shop/blocks/cart.ts: 1 test follows them.",
+    ]);
+  });
 });

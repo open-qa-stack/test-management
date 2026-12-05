@@ -135,7 +135,7 @@ describe("the blocks a test creates", () => {
       refused[0]!.message,
       /is for billing, which the scenario does not act on\. A block goes to an application the scenario acts on: shop, desk\.$/,
     );
-    assert.match(refused[2]!.message, /^apps\/shop\/blocks\/orders\.ts already exists in the test repository/);
+    assert.match(refused[2]!.message, /^apps\/shop\/blocks\/orders\.ts already exists in the test repository, .* but one the test it repairs imports\./);
     assert.match(refused[3]!.message, /^apps\/desk\/blocks\/tickets\.ts: The proposal holds the value of TOKEN/);
     assert.equal(held(TICKETS_PATH), undefined);
     assert.equal(held("apps/shop/blocks/orders.ts"), ORDERS);
@@ -216,5 +216,44 @@ describe("the blocks a test creates", () => {
     const own = tickets().replace("/** Opens the ticket of an order. */", `/** @oqas-id ${idOf(5)} */`);
     assert.deepEqual(await proposals.propose(["desk"], TEST_PATH, IMPORTING, [block(own)]), []);
     assert.equal(held(TICKETS_PATH), own);
+  });
+});
+
+describe("the blocks a test that repairs one changes", () => {
+  const ORDERS_PATH = "apps/shop/blocks/orders.ts";
+  /** The orders block, its step renamed: the application changed on purpose. */
+  const RENAMED = ORDERS.replace('"Open the orders"', '"Open the list of the orders"');
+  const REPAIRING = `import { openOrders } from "../../../../apps/shop/blocks/orders.ts";\nimport { test } from "@playwright/test";\n\ntest("t", async () => {});\n`;
+  const changed = (content: string): ProposedBlock => ({ application: "shop", file: "orders.ts", content, reason: "The orders are now a list." });
+
+  it("writes a file of blocks the repaired test imports, gives its block without one an identifier, and puts its blocks in place of theirs", async () => {
+    assert.deepEqual(await proposals.propose(["shop"], TEST_PATH, REPAIRING, [changed(RENAMED)], [ORDERS_PATH]), []);
+    assert.match(held(ORDERS_PATH)!, /"Open the list of the orders"/);
+    assert.match(held(ORDERS_PATH)!, new RegExp(`@oqas-id ${idOf(0)}`));
+    // A file changed is no block created: none is told, and the catalogue holds the block once, as changed.
+    assert.deepEqual(proposals.settle(REPAIRING), []);
+    await proposals.flush();
+    assert.deepEqual(
+      proposals.catalog.map((known) => [known.name, known.title, known.id]),
+      [["openOrders", "Open the list of the orders", idOf(0)]],
+    );
+    assert.deepEqual(proposals.changed, [ORDERS_PATH]);
+  });
+
+  it("puts the file back as the repository has it when the scenario closes without the run that changed it", async () => {
+    assert.deepEqual(await proposals.propose(["shop"], TEST_PATH, REPAIRING, [changed(RENAMED)], [ORDERS_PATH]), []);
+    assert.deepEqual(proposals.settle(undefined), []);
+    await proposals.flush();
+    assert.equal(held(ORDERS_PATH), ORDERS);
+    assert.deepEqual(proposals.changed, []);
+    assert.deepEqual(proposals.catalog, [OPEN_ORDERS]);
+  });
+
+  it("refuses a change that gives a block of the file the title of another block of the repository", async () => {
+    await mkdir(join(root, "apps/shop/blocks"), { recursive: true });
+    await writeFile(join(root, "apps/shop/blocks/cart.ts"), ORDERS.replace("openOrders", "openCart").replace('"Open the orders"', '"Open the cart"'));
+    const refused = await proposals.propose(["shop"], TEST_PATH, REPAIRING, [changed(ORDERS.replace('"Open the orders"', '"Open the cart"'))], [ORDERS_PATH]);
+    assert.ok(codes(refused).includes("BLOCK-TITLE"));
+    assert.equal(held(ORDERS_PATH), ORDERS);
   });
 });

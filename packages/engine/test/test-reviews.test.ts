@@ -11,6 +11,7 @@ import {
   ReviewRefusedError,
   StaleVersionError,
   UnknownProposalError,
+  type Block,
   type OqasConfig,
   type PlannedScenario,
   type TestDecisionStorePort,
@@ -186,6 +187,48 @@ describe("the review of the tests the agents wrote", () => {
     );
     assert.deepEqual(await designs.refresh(), []);
     assert.deepEqual(await new DesignedTests({ repository: undefined, configuration: await configured(), catalogs }).refresh(), []);
+  });
+
+  it("tells, of an update, how many tests follow each file of blocks it changes, as the catalogue of the blocks reads them", async () => {
+    const root = repository(true);
+    const designs = new DesignedTests({ repository: root, configuration: await configured(), catalogs: new MemoryReviewCatalogStore() });
+    const BLOCKS = "apps/shop/blocks/orders.ts";
+    // Each proposal changed the file of blocks too.
+    const proposals = (await designs.refresh()).map((proposal) => ({ ...proposal, support: [...proposal.support, BLOCKS] }));
+    const block = (name: string, tests: string[], journeys: string[]): Block => ({
+      application: "shop",
+      name,
+      title: name,
+      signature: "() => Promise<void>",
+      inputs: [],
+      path: BLOCKS,
+      code: "",
+      usedBy: { tests, journeys },
+    });
+    const catalog = {
+      items: [block("openOrders", ["a.spec.ts", "b.spec.ts"], ["j.spec.ts"]), block("closeOrders", ["b.spec.ts"], [])],
+      anomalies: [],
+      journeys: [],
+    };
+    const reviews = new TestReviews({
+      repository: root,
+      configuration: await configured(),
+      decisions: new MemoryTestDecisionStore(),
+      sessions: IDLE,
+      designs: { list: async () => proposals },
+      blocks: { current: async () => catalog },
+    });
+    const changed = [{ path: BLOCKS, application: "shop", names: ["openOrders", "closeOrders"], tests: 3 }];
+    // A new test creates its blocks: only an update changes some.
+    assert.deepEqual(
+      (await reviews.queue()).tests.map(({ title, blocks }) => [title, blocks]),
+      [
+        ["The orders are listed", changed],
+        ["An order opens", undefined],
+      ],
+    );
+    assert.deepEqual((await reviews.proposal(LIST)).blocks, changed);
+    assert.equal((await reviews.proposal(OPEN)).blocks, undefined);
   });
 
   it("tells an update apart: a test the repository had when its design started, with its text then, counted apart among those to review", async () => {

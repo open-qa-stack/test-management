@@ -27,7 +27,10 @@ import {
   type TestDecision,
   type TestDecisionStorePort,
   type TestProposal,
+  type BlockCatalogStorePort,
+  type UpdatedBlocks,
   UnknownProposalError,
+  updatedBlocks,
 } from "@open-qa-stack/domain";
 
 /** The sessions of the instance, as the review reads them, and resumes one to correct a test on a host that runs sessions. */
@@ -70,6 +73,8 @@ export interface TestReviewsOptions {
   readonly newId?: () => string;
   /** The tests of the repository, read again once a test validated entered the working branch; none for a host that keeps none. */
   readonly tests?: Pick<RepositoryTests, "refresh">;
+  /** The catalogue of the blocks, which tells how many tests follow a file of blocks an update changes; none by default. */
+  readonly blocks?: Pick<BlockCatalogStorePort, "current">;
 }
 
 /**
@@ -94,8 +99,9 @@ export class TestReviews {
   async queue(): Promise<ReviewQueue> {
     const decided = await this.#decided();
     const sessions = await this.#options.sessions.sessions();
+    const catalog = await this.#options.blocks?.current();
     const tests = (await this.#options.designs.list())
-      .map((designed) => listed(designed, statusOf(decided.get(designed.id), sessions), decided.get(designed.id)))
+      .map((designed) => listed(designed, statusOf(decided.get(designed.id), sessions), decided.get(designed.id), changedBlocks(designed, catalog)))
       .filter((test) => test.status !== "validated");
     return {
       tests,
@@ -118,8 +124,10 @@ export class TestReviews {
     if (designed === undefined) throw new UnknownProposalError(id);
     const decision = (await this.#decided()).get(id);
     const { base: _base, support: _support, ...proposal } = designed;
+    const blocks = changedBlocks(designed, await this.#options.blocks?.current());
     return {
       ...proposal,
+      ...(blocks.length === 0 ? {} : { blocks }),
       status: statusOf(decision, await this.#options.sessions.sessions()),
       version: decision?.version ?? 0,
       ...(decision === undefined ? {} : { decision }),
@@ -295,7 +303,7 @@ const STATUS_WORDS: Readonly<Record<ReviewStatus, string>> = {
 };
 
 /** A test of a design as the queue lists it, with where it stands and the version of what a person decided of it. */
-function listed(designed: DesignedProposal, status: ReviewStatus, decision: TestDecision | undefined): ReviewedTest {
+function listed(designed: DesignedProposal, status: ReviewStatus, decision: TestDecision | undefined, blocks: readonly UpdatedBlocks[]): ReviewedTest {
   const { id, path, title, application, domain, feature, level, kind, branch, designedAt, verdict, runs, reviewed, remarkCount, update } = designed;
   return {
     id,
@@ -315,7 +323,13 @@ function listed(designed: DesignedProposal, status: ReviewStatus, decision: Test
     status,
     version: decision?.version ?? 0,
     ...(update === undefined ? {} : { update }),
+    ...(blocks.length === 0 ? {} : { blocks }),
   };
+}
+
+/** The files of blocks an update changes, with how many tests follow each; none for a new test, which creates its blocks. */
+function changedBlocks({ update, support }: DesignedProposal, catalog: Parameters<typeof updatedBlocks>[1]): UpdatedBlocks[] {
+  return update === true ? updatedBlocks(support, catalog) : [];
 }
 
 /** Why a person set a test aside, as the agents that design read it. */

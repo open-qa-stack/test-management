@@ -284,6 +284,7 @@ export type {
 export type { TestDecisionStorePort } from "./test-review/test-decision-store-port.ts";
 export type { DesignedProposal, ReviewCatalogStorePort } from "./test-review/review-catalog-store-port.ts";
 export { UnknownProposalError } from "./test-review/unknown-proposal-error.ts";
+export { updatedBlocks, type UpdatedBlocks } from "./test-review/updated-blocks.ts";
 export {
   DEFECT_SEVERITIES,
   defectReportOf,

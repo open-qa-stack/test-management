@@ -3,6 +3,7 @@ import type { TestProposal } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName } from "../i18n/vocabulary.ts";
+import { blocksHref } from "../blocks/blocks-paths.ts";
 import { Badge } from "../ui/badge.tsx";
 import { Code } from "../ui/code.tsx";
 import { hrefTo } from "../routing/route.ts";
@@ -96,6 +97,7 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
         <div className="review-badges">
           <Badge tone="ai">{t("review.byAgent")}</Badge>
           {proposal.update === true && <Badge tone="info">{t("review.update")}</Badge>}
+          {proposal.blocks !== undefined && <Badge tone="outline">{t("review.block")}</Badge>}
           {proposal.status !== "in_review" && (
             <Badge tone={proposal.status === "set_aside" ? "neutral" : "info"}>{t(`review.status.${proposal.status}`)}</Badge>
           )}
@@ -142,6 +144,12 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
         </h3>
         <p>{proposal.intent}</p>
         {proposal.brief !== undefined && <p className="small muted">{t("review.brief", { brief: proposal.brief })}</p>}
+        {proposal.blocks?.map(({ path, names, tests }) => (
+          <p key={path} className="small">
+            {t("review.blockFile", { names: names.join(", "), path })} ·{" "}
+            <a href={blocksHref({ opened: { path, name: names[0]! } })}>{t("review.blockFileTests", { count: tests })}</a>
+          </p>
+        ))}
         <p className="small muted">
           {t("review.sources")} {proposal.sources.map(({ source, item }) => (item === undefined ? source : `${source} — ${item}`)).join(", ")}
         </p>

@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { Configuration, DesignedTests, RepositoryTests, Sessions, TestReviews } from "@open-qa-stack/engine";
-import { ConfigurationStore, LessonStore, ReviewCatalogStore, TestDecisionStore } from "@open-qa-stack/store";
+import { BlockCatalogStore, ConfigurationStore, LessonStore, ReviewCatalogStore, TestDecisionStore } from "@open-qa-stack/store";
 import { ApiConfiguration } from "../config/api-configuration.ts";
 import { DatabaseModule } from "../database/database.module.ts";
 import { RepositoryConfigurationModule } from "../repository-configuration/repository-configuration.module.ts";
@@ -28,7 +28,7 @@ import { ReviewsLifecycle } from "./reviews-lifecycle.ts";
     },
     {
       provide: TestReviews,
-      inject: [ApiConfiguration, ConfigurationStore, TestDecisionStore, Sessions, DesignedTests, LessonStore, RepositoryTests],
+      inject: [ApiConfiguration, ConfigurationStore, TestDecisionStore, Sessions, DesignedTests, LessonStore, RepositoryTests, BlockCatalogStore],
       useFactory: (
         { repository }: ApiConfiguration,
         configuration: ConfigurationStore,
@@ -37,7 +37,8 @@ import { ReviewsLifecycle } from "./reviews-lifecycle.ts";
         designs: DesignedTests,
         lessons: LessonStore,
         tests: RepositoryTests,
-      ) => new TestReviews({ repository, configuration, decisions, sessions, designs, lessons, tests }),
+        blocks: BlockCatalogStore,
+      ) => new TestReviews({ repository, configuration, decisions, sessions, designs, lessons, tests, blocks }),
     },
     ReviewsLifecycle,
   ],

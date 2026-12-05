@@ -1220,6 +1220,12 @@
     "added": "Code ajouté",
     "sound": "Joué avec succès et relu",
     "update": "Mise à jour proposée",
+    "block": "bloc",
+    "blockTests_one": "{{count}} test concerné",
+    "blockTests_other": "{{count}} tests concernés",
+    "blockFile": "Bloc modifié : {{names}}, dans {{path}}",
+    "blockFileTests_one": "{{count}} test le suit",
+    "blockFileTests_other": "{{count}} tests le suivent",
     "before": "avant"
   },
   "defects": {
