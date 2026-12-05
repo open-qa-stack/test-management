@@ -465,6 +465,8 @@
       "url-scheme": "Adresse http ou https attendue.",
       "url-credentials": "Une adresse ne contient ni identifiant ni mot de passe.",
       "unknown-reference": "Rien de ce nom n’est déclaré.",
+      "page-path": "Indiquez le chemin d’une page depuis la racine de l’interface : il commence par /.",
+      "designated-element": "Désignez l’élément d’une seule façon : par rôle (avec son nom), libellé, identifiant de test ou texte.",
       "api-without-environment": "Une API se désigne dans un environnement.",
       "path-absolute": "Chemin relatif à la racine du dépôt de tests attendu.",
       "path-outside-root": "Le chemin sort du dépôt de tests.",

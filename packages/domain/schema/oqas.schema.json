@@ -613,6 +613,96 @@
           "items": {
             "$ref": "#/$defs/environment"
           }
+        },
+        "forbidden": {
+          "type": "array",
+          "description": "What the agents may not do on the pages of the application, nor a test they write: a page, an element, or a zone of the pages.",
+          "items": {
+            "$ref": "#/$defs/forbiddenArea"
+          }
+        }
+      }
+    },
+    "forbiddenArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "page"
+          ]
+        },
+        {
+          "required": [
+            "element"
+          ]
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the people call it, which a refusal names."
+        },
+        "page": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "The paths of the pages it covers, from the root of the user interface, where `*` stands for any characters, such as `/admin/*`; every page when absent."
+        },
+        "element": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The element, or the zone whose elements are all forbidden, as a test finds it: by role and accessible name, by label, by test id, or by text — one of them —, inside a part of the page or not; the whole page when absent.",
+          "properties": {
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "description": "The accessible name, for an element found by role."
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "testId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "within": {
+              "$ref": "#/$defs/designatedScope"
+            }
+          }
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The one environment of the application it holds in; every one when absent."
+        }
+      }
+    },
+    "designatedScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "description": "The part of the page that holds the element, such as the row of a table: by role, and a part of its accessible name.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
         }
       }
     },

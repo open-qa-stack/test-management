@@ -35,6 +35,9 @@ const charterRuleId = { type: "string", pattern: CHARTER_RULE_ID_PATTERN } as co
 /** Pattern of container names, as Podman and Docker accept them. */
 export const CONTAINER_NAME_PATTERN = "^[A-Za-z0-9][A-Za-z0-9_.-]*$";
 
+/** Pattern of the paths of pages a forbidden area covers: from the root of the user interface. */
+export const PAGE_PATH_PATTERN = "^/";
+
 /** A SHA-256 in hexadecimal, such as the digest of the prompt a team replaced. */
 export const DIGEST_PATTERN = "^[0-9a-f]{64}$";
 
@@ -196,7 +199,49 @@ export const configSchema = {
           description: `${resetInstructions.description} It applies to each environment of the application that gives none of its own.`,
         },
         environments: { type: "array", minItems: 1, items: { $ref: "#/$defs/environment" } },
+        forbidden: {
+          type: "array",
+          description: "What the agents may not do on the pages of the application, nor a test they write: a page, an element, or a zone of the pages.",
+          items: { $ref: "#/$defs/forbiddenArea" },
+        },
       },
+    },
+    forbiddenArea: {
+      type: "object",
+      additionalProperties: false,
+      required: ["name"],
+      anyOf: [{ required: ["page"] }, { required: ["element"] }],
+      properties: {
+        name: { ...label, description: "What the people call it, which a refusal names." },
+        page: {
+          type: "string",
+          pattern: PAGE_PATH_PATTERN,
+          description:
+            "The paths of the pages it covers, from the root of the user interface, where `*` stands for any characters, such as `/admin/*`; every page when absent.",
+        },
+        element: {
+          type: "object",
+          additionalProperties: false,
+          description:
+            "The element, or the zone whose elements are all forbidden, as a test finds it: by role and accessible name, by label, by test id, or by text — one of them —, inside a part of the page or not; the whole page when absent.",
+          properties: {
+            role: label,
+            name: { type: "string", description: "The accessible name, for an element found by role." },
+            label,
+            testId: label,
+            text: label,
+            within: { $ref: "#/$defs/designatedScope" },
+          },
+        },
+        environment: { ...label, description: "The one environment of the application it holds in; every one when absent." },
+      },
+    },
+    designatedScope: {
+      type: "object",
+      additionalProperties: false,
+      required: ["role"],
+      description: "The part of the page that holds the element, such as the row of a table: by role, and a part of its accessible name.",
+      properties: { role: label, name: { type: "string" } },
     },
     environment: {
       type: "object",

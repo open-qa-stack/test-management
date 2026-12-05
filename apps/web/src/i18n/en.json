@@ -465,6 +465,8 @@
       "url-scheme": "http or https address expected.",
       "url-credentials": "An address holds neither a user name nor a password.",
       "unknown-reference": "Nothing of that name is declared.",
+      "page-path": "Give the path of a page from the root of the user interface: it starts with /.",
+      "designated-element": "Designate the element one way: by role (with its name), label, test id or text.",
       "api-without-environment": "An API is named within an environment.",
       "path-absolute": "Path relative to the root of the test repository expected.",
       "path-outside-root": "The path leaves the test repository.",

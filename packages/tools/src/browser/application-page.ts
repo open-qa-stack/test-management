@@ -3,6 +3,7 @@ import { errors, type Browser, type Frame, type Locator, type Page, type Route }
 import { PageLog, type ConsoleEntry, type NetworkEntry } from "./page-log.ts";
 import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
 import { distinguishable } from "./recommended-target.ts";
+import { holdsOne } from "./element-facts.ts";
 import { renderedText } from "./rendered-text.ts";
 import { shortText } from "./short-text.ts";
 import { locate, targetCode, type NameMatch, type Target } from "./target.ts";
@@ -181,6 +182,32 @@ export class ApplicationPage {
     const found = locate(this.page, target);
     const count = await found.count();
     return { code: targetCode(target), count, visible: count === 1 && (await found.isVisible()) };
+  }
+
+  /** @returns The path of the page, from the root of its site, without its query. */
+  public path(): string {
+    return new URL(this.page.url()).pathname;
+  }
+
+  /**
+   * Tells which of some zones holds an element the page shows now, or is that element.
+   *
+   * @param target - The element.
+   * @param zones - The zones, each designated as an element is.
+   * @returns The index of the first zone that holds one of the elements the target designates; none when no zone
+   * does, or when the page shows no such element yet.
+   */
+  public async zoneOf(target: Target, zones: readonly Target[]): Promise<number | undefined> {
+    const elements = await locate(this.page, target).elementHandles();
+    try {
+      for (const [index, zone] of zones.entries()) {
+        const holds = await locate(this.page, zone).evaluateAll(holdsOne, elements);
+        if (holds) return index;
+      }
+      return undefined;
+    } finally {
+      await Promise.all(elements.map((element) => element.dispose()));
+    }
   }
 
   /**

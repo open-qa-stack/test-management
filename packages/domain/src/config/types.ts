@@ -65,6 +65,35 @@ export interface EnvironmentAllowance {
   run?: boolean;
 }
 
+/** The part of a page that holds an element, such as the row of a table: by role, and a part of its accessible name. */
+export interface DesignatedScope {
+  role: string;
+  name?: string;
+}
+
+/**
+ * An element of a page as a test finds it: by role and accessible name, by label, by test id, or by text, as the locators
+ * the test charter recommends; inside a part of the page when it repeats.
+ */
+export type DesignatedElement = ({ role: string; name?: string } | { label: string } | { testId: string } | { text: string }) & {
+  within?: DesignatedScope;
+};
+
+/**
+ * What the people of the project forbid the agents in an application: the pages of a path, or an element, or a zone that
+ * holds elements, of every page or of those of a path.
+ */
+export interface ForbiddenArea {
+  /** What the people call it, which a refusal names. */
+  name: string;
+  /** The paths of the pages it covers, where `*` stands for any characters, such as `/admin/*`; every page when absent. */
+  page?: string;
+  /** The element, or the zone whose elements are all forbidden; the whole page when absent. */
+  element?: DesignatedElement;
+  /** The one environment it holds in; every one when absent. */
+  environment?: string;
+}
+
 /** An application under test. */
 export interface Application {
   id: string;
@@ -76,6 +105,8 @@ export interface Application {
   /** How the person explains that its data are put back, in their words, in each environment that gives no explanation of its own. */
   resetInstructions?: string;
   environments: Environment[];
+  /** What the agents may not do on its pages, nor a test they write. */
+  forbidden?: ForbiddenArea[];
 }
 
 /** Where a knowledge source belongs: an application, optionally narrowed to one of its environments and APIs. */
