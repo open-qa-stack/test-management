@@ -877,12 +877,12 @@ describe("the gates of a plan", () => {
     await search!.execute({});
     await act(screens, "goto");
     await act(screens, "fill");
-    const fixed = (shows: string[]) => ({
+    const fixed = (shows: string[], more: { value: string; from: string }[] = []) => ({
       scenarios: [
         {
           ...submitted.scenarios[0]!,
           sources: [{ source: "orders-db" }, { source: "shop" }, { source: "specs" }],
-          data: [...data.slice(0, 4), { value: "ORD-1042", from: "orders-db" }],
+          data: [...data.slice(0, 4), { value: "ORD-1042", from: "orders-db" }, ...more],
           // The value the field holds untyped is shown once the action that filled it is done: the step cites it.
           steps: [{ action: "Search zzqx", actions: [1, 2], expects: [{ result: "Nothing matches", shows, absent: ["ORD-1057", "Lena"] }] }],
         },
@@ -895,8 +895,13 @@ describe("the gates of a plan", () => {
       error:
         'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "Mira Veldane", which no screen of shop showed in this session. Do step 1, "Search zzqx", with the browser tools, then copy a text that appeared after it, as the screen gives it.\nNothing else was refused.',
     });
-    // The values of the data of a source, spaces and case aside; a source without any tool is held to nothing.
-    assert.equal(await submit(made, fixed(["orders", "zzqx", "Orders"])), ACCEPTED);
+    // A value put together from fields its source showed apart is read only when each part was.
+    assert.deepEqual(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane ORD-9999", from: "orders-db" }])), {
+      error:
+        'Refused (PLAN-DATA): no result of orders-db showed "Veldane ORD-9999" in this session. Read it first with orders_db_search, or correct the value. A value the test invents has from "made-up".\nNothing else was refused.',
+    });
+    // The values of the data of a source, spaces and case aside, whole or in parts, a part too short to check left aside; a source without any tool is held to nothing.
+    assert.equal(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane, ORD-1042 9", from: "orders-db" }])), ACCEPTED);
   });
 
   it("refuse a made-up value a screen or a source showed before it was typed, a text expected gone only a field showed, and a nominal scenario that expects gone the value it typed", async () => {
