@@ -4,6 +4,7 @@ import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName, statusCount, statusName } from "../i18n/vocabulary.ts";
 import { blocksHref } from "../blocks/blocks-paths.ts";
+import { reviewHref } from "./review-paths.ts";
 import { Badge } from "../ui/badge.tsx";
 import { Code } from "../ui/code.tsx";
 import { hrefTo } from "../routing/route.ts";
@@ -149,6 +150,12 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
             <dt>{t("review.facts.application")}</dt>
             <dd>{applicationName(proposal.application)}</dd>
           </div>
+          {proposal.applications !== undefined && (
+            <div>
+              <dt>{t("review.applications")}</dt>
+              <dd>{proposal.applications.map(applicationName).join(" → ")}</dd>
+            </div>
+          )}
         </dl>
       </header>
       {decision?.status === "in_correction" && (
@@ -166,6 +173,12 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
           {decision.note === undefined ? "" : ` · ${decision.note}`}
         </p>
       )}
+      {proposal.borrowed?.map(({ application, name, proposal: id, title, status }) => (
+        <p key={`${application}/${name}`} className="review-decision" role="note">
+          {t("review.borrowed", { block: `${application}/${name}`, title })} ·{" "}
+          {status === "validated" ? t("review.borrowedValidated") : <a href={reviewHref({ view: "new", id })}>{t("review.borrowedWaiting")}</a>}
+        </p>
+      ))}
       <section className="review-section" aria-labelledby="review-why">
         <h3 id="review-why">
           {t("review.why")} <Badge tone="ai">{t("review.byAgents")}</Badge>
@@ -183,6 +196,20 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
         </p>
       </section>
       {proposal.replayed !== undefined && <Replay replayed={proposal.replayed} />}
+      {proposal.newBlocks !== undefined && (
+        <section className="review-section" aria-labelledby="review-new-blocks">
+          <h3 id="review-new-blocks">{t("review.newBlocks")}</h3>
+          <ul className="review-replay small">
+            {proposal.newBlocks.map(({ application, name, title, path, reason }) => (
+              <li key={`${application}/${name}`}>
+                <Badge tone="outline">{t("review.block")}</Badge> <b>{title}</b> <span className="mono">{name}</span> · {applicationName(application)} ·{" "}
+                <span className="mono muted">{path}</span> — {reason}
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">{t("review.newBlocksNote")}</p>
+        </section>
+      )}
       <section className="review-section" aria-labelledby="review-verifies">
         <h3 id="review-verifies">{t("review.verifies")}</h3>
         <ol className="review-steps">

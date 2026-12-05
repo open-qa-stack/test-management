@@ -1231,6 +1231,12 @@
       "lead_one": "{{count}} test qui utilise le bloc, rejoué sans agent :",
       "lead_other": "{{count}} tests qui utilisent le bloc, rejoués sans agent :"
     },
+    "newBlocks": "Blocs proposés avec ce test",
+    "newBlocksNote": "Ils entrent dans le dépôt avec lui ; un test qui les utilise est validé après lui.",
+    "borrowed": "Utilise le bloc {{block}}, proposé avec « {{title}} »",
+    "borrowedWaiting": "à valider d’abord",
+    "borrowedValidated": "validé",
+    "applications": "Applications traversées",
     "before": "avant"
   },
   "defects": {

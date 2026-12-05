@@ -1231,6 +1231,12 @@
       "lead_one": "{{count}} test that uses the block, run again with no agent:",
       "lead_other": "{{count}} tests that use the block, run again with no agent:"
     },
+    "newBlocks": "Blocks proposed with this test",
+    "newBlocksNote": "They enter the repository with it; a test that uses them is validated after it.",
+    "borrowed": "Uses the block {{block}}, proposed with “{{title}}”",
+    "borrowedWaiting": "validate it first",
+    "borrowedValidated": "validated",
+    "applications": "Applications crossed",
     "before": "before"
   },
   "defects": {

@@ -196,6 +196,48 @@ describe("the review of the tests the agents wrote", () => {
     assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Bloc modifié| bloc ·/);
   });
 
+  it("tells the blocks a test proposes, the applications a journey crosses, and the blocks to validate before it", () => {
+    const request = {
+      application: "customer-self-service",
+      name: "requestQuote",
+      title: "Request a quote",
+      path: "apps/customer-self-service/blocks/quotes.ts",
+      reason: "No block requests a quote.",
+    };
+    const proposing = textOf(screen("#/review", { value: QUEUE }, { value: { ...PROPOSAL, newBlocks: [request] } }));
+    assert.match(
+      proposing,
+      / Blocs proposés avec ce test bloc Request a quote requestQuote · customer-self-service · apps\/customer-self-service\/blocks\/quotes\.ts — No block requests a quote\. Ils entrent dans le dépôt avec lui ; un test qui les utilise est validé après lui\. /,
+    );
+    const borrowed = [
+      {
+        application: "customer-self-service",
+        name: "requestQuote",
+        path: request.path,
+        proposal: "t1",
+        title: "A customer requests a quote",
+        status: "in_review" as const,
+      },
+      {
+        application: "policy-management",
+        name: "answerQuote",
+        path: "apps/policy-management/blocks/quotes.ts",
+        proposal: "t2",
+        title: "A quote is answered",
+        status: "validated" as const,
+      },
+    ];
+    const journey = { ...PROPOSAL, applications: ["customer-self-service", "policy-management"], borrowed };
+    const html = screen("#/review", { value: QUEUE }, { value: journey });
+    assert.match(textOf(html), / Applications traversées customer-self-service → policy-management /);
+    assert.match(
+      textOf(html),
+      /Utilise le bloc customer-self-service\/requestQuote, proposé avec « A customer requests a quote » · à valider d’abord Utilise le bloc policy-management\/answerQuote, proposé avec « A quote is answered » · validé /,
+    );
+    assert.ok(linksOf(html).includes("#/review?id=t1"));
+    assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Blocs proposés|Applications traversées|Utilise le bloc/);
+  });
+
   it("tells a visual test, and a test no agent reviewed, which has no remark", () => {
     const { brief: _, ...withoutBrief }: TestProposal = { ...PROPOSAL, ...POLICY, remarks: [] };
     const text = textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, { value: withoutBrief }));

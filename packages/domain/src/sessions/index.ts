@@ -153,6 +153,7 @@ export {
 } from "../defects/defect.ts";
 export { SET_ASIDE_REASONS } from "../test-review/test-review.ts";
 export type { UpdatedBlocks } from "../test-review/updated-blocks.ts";
+export type { BorrowedBlock, NewBlock } from "../test-review/block-order.ts";
 export { defectMovesFrom } from "../defects/defect-life.ts";
 export {
   LESSON_KINDS,

@@ -62,4 +62,23 @@ describe("the lines of the review", () => {
       "Run again: apps/shop/tests/b.spec.ts failed at 2. Pay",
     ]);
   });
+
+  it("tell the blocks a test proposes, the applications a journey goes through, and the blocks to validate before it", () => {
+    const { update: _update, before: _before, ...added } = UPDATE;
+    const lines = proposalLines({
+      ...added,
+      applications: ["shop", "desk"],
+      newBlocks: [{ application: "shop", name: "openCart", title: "Open the cart", path: "apps/shop/blocks/cart.ts", reason: "No block opens the cart." }],
+      borrowed: [
+        { application: "desk", name: "openTicket", path: "apps/desk/blocks/tickets.ts", proposal: "t2", title: "A ticket opens", status: "in_review" },
+        { application: "desk", name: "closeTicket", path: "apps/desk/blocks/tickets.ts", proposal: "t3", title: "A ticket closes", status: "validated" },
+      ],
+    });
+    assert.deepEqual(lines.slice(-4), [
+      "Goes through: shop → desk",
+      "Proposes the block shop/openCart in apps/shop/blocks/cart.ts: No block opens the cart.",
+      'Uses the block desk/openTicket, proposed with "A ticket opens": validate that test first',
+      'Uses the block desk/closeTicket, proposed with "A ticket closes": validated',
+    ]);
+  });
 });
