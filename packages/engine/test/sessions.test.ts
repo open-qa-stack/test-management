@@ -110,7 +110,8 @@ describe("a session that is opened", () => {
     const [firstEnded, secondEnded] = [await hosted.ended(first.id), await hosted.ended(second.id)];
     await eventually(() => assert.deepEqual(screen.at(-1), { kind: "ended" }));
     const ended: unknown[] = [];
-    await hosted.sessions.screen(first.id, (event) => ended.push(event));
+    const unfollow = await hosted.sessions.screen(first.id, (event) => ended.push(event));
+    unfollow();
     assert.deepEqual(ended, [{ kind: "ended" }]);
     await assert.rejects(
       hosted.sessions.screen("nope", () => undefined),
