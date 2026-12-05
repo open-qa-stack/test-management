@@ -450,6 +450,7 @@
     "unknown_trace": "This run of the test kept no trace.",
     "unknown_capture": "This run of the test attached no capture for this step.",
     "unknown_test": "The repository no longer holds this test: it was renamed, moved or removed since.",
+    "unknown_journey": "The repository no longer holds this journey: it was renamed, moved or removed since.",
     "test_change_refused": "This change cannot be written: the text is empty or too long, another test of the file already has this title, or the repository keeps the file from being committed alone (file already changed, no branch, merge under way…). Settle that in the repository, then try again.",
     "unknown_execution": "The instance no longer keeps this execution.",
     "unknown_proposal": "No test the agents wrote bears this identifier any more.",

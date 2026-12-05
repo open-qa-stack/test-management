@@ -7,7 +7,7 @@ import { Logger } from "@nestjs/common";
 import { SessionDatabase, type DatabaseEngine } from "@open-qa-stack/store/testing";
 import { fixtureConfig } from "@open-qa-stack/testing/fixture-repository";
 import { sessionsApi, type TestApi } from "../support/sessions-api.ts";
-import type { BlockCatalog, RepositorySyncReport } from "@open-qa-stack/domain/sessions";
+import type { BlockCatalog, JourneyReading, RepositorySyncReport } from "@open-qa-stack/domain/sessions";
 
 /** A block of the shop: a function of its blocks folder that returns its step. */
 const CART = [
@@ -71,6 +71,28 @@ export function blocksApiSuite(engine: DatabaseEngine): void {
         journeys: [],
         readAt: catalog.readAt,
       });
+    });
+
+    it("gives a journey by its path, with its chain and the applications it goes through, and refuses a path that names none", async () => {
+      mkdirSync(join(repository, "journeys"), { recursive: true });
+      writeFileSync(
+        join(repository, "journeys", "order.spec.ts"),
+        'import { addToCart } from "../apps/shop/blocks/cart.ts";\nconst count = await addToCart("hat");\n',
+      );
+      await fetch(`${api.url}/repository/sync`, { method: "POST" });
+      const response = await fetch(`${api.url}/blocks/journey?path=journeys/order.spec.ts`);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      const journey = (await response.json()) as JourneyReading;
+      assert.deepEqual(
+        journey.chain.map((link) => (link.kind === "block" ? [link.number, link.name, link.inputs, link.outputs, link.passage] : [])),
+        [[1, "addToCart", [{ name: "item", source: { value: '"hat"' } }], ["count"], undefined]],
+      );
+      assert.deepEqual([journey.passage, journey.applications.map(({ id }) => id)], [undefined, ["shop"]]);
+      const unknown = await fetch(`${api.url}/blocks/journey?path=journeys/none.spec.ts`);
+      assert.equal(unknown.status, 404);
+      assert.match(((await unknown.json()) as { detail: string }).detail, /holds no journey at journeys\/none\.spec\.ts\. List the journeys with GET \/blocks/);
+      assert.equal((await fetch(`${api.url}/blocks/journey`)).status, 400);
     });
 
     it("keeps the catalogue it read, and reads the files again when the test repository is synchronised", async () => {

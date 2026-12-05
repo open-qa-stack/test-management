@@ -31,6 +31,7 @@ import {
   SharedBrowsers,
   START_ADVICE,
   TestReadings,
+  JourneyReadings,
   TestReviews,
   TestSources,
 } from "@open-qa-stack/engine";
@@ -55,6 +56,8 @@ export interface Operations {
   readonly mapping: KnowledgeMapping;
   /** The catalogue of the blocks of the test repository. */
   readonly blocks: RepositoryBlocks;
+  /** The journeys that chain the blocks, read with their latest passage. */
+  readonly journeys: JourneyReadings;
   /** The navigations recorded on the browsers of the instance, which the console opens. */
   readonly browsers: SharedBrowsers;
   /** The blocks made of those navigations. */
@@ -163,6 +166,7 @@ export async function openOperations(
   const campaigns = new Campaigns({ store: instance.campaigns, executions: instance.executions, tests, launcher: sessions });
   const blocks = new RepositoryBlocks({ repository, configuration: instance.configuration, executions: instance.executions, catalogs: instance.blockCatalog });
   const pastRuns = new PastRuns(repository, instance.configuration, instance.executions, blocks);
+  const readings = new TestReadings(repository, instance.configuration, instance.executions);
   const designs = new DesignedTests({ repository, configuration: instance.configuration, catalogs: instance.reviewCatalog });
   return {
     sessions,
@@ -190,7 +194,8 @@ export async function openOperations(
     sync: new RepositorySync({ repository, executions: instance.executions, pastRuns, blocks, tests, designs }),
     pastRuns,
     tests,
-    readings: new TestReadings(repository, instance.configuration, instance.executions),
+    readings,
+    journeys: new JourneyReadings({ blocks, readings, executions: instance.executions, configuration: instance.configuration }),
     code: new TestSources({ repository, configuration: instance.configuration, tests, identities: instance.tests }),
     executions: new Executions(instance.executions),
     designs,

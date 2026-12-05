@@ -3,7 +3,7 @@ import { playwrightVersion } from "@open-qa-stack/tools";
 import type { Arguments } from "../arguments/arguments.ts";
 import { RepositoryInit } from "../project/repository-init.ts";
 import { instructed } from "./agents-command.ts";
-import { blocked } from "./blocks-command.ts";
+import { blocked, journeyed } from "./blocks-command.ts";
 import { chartered } from "./charter-command.ts";
 import { recorded } from "./recordings-command.ts";
 import { reviewed } from "./reviews-command.ts";
@@ -66,6 +66,7 @@ export async function runPrinting(
       // starts as a host does, and reads the catalogue again from the files.
       await configuration.inForce();
       await operations.blocks.refresh();
+      if (command.journey !== undefined) return journeyed(await operations.journeys.read(command.journey), { options, io });
       return blocked(await operations.blocks.catalog(), { options, io });
     case "recordings":
       // A block goes where the configuration of oqas.json says the blocks of its application are.

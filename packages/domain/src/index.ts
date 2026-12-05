@@ -365,15 +365,21 @@ export type {
   CalledArgument,
   ChainedBlock,
   ChainedRelay,
+  CrossedApplication,
   ImportedCall,
   InputSource,
   Journey,
   JourneyCode,
   JourneyData,
+  JourneyReading,
+  LinkPassage,
+  PassedLink,
   RelayStep,
   WrittenExpression,
 } from "./blocks/journey.ts";
 export { journeyChain, type ChainableBlock } from "./blocks/journey-chain.ts";
+export { journeyPassage } from "./blocks/journey-passage.ts";
+export { UnknownJourneyError } from "./blocks/unknown-journey-error.ts";
 export {
   PRESSED_KEYS,
   type BrowsedPage,

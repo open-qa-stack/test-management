@@ -19,6 +19,7 @@ import type { DesignedTests } from "../reviews/designed-tests.ts";
 import type { TestReviews } from "../reviews/test-reviews.ts";
 import type { Defects } from "../defects/defects.ts";
 import type { AgentMemory } from "../memory/agent-memory.ts";
+import type { JourneyReadings } from "../blocks/journey-readings.ts";
 import type { RepositoryBlocks } from "../blocks/repository-blocks.ts";
 import type { RepositorySync } from "../repository/repository-sync.ts";
 import type { RepositoryTests } from "../tests/repository-tests.ts";
@@ -41,6 +42,7 @@ export interface EngineClasses {
   readonly KnowledgeMapping: KnowledgeMapping;
   readonly RepositoryTests: RepositoryTests;
   readonly RepositoryBlocks: RepositoryBlocks;
+  readonly JourneyReadings: JourneyReadings;
   readonly RecordingBlocks: RecordingBlocks;
   readonly RepositorySync: RepositorySync;
   readonly TestReviews: TestReviews;

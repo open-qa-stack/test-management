@@ -19,6 +19,7 @@ const WORDED: ReadonlySet<string> = new Set<Exclude<ProblemCode, "error">>([
   "unknown_capture",
   "unknown_trace",
   "unknown_test",
+  "unknown_journey",
   "test_change_refused",
   "unknown_execution",
   "unknown_proposal",

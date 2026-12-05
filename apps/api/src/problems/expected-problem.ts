@@ -15,6 +15,7 @@ import {
   StaleRevisionError,
   UnknownCaptureError,
   UnknownTraceError,
+  UnknownJourneyError,
   UnknownTestError,
   TestChangeRefusedError,
   UnknownDocumentError,
@@ -75,6 +76,9 @@ const NO_TRACE =
 /** What a client is told of a test the test repository does not hold. */
 const NO_TEST = "List the tests of the repository with GET /tests: a test is named by its path and its titles as it gives them.";
 
+/** What a client is told of a journey the catalogue does not hold. */
+const NO_JOURNEY = "List the journeys with GET /blocks: a journey is named by its path, relative to the root of the test repository.";
+
 /** What a client is told of a campaign the instance does not keep. */
 const NO_CAMPAIGN = "List the campaigns it keeps with GET /campaigns.";
 
@@ -133,6 +137,7 @@ export function expectedProblem(error: unknown): Problem | undefined {
   if (error instanceof UnknownCaptureError) return problemOf("unknown_capture", `${error.message} ${NO_CAPTURE}`);
   if (error instanceof UnknownTraceError) return problemOf("unknown_trace", `${error.message} ${NO_TRACE}`);
   if (error instanceof UnknownTestError) return problemOf("unknown_test", `${error.message} ${NO_TEST}`);
+  if (error instanceof UnknownJourneyError) return problemOf("unknown_journey", `${error.message} ${NO_JOURNEY}`);
   if (error instanceof TestChangeRefusedError) return problemOf("test_change_refused", error.message);
   if (error instanceof UnknownExecutionError) return problemOf("unknown_execution", `${error.message} ${NO_EXECUTION}`);
   if (error instanceof UnknownProposalError) return problemOf("unknown_proposal", `${error.message} ${NO_PROPOSAL}`);

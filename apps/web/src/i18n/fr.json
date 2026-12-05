@@ -450,6 +450,7 @@
     "unknown_trace": "Cette exécution du test n’a gardé aucune trace.",
     "unknown_capture": "Cette exécution du test n’a joint aucune capture pour cette étape.",
     "unknown_test": "Le dépôt ne contient plus ce test : il a été renommé, déplacé ou supprimé depuis.",
+    "unknown_journey": "Le dépôt ne contient plus ce parcours : il a été renommé, déplacé ou supprimé depuis.",
     "test_change_refused": "Ce changement ne peut pas être écrit : le texte est vide ou trop long, un autre test du fichier porte déjà ce titre, ou le dépôt empêche de committer le fichier seul (fichier déjà modifié, pas de branche, fusion en cours…). Réglez cela dans le dépôt, puis réessayez.",
     "unknown_execution": "L’instance ne garde plus cette exécution.",
     "unknown_proposal": "Aucun test écrit par les agents ne porte plus cet identifiant.",
