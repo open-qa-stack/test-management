@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { type Page } from "playwright-core";
-import { readFacts, sameElement } from "../src/browser/element-facts.ts";
+import { holdsOne, readFacts, sameElement } from "../src/browser/element-facts.ts";
 import { readScope, type ScopeElement } from "../src/browser/element-scope.ts";
 import { MAX_ANNOTATED_ELEMENTS, MAX_SNAPSHOT_LENGTH, pageSnapshot } from "../src/browser/page-snapshot.ts";
 import { recommendTarget } from "../src/browser/recommended-target.ts";
@@ -224,6 +224,8 @@ describe("criterion 2 — a snapshot lists the elements one can act on, with rol
     assert.deepEqual(readFacts(element({}, { labels: null })), { testId: null, label: null, text: "" });
     const one = {};
     assert.deepEqual([sameElement(one, one), sameElement(one, {})], [true, false]);
+    const zone = { contains: (other: unknown) => other === one };
+    assert.deepEqual([holdsOne([zone], [{}, one]), holdsOne([zone], [{}]), holdsOne([], [one])], [true, false, false]);
   });
 
   it("marks an element the page replaced while the snapshot was taken, without failing the snapshot", async () => {

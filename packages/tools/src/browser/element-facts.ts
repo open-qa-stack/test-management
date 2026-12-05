@@ -43,3 +43,20 @@ export function readFacts(element: PageElement): ElementFacts {
 export function sameElement(found: unknown, expected: unknown): boolean {
   return found === expected;
 }
+
+/** What `holdsOne` reads of an element; the package is typed without the DOM library. */
+export interface Holder {
+  /** Whether it is a node, or holds it. */
+  contains(other: unknown): boolean;
+}
+
+/**
+ * Tells whether one of some elements holds one of others, or is it. Runs in the page.
+ *
+ * @param holders - The elements that may hold.
+ * @param inside - The elements that may be held.
+ * @returns Whether one of `holders` holds one of `inside`, or is it.
+ */
+export function holdsOne(holders: readonly Holder[], inside: readonly unknown[]): boolean {
+  return inside.some((element) => holders.some((holder) => holder.contains(element)));
+}

@@ -3,6 +3,7 @@ import { errors, type Browser, type Frame, type Locator, type Page, type Route }
 import { PageLog, type ConsoleEntry, type NetworkEntry } from "./page-log.ts";
 import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
 import { distinguishable } from "./recommended-target.ts";
+import { holdsOne } from "./element-facts.ts";
 import { renderedText } from "./rendered-text.ts";
 import { shortText } from "./short-text.ts";
 import { locate, targetCode, type NameMatch, type Target } from "./target.ts";
@@ -397,15 +398,4 @@ async function frameText(frame: Frame): Promise<string> {
   const fields = await frame.locator(SHOWN_FIELDS).all();
   const values = await Promise.all(fields.map((field) => field.inputValue()));
   return [await frame.locator(":root").evaluate(renderedText), ...values].join("\n");
-}
-
-/** What `holdsOne` reads of an element; the package is typed without the DOM library. */
-interface Holder {
-  /** Whether it is a node, or holds it. */
-  contains(other: unknown): boolean;
-}
-
-/** Tells whether one of some elements holds one of others, or is it. Runs in the page. */
-function holdsOne(holders: readonly Holder[], inside: readonly unknown[]): boolean {
-  return inside.some((element) => holders.some((holder) => holder.contains(element)));
 }
