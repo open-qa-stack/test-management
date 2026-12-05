@@ -154,11 +154,14 @@ describe("the outline of a test", () => {
     );
   });
 
-  it("reads a block given a fixture the test takes as an action, such as the one of another application of a journey", async () => {
+  it("reads a block given a fixture the test takes as an action, alone or in an object, such as the one of another application of a journey", async () => {
     const text = [
       `test("Journey", async ({ page, customerSelfService, ledger: books }, testInfo) => {`,
       `  await signIn(customerSelfService);`,
       `  await openBooks(books.page, "2026");`,
+      `  await openOrders({ page: books.page, ...defaults, year: 2026 });`,
+      `  await signOut({ customerSelfService });`,
+      `  await note({ year: 2026 });`,
       `  log(customerSelfService.name());`,
       `  note(testInfo);`,
       `});`,
@@ -166,7 +169,7 @@ describe("the outline of a test", () => {
     const outline = await outlineOf(text);
     assert.deepEqual(
       outline.actions.map((start) => text.slice(start).split("(")[0]),
-      ["signIn", "openBooks"],
+      ["signIn", "openBooks", "openOrders", "signOut"],
     );
   });
 });

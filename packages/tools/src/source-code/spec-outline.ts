@@ -188,6 +188,17 @@ function rootOf(node: Node): Node {
   return node.type === "member_expression" ? rootOf(node.childForFieldName("object")!) : node;
 }
 
+/** The nodes that name a value: a name, and a name an object gives as its own key, `{ page }`. */
+const NAMES = new Set(["identifier", "shorthand_property_identifier"]);
+
+/** The values an argument gives: itself, or each value of an object, `{ page, books: ledger.page }`. */
+function givenBy(argument: Node): Node[] {
+  if (argument.type !== "object") return [argument];
+  return argument.namedChildren.flatMap((entry) =>
+    entry!.type === "shorthand_property_identifier" ? [entry!] : entry!.type === "pair" ? [entry!.childForFieldName("value")!] : [],
+  );
+}
+
 /**
  * Whether a call acts on the application: one of the action methods, a call of the client of the API or a request
  * sent with the context of one, or a function a fixture that acts, or one of its members, is given to, neither a step
@@ -203,7 +214,11 @@ function acts(call: Node, fixtures: readonly string[]): boolean {
   return (
     !isStep(call) &&
     !isExpect(callee) &&
-    call.childForFieldName("arguments")!.namedChildren.some((argument) => fixtures.some((fixture) => isIdentifier(rootOf(argument!), fixture)))
+    call
+      .childForFieldName("arguments")!
+      .namedChildren.flatMap((argument) => givenBy(argument!))
+      .map(rootOf)
+      .some((root) => NAMES.has(root.type) && fixtures.includes(root.text))
   );
 }
 
