@@ -43,7 +43,7 @@ describe("the step a gesture makes", () => {
     assert.equal("locator" in stepOf({ kind: "click" }, PAGE, AT, UI), false);
   });
 
-  it("expects the value of a field, the text of an element, the start of a long one, or the element itself", () => {
+  it("expects the value of a field, the text of an element, the start of a long one, a text held, a count, or the element itself, or not", () => {
     const expect = (shown: Extract<StepAction, { kind: "expect" }>["shown"], locator: string | null = ASK) =>
       stepOf({ kind: "expect", ...(locator === null ? {} : { locator }), shown }, PAGE, AT, UI);
     assert.deepEqual(expect({ value: "Lyon" }), {
@@ -61,6 +61,20 @@ describe("the step a gesture makes", () => {
       ["x".repeat(MAX_EXPECTED_TEXT), `await expect(${ASK}).toContainText("${"x".repeat(MAX_EXPECTED_TEXT)}");`],
     );
     assert.deepEqual(expect(undefined), { at: AT, page: PAGE, kind: "expect", locator: ASK, code: `await expect(${ASK}).toBeVisible();` });
+    // A text held, a count, and what is expected not to be.
+    assert.deepEqual(
+      [expect({ contains: "Quote" }), expect({ contains: long }), expect({ count: 3 })].map(({ value, code }) => [value, code]),
+      [
+        ["Quote", `await expect(${ASK}).toContainText("Quote");`],
+        ["x".repeat(MAX_EXPECTED_TEXT), `await expect(${ASK}).toContainText("${"x".repeat(MAX_EXPECTED_TEXT)}");`],
+        ["3", `await expect(${ASK}).toHaveCount(3);`],
+      ],
+    );
+    const not = (shown: Extract<StepAction, { kind: "expect" }>["shown"]) => stepOf({ kind: "expect", locator: ASK, shown, not: true }, PAGE, AT, UI).code;
+    assert.deepEqual(
+      [not(undefined), not({ text: long }), not({ count: 0 })],
+      [`await expect(${ASK}).toBeHidden();`, `await expect(${ASK}).not.toHaveText("${long}");`, `await expect(${ASK}).not.toHaveCount(0);`],
+    );
     assert.deepEqual(expect({ text: "Sent" }, null), {
       at: AT,
       page: PAGE,

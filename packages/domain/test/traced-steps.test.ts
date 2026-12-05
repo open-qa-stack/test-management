@@ -85,19 +85,33 @@ describe("the steps of a recording a traced run makes", () => {
     });
   });
 
-  it("expect what the run expected visible, or to hold a text or a value", () => {
+  it("expect what the run expected visible or hidden, to hold a text or a value, to contain a text, to find so many elements, or not to", () => {
     const expected = (expression: string, more: Record<string, unknown> = {}) => done("expect", { locator: SAVE, params: { expression, ...more } });
     assert.deepEqual(
       lines([
         expected("to.be.visible"),
         expected("to.have.text", { expectedText: [{ string: "Save" }] }),
         expected("to.have.value", { expectedText: [{ string: "12" }] }),
+        expected("to.have.text", { expectedText: [{ string: "Sa", matchSubstring: true }] }),
+        expected("to.have.count", { expectedNumber: 2 }),
+        expected("to.be.hidden"),
+        expected("to.be.visible", { isNot: true }),
+        expected("to.be.hidden", { isNot: true }),
+        expected("to.have.text", { expectedText: [{ string: "Saved" }], isNot: true }),
+        expected("to.have.count", { expectedNumber: 0, isNot: true }),
         done("expect", { params: { expression: "to.be.visible" } }),
       ]),
       [
         `expect await expect(${SAVE_CODE}).toBeVisible();`,
         `expect await expect(${SAVE_CODE}).toHaveText("Save");`,
         `expect await expect(${SAVE_CODE}).toHaveValue("12");`,
+        `expect await expect(${SAVE_CODE}).toContainText("Sa");`,
+        `expect await expect(${SAVE_CODE}).toHaveCount(2);`,
+        `expect await expect(${SAVE_CODE}).toBeHidden();`,
+        `expect await expect(${SAVE_CODE}).toBeHidden();`,
+        `expect await expect(${SAVE_CODE}).toBeVisible();`,
+        `expect await expect(${SAVE_CODE}).not.toHaveText("Saved");`,
+        `expect await expect(${SAVE_CODE}).not.toHaveCount(0);`,
         "expect // no locator tells the element apart: give it a label, a role and name, or a test id.",
       ],
     );
@@ -149,8 +163,9 @@ describe("the steps of a recording a traced run makes", () => {
     assert.deepEqual(
       lines([
         done("click", { locator: SAVE }),
-        done("expect", { locator: SAVE, params: { expression: "to.be.visible", isNot: true } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.count" } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.text", expectedText: [{ string: "save", ignoreCase: true }] } }),
+        done("expect", { locator: SAVE, params: { expression: "to.be.checked" } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.text" } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.text", expectedText: "Save" } }),
         done("expect", { locator: SAVE, params: { expression: "to.have.value", expectedText: [{ regexSource: "1+" }] } }),

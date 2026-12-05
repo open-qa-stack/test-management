@@ -15,14 +15,17 @@ export type ReplayAction =
   | { readonly kind: "fill"; readonly element: DesignatedElement; readonly value: Given }
   | { readonly kind: "type"; readonly text: Given }
   | { readonly kind: "press"; readonly key: PressedKey }
-  | { readonly kind: "expect"; readonly element: DesignatedElement; readonly shows?: Shows }
+  | { readonly kind: "expect"; readonly element: DesignatedElement; readonly shows?: Shows; readonly not?: boolean }
   | { readonly kind: "back" | "forward" | "reload" };
 
-/** What an element is expected to show: the value of a field, its text whole, or a text it holds; it is only expected visible otherwise. */
-export type Shows = { readonly value: string } | { readonly text: string } | { readonly contains: string };
+/**
+ * What an element is expected to show: the value of a field, its text whole, a text it holds, or how many elements its
+ * locator finds; it is only expected visible otherwise — or hidden, when it is expected not to be.
+ */
+export type Shows = { readonly value: string } | { readonly text: string } | { readonly contains: string } | { readonly count: number };
 
-/** The check of the line of a step that expects what an element shows. */
-const CHECK = /\.(toHaveValue|toHaveText|toContainText)\(/;
+/** The check of the line of a step that expects what an element shows, after its locator, and whether it is expected not to. */
+const CHECK = /^(not\.)?(toBeVisible|toBeHidden|toHaveValue|toHaveText|toContainText|toHaveCount)\(/;
 
 /** A value a step gives: as it was recorded, or read from the variable that holds it. */
 export type Given = { readonly value: string } | { readonly variable: string };
@@ -77,10 +80,25 @@ function givenOf(step: RecordedStep): Given {
   return { variable };
 }
 
-/** What a step that expects what an element shows checks, as its line says it. */
-function showsOf(step: RecordedStep): { readonly shows?: Shows } {
-  const check = CHECK.exec(step.code)?.[1];
+/** What a step that expects what an element shows checks, as its line says it after its locator. */
+function showsOf(step: RecordedStep): { readonly shows?: Shows; readonly not?: boolean } {
+  const [, not, check] = CHECK.exec(step.code.slice(`await expect(${step.locator}).`.length)) ?? [];
   const value = step.value!;
-  if (check === undefined) return {};
-  return { shows: check === "toHaveValue" ? { value } : check === "toHaveText" ? { text: value } : { contains: value } };
+  switch (check) {
+    case "toBeHidden":
+      return { not: true };
+    case "toHaveValue":
+      return { shows: { value }, ...negated(not) };
+    case "toHaveText":
+      return { shows: { text: value }, ...negated(not) };
+    case "toContainText":
+      return { shows: { contains: value }, ...negated(not) };
+    case "toHaveCount":
+      return { shows: { count: Number(value) }, ...negated(not) };
+    default:
+      return {};
+  }
 }
+
+/** Whether a check is expected not to hold, as its line says it. */
+const negated = (not: string | undefined): { readonly not?: boolean } => (not === undefined ? {} : { not: true });

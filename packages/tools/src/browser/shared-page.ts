@@ -287,19 +287,40 @@ export class SharedPage {
       case "press":
         return keyboard.press(action.key);
       case "expect":
-        return this.#expected(locate(this.#page, action.element), action.shows);
+        return this.#expected(locate(this.#page, action.element), action.shows, action.not === true);
     }
   }
 
-  /** Checks that an element is visible, and shows what a step expects of it. */
-  async #expected(element: Locator, shows: Shows | undefined): Promise<void> {
-    await element.waitFor({ state: "visible" });
+  /**
+   * Checks that an element is visible, and shows what a step expects of it — or does not, when it is expected not to:
+   * an element expected not visible is waited hidden; how many elements a locator finds is waited for.
+   */
+  async #expected(element: Locator, shows: Shows | undefined, not: boolean): Promise<void> {
+    if (shows !== undefined && "count" in shows) return this.#counted(element, shows.count, not);
+    await element.waitFor({ state: not && shows === undefined ? "hidden" : "visible" });
     if (shows === undefined) return;
     const value = await element.evaluate(shownValue);
     const shown = value ?? (await element.innerText()).replaceAll(/\s+/g, " ").trim();
     const expected = "value" in shows ? shows.value : "text" in shows ? shows.text : shows.contains;
-    if ("contains" in shows ? shown.includes(expected) : shown === expected) return;
-    throw new BrowsingRefusedError(`The element shows ${JSON.stringify(shown)}, where the recording expects ${JSON.stringify(expected)}.`);
+    if (("contains" in shows ? shown.includes(expected) : shown === expected) !== not) return;
+    throw new BrowsingRefusedError(
+      `The element shows ${JSON.stringify(shown)}, where the recording expects ${not ? "anything but " : ""}${JSON.stringify(expected)}.`,
+    );
+  }
+
+  /** Waits for a locator to find so many elements, or checks that it does not. */
+  async #counted(elements: Locator, count: number, not: boolean): Promise<void> {
+    if (!not) {
+      const found = async () => {
+        if (count > 0) await elements.nth(count - 1).waitFor({ state: "attached" });
+        await elements.nth(count).waitFor({ state: "detached" });
+      };
+      return found().catch(async () => {
+        throw new BrowsingRefusedError(`The page shows ${await elements.count()} of the element, where the recording expects ${count}.`);
+      });
+    }
+    if ((await elements.count()) === count)
+      throw new BrowsingRefusedError(`The page shows ${count} of the element, where the recording expects any other number.`);
   }
 
   /** Opens an address, absolute or relative to the user interface. */
