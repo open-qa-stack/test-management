@@ -13,6 +13,7 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`. A cl
 | `GET /api/sessions/:id` | One session. |
 | `GET /api/sessions/:id/events` | The events of a session, as a stream of server-sent events. |
 | `GET /api/sessions/:id/screen` | The pages the agents of a session drive, live, as a stream of server-sent events. |
+| `POST /api/sessions/:id/screen/designation` | Tells how a test finds an element of a page the agents drive, to comment on it. |
 | `POST /api/sessions` | Asks for a session. |
 | `POST /api/sessions/:id/messages` | Sends a message to a session that goes on. |
 | `POST /api/sessions/:id/resumption` | Resumes a session that ended, for a new turn on a message. |
@@ -98,6 +99,8 @@ cache-control: no-store
 ## Events
 
 `GET /api/sessions/:id/screen` answers `text/event-stream` too: what rrweb records of the page of each application the agents of the session drive, `{ "kind": "page", "application", "generation", "event" }` — the pages open recorded whole again first, so that a person who comes late sees them — then `{ "kind": "ended" }` once the run ended, after which the stream closes. A session that waits its turn tells nothing until it starts, and one that ended tells `ended` at once. Only the process that runs a session sees its pages: one another process hosts tells nothing. Nothing of it is kept: a person who was not watching sees nothing of it afterwards. A comment line keeps the connection open while nothing happens.
+
+`POST /api/sessions/:id/screen/designation` tells how a test finds the element of a page the agents drive that a person designates by its node, `{ "application": "web", "generation": 2, "node": 42 }`, as the screen gives them, without acting on it: `{ "page": …, "element": …, "code": "page.getByRole(…)" }`, without `element` nor `code` when no locator tells it apart. The console sends then what the person says of it as a message, with the locator. A body without them is refused, `400 invalid_request`; an application whose page the agents have not open in this process, a generation past and a node no longer on the page, `422 browsing_refused`, which says to designate it again.
 
 `GET /api/sessions/:id/events` answers `text/event-stream`: every event of the session in the order of their identifiers, then each new one as it happens. Each event is one message, whose `id` is the identifier of the event and whose data is the event as JSON:
 
@@ -374,6 +377,7 @@ The routes hold no rule of the sessions. Each calls one operation of `Sessions`,
 | `GET /api/sessions/:id` | `session(id)` |
 | `GET /api/sessions/:id/events` | `events(id, after)`, whose events the API sends as they are told |
 | `GET /api/sessions/:id/screen` | `screen(id, listener)`, whose events the API sends as they are told |
+| `POST /api/sessions/:id/screen/designation` | `designate(id, application, generation, node)` |
 | `POST /api/sessions` | `open(opening)` |
 | `POST /api/sessions/:id/messages` | `say(id, message)` |
 | `POST /api/sessions/:id/resumption` | `resume(id, message)` |

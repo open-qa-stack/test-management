@@ -248,6 +248,8 @@ A message may reach the inbox more than once — dropped by `say`, it is also am
 
 `screen(id, listener)` tells the person who follows a session what its agents see: the browser tools of each application record its page with rrweb as they open it, and `AgentScreens` hands each event to the listeners of the session, in the memory of the process, as it comes — nothing is written to the store. A listener that comes while a page is open has it recorded whole again first. A session that waits its turn tells nothing until it runs, and one that ended tells `{ kind: "ended" }` at once; one another process hosts tells nothing, since its pages are in that process; the end of the run tells it to each listener, which then hears nothing more. The function `screen` returns stops following.
 
+`designate(id, application, generation, node)` tells how a test finds an element of the page of an application the agents drive, by the node rrweb gave it in a generation of that page, without acting on it, so that a person comments on it: it is refused when the agents have no page of that application open in this process, when the page changed since that generation, and when the element is no longer on it.
+
 ### The end of a session
 
 | What happened | How the session ends |

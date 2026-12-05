@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { Application } from "@open-qa-stack/domain";
+import type { Application, Designation } from "@open-qa-stack/domain";
 import { REFUSED } from "../src/browser/page-log.ts";
 import { browserTools } from "../src/index.ts";
 import { ENV, site, elsewhere, api, screenshots, downPort, applications, withTools, page, reject, eventually } from "./browser-tools-support.ts";
@@ -18,10 +18,19 @@ describe("criterion 1 — a session gets the browser tools of each declared appl
 
   it("shows a watcher what rrweb records of each page the agent drives, and records it whole again when asked", async () => {
     const told: [string, number, number][] = [];
+    const wholes: unknown[] = [];
     const opened = new Map<string, () => Promise<void>>();
+    let designate: (generation: number, node: number) => Promise<Designation> = () => Promise.reject(new Error("No page."));
     const watch = {
-      opened: (application: string, recordAgain: () => Promise<void>) => void opened.set(application, recordAgain),
-      told: (application: string, event: unknown, generation: number) => void told.push([application, (event as { type: number }).type, generation]),
+      opened: (application: string, recordAgain: () => Promise<void>, designating: typeof designate) => {
+        opened.set(application, recordAgain);
+        designate = designating;
+      },
+      told: (application: string, event: unknown, generation: number) => {
+        const { type, data } = event as { type: number; data?: { node?: unknown } };
+        if (type === 2) wholes.push(data!.node);
+        told.push([application, type, generation]);
+      },
     };
     await withTools(
       async (tool) => {
@@ -42,6 +51,17 @@ describe("criterion 1 — a session gets the browser tools of each declared appl
           (events) => events.some(([, , generation]) => generation === 2),
         );
         assert.ok(told.some(([application, type, generation]) => application === "shop" && type === 4 && generation === 2));
+        // A person who follows designates an element of the page by its node: a test finds it by its locator.
+        await eventually(
+          async () => wholes.length,
+          (count) => count === 2,
+        );
+        const signIn = nodeOf(wholes[1], (node) => node.tagName === "button" && textOf(node) === "Sign in");
+        const head = nodeOf(wholes[1], (node) => node.tagName === "head");
+        assert.deepEqual((await designate(2, signIn)).code, 'page.getByRole("button", { name: "Sign in", exact: true })');
+        assert.equal((await designate(2, head)).code, undefined);
+        await assert.rejects(designate(1, signIn), /The page changed since it was shown/);
+        await assert.rejects(designate(2, 99_999), /That element is no longer on the page/);
       },
       { watch },
     );
@@ -200,3 +220,22 @@ describe("criterion 1 — a session gets the browser tools of each declared appl
     await reject(call, /too late/);
   });
 });
+
+/** A node of the document whole rrweb recorded. */
+interface RecordedNode {
+  readonly id: number;
+  readonly tagName?: string;
+  readonly textContent?: string;
+  readonly childNodes?: readonly RecordedNode[];
+}
+
+/** The text of a node of a document whole rrweb recorded. */
+function textOf(node: RecordedNode): string {
+  return (node.textContent ?? "") + (node.childNodes ?? []).map(textOf).join("");
+}
+
+/** The identifier of the first node of a document whole rrweb recorded that the test given picks. */
+function nodeOf(whole: unknown, picked: (node: RecordedNode) => boolean): number {
+  const walk = (node: RecordedNode): number | undefined => (picked(node) ? node.id : (node.childNodes ?? []).map(walk).find((id) => id !== undefined));
+  return walk(whole as RecordedNode)!;
+}

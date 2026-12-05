@@ -1,6 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { errors, type Browser, type Frame, type Locator, type Page, type Route } from "playwright-core";
 import { PageLog, type ConsoleEntry, type NetworkEntry } from "./page-log.ts";
+import { designatedNode } from "./designated-node.ts";
 import { PageRecording, type PageWatcher } from "./page-recorder.ts";
 import { recordAgain } from "./page-scripts.ts";
 import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
@@ -116,8 +117,12 @@ export class ApplicationPage {
     page.on("requestfailed", () => opened.pending--);
     await context.route("**/*", (route) => opened.guard(route));
     if (watcher !== undefined) {
-      await PageRecording.start(context, (event, generation) => watcher.told(scope.applicationId, event, generation));
-      watcher.opened(scope.applicationId, () => page.evaluate(recordAgain));
+      const recording = await PageRecording.start(context, (event, generation) => watcher.told(scope.applicationId, event, generation));
+      watcher.opened(
+        scope.applicationId,
+        () => page.evaluate(recordAgain),
+        (generation, node) => designatedNode(page, recording.generation, generation, node),
+      );
     }
     try {
       await page.goto(scope.uiUrl);

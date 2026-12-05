@@ -1,3 +1,4 @@
+import type { Designation } from "@open-qa-stack/domain";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -48,8 +49,9 @@ export interface PageWatcher {
    *
    * @param application - The identifier of the application.
    * @param recordAgain - Has the page record its document whole again, for one who starts to follow it.
+   * @param designate - Tells how a test finds an element of the page, by its node in the generation a person saw.
    */
-  opened(application: string, recordAgain: () => Promise<void>): void;
+  opened(application: string, recordAgain: () => Promise<void>, designate: (generation: number, node: number) => Promise<Designation>): void;
   /** An event rrweb recorded of the page of an application, and the generation of its document, from 1. */
   told(application: string, event: unknown, generation: number): void;
 }

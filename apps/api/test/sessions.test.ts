@@ -5,6 +5,7 @@ import type { HttpAdapterHost } from "@nestjs/core";
 import { LaunchRefusedError, SessionEndedError, SessionStateError, UnknownSessionError } from "@open-qa-stack/domain";
 import type {
   AgentScreenEvent,
+  Designation,
   MessageReceipt,
   Problem,
   ProblemCode,
@@ -97,6 +98,11 @@ class OneSession {
     // What the pages tell before the stream is subscribed to waits for it.
     listener({ kind: "page", application: "shop", generation: 1, event: { type: 4 } });
     return () => void this.asked.push(["left", id]);
+  }
+
+  async designate(id: string, application: string, generation: number, node: number): Promise<Designation> {
+    this.asked.push(["designate", id, application, generation, node]);
+    return { page: { url: "http://localhost:3000/", title: "Shop" }, element: { role: "button", name: "Ask" }, code: 'page.getByRole("button")' };
   }
 
   async open(opening: SessionOpening): Promise<Session> {
@@ -487,6 +493,15 @@ describe("the controllers of the project and of the sessions", () => {
       ["screen", SESSION.id],
       ["left", SESSION.id],
     ]);
+  });
+
+  it("tell how a test finds an element of a page the agents drive, designated by its application and its node, and refuse a body that names none", async () => {
+    const source = new OneSession();
+    const { controller } = controllerOf(source);
+    assert.equal((await controller.designate(SESSION.id, { application: "shop", generation: 2, node: 7 })).code, 'page.getByRole("button")');
+    assert.deepEqual(source.asked, [["designate", SESSION.id, "shop", 2, 7]]);
+    for (const body of [{ generation: 2, node: 7 }, { application: "", generation: 2, node: 7 }, { application: "shop" }, ["shop"]])
+      assert.throws(() => controller.designate(SESSION.id, body), /give application, generation and node/, JSON.stringify(body));
   });
 
   it("open a stream on the identifier it resumes after and the time to wait before reconnecting, send each event under its identifier, then end", async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 import type { Api } from "./built-console.ts";
 import { builtConsole } from "./in-browser.ts";
 import { PlayedInstance } from "./played-instance.ts";
@@ -122,19 +122,19 @@ describe("the code of the console is covered in full", () => {
     assert.deepEqual(application!.uncovered, []);
   });
 
-  it("runs every line of the screen of the agents in Chromium: the page of each application they drive, live, to the end of the run", async () => {
+  it("runs every line of the screen of the agents in Chromium: the page of each application they drive, live, what a person comments on an element of it, to the end of the run", async () => {
     const instance = new PlayedInstance();
-    const document = (application: string, width?: number) => [
+    const document = (application: string, width?: number, generation = 1) => [
       {
         kind: "page",
         application,
-        generation: 1,
+        generation,
         event: { type: 4, data: { href: "http://localhost:3000/", ...(width === undefined ? {} : { width }) }, timestamp: 1 },
       },
       {
         kind: "page",
         application,
-        generation: 1,
+        generation,
         event: {
           type: 2,
           timestamp: 2,
@@ -144,7 +144,21 @@ describe("the code of the console is covered in full", () => {
               type: 0,
               id: 1,
               childNodes: [
-                { type: 2, id: 2, tagName: "html", attributes: {}, childNodes: [{ type: 2, id: 3, tagName: "body", attributes: {}, childNodes: [] }] },
+                {
+                  type: 2,
+                  id: 2,
+                  tagName: "html",
+                  attributes: {},
+                  childNodes: [
+                    {
+                      type: 2,
+                      id: 3,
+                      tagName: "body",
+                      attributes: {},
+                      childNodes: [{ type: 2, id: 4, tagName: "button", attributes: {}, childNodes: [{ type: 3, id: 5, textContent: "Sign in" }] }],
+                    },
+                  ],
+                },
               ],
             },
           },
@@ -153,9 +167,42 @@ describe("the code of the console is covered in full", () => {
     ];
     let connections = 0;
     let over = false;
+    // Once asked, the next connection tells the page of admin anew, as a page loaded again does.
+    let again: "asked" | "told" | undefined;
+    const designations: unknown[] = [];
+    let refusals = 1;
     const screened: Api = (request) => {
+      if (request.path === `/api/sessions/${SESSION_ID}/screen/designation`) {
+        designations.push(JSON.parse(request.body!));
+        // The first element designated is refused, the next has no locator, the last has one.
+        if (designations.length === 1)
+          return {
+            status: 422,
+            contentType: "application/problem+json",
+            body: JSON.stringify({ status: 422, code: "browsing_refused", detail: "That element is no longer on the page." }),
+          };
+        const page = { url: "http://localhost:3000/", title: "Sign in" };
+        return { body: JSON.stringify(designations.length === 2 ? { page } : { page, code: 'page.getByRole("button", { name: "Sign in" })' }) };
+      }
+      if (request.path === `/api/sessions/${SESSION_ID}/messages` && refusals > 0) {
+        refusals -= 1;
+        return {
+          status: 409,
+          contentType: "application/problem+json",
+          body: JSON.stringify({ status: 409, code: "error", detail: "The session no longer goes on." }),
+        };
+      }
       if (request.path !== `/api/sessions/${SESSION_ID}/screen`) return instance.api(request);
       connections += 1;
+      if (again === "asked") {
+        again = "told";
+        return {
+          contentType: "text/event-stream",
+          body: `: screen\n\n${document("admin", undefined, 2)
+            .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+            .join("")}`,
+        };
+      }
       // The first connection tells an event before any document, the pages of two applications, then is cut; the next ones
       // tell nothing until the run is over.
       const told = over
@@ -170,14 +217,49 @@ describe("the code of the console is covered in full", () => {
           : [];
       return { contentType: "text/event-stream", body: `: screen\n\n${told.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
     };
-    const [view] = await app().measure(
-      ["src/agent/agent-view.tsx"],
+    const [view, comment] = await app().measure(
+      ["src/agent/agent-view.tsx", "src/agent/agent-screen.tsx"],
       async (page) => {
         await page.goto(`http://console.test/#/agent/sessions/${SESSION_ID}`);
         await page.getByRole("link", { name: "Voir le navigateur" }).click();
         await page.getByRole("dialog", { name: "Navigateur de l’agent" }).waitFor();
         await page.getByRole("status").filter({ hasText: "Page de admin" }).waitFor();
         await page.getByRole("status").filter({ hasText: "Connexion perdue, reprise…" }).first().waitFor();
+        // The person comments on an element: they start, take it back, start again, then designate it.
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Commenter une zone" }).click();
+        await dialog.getByRole("status").filter({ hasText: "Cliquez l’élément de la page à commenter." }).waitFor();
+        await dialog.getByRole("button", { name: "Annuler" }).click();
+        await dialog.getByRole("button", { name: "Commenter une zone" }).click();
+        const button = dialog.frameLocator("iframe").getByRole("button", { name: "Sign in" });
+        await button.click();
+        await dialog.getByRole("status").filter({ hasText: "That element is no longer on the page." }).waitFor();
+        // A page loaded again while the person designates lets them designate in it.
+        again = "asked";
+        await vi.waitFor(() => assert.equal(again, "told"), { timeout: 15_000 });
+        await button.click();
+        await dialog.getByText("Élément qu’aucun localisateur ne distingue.").waitFor();
+        const words = dialog.getByRole("textbox", { name: "Ce que vous en dites aux agents" });
+        const send = dialog.getByRole("button", { name: "Envoyer aux agents" });
+        await words.fill("   ");
+        await send.click();
+        await words.fill("Too small.");
+        await send.click();
+        await dialog.getByRole("alert").filter({ hasText: "The session no longer goes on." }).waitFor();
+        await send.click();
+        await dialog.getByRole("status").filter({ hasText: "Commentaire envoyé aux agents." }).waitFor();
+        await dialog.getByRole("button", { name: "Commenter une zone" }).click();
+        await button.click();
+        await dialog.getByText('Élément : page.getByRole("button", { name: "Sign in" })').waitFor();
+        await words.fill("This button stays grey.");
+        await send.click();
+        await dialog.getByRole("status").filter({ hasText: "Commentaire envoyé aux agents." }).waitFor();
+        assert.match(instance.said.at(-2)!.text, /^Too small\.\n\nThe person says this of an element no locator tells apart, on the page Sign in/);
+        assert.deepEqual(designations.at(-1), { application: "admin", generation: 2, node: 4 });
+        assert.equal(
+          instance.said.at(-1)?.text,
+          'This button stays grey.\n\nThe person says this of the element page.getByRole("button", { name: "Sign in" }), on the page Sign in (http://localhost:3000/) the agents drive.',
+        );
         over = true;
         await page.getByRole("status").filter({ hasText: "La session est terminée : plus rien à suivre." }).waitFor();
         await page.setViewportSize({ width: 600, height: 800 });
@@ -187,6 +269,7 @@ describe("the code of the console is covered in full", () => {
       screened,
     );
     assert.deepEqual(view!.uncovered, []);
+    assert.deepEqual(comment!.uncovered, []);
   });
 
   it("runs every line of the button that copies the branch of a session or the link of a trace, which says when the browser refuses", async () => {

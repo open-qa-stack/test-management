@@ -10,8 +10,16 @@ describe("the pages the agents of a session drive, as a person follows them", ()
     // Events no one follows are dropped.
     watch.told("shop", { type: 4 }, 1);
     const again: string[] = [];
-    watch.opened("shop", async () => void again.push("shop"));
-    watch.opened("desk", () => Promise.reject(new Error("The page is closed.")));
+    watch.opened(
+      "shop",
+      async () => void again.push("shop"),
+      async (generation, node) => ({ page: { url: `/${generation}/${node}`, title: "Shop" } }),
+    );
+    watch.opened(
+      "desk",
+      () => Promise.reject(new Error("The page is closed.")),
+      () => Promise.reject(new Error("The page is closed.")),
+    );
     const told: AgentScreenEvent[] = [];
     const leave = await screens.follow("s-1", (event) => told.push(event));
     // A follower that fails keeps no other from what comes.
@@ -19,6 +27,10 @@ describe("the pages the agents of a session drive, as a person follows them", ()
       throw new Error("Gone.");
     });
     assert.deepEqual(again, ["shop", "shop"]);
+    // A person who follows designates an element of a page the agents drive, by its node.
+    assert.deepEqual(await screens.designate("s-1", "shop", 2, 7), { page: { url: "/2/7", title: "Shop" } });
+    await assert.rejects(screens.designate("s-1", "back", 2, 7), /The agents have no page of back open here/);
+    await assert.rejects(screens.designate("s-9", "shop", 2, 7), /The agents have no page of shop open here/);
     watch.told("shop", { type: 2 }, 2);
     leave();
     watch.told("shop", { type: 3 }, 2);

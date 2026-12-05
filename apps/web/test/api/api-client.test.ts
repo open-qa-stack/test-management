@@ -488,6 +488,16 @@ describe("the client of the API", () => {
     );
   });
 
+  it("designates an element of a page the agents drive by a post on the screen of the session", async () => {
+    const designation = { page: { url: "http://localhost:3000/", title: "Sign in" }, code: 'page.getByRole("button")' };
+    const { client, calls } = clientOf(() => json(designation));
+    assert.deepEqual(await client.designateOnScreen("a/b", "web", 2, 4), designation);
+    assert.deepEqual(
+      calls.map(([path, init]) => [path, init?.method, init?.body]),
+      [["/api/sessions/a%2Fb/screen/designation", "POST", JSON.stringify({ application: "web", generation: 2, node: 4 })]],
+    );
+  });
+
   it("says a session that just ended takes no more message", async () => {
     const { client } = clientOf(() => problem("session_ended", 409));
     await assert.rejects(client.say("oqas-1", { text: "sans le profil" }), (error: unknown) => {
