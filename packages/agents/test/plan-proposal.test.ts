@@ -828,6 +828,17 @@ describe("the gates of a plan", () => {
     );
   });
 
+  it("name the application that showed a value cited from another source", async () => {
+    const { proposal: made, screens, reads } = await proposal({}, false);
+    await reads.tools()[0]!.execute({});
+    await act(screens, "goto");
+    const cited = scenario("a", { sources: [{ source: "orders-db" }, { source: "shop" }], data: [{ value: "Lena Brook", from: "orders-db" }] });
+    assert.match(
+      ((await submit(made, { scenarios: [cited] })) as { error: string }).error,
+      /Refused \(PLAN-DATA\): no result of orders-db showed "Lena Brook" in this session, and shop did: give it from "shop", the source that showed it\./,
+    );
+  });
+
   it("refuse a source cited and never read, a value its source never showed, and a text no tool showed, until they were", async () => {
     const { proposal: made, screens, reads } = await proposal({}, false);
     const [search, query, guide] = reads.tools();

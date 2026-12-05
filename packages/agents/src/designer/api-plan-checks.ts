@@ -228,6 +228,16 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
     const where = `scenario ${id}, step ${at + 1}, ${JSON.stringify(step.action)},`;
     const cited = step.actions.map((number) => ({ number, done: watch.action(number) }));
     const wrong = cited.filter(({ done }) => done?.answer === undefined || done.application !== application);
+    // Calls of the API of another application: the scenario cannot hold them, whatever call it makes again.
+    if (wrong.length > 0 && wrong.every(({ done }) => done?.answer !== undefined)) {
+      const elsewhere = [...new Set(wrong.map(({ done }) => done!.application))].join(", ");
+      return [
+        {
+          code: "API-CALLS",
+          message: `${where} cites ${wrong.map(({ number }) => number).join(", ")}, calls of the API of ${elsewhere}: a scenario of an API calls the API of its application alone, ${application}. Plan the calls of ${elsewhere} in a scenario of its own, whose application is ${elsewhere}.`,
+        },
+      ];
+    }
     if (cited.length === 0 || wrong.length > 0)
       return [
         {

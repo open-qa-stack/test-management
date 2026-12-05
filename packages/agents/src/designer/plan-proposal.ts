@@ -1747,6 +1747,14 @@ export class PlanProposal {
 
   /** The refusal of a value its source never showed, with the last texts a knowledge source returned as what the gate would accept. */
   private dataRefusal(value: string, source: string, tool: string): Refusal {
+    // A value an application showed, cited as read from another source, such as the description of its API: the source is what is wrong.
+    const { screens, applications } = this.rules;
+    const by = applications.filter((application) => application !== source && screens.shows(application, value));
+    if (by.length > 0)
+      return {
+        code: "PLAN-DATA",
+        message: `no result of ${source} showed "${value}" in this session, and ${by.join(", ")} did: give it from "${by[0]!}", the source that showed it.`,
+      };
     const message = `no result of ${source} showed "${value}" in this session. Read it first with ${tool}, or correct the value. A value the test invents has from "${MADE_UP}".`;
     const last = this.rules.reads.last(source, LAST_TEXTS).map((text) => `- ${text.length > MAX_TOLD_TEXT ? `${text.slice(0, MAX_TOLD_TEXT)}…` : text}`);
     return last.length === 0
