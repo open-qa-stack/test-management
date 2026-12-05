@@ -179,9 +179,11 @@ describe("the browsers of the instance, over HTTP", () => {
     assert.deepEqual([made.status, ((await made.json()) as Block).path], [201, "apps/shop/blocks/sign-in.ts"]);
     assert.deepEqual(
       await Promise.all(
-        [block(), block("2 ways"), sent("/recordings/nope/block", "POST", { title: "Sign in" })].map(async (response) => (await response).status),
+        [block(), sent(`/recordings/${kept.id}/block`, "POST", ["Sign in"]), block("2 ways"), sent("/recordings/nope/block", "POST", { title: "Sign in" })].map(
+          async (response) => (await response).status,
+        ),
       ),
-      [400, 422, 404],
+      [400, 400, 422, 404],
     );
 
     assert.equal((await sent(`/browsers/${browser.id}`, "DELETE")).status, 204);
