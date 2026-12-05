@@ -52,6 +52,16 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       (error: ApiError) => setMarking({ refusal: error.message }),
     );
   };
+  const cut = (number: number): void => {
+    setMarking({ pending: true });
+    api.cutStep(id, number).then(
+      (kept) => {
+        setMarked(kept);
+        setMarking({});
+      },
+      (error: ApiError) => setMarking({ refusal: error.message }),
+    );
+  };
   const shown = marked === undefined ? recording : { ...recording, value: marked };
   const [making, setMaking] = useState<Omit<BlockControls, "make">>({});
   const make = (title: string): void => {
@@ -61,7 +71,9 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
       (error: ApiError) => setMaking({ refusal: error.message }),
     );
   };
-  return <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, ...marking }} blocks={{ make, ...making }} />;
+  return (
+    <RecordingScreen project={project} recording={shown} controls={{ start, ...starting }} marking={{ mark, cut, ...marking }} blocks={{ make, ...making }} />
+  );
 }
 
 /**

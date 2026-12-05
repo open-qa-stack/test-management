@@ -785,6 +785,15 @@ export class ApiClient {
   }
 
   /**
+   * Cuts a step out of a recording: those after it move up a number.
+   *
+   * @returns The recording, its steps as they are now kept.
+   */
+  public cutStep(id: string, number: number): Promise<Recording> {
+    return this.#ask<Recording>(`/recordings/${encodeURIComponent(id)}/steps/${number}`, { method: "DELETE" });
+  }
+
+  /**
    * Makes a block of a recording, written to the test repository and committed.
    *
    * @returns The block, as the catalogue gives it.

@@ -108,6 +108,7 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScr
   "SharedBrowsers.recordings": ["recordings"],
   "SharedBrowsers.recording": ["recordings", "show", "r"],
   "SharedBrowsers.markStep": ["recordings", "mark", "r", "2", "varied"],
+  "SharedBrowsers.cutStep": ["recordings", "cut", "r", "2"],
   "SharedBrowsers.trace": ["recordings", "trace", "r", "trace.zip"],
 };
 
@@ -206,6 +207,7 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "SharedBrowsers.recordings": { typed: "/recordings" },
   "SharedBrowsers.recording": { typed: "/recordings show r" },
   "SharedBrowsers.markStep": { typed: "/recordings mark r 2 secret SHOP_QUERY" },
+  "SharedBrowsers.cutStep": { typed: "/recordings cut r 2" },
   "SharedBrowsers.trace": { typed: "/recordings trace r trace.zip" },
 };
 

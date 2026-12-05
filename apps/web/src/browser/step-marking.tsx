@@ -10,6 +10,8 @@ const VARIABLE = "[A-Z][A-Z0-9_]{0,63}";
 export interface MarkControls {
   /** Marks the value of the step of the number; without a mark, takes its mark away. */
   readonly mark: (number: number, mark?: StepMark) => void;
+  /** Cuts the step of the number out of the recording; none where steps are not cut. */
+  readonly cut?: (number: number) => void;
   /** Whether a mark is under way. */
   readonly pending?: boolean;
 }

@@ -8,6 +8,7 @@ import {
   UnknownRecordingError,
   type BrowserContext,
   markedSteps,
+  cutSteps,
   type ConfigurationQueries,
   type DesignatedNode,
   type Designation,
@@ -280,6 +281,22 @@ export class SharedBrowsers {
   async markStep(id: string, number: number, mark?: StepMark): Promise<Recording> {
     const recording = await this.recording(id);
     const steps = markedSteps(recording.steps, number, mark);
+    await this.#options.recordings.replaceSteps(id, steps);
+    return { ...recording, steps };
+  }
+
+  /**
+   * Cuts a step out of a recording: those after it move up a number.
+   *
+   * @param id - The identifier of the recording.
+   * @param number - The number of the step, from 1.
+   * @returns The recording, its steps as they are now kept.
+   * @throws {@link UnknownRecordingError} when no recording is kept under the identifier.
+   * @throws {@link BrowsingRefusedError} saying what to do, for a step the recording does not have, and its only step.
+   */
+  async cutStep(id: string, number: number): Promise<Recording> {
+    const recording = await this.recording(id);
+    const steps = cutSteps(recording.steps, number);
     await this.#options.recordings.replaceSteps(id, steps);
     return { ...recording, steps };
   }
