@@ -109,7 +109,7 @@ describe("oqas recordings", () => {
 describe("the arguments of oqas recordings", () => {
   it("take nothing, show then a recording, trace then a recording and a file, mark then a step and its mark, cut then a step, block then a title, and nothing of a session", () => {
     const usage =
-      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; mark then a recording, the number of a step and secret <VARIABLE>, varied or none; cut then a recording and the number of a step; or block then a recording and the title of the block.";
+      "oqas recordings takes nothing; show then a recording; trace then a recording and a file; mark then a recording, the number of a step and secret <VARIABLE>, varied or none; cut then a recording and the number of a step; block then a recording and the title of the block; or record then a test and an execution, the latest by default.";
     assert.deepEqual(parseArguments(["recordings", "mark", "rec-1", "3", "none"]), {
       ok: true,
       arguments: { command: { name: "recordings", action: "mark", id: "rec-1", number: 3 }, follow: false, output: "text" },
@@ -122,7 +122,17 @@ describe("the arguments of oqas recordings", () => {
       ok: true,
       arguments: { command: { name: "recordings", action: "block", id: "rec-1", title: "Ask a quote" }, follow: false, output: "text" },
     });
+    assert.deepEqual(parseArguments(["recordings", "record", "apps/a.spec.ts"]), {
+      ok: true,
+      arguments: { command: { name: "recordings", action: "record", path: "apps/a.spec.ts" }, follow: false, output: "text" },
+    });
+    assert.deepEqual(parseArguments(["recordings", "record", "apps/a.spec.ts", "e1"]), {
+      ok: true,
+      arguments: { command: { name: "recordings", action: "record", path: "apps/a.spec.ts", execution: "e1" }, follow: false, output: "text" },
+    });
     for (const words of [
+      ["record"],
+      ["record", "apps/a.spec.ts", "e1", "e2"],
       ["show"],
       ["block", "rec-1"],
       ["trace", "rec-1"],

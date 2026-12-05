@@ -60,6 +60,8 @@ Gestures run one after the other, in the order they came.
 
 A recording keeps what the person does on a browser as steps, each with the Playwright code a test writes for it: its `number`, from 1, its `kind`, when it was done, the page it was done on, the locator of its element when one tells it apart from the others — by its role and name, its label, its test identifier, its text — and the `code`. Its first step opens the page where the browser is. Texts typed one after the other into one field make one step, which fills it. A step on a password fills it from a variable, so that a recording keeps no password; one typed by hand leaves a comment saying so. An element no locator tells apart leaves a comment that says how to make it one.
 
+A recording is also kept from the run of a test, out of the trace that run kept: see [a run kept as a recording](tests.md#a-run-kept-as-a-recording).
+
 The steps are kept in the database of the instance once the recording stops, under its identifier. The Playwright trace of the page while it recorded — its actions, its documents and its screens — is kept beside the test repository, in `<stateDir>/recordings/<id>.zip`: a recording starts only on an instance started with a test repository.
 
 ### Marks

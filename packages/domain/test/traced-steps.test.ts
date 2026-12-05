@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { tracedLocatorCode, tracedSteps, type TracedAction, type TracedLocator } from "../src/index.ts";
+
+const UI = "http://localhost:3000/";
+const AT = "2026-12-05T01:00:00.000Z";
+const PAGE = "page@1";
+
+const role = (body: string, name?: string, exact?: boolean, next?: TracedLocator): TracedLocator => ({
+  kind: "role",
+  body,
+  options: { ...(name === undefined ? {} : { name }), ...(exact === undefined ? {} : { exact }) },
+  ...(next === undefined ? {} : { next }),
+});
+const SAVE = role("button", "Save", true);
+const SAVE_CODE = 'page.getByRole("button", { name: "Save", exact: true })';
+
+/** An action of the run on its first page, where the page is once it is done. */
+const done = (method: string, more: Partial<TracedAction> = {}): TracedAction => ({ method, params: {}, at: AT, page: PAGE, url: `${UI}orders`, ...more });
+
+/** The lines a run makes, each step its kind and line. */
+const lines = (actions: readonly TracedAction[]) => tracedSteps(actions, UI).map((step) => `${step.kind} ${step.code}`);
+
+describe("the locator of a recording a traced one makes", () => {
+  it("finds an element by its role and name, label, test id or text, the label and the text whole", () => {
+    assert.equal(tracedLocatorCode(SAVE), SAVE_CODE);
+    assert.equal(tracedLocatorCode(role("button", "Save", false)), 'page.getByRole("button", { name: "Save" })');
+    assert.equal(tracedLocatorCode(role("link")), 'page.getByRole("link")');
+    assert.equal(tracedLocatorCode({ kind: "label", body: "City", options: { exact: false } }), 'page.getByLabel("City", { exact: true })');
+    assert.equal(tracedLocatorCode({ kind: "test-id", body: "pay", options: {} }), 'page.getByTestId("pay")');
+    assert.equal(tracedLocatorCode({ kind: "text", body: 'Say "hi"', options: {} }), 'page.getByText("Say \\"hi\\"", { exact: true })');
+  });
+
+  it("finds it inside a part of the page by its role, with or without a name", () => {
+    assert.equal(tracedLocatorCode(role("row", "Lyon", false, SAVE)), `page.getByRole("row", { name: "Lyon" }).${SAVE_CODE.slice("page.".length)}`);
+    assert.equal(tracedLocatorCode(role("dialog", undefined, undefined, SAVE)), `page.getByRole("dialog").${SAVE_CODE.slice("page.".length)}`);
+  });
+
+  it("gives none for a locator a recording does not write", () => {
+    assert.equal(tracedLocatorCode({ kind: "default", body: "#pay", options: {} }), undefined);
+    assert.equal(tracedLocatorCode({ kind: "text", body: "Pay", options: {}, next: { kind: "visible", body: "", options: {} } }), undefined);
+    assert.equal(tracedLocatorCode(role("row", "Lyon", false, { kind: "default", body: ".x", options: {} })), undefined);
+    assert.equal(tracedLocatorCode(role("row", "Lyon", false, role("cell", "A", false, SAVE))), undefined);
+  });
+});
+
+describe("the steps of a recording a traced run makes", () => {
+  it("open the first page, then do what the run did on it, the line of each written as a recording writes it", () => {
+    const run = [
+      done("goto", { url: `${UI}orders` }),
+      done("click", { locator: SAVE }),
+      done("dblclick"),
+      done("fill", { locator: { kind: "label", body: "City", options: {} }, params: { value: "Lyon" } }),
+      done("selectOption", { locator: SAVE, params: { options: [{ valueOrLabel: "car" }] } }),
+      done("selectOption", { locator: SAVE, params: { options: [{ value: "van" }] } }),
+      done("selectOption", { locator: SAVE, params: { options: [{ label: "Bus" }] } }),
+      done("press", { params: { key: "Enter" } }),
+      done("goto", { url: `${UI}cart` }),
+      done("goBack"),
+      done("goForward"),
+      done("reload"),
+    ];
+    assert.deepEqual(lines(run), [
+      'open await page.goto("/orders");',
+      `click await ${SAVE_CODE}.click();`,
+      "click // no locator tells the element apart: give it a label, a role and name, or a test id.",
+      'fill await page.getByLabel("City", { exact: true }).fill("Lyon");',
+      `select await ${SAVE_CODE}.selectOption("car");`,
+      `select await ${SAVE_CODE}.selectOption("van");`,
+      `select await ${SAVE_CODE}.selectOption("Bus");`,
+      'press await page.keyboard.press("Enter");',
+      'goto await page.goto("/cart");',
+      "back await page.goBack();",
+      "forward await page.goForward();",
+      "reload await page.reload();",
+    ]);
+    const [first] = tracedSteps(run, UI);
+    assert.deepEqual(first, {
+      number: 1,
+      at: AT,
+      page: { url: `${UI}orders`, title: "" },
+      kind: "open",
+      value: "/orders",
+      code: 'await page.goto("/orders");',
+    });
+  });
+
+  it("expect what the run expected visible, or to hold a text or a value", () => {
+    const expected = (expression: string, more: Record<string, unknown> = {}) => done("expect", { locator: SAVE, params: { expression, ...more } });
+    assert.deepEqual(
+      lines([
+        expected("to.be.visible"),
+        expected("to.have.text", { expectedText: [{ string: "Save" }] }),
+        expected("to.have.value", { expectedText: [{ string: "12" }] }),
+        done("expect", { params: { expression: "to.be.visible" } }),
+      ]),
+      [
+        `expect await expect(${SAVE_CODE}).toBeVisible();`,
+        `expect await expect(${SAVE_CODE}).toHaveText("Save");`,
+        `expect await expect(${SAVE_CODE}).toHaveValue("12");`,
+        "expect // no locator tells the element apart: give it a label, a role and name, or a test id.",
+      ],
+    );
+  });
+
+  it("keep no value of a field whose label or name says a secret, nor of a value that is no text", () => {
+    const password = done("fill", { locator: { kind: "label", body: "Password", options: {} }, params: { value: "p@ss" } });
+    const token = done("fill", { locator: role("textbox", "API token"), params: { value: "t0k" } });
+    const none = done("fill", { params: {} });
+    const steps = tracedSteps([password, token, none], UI);
+    assert.ok(steps.every((step) => step.kind === "fill" && step.value === undefined));
+    assert.equal(steps[0]!.code, "// A password was typed: the recording keeps none, a test reads it from a variable.");
+    assert.ok(!JSON.stringify(steps).includes("p@ss") && !JSON.stringify(steps).includes("t0k"));
+    // A value given to a field no locator tells apart, or to one named by its role alone, is no secret.
+    assert.deepEqual(
+      tracedSteps([done("fill", { params: { value: "Lyon" } }), done("fill", { locator: role("textbox"), params: { value: "Paris" } })], UI).map(
+        (step) => step.value,
+      ),
+      ["Lyon", "Paris"],
+    );
+  });
+
+  it("leave out what a recording does not keep, and what the run did on another page", () => {
+    assert.deepEqual(
+      lines([
+        done("click", { locator: SAVE }),
+        done("expect", { locator: SAVE, params: { expression: "to.be.visible", isNot: true } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.count" } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.text" } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.text", expectedText: "Save" } }),
+        done("expect", { locator: SAVE, params: { expression: "to.have.value", expectedText: [{ regexSource: "1+" }] } }),
+        done("selectOption", { locator: SAVE, params: {} }),
+        done("selectOption", { locator: SAVE, params: { options: [{ index: 2 }] } }),
+        done("press", { params: { key: "F13" } }),
+        done("screenshot"),
+        done("click", { locator: SAVE, page: "page@2" }),
+      ]),
+      [`click await ${SAVE_CODE}.click();`],
+    );
+    assert.deepEqual(tracedSteps([], UI), []);
+  });
+});

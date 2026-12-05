@@ -647,7 +647,9 @@ describe("the code of the console is covered in full", () => {
     }
   });
 
-  it("runs every line of the screen of a result when it is used in the browser, and shows the page at the step chosen", async () => {
+  it("runs every line of the screen of a result when it is used in the browser, shows the page at the step chosen, and keeps the run as a recording", async () => {
+    const recorded = new ListedInstance();
+    recorded.recordRefusal = "The trace of the run cannot be read.";
     const [screen] = await app().measure(
       ["src/executions/result-page.tsx"],
       async (page) => {
@@ -667,8 +669,13 @@ describe("the code of the console is covered in full", () => {
         await page.waitForURL(/&step=1$/);
         await page.locator(".test-step.on:focus", { hasText: "Open the policy of the customer" }).waitFor();
         assert.equal(await page.evaluate(() => history.length), entries, "the steps gone through leave one entry of the history");
+        // The run is kept as a recording, which opens; a refusal says why first.
+        await page.getByRole("button", { name: "En partir comme d’un enregistrement" }).click();
+        await page.getByRole("alert").getByText("The trace of the run cannot be read.").waitFor();
+        await page.getByRole("button", { name: "En partir comme d’un enregistrement" }).click();
+        await page.waitForURL(/#\/browser\?recording=r1$/);
       },
-      new ListedInstance().api,
+      recorded.api,
     );
     assert.ok(screen!.lines.length > 5, "the screen is in the build");
     assert.deepEqual(screen!.uncovered, []);

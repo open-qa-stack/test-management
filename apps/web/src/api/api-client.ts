@@ -582,6 +582,18 @@ export class ApiClient {
   }
 
   /**
+   * Keeps as a recording what the run of a test did on its first page, from the trace of an execution.
+   *
+   * @param path - The path of the test, relative to the root of the test repository.
+   * @param execution - The identifier of the execution.
+   * @returns The recording; the failure carries the code `unknown_trace` when the execution kept no trace of the test,
+   * or `browsing_refused`, saying what to do, when the trace makes no recording.
+   */
+  public recordRun(path: string, execution: string): Promise<Recording> {
+    return this.#ask<Recording>(`/tests/recording?${new URLSearchParams({ path, execution }).toString()}`, { method: "POST" });
+  }
+
+  /**
    * Lists the documents of a knowledge source the instance keeps.
    *
    * @param source - The identifier of the source.

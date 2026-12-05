@@ -12,6 +12,7 @@ The shape of the body is the type `RepositoryTestList` of `@open-qa-stack/domain
 | `GET /api/tests/reading?path=<path>[&execution=<id>]` | A test in steps, from the latest execution that ran it, or from the execution named. |
 | `GET /api/tests/capture?path=<path>&step=<number>[&execution=<id>]` | The capture that execution kept of a step. |
 | `GET /api/tests/trace?path=<path>[&execution=<id>]` | The trace that execution kept of the test. |
+| `POST /api/tests/recording?path=<path>[&execution=<id>]` | Keeps as a [recording](browsers.md#recordings) what the run of the test did on its first page, from that trace. |
 | `GET /api/tests/executions?path=<path>` | What came of the tests of the file in its latest executions, the latest first. |
 | `GET /api/tests/verdicts` | What came of each test the last time an execution ran it and did not skip it, whatever the environment: `{ "items": [{ "path", "title", "verdict" }] }`. |
 | `GET /api/tests/versions?path=<path>` | The versions of the tests of the file, the latest first. |
@@ -162,6 +163,16 @@ GET /api/tests/trace?path=…&execution=5b0c8f2e-6a51-4d1e-9a3f-2c7d1e0b9a44
 The answer is the archive the runner wrote, `application/zip`: the trace of the latest attempt of the test that kept one, as the configuration of Playwright of the test repository asks (`trace: "retain-on-failure"`, for instance). It is served only when its file is in the test repository. A trace holds what the test typed and the pages it saw, the test values it signed in with included: it is served by the instance alone, as the rest of the API.
 
 Where the API serves the console, it also serves beside it the trace viewer of Playwright, as `playwright-core` builds it, under `/trace-viewer/`: `/trace-viewer/index.html?trace=<address of a trace>` opens a trace on the same origin, which its service worker asks for. A viewer older than the Playwright of the test repository may refuse a trace that version recorded.
+
+## A run kept as a recording
+
+```http
+POST /api/tests/recording?path=…&execution=5b0c8f2e-6a51-4d1e-9a3f-2c7d1e0b9a44
+```
+
+The answer is a [recording](browsers.md#recordings), `201`, made of what the run did on the first page it acted on, as its trace tells it: it is then replayed, asked from and made a block of as a navigation a person recorded. Its application and its environment are those whose user interface that page opened; what the run did on another page — of another application, most often — is left out. Its steps keep the moves of the page, the clicks, the values given and chosen, the keys a recording knows, and what the run expected visible, or to hold a text or a value; an expectation that something is not, or of another kind, is left out. A locator is kept when a recording writes it — by role and name, label, test identifier or text, inside a part of the page by its role — and a label or a text is found whole. The value of a field whose label or name says a secret — a password, a token — is kept by none. Its trace is the trace of the run.
+
+It is refused `404 unknown_trace` when the execution kept no trace of the test, and `422 browsing_refused`, with what to do, for a trace that cannot be read, a page of no application the configuration in force declares, a run that did nothing a recording keeps, and an instance started without a test repository.
 
 ## The executions of a test
 

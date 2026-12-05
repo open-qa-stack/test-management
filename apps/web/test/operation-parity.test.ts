@@ -101,6 +101,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.cutStep": { client: "cutStep" },
   "RecordingBlocks.make": { client: "makeBlock" },
   "SharedBrowsers.trace": { address: "/recordings/", in: "src/browser/browser-paths.ts" },
+  "SharedBrowsers.recordRun": { client: "recordRun" },
 };
 
 /** The sources of the console but its client of the API, which call it. */

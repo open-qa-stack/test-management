@@ -77,6 +77,9 @@ export class ListedInstance {
   /** The code the instance refuses the next report or move of a defect with, once; none to take it. */
   public defectRefusal: string | undefined;
 
+  /** Why the instance refuses the next recording of a run, once; none keeps it. */
+  public recordRefusal: string | undefined;
+
   /** The problem the next qualification of a failure is refused with, once; none keeps it. */
   public qualificationRefusal: string | undefined;
 
@@ -99,6 +102,22 @@ export class ListedInstance {
           },
     );
     return { status: 201, body: JSON.stringify(this.executions.find((execution) => execution.id === id)) };
+  }
+
+  /** Keeps a run as the recording `r1`, unless it is refused once. */
+  #recorded(): { status: number; body: string } {
+    const refusal = this.recordRefusal;
+    this.recordRefusal = undefined;
+    if (refusal !== undefined) return { status: 422, body: JSON.stringify({ code: "browsing_refused", detail: refusal }) };
+    const recording = {
+      id: "r1",
+      application: "policy-management",
+      environment: "local",
+      startedAt: "2026-11-19T10:00:05.000Z",
+      stoppedAt: "2026-11-19T10:00:06.000Z",
+      steps: [],
+    };
+    return { status: 201, body: JSON.stringify(recording) };
   }
 
   /** Answers what is asked of the defects; `undefined` for any other path. */
@@ -263,6 +282,7 @@ export class ListedInstance {
     if (request.path === "/api/tests") return { status: 200, body: JSON.stringify({ items: this.tests }) };
     if (request.path === "/api/tests/source") return { status: 200, body: JSON.stringify({ path: DETAIL.path, content: SOURCE }) };
     if (request.path === "/api/tests/reading") return { status: 200, body: JSON.stringify(this.reading) };
+    if (request.path === "/api/tests/recording" && request.method === "POST") return this.#recorded();
     if (request.path === "/api/executions")
       return {
         status: 200,

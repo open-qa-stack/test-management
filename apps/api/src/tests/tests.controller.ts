@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Get, Header, Patch, Query, StreamableFile } from "@nestjs/common";
-import { Executions, RepositoryTests, TestReadings, TestSources } from "@open-qa-stack/engine";
+import { BadRequestException, Body, Controller, Get, Header, Patch, Post, Query, StreamableFile } from "@nestjs/common";
+import { Executions, RepositoryTests, SharedBrowsers, TestReadings, TestSources } from "@open-qa-stack/engine";
 import { isRecord, type TestChange, type TestEdit } from "@open-qa-stack/domain";
 import type {
+  Recording,
   RepositoryTest,
   RepositoryTestList,
   TestExecutionList,
@@ -12,9 +13,9 @@ import type {
 } from "@open-qa-stack/domain/sessions";
 
 /**
- * `GET /tests`, `PATCH /tests`, `GET /tests/source`, `GET /tests/reading`, `GET /tests/capture`, `GET /tests/trace`, `GET /tests/executions`,
+ * `GET /tests`, `PATCH /tests`, `GET /tests/source`, `GET /tests/reading`, `GET /tests/capture`, `GET /tests/trace`, `POST /tests/recording`, `GET /tests/executions`,
  * `GET /tests/verdicts` and `GET /tests/versions`: the operations on the tests of the test repository, said in HTTP. A test is named by its path, relative to the root of the repository, in the
- * query; a reading, a capture and a trace come from the latest run of the test, or from the execution the query names.
+ * query; a reading, a capture, a trace and a recording come from the latest run of the test, or from the execution the query names.
  */
 @Controller("tests")
 export class TestsController {
@@ -22,12 +23,14 @@ export class TestsController {
   readonly #readings: TestReadings;
   readonly #executions: Executions;
   readonly #sources: TestSources;
+  readonly #browsers: SharedBrowsers;
 
-  constructor(tests: RepositoryTests, readings: TestReadings, executions: Executions, sources: TestSources) {
+  constructor(tests: RepositoryTests, readings: TestReadings, executions: Executions, sources: TestSources, browsers: SharedBrowsers) {
     this.#tests = tests;
     this.#readings = readings;
     this.#executions = executions;
     this.#sources = sources;
+    this.#browsers = browsers;
   }
 
   /** @returns The tests of the repository as their files are now, in the order of their paths, which no cache may keep. */
@@ -73,6 +76,13 @@ export class TestsController {
   @Header("Cache-Control", "no-store")
   async trace(@Query("path") path: unknown, @Query("execution") execution: unknown): Promise<StreamableFile> {
     return new StreamableFile(await this.#readings.trace(pathOf(path), executionOf(execution)), { type: "application/zip" });
+  }
+
+  /** @returns The recording kept of what the run of the test did on its first page, from the trace of the execution named or the latest. */
+  @Post("recording")
+  @Header("Cache-Control", "no-store")
+  async recording(@Query("path") path: unknown, @Query("execution") execution: unknown): Promise<Recording> {
+    return this.#browsers.recordRun(await this.#readings.trace(pathOf(path), executionOf(execution)));
   }
 
   /** @returns What came of the tests of the file of the path in its latest executions, the latest first, which no cache may keep. */

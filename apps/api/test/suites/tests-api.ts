@@ -208,6 +208,18 @@ export function testsApiSuite(engine: DatabaseEngine): void {
       );
       const untraced = await fetch(`${api.url}/tests/trace?path=${encodeURIComponent("apps/shop/tests/other.spec.ts")}`);
       assert.deepEqual([untraced.status, ((await untraced.json()) as Problem).code], [404, "unknown_trace"]);
+      // A run is kept as a recording from its trace, which says why when it makes none.
+      const recording = async (of: string) => {
+        const answer = await fetch(`${api.url}/tests/recording?path=${encodeURIComponent(of)}`, { method: "POST" });
+        const problem = (await answer.json()) as Problem;
+        return [answer.status, problem.code, problem.detail];
+      };
+      assert.deepEqual(await recording(path), [
+        422,
+        "browsing_refused",
+        "The trace of the run cannot be read: run the test again, then start from its new execution.",
+      ]);
+      assert.deepEqual((await recording("apps/shop/tests/other.spec.ts")).slice(0, 2), [404, "unknown_trace"]);
       const missing = await fetch(`${api.url}/tests/capture?path=${encodeURIComponent(path)}&step=2`);
       assert.deepEqual([missing.status, ((await missing.json()) as Problem).code], [404, "unknown_capture"]);
       for (const query of [

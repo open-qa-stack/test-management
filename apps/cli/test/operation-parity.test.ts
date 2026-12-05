@@ -113,6 +113,7 @@ const COMMANDS: Readonly<Record<OperationId, readonly string[] | Missing | OnScr
   "SharedBrowsers.replay": ON_SCREEN,
   "SharedBrowsers.cutStep": ["recordings", "cut", "r", "2"],
   "SharedBrowsers.trace": ["recordings", "trace", "r", "trace.zip"],
+  "SharedBrowsers.recordRun": ["recordings", "record", "apps/shop/tests/a.spec.ts"],
 };
 
 /**
@@ -215,6 +216,7 @@ const CONVERSATION: Readonly<Record<OperationId, InConversation>> = {
   "SharedBrowsers.replay": ON_SCREEN,
   "SharedBrowsers.cutStep": { typed: "/recordings cut r 2" },
   "SharedBrowsers.trace": { typed: "/recordings trace r trace.zip" },
+  "SharedBrowsers.recordRun": { typed: "/recordings record apps/shop/tests/a.spec.ts" },
 };
 
 /** Whether an offer says a screen is needed, which only the operations on a browser of the instance may say. */

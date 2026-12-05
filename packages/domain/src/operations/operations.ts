@@ -61,6 +61,7 @@ export const OPERATIONS = {
     "replay",
     "cutStep",
     "trace",
+    "recordRun",
   ],
 } as const;
 

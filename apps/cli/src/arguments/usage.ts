@@ -31,6 +31,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] blocks [--output text|json]
        oqas [--repository <folder>] recordings [show <id>] [--output text|json]
        oqas [--repository <folder>] recordings trace <id> <file>
+       oqas [--repository <folder>] recordings record <test> [<execution>] [--output text|json]
        oqas [--repository <folder>] recordings mark <id> <step> secret <VARIABLE>|varied|none [--output text|json]
        oqas [--repository <folder>] reviews [show <id>|validate <id>|restore <id>|correct <id> <what to change>] [--output text|json]
        oqas [--repository <folder>] defects [report <test> <title of the test> <severity> <title> [<description>]|fix|close|open <id>] [--output text|json]
