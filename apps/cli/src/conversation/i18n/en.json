@@ -47,6 +47,7 @@
     "phases": {
       "configuration": "Configuration",
       "prerequisites": "Prerequisites",
+      "reception": "Reception",
       "survey": "Cartography · sources",
       "card": "Cartography · card",
       "consolidation": "Cartography · domains",
@@ -69,6 +70,7 @@
   },
   "facts": {
     "outcomes": {
+      "answered": "question answered",
       "passed": "tests passed",
       "failed": "a test failed",
       "inconclusive": "a test has no verdict",
@@ -85,6 +87,7 @@
   },
   "speakers": {
     "user": "You",
+    "receptionist": "Reception",
     "cartographer": "Cartographer",
     "planner": "Planner",
     "plan_reviewer": "Plan reviewer",

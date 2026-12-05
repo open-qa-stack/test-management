@@ -16,6 +16,7 @@ export interface Identity {
 /** The icon and the colour family of everyone a session shows. */
 const MARKS: Readonly<Record<Speaker, Pick<Identity, "icon" | "tone">>> = {
   user: { icon: "home", tone: "primary" },
+  receptionist: { icon: "agent", tone: "ai" },
   cartographer: { icon: "discovery", tone: "ai" },
   planner: { icon: "layers", tone: "ai" },
   writer: { icon: "pen", tone: "primary" },
@@ -36,4 +37,13 @@ export function identityOf(speaker: Speaker): Identity {
 }
 
 /** Everyone but the person, in the order they come into a session. */
-export const AGENTS: readonly Speaker[] = ["cartographer", "planner", "plan_reviewer", "writer", "coherence_reviewer", "code_reviewer", "harness"];
+export const AGENTS: readonly Speaker[] = [
+  "receptionist",
+  "cartographer",
+  "planner",
+  "plan_reviewer",
+  "writer",
+  "coherence_reviewer",
+  "code_reviewer",
+  "harness",
+];

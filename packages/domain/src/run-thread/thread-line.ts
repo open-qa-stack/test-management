@@ -6,9 +6,9 @@ export type CommandStep = Exclude<SessionPhase, TracePhase>;
 
 /**
  * The phase an error of the journal is told under when its step is one the agents work in, whose phases the
- * journal does not name: the first phase of the cartography, the first of the design.
+ * journal does not name: the reception, the first phase of the cartography, the first of the design.
  */
-export type RelayedPhase = "survey" | "plan";
+export type RelayedPhase = "reception" | "survey" | "plan";
 
 /** What happened, as a line tells it: its type, then what that type carries. */
 export type RunLineEvent = { readonly type: string } & Readonly<Record<string, unknown>>;

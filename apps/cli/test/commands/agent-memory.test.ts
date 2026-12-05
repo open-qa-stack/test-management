@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, it } from "vitest";
 import { toolCalls } from "@open-qa-stack/testing";
 import { DatabaseUrl, InstanceDatabase } from "@open-qa-stack/store";
-import { chain, MODEL, submit, Terminal } from "../support/terminal.ts";
+import { sessionChain, MODEL, submit, Terminal } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "tester la liste des commandes"];
 
@@ -19,7 +19,7 @@ const REMEMBERED = { domain: "orders", kind: "business_rule", text: "Orders are 
 
 /** The replies of the whole chain, the agent that plans remembering a fact first. */
 function remembering() {
-  const replies = chain();
+  const replies = sessionChain();
   const at = replies.findIndex((reply) => JSON.stringify(reply.body).includes("order_specs_read_section"));
   replies.splice(at, 0, { body: toolCalls(MODEL, [submit("remember", REMEMBERED, "mem")]) });
   return replies;

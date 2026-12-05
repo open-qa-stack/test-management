@@ -1,3 +1,4 @@
+import type { ReceptionCatalog } from "@open-qa-stack/agents";
 import { scriptedServer, type ScriptedServer, KeptMemories } from "@open-qa-stack/testing";
 import type { Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
 import { Configuration, liveRuntime, Run, type RunOptions } from "../src/index.ts";
@@ -83,6 +84,9 @@ export async function ran(
     lessons?: readonly Lesson[];
     questionWaitMs?: number;
     sharedBrowser?: SharedBrowserReader;
+    reception?: ReceptionCatalog;
+    purpose?: "map";
+    branch?: string;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);
@@ -103,6 +107,9 @@ export async function ran(
       ...(setup.lessons === undefined ? {} : { lessons: setup.lessons }),
       ...(setup.questionWaitMs === undefined ? {} : { questionWaitMs: setup.questionWaitMs }),
       ...(setup.sharedBrowser === undefined ? {} : { sharedBrowser: setup.sharedBrowser }),
+      ...(setup.reception === undefined ? {} : { reception: setup.reception }),
+      ...(setup.purpose === undefined ? {} : { purpose: setup.purpose }),
+      ...(setup.branch === undefined ? {} : { branch: setup.branch }),
       ...(setup.follow === undefined ? {} : { follow: setup.follow }),
       env: { SHOP_DB_URL: WITNESS },
       ...host.ports,

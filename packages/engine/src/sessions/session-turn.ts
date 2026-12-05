@@ -27,7 +27,7 @@ function resultText(result: SessionResult): string {
  * A turn is what the person asked — to open the session, or to resume it once it had ended — and the work it
  * opened. The first turn is run on the request alone. A turn that resumes a session is run on what the person
  * asks now, after what the agents need of the turns before: what was asked first and since, the messages that
- * reached an agent, the verdicts of the last turn that completed, and the branch its tests are on. A message no
+ * reached an agent, what the receptionist answered, the verdicts of the last turn that completed, and the branch its tests are on. A message no
  * agent received is not repeated here: it waits for the agents of this turn, which are handed it as any other.
  *
  * @param request - What opened the session, when something was asked.
@@ -47,6 +47,8 @@ export function sessionTurn(request: string | undefined, events: readonly Sessio
   }
   const delivered = new Set(events.flatMap((event) => (event.type === "message_delivered" ? [event.message] : [])));
   const messages = events.flatMap((event) => (event.type === "user_message" && event.number !== undefined && delivered.has(event.number) ? [event.text] : []));
+  // What the receptionist answered is what the person asks next goes on from, as "then write them".
+  const answers = events.flatMap((event) => (event.type === "agent_message" && event.agent === "receptionist" && !event.reasoning ? [event.text] : []));
   const results = events.flatMap((event) => (event.type === "state_changed" && event.result !== undefined ? [event.result] : []));
   const branch = results.findLast((result) => result.branch !== undefined)?.branch;
   const last = results.at(-1);
@@ -55,6 +57,7 @@ export function sessionTurn(request: string | undefined, events: readonly Sessio
     `What the session was asked first:\n${first}`,
     ...listed("What the person asked of the turns since, in order:", since.slice(0, -1)),
     ...listed("What the person said to the agents during those turns:", messages),
+    ...listed("What the receptionist answered the person, in order:", answers),
     ...(last === undefined ? [] : [resultText(last)]),
     ...(branch === undefined ? [] : [`The tests of the turns before are on the branch ${branch}, which this turn goes on with.`]),
     `What the person asks of this turn:\n${now}`,

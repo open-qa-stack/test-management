@@ -1,5 +1,6 @@
 /** The agents that have a system prompt of their own, in the order they work. */
 export const AGENT_KEYS = [
+  "receptionist",
   "source-cartographer",
   "source-grouping",
   "domain-writer",
@@ -16,7 +17,8 @@ export const AGENT_KEYS = [
 ] as const;
 
 /**
- * An agent that has a system prompt of its own, by what it does: the cartographer of source code, the
+ * An agent that has a system prompt of its own, by what it does: the receptionist that answers what a session asks
+ * or has tests designed for it, the cartographer of source code, the
  * grouping of the elements of a source, the writer of the file of a domain, the cartographer of documents, the explorer
  * of an application, the orchestrator of the cartography, the planner of the tests, the reviewer of a plan, the writer
  * of a test, the reviewer of its coherence with its plan, the reviewer of its code, and the arbiter that answers the

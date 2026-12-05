@@ -9,6 +9,7 @@ import { PLANNER_PROMPT } from "../designer/planner-prompt.ts";
 import { WRITER_PROMPT } from "../designer/writer-prompt.ts";
 import { DOCUMENT_CARTOGRAPHER_PROMPT } from "../document-cartographer/document-cartographer-prompt.ts";
 import { PLAN_REVIEWER_PROMPT } from "../plan-reviewer/plan-reviewer-prompt.ts";
+import { RECEPTIONIST_PROMPT } from "../receptionist/receptionist-prompt.ts";
 import { SOURCE_CARTOGRAPHER_PROMPT } from "../source-cartographer/source-cartographer-prompt.ts";
 import { GROUPING_PROMPT } from "../source-workflow/grouping-prompt.ts";
 import { WRITING_PROMPT } from "../source-workflow/writing-prompt.ts";
@@ -16,6 +17,7 @@ import type { PromptTemplate } from "./prompt-template.ts";
 
 /** The prompt of each agent, as it is when nothing changes it: what a session of the agent is given, before what the harness adds to it. */
 export const AGENT_PROMPTS: Readonly<Record<AgentKey, PromptTemplate>> = {
+  receptionist: RECEPTIONIST_PROMPT,
   "source-cartographer": SOURCE_CARTOGRAPHER_PROMPT,
   "source-grouping": GROUPING_PROMPT,
   "domain-writer": WRITING_PROMPT,

@@ -8,7 +8,15 @@ import { remarksOf } from "./remarks-of.ts";
 import type { NoteStep, ProducedTest, QuestionStep, RepeatedNoteStep, ReviewStep, Reviewer, Step, VerdictStep } from "./step.ts";
 
 /** The agents a thread knows: what one it does not know says or does is left out, as any event it does not know. */
-const AGENTS: ReadonlySet<string> = new Set<AgentRole>(["cartographer", "planner", "plan_reviewer", "writer", "coherence_reviewer", "code_reviewer"]);
+const AGENTS: ReadonlySet<string> = new Set<AgentRole>([
+  "receptionist",
+  "cartographer",
+  "planner",
+  "plan_reviewer",
+  "writer",
+  "coherence_reviewer",
+  "code_reviewer",
+]);
 
 /** The agents that review, whose verdict is a step of its own. */
 const REVIEWERS: ReadonlySet<string> = new Set<Reviewer>(["plan_reviewer", "coherence_reviewer", "code_reviewer"]);

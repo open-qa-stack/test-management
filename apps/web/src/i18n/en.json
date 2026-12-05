@@ -95,7 +95,8 @@
       "queued": "Queued",
       "running": "Live",
       "interrupted": "Interrupted",
-      "ended": "Ended"
+      "ended": "Ended",
+      "answered": "Answered"
     },
     "waiting": "waiting for an agent",
     "testsPassed_one": "{{passed}} / {{count}} test passed",
@@ -198,6 +199,10 @@
     "user": {
       "name": "You",
       "role": "QA lead"
+    },
+    "receptionist": {
+      "name": "Reception",
+      "role": "answers your questions or has tests designed"
     },
     "cartographer": {
       "name": "Cartographer",
@@ -889,6 +894,7 @@
         "reset": "Back to the default prompt"
       },
       "names": {
+        "receptionist": "Receptionist",
         "source-cartographer": "Reader of the source code",
         "source-grouping": "Grouping of the elements of a source",
         "domain-writer": "Writer of a domain",
@@ -1955,6 +1961,7 @@
     "phases": {
       "configuration": "Configuration",
       "prerequisites": "Prerequisites",
+      "reception": "Reception",
       "survey": "Cartography · sources",
       "card": "Cartography · card",
       "consolidation": "Cartography · domains",

@@ -304,7 +304,7 @@ describe("oqas charter", () => {
 describe("oqas agents", () => {
   it("lists what the team asks of each agent, gives an agent instructions, and takes them back", async () => {
     const { oqas } = repository();
-    assert.match((await oqas("agents")).out, /^source-cartographer: its own prompt alone\n/);
+    assert.match((await oqas("agents")).out, /^receptionist: its own prompt alone\nsource-cartographer: its own prompt alone\n/);
     assert.match((await oqas("agents", "instruct", "writer", " Say policy. ")).out, /\nwriter: Say policy\.\n/);
     assert.match((await oqas("agents", "instruct", "planner", "Think.")).out, /\nplanner: Think\.\n[^]*\nwriter: Say policy\.\n/);
     assert.match((await oqas("agents", "clear", "writer")).out, /\nplanner: Think\.\n[^]*\nwriter: its own prompt alone\n/);
@@ -353,7 +353,7 @@ describe("oqas agents", () => {
       const told = await oqas("agents", ...argv);
       assert.deepEqual([told.code, message.test(told.err)], [3, true], told.err);
     };
-    await refused(["instruct", "robot", "Hi."], /robot is no agent: name one of source-cartographer, /);
+    await refused(["instruct", "robot", "Hi."], /robot is no agent: name one of receptionist, source-cartographer, /);
     await refused(["instruct", "writer", " "], /a text of 1 to 4000 characters/);
     await refused(["instruct", "writer", "x".repeat(4001)], /a text of 1 to 4000 characters/);
     for (const argv of [

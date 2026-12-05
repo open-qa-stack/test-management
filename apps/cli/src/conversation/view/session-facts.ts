@@ -2,7 +2,7 @@ import type { Session } from "@open-qa-stack/domain/sessions";
 import { i18n, t } from "../i18n/i18n.ts";
 
 /** The ways a session ended the terminal words; a later version of the contract may tell another. */
-const OUTCOMES = new Set(["passed", "failed", "inconclusive", "stopped"]);
+const OUTCOMES = new Set(["answered", "passed", "failed", "inconclusive", "stopped"]);
 
 /** The states of a session the terminal words; a later version of the contract may tell another. */
 const STATES = new Set(["queued", "running", "interrupted", "completed"]);
@@ -29,7 +29,7 @@ export function standing(session: Session): string {
   if (session.state === "queued" || session.state === "running" || session.state === "interrupted") return stateText(session.state);
   const outcome = session.result?.outcome;
   return outcome !== undefined && OUTCOMES.has(outcome)
-    ? t(`facts.outcomes.${outcome as "passed" | "failed" | "inconclusive" | "stopped"}`)
+    ? t(`facts.outcomes.${outcome as "answered" | "passed" | "failed" | "inconclusive" | "stopped"}`)
     : t("facts.states.ended");
 }
 

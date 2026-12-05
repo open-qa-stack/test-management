@@ -11,6 +11,7 @@ import { ExecutionRecorder } from "./execution-recorder.ts";
 import { SessionJournal } from "./session-journal.ts";
 import { SessionRunStore } from "./session-run-store.ts";
 import { sessionTurn } from "./session-turn.ts";
+import { receptionCatalog } from "./reception-catalog.ts";
 import { SessionWriter } from "./session-writer.ts";
 import type { SessionInbox } from "./session-inbox.ts";
 import type { SessionsHost } from "./sessions-host.ts";
@@ -77,7 +78,7 @@ export class SessionExecution {
     const { store, logger, runner, writerPace, now = () => new Date() } = this.#host;
     const { session, repository, inbox, stop, abandoned, wrote } = this.#options;
     const { id, purpose, request, environment, scope, interactive, browser } = session;
-    const { browsers } = this.#host;
+    const { browsers, testCatalog } = this.#host;
     const writer = new SessionWriter(store, id, logger, { wrote, lost: () => stop.abort() }, abandoned, writerPace);
     const thread = new RunThread();
     const tell = (line: RunLine | undefined): void => writer.tell(line === undefined ? [] : thread.add(line));
@@ -107,6 +108,8 @@ export class SessionExecution {
         // A person who asked to be questioned is waited for before the arbiter answers in their place.
         ...(interactive === true ? { questionWaitMs: QUESTION_WAIT_MS } : {}),
         ...(purpose === undefined ? {} : { purpose }),
+        // What the person asks goes to the receptionist first, which reads the tests the instance keeps.
+        ...(testCatalog === undefined ? {} : { reception: receptionCatalog(testCatalog.catalogs) }),
         // The agents of a session asked from a browser of the instance read it again as they work.
         ...(browser === undefined || browsers === undefined
           ? {}

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, it } from "vitest";
 import type { SessionEvent } from "@open-qa-stack/domain/sessions";
 import { runOqas, USAGE } from "../../src/index.ts";
-import { chain, configText, sessionOf, siteUrl, Terminal, untracked, workspace } from "../support/terminal.ts";
+import { sessionChain, configText, sessionOf, siteUrl, Terminal, untracked, workspace } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "tester la recherche d'un client"];
 
@@ -13,7 +13,7 @@ afterEach(() => terminal.close());
 
 describe("oqas --brief", () => {
   it("opens a session, runs it and follows it to its end: what the harness tells on the error output, what it came to on the standard one", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas(BRIEF);
     assert.equal(run.code, 0, run.err);
     const id = sessionOf(run.err);
@@ -29,7 +29,7 @@ describe("oqas --brief", () => {
     // Without --follow, nothing of what the agents do is printed.
     assert.doesNotMatch(run.err, / -> | <- |harness to the /);
     const summary = run.out.split("\n");
-    assert.match(String(summary[0]), new RegExp(`^Session ${id}: completed, passed, in [\\d.]+ s and 23 model requests\\.$`));
+    assert.match(String(summary[0]), new RegExp(`^Session ${id}: completed, passed, in [\\d.]+ s and 25 model requests\\.$`));
     assert.match(String(summary[1]), /^Tests written on the branch oqas\/design-\d{8}T\d{6}Z\.$/);
     assert.deepEqual(
       summary.slice(2),
@@ -42,7 +42,7 @@ describe("oqas --brief", () => {
   });
 
   it("keeps the session in the database of the test repository, and no file of its own: neither a journal, a state nor an inbox", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas(BRIEF);
     assert.equal(run.code, 0, run.err);
     assert.ok(existsSync(join(terminal.root, ".oqas", "oqas.db")));
@@ -62,7 +62,7 @@ describe("oqas --brief", () => {
   });
 
   it("opens the session for its agents to question the person, when it is asked to", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas([...BRIEF, "--interactive"]);
     assert.equal(run.code, 0, run.err);
     const listed = await terminal.oqas(["sessions", "--output", "json"]);
@@ -70,7 +70,7 @@ describe("oqas --brief", () => {
   });
 
   it("prints what the agents do besides, when it is asked to follow", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas([...BRIEF, "--follow"]);
     assert.equal(run.code, 0, run.err);
     assert.match(run.err, /^\d\d:\d\d:\d\d planner -> propose_plan\(/m);
@@ -83,7 +83,7 @@ describe("oqas --brief", () => {
   });
 
   it("prints the thread as JSON Lines when asked: each event of the session on the standard output, and nothing else there", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas([...BRIEF, "--output", "json", "--no-input"]);
     assert.equal(run.code, 0, run.err);
     const id = sessionOf(run.err);
@@ -127,20 +127,20 @@ describe("the exit code of oqas --brief", () => {
   });
 
   it("is 1 when a test failed, and 2 when one has no verdict of success or failure", async () => {
-    terminal = await Terminal.open(chain(), { script: { final: (file) => (file.includes("test-2") ? "unexpected" : "expected") } });
+    terminal = await Terminal.open(sessionChain(), { script: { final: (file) => (file.includes("test-2") ? "unexpected" : "expected") } });
     const failed = await terminal.oqas(BRIEF);
     assert.equal(failed.code, 1, failed.err);
     assert.match(failed.out, /^Session \S+: completed, failed, /);
     assert.match(failed.out, /^failed        shop › shop\/tests\/orders\/listing\/test-2\.spec\.ts:3 › the test$/m);
     await terminal.close();
-    terminal = await Terminal.open(chain(), { script: { final: () => "skipped" } });
+    terminal = await Terminal.open(sessionChain(), { script: { final: () => "skipped" } });
     const skipped = await terminal.oqas(BRIEF);
     assert.equal(skipped.code, 2, skipped.err);
     assert.match(skipped.out, /^Session \S+: completed, inconclusive, /);
   });
 
   it("is 5 when the session did not go to its end: its run stopped on the way, with the runtime of the machine or one that cannot be opened", async () => {
-    terminal = await Terminal.open(chain(), { script: { install: 1 } });
+    terminal = await Terminal.open(sessionChain(), { script: { install: 1 } });
     const uninstalled = await terminal.oqas(BRIEF);
     assert.equal(uninstalled.code, 5);
     assert.match(uninstalled.out, /^Session \S+: completed, stopped, /);
@@ -159,8 +159,8 @@ describe("the exit code of oqas --brief", () => {
       id: refusal?.id,
       at: "2026-11-13T12:00:00.000Z",
       type: "refusal",
-      phase: "survey",
-      text: "The cartography stopped on an unexpected error: no runtime",
+      phase: "reception",
+      text: "The reception stopped on an unexpected error: no runtime",
     });
   });
 });

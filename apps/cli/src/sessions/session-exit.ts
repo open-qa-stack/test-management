@@ -3,6 +3,7 @@ import type { Session, SessionPhase, SessionResult } from "@open-qa-stack/domain
 
 /** The code of a session that was completed, by how it ended. */
 const COMPLETED: Readonly<Record<SessionResult["outcome"], ExitCodeValue>> = {
+  answered: ExitCode.passed,
   passed: ExitCode.passed,
   failed: ExitCode.failed,
   inconclusive: ExitCode.unsettled,

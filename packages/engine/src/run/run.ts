@@ -39,11 +39,13 @@ import {
   DesignPasses,
   DesignRounds,
   existingTests,
+  Receptionist,
   setAsideTests,
   type DesignerOptions,
   type DesignOutcome,
   type Inbox,
   type JournalEntry,
+  type ReceptionCatalog,
 } from "@open-qa-stack/agents";
 import { CharterCheck, reviewerCharter, writerCharter, LocalRunner, PinnedRun, resolveCharter, TrialRunner, type ActiveRule } from "@open-qa-stack/harness";
 import type { SessionScope } from "@open-qa-stack/domain/sessions";
@@ -79,6 +81,12 @@ export interface RunOptions {
   readonly brief?: string;
   /** `map` for a run that maps the knowledge alone: it ends once the knowledge base is written, and designs no test. */
   readonly purpose?: "map";
+  /**
+   * Where the receptionist reads the tests the instance keeps: given, the brief goes to the receptionist first, which
+   * answers it — the run then ends, having mapped and designed nothing — or has tests designed at the levels it
+   * chooses among those of the configuration. A run without it, or without a brief, maps or designs at once.
+   */
+  readonly reception?: ReceptionCatalog;
   /**
    * The branch of an earlier run whose tests this one goes on with: the design checks it out and commits on it, and
    * the state names it whatever the design wrote; a new branch by default.
@@ -130,7 +138,8 @@ export interface RunOptions {
 
 /**
  * A run of the engine: it reads the configuration in force, checks the machine, maps the target, designs tests on a
- * new local branch, or on the branch of an earlier run it goes on with, runs them, and writes a summary.
+ * new local branch, or on the branch of an earlier run it goes on with, runs them, and writes a summary. A run given
+ * where the tests of the instance are read hands its brief to the receptionist first, which may answer it alone.
  *
  * @remarks
  * The run works in the test repository, a folder, whoever hosts it: the branch, the tests, the cards and the
@@ -301,6 +310,38 @@ export class Run {
       if (config.model.roles?.[role] !== undefined) journal.record(step, "info", `The ${role} works with the model ${config.model.roles[role].model}.`);
     };
     const chain = async (): Promise<ExitCodeValue> => {
+      const { reception } = this.options;
+      let levels = config.design.levels;
+      // A run that maps the knowledge alone is asked nothing: it has no brief.
+      if (reception !== undefined && brief !== undefined) {
+        const received = await unlessStopped("reception", async () => {
+          told("reception", "designer");
+          const outcome = await new Receptionist({
+            config: roleConfig(config, "designer"),
+            environment,
+            repositoryRoot: this.options.repositoryRoot,
+            env: this.options.env,
+            runtime: await agents("designer"),
+            brief,
+            levels,
+            catalog: reception,
+            inbox,
+            ...(this.options.follow === undefined ? {} : { observe: this.options.follow }),
+            now,
+          }).run();
+          if (outcome.kind === "failed") journal.record("reception", "error", outcome.reason);
+          return { value: outcome, ok: outcome.kind !== "failed" };
+        });
+        const outcome = received.value;
+        // A turn that designs nothing keeps the branch of the turns before, which the next one goes on with.
+        found = this.options.branch === undefined ? {} : { branch: this.options.branch };
+        if (outcome.kind === "failed") return ExitCode.interrupted;
+        if (outcome.kind === "answered") {
+          found = { ...found, answered: true };
+          return ExitCode.passed;
+        }
+        levels = [...outcome.levels];
+      }
       const mapped = await unlessStopped("cartography", async () => {
         // The agents read the documents the instance keeps where they read those of the repository: in a folder.
         await writeStoredDocuments(this.options.repositoryRoot, config.repository.stateDir, stored, this.options.documents);
@@ -361,7 +402,7 @@ export class Run {
           reviewTests: config.design.reviewTests,
           reviewCode: config.design.reviewCode,
           reviewerCharter: reviewerCharter(rules, config.repository),
-          levels: config.design.levels,
+          levels,
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),
           ...observed,

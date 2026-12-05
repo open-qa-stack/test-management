@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, it } from "vitest";
 import type { Execution, ExecutionList, RepositoryTest, RepositoryTestList, TestReading } from "@open-qa-stack/domain";
-import { chain, Terminal } from "../support/terminal.ts";
+import { sessionChain, Terminal } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 
@@ -45,7 +45,7 @@ function keptRun(root: string): void {
 
 describe("oqas tests and oqas executions", () => {
   it("list the tests and the executions, read an execution and a test, and what came of its file, as lines or as JSON", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     await terminal.oqas(["executions"]).then(({ out }) => assert.equal(out, "No execution of tests to list.\n"));
     await terminal.oqas(BRIEF);
 

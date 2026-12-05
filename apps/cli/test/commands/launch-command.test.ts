@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "vitest";
 import type { Execution } from "@open-qa-stack/domain";
 import type { CommandIo } from "../../src/commands/command-io.ts";
-import { chain, Terminal, type Setup } from "../support/terminal.ts";
+import { sessionChain, Terminal, type Setup } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 const LOCAL = ["--environment", "local"];
@@ -14,7 +14,7 @@ afterEach(() => terminal.close());
 
 /** A terminal whose design wrote the three tests of the chain, the tests running as the setup scripts them at the end. */
 async function designed(setup: Setup = {}): Promise<Terminal> {
-  terminal = await Terminal.open(chain(), setup);
+  terminal = await Terminal.open(sessionChain(), setup);
   await terminal.oqas(BRIEF);
   return terminal;
 }

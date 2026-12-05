@@ -65,6 +65,31 @@ describe("the turn of a session that starts", () => {
     });
   });
 
+  it("recalls what the receptionist answered, so that the person may go on from it, its reasoning and the other agents left out", () => {
+    const answered: SessionResult = { outcome: "answered", durationMs: 10, modelRequests: 2, tests: [] };
+    const turn = sessionTurn(
+      "Do we have smoke tests of the orders?",
+      ranked([
+        { type: "user_message", text: "Do we have smoke tests of the orders?" },
+        { type: "agent_message", agent: "receptionist", text: "I should search the orders.", reasoning: true },
+        { type: "agent_message", agent: "receptionist", text: "No smoke test covers the orders.", reasoning: false },
+        { type: "agent_message", agent: "planner", text: "A plan.", reasoning: false },
+        { type: "state_changed", state: "completed", result: answered },
+        { type: "user_message", text: "Then write them." },
+      ]),
+    );
+    assert.equal(
+      turn.brief,
+      [
+        "This session already had turns of work in this test repository, and the person asks for one more.",
+        "What the session was asked first:\nDo we have smoke tests of the orders?",
+        "What the receptionist answered the person, in order:\n- No smoke test covers the orders.",
+        "What the last turn that completed came to: answered. It ran no test.",
+        "What the person asks of this turn:\nThen write them.",
+      ].join("\n\n"),
+    );
+  });
+
   it("says that the last turn ran no test, keeps the branch of an earlier one, and leaves out what no turn did", () => {
     const later: SessionResult = { outcome: "passed", durationMs: 10, modelRequests: 1, tests: [] };
     const resumed = (results: readonly SessionResult[]) =>

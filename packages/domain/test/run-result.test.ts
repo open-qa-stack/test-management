@@ -40,6 +40,12 @@ describe("what a run came to, read from the state it wrote", () => {
     });
   });
 
+  it("is answered when the receptionist answered a run that passed, and is what the code says otherwise", () => {
+    assert.equal(sessionResultOf({ exitCode: 0, answered: true }).outcome, "answered");
+    assert.equal(sessionResultOf({ exitCode: 5, answered: true }).outcome, "stopped");
+    assert.equal(sessionResultOf({ exitCode: 0, answered: "yes" }).outcome, "passed");
+  });
+
   it("lacks what the state does not hold, or holds in another form, as a run that did not go to its end", () => {
     const nothing = { outcome: "stopped", durationMs: 0, modelRequests: 0, tests: [] };
     assert.deepEqual(sessionResultOf({}), nothing);
