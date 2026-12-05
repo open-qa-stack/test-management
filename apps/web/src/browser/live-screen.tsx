@@ -6,7 +6,7 @@ import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
-import { browserHref } from "./browser-paths.ts";
+import { browserHref, forbiddenHref } from "./browser-paths.ts";
 import type { ArmedCredential } from "./gesture-capture.ts";
 import { RecordedSteps } from "./recorded-steps.tsx";
 
@@ -29,6 +29,8 @@ export interface LiveControls {
   readonly stop: () => void;
   /** Chooses the credential the next click fills, or none. */
   readonly arm: (credential: ArmedCredential | undefined) => void;
+  /** Has the next click designate its element, to forbid it the agents, or acts again. */
+  readonly designate: (designating: boolean) => void;
   readonly close: () => void;
 }
 
@@ -52,6 +54,12 @@ export interface LiveScreenProps {
   readonly pending?: boolean;
   /** Why the instance refused the last gesture, when it did. */
   readonly refusal?: string;
+  /** Whether the next click designates its element, to forbid it the agents. */
+  readonly designating?: boolean;
+  /** How many areas the agents are forbidden in its application; none while they are read. */
+  readonly forbidden?: number;
+  /** The panel open over the screen, when one is. */
+  readonly panel?: ReactNode;
   /** The page, shown live. */
   readonly stage: ReactNode;
   readonly controls?: LiveControls;
@@ -61,10 +69,12 @@ export interface LiveScreenProps {
 function Toolbar({
   browser,
   accounts,
+  forbidden,
   controls,
 }: {
   readonly browser: SharedBrowser;
   readonly accounts: readonly string[];
+  readonly forbidden: number | undefined;
   readonly controls: LiveControls | undefined;
 }): ReactNode {
   const go = (event: FormEvent<HTMLFormElement>): void => {
@@ -113,6 +123,13 @@ function Toolbar({
           {t("browser.live.stop")}
         </button>
       )}
+      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate(true)}>
+        <Icon name="shield" />
+        {t("browser.live.forbid")}
+      </button>
+      <a className="btn sm" href={forbiddenHref(browser.id)}>
+        {forbidden === undefined ? t("browser.live.forbiddenList") : t("browser.live.forbiddenCount", { count: forbidden })}
+      </a>
       <button type="button" className="btn sm" disabled={off} onClick={() => controls?.close()}>
         <Icon name="close" />
         {t("browser.live.close")}
@@ -128,7 +145,22 @@ function Toolbar({
  * @param props - What the instance told of the browser, its page, and what the gestures do.
  * @returns The screen.
  */
-export function LiveScreen({ project, browser, gone, state, steps, accounts, armed, pending, refusal, stage, controls }: LiveScreenProps): ReactNode {
+export function LiveScreen({
+  project,
+  browser,
+  gone,
+  state,
+  steps,
+  accounts,
+  armed,
+  pending,
+  refusal,
+  designating,
+  forbidden,
+  panel,
+  stage,
+  controls,
+}: LiveScreenProps): ReactNode {
   const title = browser === undefined ? t("browser.title") : `${browser.application} · ${browser.environment}`;
   const crumbs = [{ label: project }, { label: t("browser.title"), href: browserHref() }, { label: title }];
   if (browser === undefined)
@@ -153,9 +185,18 @@ export function LiveScreen({ project, browser, gone, state, steps, accounts, arm
   const credential = armed === undefined ? undefined : credentialText(armed);
   return (
     <Page crumbs={crumbs} title={title}>
-      <Toolbar browser={browser} accounts={accounts} controls={controls} />
+      <Toolbar browser={browser} accounts={accounts} forbidden={forbidden} controls={controls} />
       <p className={`browser-state small ${state}`} role="status">
         {pending === true ? t("browser.live.pending") : t(`browser.live.state.${state}`)}
+        {designating === true && (
+          <>
+            {" "}
+            <strong>{t("browser.live.designating")}</strong>{" "}
+            <button type="button" className="btn sm" onClick={() => controls?.designate(false)}>
+              {t("browser.live.disarm")}
+            </button>
+          </>
+        )}
         {credential !== undefined && (
           <>
             {" "}
@@ -181,6 +222,7 @@ export function LiveScreen({ project, browser, gone, state, steps, accounts, arm
           )}
         </Card>
       </div>
+      {panel}
     </Page>
   );
 }

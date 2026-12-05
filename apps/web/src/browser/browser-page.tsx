@@ -48,8 +48,8 @@ function RecordingPage({ project, id }: { readonly project: string; readonly id:
  * @returns The screen of the route.
  */
 export function BrowserPage({ project, route }: { readonly project: string; readonly route: Route }): ReactNode {
-  const { id, recording } = route.query;
+  const { id, recording, panel } = route.query;
   if (recording !== undefined) return <RecordingPage key={recording} project={project} id={recording} />;
-  if (id !== undefined) return <LivePage key={id} project={project} id={id} />;
+  if (id !== undefined) return <LivePage key={id} project={project} id={id} {...(panel === undefined ? {} : { panel })} />;
   return <HomePage project={project} />;
 }

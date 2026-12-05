@@ -1,22 +1,53 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { BrowsingEvent, Gesture, RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import type { BrowsingEvent, Designation, Gesture, RecordedStep, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { ApiError } from "../api/api-error.ts";
 import type { StreamState } from "../api/event-stream.ts";
 import { api } from "../api/instance-api.ts";
-import { browserHref, recordingHref } from "./browser-paths.ts";
+import { browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
+import { ForbiddenPanel } from "./forbidden-panel.tsx";
 import type { ArmedCredential } from "./gesture-capture.ts";
 import { LiveScreen } from "./live-screen.tsx";
 import { LiveView } from "./live-view.tsx";
 import { useBrowsable } from "./use-browsable.ts";
+import { useForbidden, type Forbidden } from "./use-forbidden.ts";
+
+/** The panel of what the agents are forbidden in the application of a browser, with the element the person designated last. */
+function Forbidding({
+  id,
+  browser,
+  designation,
+  forbidden,
+}: {
+  readonly id: string;
+  readonly browser: SharedBrowser;
+  readonly designation: Designation | undefined;
+  readonly forbidden: Forbidden;
+}): ReactNode {
+  const where = designation?.page ?? browser.page;
+  return (
+    <ForbiddenPanel
+      close={browserHref(id)}
+      environment={browser.environment}
+      path={new URL(where.url).pathname}
+      areas={forbidden.areas}
+      designation={designation}
+      pending={forbidden.pending}
+      refusal={forbidden.refusal}
+      controls={forbidden.controls}
+    />
+  );
+}
 
 /**
  * The screen of a browser of the instance open, in a browser: it shows its page live, sends what the person does on it,
  * one gesture after the other, and follows the recording under way, whose steps come with the events of the browser.
  *
- * @param props - The name of the project, and the identifier of the browser.
+ * The person may designate an element of the page, then forbid it the agents in the panel of the address `?panel=forbidden`.
+ *
+ * @param props - The name of the project, the identifier of the browser, and the panel open.
  * @returns The screen.
  */
-export function LivePage({ project, id }: { readonly project: string; readonly id: string }): ReactNode {
+export function LivePage({ project, id, panel }: { readonly project: string; readonly id: string; readonly panel?: string }): ReactNode {
   const [browser, setBrowser] = useState<SharedBrowser>();
   const [gone, setGone] = useState(false);
   const [state, setState] = useState<StreamState>("connecting");
@@ -24,7 +55,10 @@ export function LivePage({ project, id }: { readonly project: string; readonly i
   const [armed, setArmed] = useState<ArmedCredential>();
   const [pending, setPending] = useState(0);
   const [refusal, setRefusal] = useState<string>();
+  const [designating, setDesignating] = useState(false);
+  const [designation, setDesignation] = useState<Designation>();
   const applications = useBrowsable();
+  const forbidden = useForbidden(browser?.application);
   useEffect(() => {
     api.browsers().then(
       (open) => {
@@ -59,6 +93,16 @@ export function LivePage({ project, id }: { readonly project: string; readonly i
       setGone(true);
     }
   }, []);
+  const designate = useCallback(
+    (generation: number, node: number) => {
+      setDesignating(false);
+      ask(api.designate(id, generation, node), (designated) => {
+        setDesignation(designated);
+        window.location.hash = forbiddenHref(id);
+      });
+    },
+    [ask, id],
+  );
   const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
   return (
     <LiveScreen
@@ -71,7 +115,25 @@ export function LivePage({ project, id }: { readonly project: string; readonly i
       {...(armed === undefined ? {} : { armed })}
       pending={pending > 0}
       {...(refusal === undefined ? {} : { refusal })}
-      stage={browser === undefined ? null : <LiveView id={id} onEvent={told} onState={setState} send={send} armed={armed} disarm={() => setArmed(undefined)} />}
+      designating={designating}
+      {...(forbidden.areas === undefined ? {} : { forbidden: forbidden.areas.length })}
+      {...(browser === undefined
+        ? {}
+        : { panel: panel === "forbidden" ? <Forbidding id={id} browser={browser} designation={designation} forbidden={forbidden} /> : undefined })}
+      stage={
+        browser === undefined ? null : (
+          <LiveView
+            id={id}
+            onEvent={told}
+            onState={setState}
+            send={send}
+            armed={armed}
+            disarm={() => setArmed(undefined)}
+            designating={designating}
+            designate={designate}
+          />
+        )
+      }
       controls={{
         goto: (url) => send({ kind: "goto", url }),
         history: (move) => send({ kind: move }),
@@ -82,6 +144,7 @@ export function LivePage({ project, id }: { readonly project: string; readonly i
           }),
         stop: () => ask(api.stopRecording(id), (kept) => (window.location.hash = recordingHref(kept.id))),
         arm: setArmed,
+        designate: setDesignating,
         close: () => ask(api.closeBrowser(id), () => (window.location.hash = browserHref())),
       }}
     />

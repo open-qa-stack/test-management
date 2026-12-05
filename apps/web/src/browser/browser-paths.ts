@@ -25,6 +25,16 @@ export function browserHref(id?: string): string {
 }
 
 /**
+ * The link to the panel of what the agents are forbidden in the application of a browser open.
+ *
+ * @param id - The identifier of the browser.
+ * @returns The fragment of the address.
+ */
+export function forbiddenHref(id: string): string {
+  return hrefTo(BROWSER_PATH, { id, panel: "forbidden" });
+}
+
+/**
  * The link to a recording, with its steps.
  *
  * @param id - The identifier of the recording.

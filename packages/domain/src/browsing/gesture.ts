@@ -13,6 +13,24 @@ const isRank = (value: unknown): value is number => Number.isSafeInteger(value) 
 /** Whether a value is a number of pixels a gesture may scroll by. */
 const isShift = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_SCROLL;
 
+/** An element of a page a person designates: by its node, in the generation of the page they saw. */
+export interface DesignatedNode {
+  readonly generation: number;
+  readonly node: number;
+}
+
+/**
+ * Reads the node of an element a person designates from what a client sent.
+ *
+ * @param value - What was sent, as JSON gives it.
+ * @returns The node; `undefined` for a value that names none.
+ */
+export function designatedNodeOf(value: unknown): DesignatedNode | undefined {
+  if (!isRecord(value)) return undefined;
+  const { generation, node } = value;
+  return isRank(generation) && isRank(node) ? { generation, node } : undefined;
+}
+
 /**
  * Reads a gesture from what a client sent.
  *

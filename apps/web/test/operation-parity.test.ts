@@ -87,6 +87,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "SharedBrowsers.list": { client: "browsers" },
   "SharedBrowsers.follow": { address: "/browsers/", in: "src/api/browser-stream.ts" },
   "SharedBrowsers.act": { client: "act" },
+  "SharedBrowsers.designate": { client: "designate" },
   "SharedBrowsers.startRecording": { client: "startRecording" },
   "SharedBrowsers.stopRecording": { client: "stopRecording" },
   "SharedBrowsers.close": { client: "closeBrowser" },

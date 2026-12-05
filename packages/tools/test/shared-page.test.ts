@@ -82,6 +82,18 @@ describe("a page a person drives from the console", () => {
     await page.close();
   });
 
+  it("designates an element by its node without acting on it, telling how a test finds it, when a locator tells it apart", async () => {
+    const ask = nodeOf("button");
+    assert.deepEqual(await page.designate(ask.generation, ask.node), {
+      page: { url: `${site.origin}/`, title: "/" },
+      element: { role: "button", name: "Ask" },
+      code: 'page.getByRole("button", { name: "Ask", exact: true })',
+    });
+    const plain = nodeOf("div");
+    assert.deepEqual(await page.designate(plain.generation, plain.node), { page: { url: `${site.origin}/`, title: "/" } });
+    await page.close();
+  });
+
   it("fills, selects, types where the focus is, but shows no password, and presses keys", async () => {
     const city = nodeOf("input", ["id", "city"]);
     assert.equal((await page.fill(city.generation, city.node, "Ly")).locator, 'page.getByRole("textbox", { name: "City", exact: true })');

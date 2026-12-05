@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import type { Browser, BrowserContext, ElementHandle, Page } from "playwright-core";
-import { BrowsingRefusedError, type BrowsedPage, type PressedKey } from "@open-qa-stack/domain";
+import { BrowsingRefusedError, type BrowsedPage, type Designation, type PressedKey } from "@open-qa-stack/domain";
 import { focusedElement, heldValue, recordAgain, recordedNode } from "./page-scripts.ts";
-import { elementLocator } from "./recommended-target.ts";
+import { elementTarget } from "./recommended-target.ts";
+import { targetCode, type Target } from "./target.ts";
 import { shortText } from "./short-text.ts";
 
 /** The size of the page a person drives, in pixels: that of a laptop screen. */
@@ -139,6 +140,16 @@ export class SharedPage {
     return this.#onElement(generation, node, (element) => element.fill(value));
   }
 
+  /** Tells how a test finds an element, without acting on it. */
+  public designate(generation: number, node: number): Promise<Designation> {
+    return this.#onNode(generation, node, async (_element, target) => {
+      if (target === undefined) return { page: await this.where() };
+      // What designates the element is kept, without what only tells how a tool matches it.
+      const { exact: _exact, ...element } = target;
+      return { page: await this.where(), element, code: targetCode(target) };
+    });
+  }
+
   /** Types a text where the page has its focus. */
   public type(text: string): Promise<Typed> {
     return this.#serial(async () => {
@@ -207,15 +218,21 @@ export class SharedPage {
 
   /** Does a gesture on an element of the generation the person saw, then tells where the page is and how a test finds the element. */
   #onElement(generation: number, node: number, act: (element: ElementHandle) => Promise<unknown>): Promise<ActedOn> {
+    return this.#onNode(generation, node, async (element, target) => {
+      await act(element);
+      return { page: await this.where(), ...(target === undefined ? {} : { locator: targetCode(target) }) };
+    });
+  }
+
+  /** Uses an element of the generation the person saw, with how a test finds it, read before anything is done to it. */
+  #onNode<T>(generation: number, node: number, use: (element: ElementHandle, target: Target | undefined) => Promise<T>): Promise<T> {
     return this.#serial(async () => {
       if (generation !== this.#generation) throw new BrowsingRefusedError("The page changed since it was shown: act on it again as it is now.");
       const element = (await this.#page.evaluateHandle(recordedNode, node)).asElement();
       if (element === null) throw new BrowsingRefusedError("That element is no longer on the page: act on it again as it is now.");
       try {
         // The element is read before the gesture, which may take it off the page.
-        const locator = await elementLocator(this.#page, element);
-        await act(element);
-        return { page: await this.where(), ...(locator === undefined ? {} : { locator }) };
+        return await use(element, await elementTarget(this.#page, element));
       } catch (failure) {
         throw new BrowsingRefusedError(`The gesture could not be done: ${firstLine(failure)}`);
       } finally {
@@ -228,8 +245,8 @@ export class SharedPage {
   async #field(element: ElementHandle): Promise<Omit<Typed, "page">> {
     const held = await element.evaluate(heldValue);
     if (held === undefined) return {};
-    const locator = await elementLocator(this.#page, element);
-    return { ...(locator === undefined ? {} : { locator }), ...(held === null ? {} : { value: held }) };
+    const target = await elementTarget(this.#page, element);
+    return { ...(target === undefined ? {} : { locator: targetCode(target) }), ...(held === null ? {} : { value: held }) };
   }
 
   /** Moves the page, and says why when it does not load. */

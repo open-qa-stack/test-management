@@ -141,11 +141,12 @@ describe("the client of the API, for the documents of the knowledge sources", ()
     );
   });
 
-  it("opens a browser of the instance, acts on it, records on it, closes it, and reads the recordings", async () => {
+  it("opens a browser of the instance, acts on it, designates an element, records on it, closes it, and reads the recordings", async () => {
     const browser = { id: "b 1" };
     const opened = clientOf(() => json(browser));
     assert.deepEqual(await opened.client.openBrowser("shop", "local"), browser);
     assert.deepEqual(await opened.client.act("b 1", { kind: "click", generation: 2, node: 7 }), browser);
+    assert.deepEqual(await opened.client.designate("b 1", 2, 7), browser);
     assert.deepEqual(await opened.client.startRecording("b 1"), browser);
     assert.deepEqual(await opened.client.stopRecording("b 1"), browser);
     assert.deepEqual(await opened.client.browsers(), browser);
@@ -156,6 +157,7 @@ describe("the client of the API, for the documents of the knowledge sources", ()
       [
         ["/api/browsers", "POST", '{"application":"shop","environment":"local"}'],
         ["/api/browsers/b%201/gestures", "POST", '{"kind":"click","generation":2,"node":7}'],
+        ["/api/browsers/b%201/designation", "POST", '{"generation":2,"node":7}'],
         ["/api/browsers/b%201/recording", "POST", undefined],
         ["/api/browsers/b%201/recording", "DELETE", undefined],
         ["/api/browsers", undefined, undefined],
