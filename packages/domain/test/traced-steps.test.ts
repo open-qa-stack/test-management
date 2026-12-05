@@ -53,15 +53,62 @@ describe("the locator of a recording a traced one makes", () => {
       'page.getByRole("row").filter({ hasText: "Lyon" }).nth(1).getByRole("button", { name: "Pay", exact: true }).first()',
     );
     assert.equal(tracedLocatorCode({ kind: "label", body: "City", options: {}, next: part("last") }), 'page.getByLabel("City", { exact: true }).last()');
-    // A pattern, a text matched in its case, or a position that is none, is no filter a recording writes.
-    for (const filter of [part("has-text", {}), part("has-text", "Lyon", { exact: true }), part("nth", "-2")])
+    // A text matched in its case, or a position that is none, is no filter a recording writes.
+    for (const filter of [part("has-text", "Lyon", { exact: true }), part("has-not-text", "Lyon", { exact: true }), part("nth", "-2")])
       assert.equal(tracedLocatorCode(role("row", undefined, undefined, filter)), undefined);
   });
 
+  it("narrows them to those that hold a text or a pattern or not, an element or not, and to those visible or not", () => {
+    const LYON = { pattern: "ly\\/on", flags: "i" };
+    const row = (...filters: TracedLocator[]) =>
+      tracedLocatorCode(
+        role(
+          "row",
+          undefined,
+          undefined,
+          filters.reduceRight<TracedLocator | undefined>((next, filter) => ({ ...filter, ...(next === undefined ? {} : { next }) }), undefined),
+        ),
+      );
+    assert.equal(
+      row(
+        { kind: "has-text", body: LYON, options: {} },
+        { kind: "has-not-text", body: "Paris", options: { exact: false } },
+        { kind: "visible", body: "", options: {} },
+      ),
+      'page.getByRole("row").filter({ hasText: /ly\\/on/i }).filter({ hasNotText: "Paris" }).filter({ visible: true })',
+    );
+    assert.equal(row({ kind: "filter-visible", body: "false", options: {} }), 'page.getByRole("row").filter({ visible: false })');
+    const held = JSON.stringify(role("button", "Pay", false, { kind: "first", body: "", options: {} }));
+    assert.equal(
+      row({ kind: "has", body: held, options: {} }, { kind: "hasNot", body: JSON.stringify({ kind: "default", body: ".sold", options: {} }), options: {} }),
+      'page.getByRole("row").filter({ has: page.getByRole("button", { name: "Pay" }).first() }).filter({ hasNot: page.locator(".sold") })',
+    );
+    // An element held is one part, which holds no element in turn.
+    assert.equal(row({ kind: "has", body: JSON.stringify(role("row", undefined, undefined, SAVE)), options: {} }), undefined);
+    assert.equal(
+      row({ kind: "has", body: JSON.stringify(role("cell", undefined, undefined, { kind: "has", body: held, options: {} })), options: {} }),
+      undefined,
+    );
+    assert.equal(row({ kind: "has", body: JSON.stringify({ kind: "default", body: "//td", options: {} }), options: {} }), undefined);
+  });
+
+  it("finds an element by a CSS selector, alone or inside a part of the page", () => {
+    assert.equal(tracedLocatorCode({ kind: "default", body: 'a[href="/"]', options: {} }), 'page.locator("a[href=\\"/\\"]")');
+    assert.equal(
+      tracedLocatorCode(role("row", "Lyon", false, { kind: "default", body: ".x", options: {} })),
+      'page.getByRole("row", { name: "Lyon" }).locator(".x")',
+    );
+  });
+
   it("gives none for a locator a recording does not write", () => {
-    assert.equal(tracedLocatorCode({ kind: "default", body: "#pay", options: {} }), undefined);
-    assert.equal(tracedLocatorCode({ kind: "text", body: "Pay", options: {}, next: { kind: "visible", body: "", options: {} } }), undefined);
-    assert.equal(tracedLocatorCode(role("row", "Lyon", false, { kind: "default", body: ".x", options: {} })), undefined);
+    // A selector of another engine, or a part Playwright writes as a selector.
+    for (const body of ["//div", "xpath=//div", "..", "(//div)[2]", "text=Pay", 'internal:has-text="Lyon"s', "div >> span"])
+      assert.equal(tracedLocatorCode({ kind: "default", body, options: {} }), undefined);
+    // A name or a text found by a pattern.
+    assert.equal(tracedLocatorCode({ kind: "role", body: "button", options: { name: { pattern: "pa", flags: "" } } }), undefined);
+    assert.equal(tracedLocatorCode({ kind: "text", body: { pattern: "total", flags: "" }, options: {} }), undefined);
+    assert.equal(tracedLocatorCode({ kind: "alt", body: "Logo", options: {} }), undefined);
+    assert.equal(tracedLocatorCode({ kind: "default", body: ".x", options: {}, next: SAVE }), undefined);
     assert.equal(tracedLocatorCode(role("row", "Lyon", false, role("cell", "A", false, SAVE))), undefined);
   });
 });
