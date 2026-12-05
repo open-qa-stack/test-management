@@ -228,13 +228,13 @@ describe("a session on a model of GitHub Copilot", () => {
     );
     const told = await turnOf(session, played, [
       ["assistant.turn_start"],
-      ["assistant.usage", { inputTokens: 10, outputTokens: 2, cacheReadTokens: 4 }],
+      ["assistant.usage", { inputTokens: 10, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 3 }],
       ["assistant.usage", {}],
       ["assistant.turn_start"],
     ]);
     assert.equal(played.aborted, 1);
     assert.equal(told.at(-1)!.type, "stopped");
-    assert.deepEqual(budget.counters, { iterations: 1, actions: 0, elapsedMs: 0, inputTokens: 10, outputTokens: 2, cachedTokens: 4 });
+    assert.deepEqual(budget.counters, { iterations: 1, actions: 0, elapsedMs: 0, inputTokens: 10, outputTokens: 2, cachedTokens: 4, cacheWriteTokens: 3 });
   });
 
   it("tells a failure as the SDK words it, and counts nothing for a task without limits", async () => {

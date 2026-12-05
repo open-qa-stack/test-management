@@ -18,6 +18,12 @@ export interface RequestGate {
    */
   countCachedTokens?(tokens: number): void;
   /**
+   * Records the tokens of a model call the model server wrote to its cache.
+   *
+   * @param tokens - Tokens written to the cache; `0` for a call that wrote none.
+   */
+  countCacheWriteTokens?(tokens: number): void;
+  /**
    * Records the tokens of the images a model call carries, which models leave out of what they report.
    *
    * @param tokens - Tokens of the images, as `imageTokens` counts them; `0` for a call without one.

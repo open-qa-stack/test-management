@@ -19,6 +19,7 @@ export class TaskBudget implements RequestGate {
   private tokens: { input: number; output: number } | undefined;
   private imageTokens: number | undefined;
   private cachedTokens: number | undefined;
+  private cacheWriteTokens: number | undefined;
   private reason: StopReason | undefined;
 
   /**
@@ -45,13 +46,14 @@ export class TaskBudget implements RequestGate {
    * What the task has used so far.
    *
    * @returns Its iterations, browser actions and elapsed time, its tokens once the model reported some, those
-   * its server read from its cache once it reported some, and those of its images once it sent one.
+   * its server read from its cache and wrote to it once it reported some, and those of its images once it sent one.
    */
   public get counters(): TaskCounters {
     const tokens = this.tokens === undefined ? {} : { inputTokens: this.tokens.input, outputTokens: this.tokens.output };
     const images = this.imageTokens === undefined ? {} : { imageTokens: this.imageTokens };
     const cached = this.cachedTokens === undefined ? {} : { cachedTokens: this.cachedTokens };
-    return { iterations: this.iterations, actions: this.actions, elapsedMs: this.elapsedMs, ...tokens, ...cached, ...images };
+    const written = this.cacheWriteTokens === undefined ? {} : { cacheWriteTokens: this.cacheWriteTokens };
+    return { iterations: this.iterations, actions: this.actions, elapsedMs: this.elapsedMs, ...tokens, ...cached, ...written, ...images };
   }
 
   private get elapsedMs(): number {
@@ -74,6 +76,11 @@ export class TaskBudget implements RequestGate {
   /** {@inheritDoc RequestGate.countCachedTokens} */
   public countCachedTokens(tokens: number): void {
     if (tokens > 0) this.cachedTokens = (this.cachedTokens ?? 0) + tokens;
+  }
+
+  /** {@inheritDoc RequestGate.countCacheWriteTokens} */
+  public countCacheWriteTokens(tokens: number): void {
+    if (tokens > 0) this.cacheWriteTokens = (this.cacheWriteTokens ?? 0) + tokens;
   }
 
   /** {@inheritDoc RequestGate.countImageTokens} */
