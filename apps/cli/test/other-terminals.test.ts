@@ -4,7 +4,7 @@ import { afterEach, describe, it } from "vitest";
 import { join } from "node:path";
 import type { Session, SessionEvent } from "@open-qa-stack/domain/sessions";
 import { USAGE } from "../src/index.ts";
-import { chain, program, sessionOf, Terminal, workspace, type Ran } from "./support/terminal.ts";
+import { sessionChain, program, sessionOf, Terminal, workspace, type Ran } from "./support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 
@@ -34,7 +34,7 @@ async function held(): Promise<{ id: string; ended: Promise<Ran>; open: () => vo
 
 describe("oqas, from another terminal: another process on the database of the test repository", () => {
   it("lists the session a command runs, says something to it, which its agents receive, and follows it to its end", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     const listed = lines<Session>(await terminal.program("sessions", "--output", "json"));
     assert.deepEqual(
@@ -68,7 +68,7 @@ describe("oqas, from another terminal: another process on the database of the te
   });
 
   it("stops the session a command runs: the command that runs it interrupts it, and exits with 5", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     assert.deepEqual(await terminal.program("stop", running.id), {
       code: 0,

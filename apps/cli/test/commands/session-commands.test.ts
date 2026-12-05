@@ -3,7 +3,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, it } from "vitest";
 import type { Session, SessionEvent } from "@open-qa-stack/domain/sessions";
 import { Interruptions } from "../../src/sessions/interruptions.ts";
-import { chain, sessionOf, Terminal, type Ran } from "../support/terminal.ts";
+import { received, sessionChain, sessionOf, Terminal, type Ran } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 
@@ -43,7 +43,7 @@ async function held(): Promise<{ id: string; ended: Promise<Ran>; open: () => vo
 
 describe("oqas sessions", () => {
   it("lists the sessions of the test repository, the latest first, as lines or as JSON Lines, and nothing when there is none", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     assert.deepEqual(await terminal.oqas(["sessions"]), { code: 0, out: "", err: "" });
     const first = sessionOf((await terminal.oqas(BRIEF)).err);
     const second = sessionOf((await terminal.oqas(STOPPED_AT_ONCE)).err);
@@ -65,7 +65,7 @@ describe("oqas sessions", () => {
 
 describe("oqas show", () => {
   it("prints a session named by the end of its identifier and its thread so far, with what the agents did when asked, or its thread as JSON Lines", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas(BRIEF);
     const id = sessionOf(run.err);
     const shown = await terminal.oqas(["show", id.slice(-8)]);
@@ -86,7 +86,7 @@ describe("oqas show", () => {
 
 describe("oqas attach", () => {
   it("follows a session that ended as the command that opened it did, and exits with the code of its run", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const run = await terminal.oqas(BRIEF);
     const stopped = await terminal.oqas(STOPPED_AT_ONCE);
     for (const opened of [run, stopped]) {
@@ -97,7 +97,7 @@ describe("oqas attach", () => {
   });
 
   it("follows a session another command runs to its end, as JSON Lines when asked", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     const attached = terminal.oqas(["attach", running.id, "--output", "json"]);
     running.open();
@@ -109,7 +109,7 @@ describe("oqas attach", () => {
 
 describe("oqas say", () => {
   it("says something to a session another command runs: the store numbers it, and the agent at work receives it", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     assert.deepEqual(await terminal.oqas(["say", running.id, "Only what a customer sees."]), {
       code: 0,
@@ -174,7 +174,7 @@ describe("oqas say", () => {
 
 describe("oqas stop", () => {
   it("asks a session another command runs to stop: that command interrupts it, soon, and exits with 5", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     assert.deepEqual(await terminal.oqas(["stop", running.id]), {
       code: 0,
@@ -186,11 +186,12 @@ describe("oqas stop", () => {
     const opened = await running.ended;
     assert.equal(opened.code, 5);
     assert.equal(opened.out, `Session ${running.id}: interrupted.\n`);
-    assert.ok(terminal.server.requests.length < chain().length, "the run stopped instead of going to its end");
+    assert.ok(terminal.server.requests.length < sessionChain().length, "the run stopped instead of going to its end");
   });
 
   it("interrupts at once a session no process runs any more, and gives it as JSON when asked", async () => {
-    terminal = await Terminal.open(chain());
+    // The first session is held at the design once mapped; the second, at the design too, once its receptionist handed it on.
+    terminal = await Terminal.open([...sessionChain().slice(0, 8), { body: { data: [] } }, ...received()]);
     const running = await held();
     // The person leaves the command that runs the session without waiting for it: Ctrl-C, twice.
     running.interrupt();
@@ -216,7 +217,7 @@ describe("oqas stop", () => {
 
 describe("Ctrl-C in the terminal of oqas --brief", () => {
   it("asks the session to stop, once: the command follows it to its end, which comes soon, and exits with 5", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     running.interrupt();
     running.open();
@@ -247,7 +248,7 @@ describe("Ctrl-C in the terminal of oqas --brief", () => {
 
 describe("oqas pause and oqas unpause", () => {
   it("hold the agents of a session another command runs before their next action, then let them act again, as JSON when asked", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const running = await held();
     assert.deepEqual(await terminal.oqas(["pause", running.id]), {
       code: 0,

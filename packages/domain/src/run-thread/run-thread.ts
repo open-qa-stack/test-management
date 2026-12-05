@@ -18,6 +18,7 @@ const MAX_EVENT_TEXT = 1_048_576;
 
 /** The agent that works in each phase but the review, which three agents share. */
 const AGENTS: Readonly<Record<Exclude<TracePhase, "review">, AgentRole>> = {
+  reception: "receptionist",
   survey: "cartographer",
   card: "cartographer",
   consolidation: "cartographer",

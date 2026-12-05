@@ -38,6 +38,8 @@ export interface RunState {
   readonly exitCode: ExitCodeValue;
   /** Each step that ran, with how long it took and how many requests it sent to the model. */
   readonly steps: readonly { readonly step: Step; readonly durationMs: number; readonly modelRequests: number }[];
+  /** Set when the receptionist answered what the run was asked, which needed no test: nothing was mapped or designed. */
+  readonly answered?: true;
   /** The knowledge base, relative to the test repository, when it was written. */
   readonly knowledgeBase?: string;
   /** The local branch the tests were written on, when they were. */

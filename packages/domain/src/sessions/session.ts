@@ -23,10 +23,11 @@ export interface SessionTest {
 /** What a session came to, once it is completed. */
 export interface SessionResult {
   /**
-   * How it ended: `passed` when every test passed, `failed` when one failed, `inconclusive` when one has no
-   * verdict of success or failure, `stopped` when the work did not go to its end.
+   * How it ended: `answered` when the agents answered what was asked, which needed no test, `passed` when every
+   * test passed, `failed` when one failed, `inconclusive` when one has no verdict of success or failure, `stopped`
+   * when the work did not go to its end.
    */
-  readonly outcome: "passed" | "failed" | "inconclusive" | "stopped";
+  readonly outcome: "answered" | "passed" | "failed" | "inconclusive" | "stopped";
   /** How long the work took, in milliseconds. */
   readonly durationMs: number;
   /** How many requests it sent to the model. */

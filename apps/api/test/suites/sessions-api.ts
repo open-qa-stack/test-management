@@ -20,7 +20,7 @@ import type { EventListener } from "@open-qa-stack/engine";
 import type { SessionStore } from "@open-qa-stack/store";
 import { acceptConnections, listeningConnections, refuseConnections, SessionDatabase, type DatabaseEngine } from "@open-qa-stack/store/testing";
 import { at, closedPort } from "@open-qa-stack/testing";
-import { chain } from "@open-qa-stack/testing/fixture-repository";
+import { sessionChain } from "@open-qa-stack/testing/fixture-repository";
 import { apiFrom } from "../support/started-api.ts";
 import { CapturedLogger } from "../support/captured-logger.ts";
 import { EventStream } from "../support/event-stream.ts";
@@ -93,7 +93,7 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
     await api.close();
     // An instance holds one test repository: the configuration of the one before is not this one.
     await sessions.clear();
-    const repository = await TestRepository.create(chain());
+    const repository = await TestRepository.create(sessionChain());
     const own = await hosted(repository);
     repositories.push(repository);
     started.push(repository, own);
@@ -595,7 +595,7 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
       assert.deepEqual(last?.type === "state_changed" && last.state, "interrupted");
       const interrupted = await ended(session.id, own);
       assert.deepEqual([interrupted.state, interrupted.result], ["interrupted", undefined]);
-      assert.ok(repository.model.requests.length < chain().length, "the run stopped instead of going to its end");
+      assert.ok(repository.model.requests.length < sessionChain().length, "the run stopped instead of going to its end");
     });
 
     it("interrupts at once a session that waits, which never runs", async () => {
@@ -789,7 +789,7 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
       await api.close();
       // An instance holds one test repository: the configuration of the one before is not this one.
       await sessions.clear();
-      const repository = await TestRepository.create(chain());
+      const repository = await TestRepository.create(sessionChain());
       const own = await sessionsApi({ database: sessions.url, repository: repository.root, runs: { ...repository.runs, pace: QUICK }, logger });
       started.push(repository, own);
       return { repository, api: own };
@@ -834,7 +834,7 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
       door.open();
       const interrupted = await ended(session.id, own);
       assert.deepEqual([interrupted.state, interrupted.result], ["interrupted", undefined]);
-      assert.ok(repository.model.requests.length < chain().length, "the run stopped instead of going to its end");
+      assert.ok(repository.model.requests.length < sessionChain().length, "the run stopped instead of going to its end");
     });
 
     it("leaves the sessions of a process that beats to it when it starts: it interrupts none, and takes none over", async () => {
@@ -879,7 +879,7 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
       await api.close();
       // An instance holds one test repository: the configuration of the one before is not this one.
       await sessions.clear();
-      const repository = await TestRepository.create(chain());
+      const repository = await TestRepository.create(sessionChain());
       const door = repository.designDoor();
       const own = await sessionsApi({
         database: sessions.url,

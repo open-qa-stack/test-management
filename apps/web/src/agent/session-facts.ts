@@ -23,13 +23,14 @@ const OUTCOMES: Readonly<Record<string, readonly [BadgeTone, Status]>> = {
  *
  * @param session - The session.
  * @returns `queued` while it waits its turn, in the tone of what has not started, `live` while its agents work,
- * `interrupted` when it stopped without ending; otherwise how it ended, or `ended` when nothing tells it: a state
+ * `interrupted` when it stopped without ending, `answered` when the agents answered what it asked; otherwise how it ended, or `ended` when nothing tells it: a state
  * this console does not know is one of a session that no longer goes on.
  */
 export function stateOf(session: Session): StateLabel {
   if (session.state === "queued") return { tone: "outline", label: t("facts.states.queued") };
   if (session.state === "running") return { tone: "info", label: t("facts.states.running") };
   if (session.state === "interrupted") return { tone: "warn", label: t("facts.states.interrupted") };
+  if (session.result?.outcome === "answered") return { tone: "ok", label: t("facts.states.answered") };
   const outcome = session.result === undefined ? undefined : OUTCOMES[session.result.outcome];
   return outcome === undefined ? { tone: "neutral", label: t("facts.states.ended") } : { tone: outcome[0], label: statusName(outcome[1]) };
 }

@@ -78,7 +78,7 @@ A client reads a state it does not know as a session that no longer goes on. A s
 
 | Field of `result` | Value |
 |---|---|
-| `outcome` | `passed` when every test passed, `failed` when one failed, `inconclusive` when one has no verdict of success or failure, `stopped` when the work did not go to its end. |
+| `outcome` | `answered` when the agents answered what was asked, which needed no test, `passed` when every test passed, `failed` when one failed, `inconclusive` when one has no verdict of success or failure, `stopped` when the work did not go to its end. |
 | `durationMs` | How long the work took, in milliseconds. |
 | `modelRequests` | How many requests it sent to the model. |
 | `branch` | The branch of the test repository its tests were written on, when they were. |
@@ -141,7 +141,7 @@ Every event has an `id`, its rank in the session from 1, the date `at` it happen
 | `scenario_closed` | The harness closed a `scenario` with a `verdict`, at the `level` of its plan when known. |
 | `state_changed` | The session changed `state`: `running` once it started, then `completed` or `interrupted`. The change to `completed` carries the `result` of the session, which closes its thread on the verdict of each test. |
 
-The agents are `cartographer`, `planner`, `plan_reviewer`, `writer`, `coherence_reviewer` and `code_reviewer`. The phases are `configuration`, `prerequisites`, `survey`, `card`, `consolidation`, `knowledge-base`, `plan`, `review`, `write`, `execution` and `summary`.
+The agents are `receptionist`, `cartographer`, `planner`, `plan_reviewer`, `writer`, `coherence_reviewer` and `code_reviewer`. The phases are `configuration`, `prerequisites`, `reception`, `survey`, `card`, `consolidation`, `knowledge-base`, `plan`, `review`, `write`, `execution` and `summary`.
 
 A client ignores an event whose type it does not know, and reads a value it does not know — a phase, an agent, an outcome — as it would an absent one.
 

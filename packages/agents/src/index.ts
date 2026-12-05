@@ -36,4 +36,5 @@ export { TestRepository } from "./designer/test-repository.ts";
 export { relativeModule } from "./designer/test-fixtures.ts";
 export { runAgentTask, taskEnd, taskLimits } from "./common/agent-task.ts";
 export { FailureAnalyst, type AnalystSession } from "./failure-analyst/failure-analyst.ts";
+export { Receptionist, type Reception, type ReceptionCatalog, type ReceptionistOptions } from "./receptionist/receptionist.ts";
 export type { FailedTest } from "./failure-analyst/analyst-prompt.ts";

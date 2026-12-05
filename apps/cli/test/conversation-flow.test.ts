@@ -9,7 +9,7 @@ import { contextOf, reasonOf } from "../src/conversation/converse.ts";
 import { widthOf } from "./conversation/support/screen.ts";
 import { FakeTerminal } from "./support/fake-terminal.ts";
 import { configText } from "@open-qa-stack/testing/test-repository";
-import { chain, program, sessionOf, Terminal, workspace, type Ran } from "./support/terminal.ts";
+import { sessionChain, program, sessionOf, Terminal, workspace, type Ran } from "./support/terminal.ts";
 
 const REQUEST = "Test the listing of the orders.";
 const CTRL_C = "\u0003";
@@ -51,7 +51,7 @@ async function conversing(argv: readonly string[] = ["--environment", "local"], 
 
 describe("oqas, without a command, in a terminal", () => {
   it("opens a session with what the person types, follows it live, takes what they say to its agents, and exits with the code of its run", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     const { screen, ended } = await conversing();
     assert.match(
@@ -78,7 +78,7 @@ describe("oqas, without a command, in a terminal", () => {
     assert.match(text, /● Writer\n {2}✓ Ran "[^"\n]+" · /);
     assert.match(
       text,
-      / {2}Verdicts of the run: 3 tests\n✓ passed {2}the test\n✓ passed {2}the test\n✓ passed {2}the test\n\nSession completed · tests passed\n[\d.]+ s · 23 model requests · 3 of 3 tests passed · branch oqas\/design-\d{8}T\d{6}Z\n/,
+      / {2}Verdicts of the run: 3 tests\n✓ passed {2}the test\n✓ passed {2}the test\n✓ passed {2}the test\n\nSession completed · tests passed\n[\d.]+ s · 25 model requests · 3 of 3 tests passed · branch oqas\/design-\d{8}T\d{6}Z\n/,
     );
     await screen.sees("›  What do the agents do next?");
     await screen.enter("/quit");
@@ -87,7 +87,7 @@ describe("oqas, without a command, in a terminal", () => {
   });
 
   it("follows a session another terminal runs, speaks to it and stops it, as attach, say and stop do, and exits with 0: it opened none", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     let named: (id: string) => void = () => undefined;
     const id = new Promise<string>((resolve) => (named = resolve));
@@ -122,7 +122,7 @@ describe("oqas, without a command, in a terminal", () => {
   });
 
   it("asks the session it runs to stop at the first Ctrl-C, as oqas --brief does, and exits with 5 once the person leaves", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     const { screen, ended } = await conversing();
     await screen.enter(REQUEST);
@@ -138,7 +138,7 @@ describe("oqas, without a command, in a terminal", () => {
   });
 
   it("leaves at once at the second Ctrl-C, without waiting for the session it runs, and exits with 5", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     const { screen, ended } = await conversing();
     await screen.enter(REQUEST);

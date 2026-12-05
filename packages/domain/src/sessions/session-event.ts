@@ -1,14 +1,25 @@
 import type { SessionResult, SessionState } from "./session.ts";
 
-/** An agent of a session. */
-export type AgentRole = "cartographer" | "planner" | "plan_reviewer" | "writer" | "coherence_reviewer" | "code_reviewer";
+/** An agent of a session: the receptionist reads what the person asks first, and answers it or has the others design tests. */
+export type AgentRole = "receptionist" | "cartographer" | "planner" | "plan_reviewer" | "writer" | "coherence_reviewer" | "code_reviewer";
 
 /**
- * A phase of the work of a session: the steps of the run around the agents, the phases of the cartography,
- * then the plan, its reviews and the writing of each test.
+ * A phase of the work of a session: the steps of the run around the agents, the reception of what the person asks,
+ * the phases of the cartography, then the plan, its reviews and the writing of each test.
  */
 export type SessionPhase =
-  "configuration" | "prerequisites" | "survey" | "card" | "consolidation" | "knowledge-base" | "plan" | "review" | "write" | "execution" | "summary";
+  | "configuration"
+  | "prerequisites"
+  | "reception"
+  | "survey"
+  | "card"
+  | "consolidation"
+  | "knowledge-base"
+  | "plan"
+  | "review"
+  | "write"
+  | "execution"
+  | "summary";
 
 /** A source a scenario relies on, and the element of it the plan names. */
 export interface PlannedSource {

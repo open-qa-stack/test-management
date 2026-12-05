@@ -16,6 +16,7 @@ export interface Identity {
 /** The marks and the tone of everyone a session shows. The three reviewers share a tone, and are told apart by their mark and their name. */
 const MARKS: Readonly<Record<Speaker, Omit<Identity, "name">>> = {
   user: { mark: "›", ascii: ">", tone: "person" },
+  receptionist: { mark: "○", ascii: "o", tone: "planner" },
   cartographer: { mark: "◇", ascii: "~", tone: "cartographer" },
   planner: { mark: "◆", ascii: "*", tone: "planner" },
   plan_reviewer: { mark: "▽", ascii: "?", tone: "reviewer" },

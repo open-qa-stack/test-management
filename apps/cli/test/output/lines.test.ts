@@ -181,8 +181,8 @@ describe("a session, as a command writes it", () => {
   it("gives the exit code of its run: how it ended when it is completed, the phase it stopped in when it is interrupted", () => {
     const ended = (outcome: string) => session({ state: "completed", result: { ...RESULT, outcome: outcome as SessionResult["outcome"] } });
     assert.deepEqual(
-      ["passed", "failed", "inconclusive", "stopped", "a later outcome"].map((outcome) => exitCodeOf(ended(outcome), "summary")),
-      [0, 1, 2, 5, 5],
+      ["answered", "passed", "failed", "inconclusive", "stopped", "a later outcome"].map((outcome) => exitCodeOf(ended(outcome), "summary")),
+      [0, 0, 1, 2, 5, 5],
     );
     const interrupted = session({ state: "interrupted" });
     assert.deepEqual(

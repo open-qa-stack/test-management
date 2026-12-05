@@ -6,6 +6,7 @@ import { toolTitle } from "./tool-title.ts";
 const PHASES = new Set([
   "configuration",
   "prerequisites",
+  "reception",
   "survey",
   "card",
   "consolidation",

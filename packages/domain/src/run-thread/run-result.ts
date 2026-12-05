@@ -31,14 +31,15 @@ function testsOf(tests: unknown): SessionTest[] {
  * is left out or counted as nothing, and never refused.
  *
  * @param ended - The state of the run, as its file holds it.
- * @returns The result: how the run ended, by its exit code, how long it took, the requests to the model summed
+ * @returns The result: how the run ended, by its exit code — `answered` for a run whose receptionist answered —, how long it took, the requests to the model summed
  * over its steps, the branch of its tests when it names one, and the verdict of each test.
  */
 export function sessionResultOf(ended: Readonly<Record<string, unknown>>): SessionResult {
-  const { exitCode, durationMs, steps, branch, tests } = ended;
+  const { exitCode, durationMs, steps, branch, tests, answered } = ended;
   const requests = Array.isArray(steps) ? steps.map((step: unknown) => (isRecord(step) ? step["modelRequests"] : undefined)) : [];
   return {
-    outcome: OUTCOMES.get(exitCode) ?? "stopped",
+    // What was answered ran no test: it passed, and says it.
+    outcome: answered === true && exitCode === ExitCode.passed ? "answered" : (OUTCOMES.get(exitCode) ?? "stopped"),
     durationMs: typeof durationMs === "number" ? durationMs : 0,
     modelRequests: requests.reduce<number>((total, count) => total + (typeof count === "number" ? count : 0), 0),
     ...(typeof branch === "string" ? { branch } : {}),

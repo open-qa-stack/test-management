@@ -10,7 +10,7 @@ import { afterEach, describe, it } from "vitest";
 import type { Session } from "@open-qa-stack/domain/sessions";
 import { builtConsole } from "../../src/console/built-console.ts";
 import { servedNotice } from "../../src/console/served-console.ts";
-import { chain, QUICK, Terminal, WITNESS, workspace, type Ran } from "../support/terminal.ts";
+import { sessionChain, QUICK, Terminal, WITNESS, workspace, type Ran } from "../support/terminal.ts";
 
 const MAIN = fileURLToPath(new URL("../../src/main.ts", import.meta.url));
 const APPS = fileURLToPath(new URL("../../../", import.meta.url));
@@ -79,7 +79,7 @@ async function gone(url: string): Promise<void> {
 
 describe("oqas --ui", () => {
   it("serves the console and the operations on the database of the other commands, runs the session opened in it, and stops on Ctrl-C with 0", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const { url, ended, interrupt } = await served();
     assert.match(url, /^http:\/\/127\.0\.0\.1:[1-9][0-9]*$/);
     const page = await fetch(`${url}/`);
@@ -110,7 +110,7 @@ describe("oqas --ui", () => {
   });
 
   it("asks the session it runs to stop when it is stopped, and leaves it interrupted", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     const { url, ended, interrupt } = await served();
     const { id } = await opened(url);
@@ -120,11 +120,11 @@ describe("oqas --ui", () => {
     door.open();
     assert.equal((await ended).code, 0);
     assert.deepEqual(await listed(), [[id, "interrupted"]]);
-    assert.ok(terminal.server.requests.length < chain().length, "the run stopped instead of going to its end");
+    assert.ok(terminal.server.requests.length < sessionChain().length, "the run stopped instead of going to its end");
   });
 
   it("leaves at once on a second Ctrl-C, with 5, without waiting for the session it runs", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     const door = terminal.designDoor();
     const { url, ended, interrupt } = await served();
     await opened(url);

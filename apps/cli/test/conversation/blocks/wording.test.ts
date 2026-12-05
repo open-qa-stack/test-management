@@ -117,6 +117,7 @@ describe("how a session stands", () => {
   it("is its state while it goes on or when it was interrupted, how it ended otherwise, and ended when nothing tells how", () => {
     const stopped: Session = { ...COMPLETED, result: { ...COMPLETED.result!, outcome: "stopped" } };
     const inconclusive: Session = { ...COMPLETED, result: { ...COMPLETED.result!, outcome: "inconclusive" } };
+    const answered: Session = { ...COMPLETED, result: { ...COMPLETED.result!, outcome: "answered" } };
     const unknown: Session = { ...COMPLETED, result: { ...COMPLETED.result!, outcome: "later" as "passed" } };
     const { result: _none, ...unresulted } = COMPLETED;
     assert.deepEqual(
@@ -128,10 +129,22 @@ describe("how a session stands", () => {
         FAILED,
         inconclusive,
         stopped,
+        answered,
         unknown,
         unresulted,
       ].map(standing),
-      ["queued", "running", "interrupted", "tests passed", "a test failed", "a test has no verdict", "stopped before the end", "ended", "ended"],
+      [
+        "queued",
+        "running",
+        "interrupted",
+        "tests passed",
+        "a test failed",
+        "a test has no verdict",
+        "stopped before the end",
+        "question answered",
+        "ended",
+        "ended",
+      ],
     );
   });
 });

@@ -88,6 +88,22 @@ describe("the phases of a session", () => {
     assert.deepEqual([plan!.produced, opensByItself(plan!)], [true, true]);
   });
 
+  it("open the reception by itself, where what the person asked is answered", () => {
+    const answered: Step[] = [
+      { kind: "say", from: "user", at: "09:00:00", text: "Are the orders tested?" },
+      pass("09:00:01", "reception", "Reception"),
+      { kind: "say", from: "receptionist", at: "09:00:02", text: "Two tests cover them." },
+      pass("09:00:03", "summary", "Summary"),
+    ];
+    assert.deepEqual(
+      conversation(answered, "ended").phases.map((phase) => [phase.family, opensByItself(phase)]),
+      [
+        ["reception", true],
+        ["summary", true],
+      ],
+    );
+  });
+
   it("gather, on the line of their state, the phases of one family in a row, with the state of the last", () => {
     assert.deepEqual(groupsOf(conversation(STEPS.slice(0, 15), "live").phases), [
       { family: "configuration", title: "Configuration", count: 1, state: "done" },

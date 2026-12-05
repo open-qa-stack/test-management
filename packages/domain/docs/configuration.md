@@ -315,7 +315,7 @@ The account is the one the GitHub CLI (`gh auth login`) or the Copilot CLI signe
 
 ### Agents
 
-What the team asks of each agent that has a prompt of its own, by its key: `source-cartographer`, `source-grouping`, `domain-writer`, `document-cartographer`, `application-explorer`, `cartography-orchestrator`, `planner`, `plan-reviewer`, `writer`, `coherence-reviewer`, `code-reviewer`. An agent left out follows its own prompt alone.
+What the team asks of each agent that has a prompt of its own, by its key: `receptionist`, `source-cartographer`, `source-grouping`, `domain-writer`, `document-cartographer`, `application-explorer`, `cartography-orchestrator`, `planner`, `plan-reviewer`, `writer`, `coherence-reviewer`, `code-reviewer`. An agent left out follows its own prompt alone.
 
 | Key | Type | Required | Example |
 |---|---|---|---|

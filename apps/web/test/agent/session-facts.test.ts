@@ -28,6 +28,7 @@ describe("the state of a session", () => {
 
   it("reads as how the session ended once it is completed", () => {
     assert.deepEqual(stateOf(COMPLETED), { tone: "ok", label: "Réussi" });
+    assert.deepEqual(stateOf(endedWith({ outcome: "answered" })), { tone: "ok", label: "Répondue" });
     assert.deepEqual(stateOf(endedWith({ outcome: "failed" })), { tone: "ko", label: "Échoué" });
     assert.deepEqual(stateOf(endedWith({ outcome: "inconclusive" })), { tone: "warn", label: "Indéterminé" });
     assert.deepEqual(stateOf(endedWith({ outcome: "stopped" })), { tone: "neutral", label: "Arrêté" });

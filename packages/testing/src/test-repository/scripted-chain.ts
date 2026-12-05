@@ -89,6 +89,18 @@ export const chain = () => [
   ...Array.from({ length: 4 }, () => ended),
 ];
 
+/** The replies of the session of the receptionist that hands what was asked to the design, at the one level of the test repository. */
+export const received = () => [
+  { body: toolCalls(MODEL, [submit("design_tests", { levels: ["functional"] }, "reception")]) },
+  { body: answer(MODEL, "The agents design the tests of the orders.") },
+];
+
+/** The replies of the model for the whole chain of a session, whose receptionist first hands what was asked to the design. */
+export const sessionChain = () => {
+  const [check, ...rest] = chain();
+  return [check!, ...received(), ...rest];
+};
+
 /** The identifier of a run started at noon on the day of the tests, as the clock of {@link later} tells it. */
 export const FIRST_RUN = "oqas-2026-11-13T12-00-00-000Z";
 

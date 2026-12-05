@@ -24,10 +24,11 @@ Each step starts only when the one before succeeded; once the prerequisites pass
 
 1. **Configuration.** The revision in force of the configuration is read through the `configuration` port — an instance that keeps none yet takes `oqas.json` at the root of the test repository as its first —; it is validated against the environment, the environment to run against is chosen, and the test charter is resolved.
 2. **Prerequisites.** The folder is the root of a git repository with a commit, the model server answers its list of models with the key — one that does not answer, or refuses the key, is told with the variable of the key and never its value; a model of GitHub Copilot has no server of its own to ask, and its session tells whether it answers —, `npm` can be run, and the repository is a Playwright project.
-3. **Cartography.** The documents of the sources the instance keeps are written to the state folder, where the agents read them; then the sources without an up-to-date card are mapped, then consolidated into the knowledge base, by the cartographer of `@open-qa-stack/agents`.
-4. **Design.** The dependencies of the test repository are installed, then the tests are designed in passes on a new local branch, by the designer of `@open-qa-stack/agents`, each test checked against the charter and run against the application before it is kept. A run given the `branch` of an earlier one goes on with it instead: the design checks it out, reads the tests it holds as those of the repository, and commits its own on it.
-5. **Execution.** The tests designed run together, and the harness pronounces a verdict per test.
-6. **Summary.** The messages no agent received are told, the runtime of the agents is closed, and the state of the run is written.
+3. **Reception.** In a run given a `reception` — where the tests the instance keeps are read — and a brief, the receptionist of `@open-qa-stack/agents` reads the brief first. It answers a question itself, from the tests it finds and reads, and the run then goes to its summary with nothing mapped or designed: its state says it `answered`, and it ends as `passed`. When tests are asked for, it chooses the levels of the pyramid they belong to among those of the configuration, and the run goes on with the design of those levels alone. A receptionist that fails or reaches a limit stops the run as `interrupted`. A session's run is given the catalogue of its host; a run without one, or without a brief, skips this step.
+4. **Cartography.** The documents of the sources the instance keeps are written to the state folder, where the agents read them; then the sources without an up-to-date card are mapped, then consolidated into the knowledge base, by the cartographer of `@open-qa-stack/agents`.
+5. **Design.** The dependencies of the test repository are installed, then the tests are designed in passes on a new local branch, by the designer of `@open-qa-stack/agents`, each test checked against the charter and run against the application before it is kept. A run given the `branch` of an earlier one goes on with it instead: the design checks it out, reads the tests it holds as those of the repository, and commits its own on it.
+6. **Execution.** The tests designed run together, and the harness pronounces a verdict per test.
+7. **Summary.** The messages no agent received are told, the runtime of the agents is closed, and the state of the run is written.
 
 [The page of the command](../../../apps/cli/docs/oqas-command.md#steps) says what each step does for the person who asks for the tests.
 
@@ -187,7 +188,7 @@ A session that does not exist raises `UnknownSessionError`, and one that ended r
 
 ### The turns of a session
 
-A session is worked on in turns: the first on what opened it, and one more each time a person resumes it once it ended. The run of a turn that resumes a session is asked what the person says now, after what its agents need of the turns before — what was asked first and since, the messages that reached an agent, the verdicts of the last turn that completed — and is given the branch the tests of those turns are on, which it goes on with: its design reads them as the tests of the repository, sets aside what they already cover, and commits its own tests beside them. A message no agent received in a turn before is handed to the agents of this one, as any message the session holds. The result of the session is that of its last turn, which the completion of the turn tells in the thread.
+A session is worked on in turns: the first on what opened it, and one more each time a person resumes it once it ended. The run of a turn that resumes a session is asked what the person says now, after what its agents need of the turns before — what was asked first and since, the messages that reached an agent, what the receptionist answered, the verdicts of the last turn that completed — and is given the branch the tests of those turns are on, which it goes on with: its design reads them as the tests of the repository, sets aside what they already cover, and commits its own tests beside them. A message no agent received in a turn before is handed to the agents of this one, as any message the session holds. The result of the session is that of its last turn, which the completion of the turn tells in the thread.
 
 ### In the process that hosts
 
@@ -254,7 +255,7 @@ A message may reach the inbox more than once — dropped by `say`, it is also am
 
 | What happened | How the session ends |
 | --- | --- |
-| The run went to its summary. | `completed`, with the result read from the state the run wrote: `passed`, `failed`, `inconclusive`, or `stopped` when a step did not go to its end. |
+| The run went to its summary. | `completed`, with the result read from the state the run wrote: `answered` when the receptionist answered alone, `passed`, `failed`, `inconclusive`, or `stopped` when a step did not go to its end. |
 | The run went to its summary, and ran its tests. | As above, once the execution of its tests is kept in the store of the executions, from the report of the runner. A store that refuses it is logged and told as a `refusal` event; the session keeps its result. |
 | The configuration or a prerequisite stopped the run. | `interrupted`: the entries the run wrote are told as events, since they are all that says why. |
 | The session was interrupted, or its host stopped. | `interrupted`, once the run ended by itself, whatever it wrote. |

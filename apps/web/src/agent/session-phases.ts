@@ -101,14 +101,14 @@ export function conversationOf(turns: readonly Turn<ShownStep>[], ending: Sessio
 }
 
 /**
- * Whether a phase opens by itself: the one the agents work in, the one the session stopped in, the summary, and the
- * one that holds what the session produced.
+ * Whether a phase opens by itself: the one the agents work in, the one the session stopped in, the summary, the
+ * reception, where what was asked is answered, and the one that holds what the session produced.
  *
  * @param phase - The phase.
  * @returns Whether it is open until the person folds it.
  */
 export function opensByItself(phase: PhaseView): boolean {
-  return phase.state !== "done" || phase.family === "summary" || phase.produced;
+  return phase.state !== "done" || phase.family === "summary" || phase.family === "reception" || phase.produced;
 }
 
 /** Phases that follow one another in one family, as the line of the state of a session tells them. */

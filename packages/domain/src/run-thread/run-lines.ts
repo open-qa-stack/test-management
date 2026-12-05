@@ -3,12 +3,13 @@ import type { RunScope, Step } from "../run/run-entry.ts";
 import type { TracePhase } from "../run/trace-line.ts";
 import type { CommandStep, RelayedPhase, RunLine } from "./thread-line.ts";
 
-const TRACED: readonly TracePhase[] = ["survey", "card", "consolidation", "knowledge-base", "plan", "review", "write"];
+const TRACED: readonly TracePhase[] = ["reception", "survey", "card", "consolidation", "knowledge-base", "plan", "review", "write"];
 
 const STEPS: readonly CommandStep[] = ["configuration", "prerequisites", "execution", "summary"];
 
 /** The steps the agents work in, with the phase an error of their journal is told under. */
 const RELAYED: ReadonlyMap<string, RelayedPhase> = new Map<Exclude<Step, CommandStep>, RelayedPhase>([
+  ["reception", "reception"],
   ["cartography", "survey"],
   ["design", "plan"],
 ]);

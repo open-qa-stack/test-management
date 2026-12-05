@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "vitest";
 import type { CampaignList, CampaignProgress } from "@open-qa-stack/domain";
-import { chain, Terminal } from "../support/terminal.ts";
+import { sessionChain, Terminal } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 const FIRST = "apps/shop/tests/orders/listing/test-1.spec.ts";
@@ -12,7 +12,7 @@ afterEach(() => terminal.close());
 
 describe("oqas campaigns", () => {
   it("plans a campaign, chooses its tests by their files, makes it ready, launches them, prints it and closes it", async () => {
-    terminal = await Terminal.open(chain(), { script: { final: (file) => (file.endsWith("test-1.spec.ts") ? "unexpected" : "expected") } });
+    terminal = await Terminal.open(sessionChain(), { script: { final: (file) => (file.endsWith("test-1.spec.ts") ? "unexpected" : "expected") } });
     await terminal.oqas(BRIEF);
     assert.equal((await terminal.oqas(["campaigns"])).out, "The instance keeps no campaign.\n");
 
@@ -48,7 +48,7 @@ describe("oqas campaigns", () => {
   });
 
   it("is planned with what is said of it, which its reading tells", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     await terminal.oqas(BRIEF);
     const said = ["--objective", "Ship it", "--target", "4.2", "--from", "2026-12-01", "--until", "2026-12-05", "--owner", "QA"];
     const [id = ""] = (await terminal.oqas(["campaigns", "plan", "Release 1", "--environment", "local", ...said])).out.split(" ");

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { afterEach, describe, it } from "vitest";
 import type { ReviewQueue, TestProposal } from "@open-qa-stack/domain";
-import { chain, Terminal } from "../support/terminal.ts";
+import { sessionChain, Terminal } from "../support/terminal.ts";
 
 const BRIEF = ["--environment", "local", "--brief", "Test the listing of the orders."];
 
@@ -11,7 +11,7 @@ afterEach(() => terminal.close());
 
 describe("oqas reviews", () => {
   it("lists the tests a session wrote for a person to review, and tells what is read to decide of one, as lines or as JSON", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     assert.deepEqual(await terminal.oqas(["reviews"]), { code: 0, out: "No test the agents wrote waits for a review.\n", err: "" });
     await terminal.oqas(BRIEF);
     const listed = await terminal.oqas(["reviews"]);
@@ -41,7 +41,7 @@ describe("oqas reviews", () => {
   });
 
   it("validates a test, which enters the working branch, sets another aside with why, and refuses what cannot be decided", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     await terminal.oqas(BRIEF);
     const queue = JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue;
     const [first, second, third] = queue.tests;
@@ -76,7 +76,7 @@ describe("oqas reviews", () => {
   });
 
   it("says when the working branch had the test already as its design wrote it", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     await terminal.oqas(BRIEF);
     const [first] = (JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue).tests;
     const git = (...args: string[]) => execFileSync("git", args, { cwd: terminal.root, encoding: "utf8" });
@@ -93,7 +93,7 @@ describe("oqas reviews", () => {
   });
 
   it("has the session that wrote a test correct it, runs its new turn in this command and follows it, then shows the test to review again with what was asked", async () => {
-    terminal = await Terminal.open(chain());
+    terminal = await Terminal.open(sessionChain());
     await terminal.oqas(BRIEF);
     const [first] = (JSON.parse((await terminal.oqas(["reviews", "--output", "json"])).out) as ReviewQueue).tests;
     const corrected = await terminal.oqas(["reviews", "correct", first!.id, "Use the order of Max."]);

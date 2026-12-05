@@ -123,7 +123,13 @@ describe("an entry of the journal of a run", () => {
     ]);
   });
 
-  it("is read, for an error of the cartography or of the design, under the first phase of the step", () => {
+  it("is read, for an error of the reception, of the cartography or of the design, under the first phase of the step", () => {
+    assert.deepEqual(journalLine(entry(0, "reception", "error", "The receptionist reached its actions limit.")), {
+      at: at(0),
+      phase: "reception",
+      actor: "command",
+      event: { type: "journal", level: "error", message: "The receptionist reached its actions limit." },
+    });
     assert.deepEqual(journalLine(entry(1, "design", "error", CHANGED)), {
       at: at(1),
       phase: "plan",
@@ -245,11 +251,13 @@ describe("the thread of a run", () => {
       traced(1, "plan", "agent", { type: "reasoning", text: "I read the domain first." }),
       traced(2, "write", "agent", { type: "text", text: "Written." }),
       traced(3, "knowledge-base", "agent", { type: "text" }),
+      traced(4, "reception", "agent", { type: "text", text: "Two tests cover it." }),
     ]);
     assert.deepEqual(events, [
       { id: 1, at: at(1), type: "agent_message", agent: "planner", text: "I read the domain first.", reasoning: true },
       { id: 2, at: at(2), type: "agent_message", agent: "writer", text: "Written.", reasoning: false },
       { id: 3, at: at(3), type: "agent_message", agent: "cartographer", text: "", reasoning: false },
+      { id: 4, at: at(4), type: "agent_message", agent: "receptionist", text: "Two tests cover it.", reasoning: false },
     ]);
   });
 
