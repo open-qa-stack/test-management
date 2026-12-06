@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ChangeEventHandler, type ReactNode } from "react";
+import { Icon } from "../foundations/icon.tsx";
 
 /** What a field needs: its label, what helps to fill it, and its control, given its identifier. */
 export interface FieldProps {
@@ -224,6 +225,97 @@ export function RadioCard({ name, value, label, description, defaultChecked = fa
         <span className="oq-check-label">{label}</span>
         {description !== undefined && <span className="oq-check-description">{description}</span>}
       </span>
+    </label>
+  );
+}
+
+/** What a card to tick needs. */
+export interface ChoiceCardProps {
+  /** Its title, which names the box. */
+  readonly title: ReactNode;
+  /** What it is about, under its title. */
+  readonly description?: ReactNode;
+  /** Whether it is ticked. */
+  readonly checked: boolean;
+  /** What ticks it or lets it go. */
+  readonly onChange: ChangeEventHandler<HTMLInputElement>;
+  /** Its name, in the form. */
+  readonly name?: string;
+  readonly value?: string;
+  /** What stands at its foot, outside the box: facts, links, a menu. */
+  readonly footer?: ReactNode;
+}
+
+/**
+ * A card that is itself a box to tick, among others to pick from: its title with the box at its right, what it is
+ * about, then its foot, which may hold links of its own. The whole card but its foot ticks it; a card ticked is framed
+ * in the primary colour.
+ *
+ * @param props - The title, the description, the state and the foot.
+ * @returns The card.
+ */
+export function ChoiceCard({ title, description, checked, onChange, name, value, footer }: ChoiceCardProps): ReactNode {
+  const id = useId();
+  return (
+    <div className={checked ? "oq-choice-card oq-choice-card-on" : "oq-choice-card"}>
+      <label className="oq-choice-pick" htmlFor={id}>
+        <span className="oq-choice-head">
+          <span className="oq-choice-title">{title}</span>
+          <input
+            id={id}
+            className="oq-choice-input"
+            type="checkbox"
+            checked={checked}
+            onChange={onChange}
+            {...(name === undefined ? {} : { name })}
+            {...(value === undefined ? {} : { value })}
+          />
+          <span className="oq-choice-box" aria-hidden="true">
+            <Icon name="check" size={12} />
+          </span>
+        </span>
+        {description !== undefined && <span className="oq-choice-description">{description}</span>}
+      </label>
+      {footer !== undefined && <div className="oq-choice-foot">{footer}</div>}
+    </div>
+  );
+}
+
+/** What the search of a list needs. */
+export interface SearchFieldProps {
+  /** What it searches, which names it for assistive technologies. */
+  readonly label: string;
+  /** What it shows while empty; its label by default. */
+  readonly placeholder?: string;
+  /** The words it holds when the page is drawn. */
+  readonly defaultValue?: string;
+  /** What follows each word typed. */
+  readonly onChange?: ChangeEventHandler<HTMLInputElement>;
+  /** Its name, in the form. */
+  readonly name?: string;
+  /** The form it belongs to, when it stands outside it. */
+  readonly form?: string;
+}
+
+/**
+ * The search of a list: a magnifier and a line of text in one field, as wide as a column of filters.
+ *
+ * @param props - What it searches, its words and what follows them.
+ * @returns The field.
+ */
+export function SearchField({ label, placeholder = label, defaultValue, onChange, name, form }: SearchFieldProps): ReactNode {
+  return (
+    <label className="oq-search">
+      <Icon name="search" size={12} />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        {...(defaultValue === undefined ? {} : { defaultValue })}
+        {...(onChange === undefined ? { readOnly: true } : { onChange })}
+        {...(name === undefined ? {} : { name })}
+        {...(form === undefined ? {} : { form })}
+      />
     </label>
   );
 }

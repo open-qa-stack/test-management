@@ -66,7 +66,7 @@ const REFERENCE_TOKENS = {
   "--keyline": "calc(var(--picture) + var(--space-3))",
   "--sidebar": "248px",
   "--column": "848px",
-  "--column-narrow": "768px",
+  "--column-narrow": "760px",
   "--drawer": "clamp(420px, 38vw, 560px)",
   "--measure": "64ch",
   "--measure-wide": "96ch",

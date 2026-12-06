@@ -235,7 +235,7 @@ function PlanSteps({ tests, tiles = false }: Pick<CampaignsScreenProps, "tests">
     },
     { title: t("campaigns.steps.ready.title"), description: tiles ? t("campaigns.steps.ready.short") : t("campaigns.steps.ready.note"), state: "todo" },
   ];
-  return <Steps label={t("campaigns.steps.label")} steps={steps} direction={tiles ? "tiles" : "down"} />;
+  return <Steps label={t("campaigns.steps.label")} steps={steps} direction={tiles ? "cards" : "down"} />;
 }
 
 /** What the page says while the project has no campaign: what one is, the way to plan it, and how it is made. */

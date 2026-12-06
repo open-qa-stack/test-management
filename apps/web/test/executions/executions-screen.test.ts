@@ -63,7 +63,7 @@ describe("the executions of the tests", () => {
       text,
       /^Exécutions Lancer une exécution Les exécutions des tests, la plus récente d’abord\. Toutes Avec un échec Sans échec Toutes les origines Session de l’agent Lancement manuel Campagne Planification Toutes les dates Dernières 24 heures 7 derniers jours 30 derniers jours Aujourd’hui 1 échec 19 nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · « Test the policies » 5 tests · 9 s 2 \/ 5 réussis /,
     );
-    assert.match(html, /<span class="oq-status oq-status-outcome oq-tone-ko"><span class="oq-outcome-icon oq-outcome-icon-ko" aria-hidden="true">/);
+    assert.match(html, /<span class="oq-status oq-status-outcome oq-tone-ko"><span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true">/);
     assert.match(html, new RegExp(`<a href="#/agent/sessions/${SESSION.id}">« Test the policies »</a>`));
     assert.doesNotMatch(text, /4f2a9c0/);
     assert.match(

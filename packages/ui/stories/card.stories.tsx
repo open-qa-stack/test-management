@@ -22,6 +22,8 @@ export const WithHeader: Story = {
 export const TitleOnly: Story = { args: { description: undefined } };
 /** A card without a header, roomier: a summary, a form. */
 export const Plain: Story = { args: { title: undefined, padding: "lg" } };
+/** A card without a header that a region of its own names, such as the summary of a session. */
+export const Labelled: Story = { args: { title: undefined, label: "Bilan de la session" } };
 /** A list that runs to the edges of its card. */
 export const List: Story = {
   args: {
@@ -35,6 +37,8 @@ export const List: Story = {
   },
 };
 /** A card that asks for attention: a question of the agents, their analysis of a failure. */
+/** A card that leads somewhere as a whole, as an application among the others. */
+export const Link: Story = { args: { href: "#/applications/policy-management", actions: undefined } };
 export const Emphasis: Story = { args: { emphasis: true, title: "L’agent rédacteur a besoin de vous", description: undefined, id: "question" } };
 
 export const Heading: StoryObj<typeof Overline> = { render: () => <Overline>Recette</Overline> };

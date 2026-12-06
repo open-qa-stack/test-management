@@ -100,6 +100,16 @@ export function dateText(iso: string, now: Date = new Date()): string {
 }
 
 /**
+ * Writes a count as a person reads it, its thousands apart.
+ *
+ * @param count - The count.
+ * @returns It in the language of the console, such as `1 084`.
+ */
+export function countText(count: number): string {
+  return new Intl.NumberFormat(locale()).format(count);
+}
+
+/**
  * Writes a size as a person reads it, in decimal units: a byte, a kilobyte of a thousand bytes, a megabyte of a
  * million.
  *

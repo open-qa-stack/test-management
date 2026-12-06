@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CategoryLabel, Count, Kbd, OutcomeBadge, OutcomeIcon, Status, Tag } from "../src/index.ts";
+import { CategoryLabel, Count, Kbd, OutcomeBadge, Status, Tag } from "../src/index.ts";
 
 const meta = { title: "Components/Status", component: Status, args: { tone: "ok", children: "Réussi" } } satisfies Meta<typeof Status>;
 
@@ -28,17 +28,6 @@ export const Outcomes: Story = {
       <OutcomeBadge outcome="passed">Réussi</OutcomeBadge>
       <OutcomeBadge outcome="failed">Échec</OutcomeBadge>
       <OutcomeBadge outcome="not-run">Jamais exécuté</OutcomeBadge>
-    </span>
-  ),
-};
-
-/** The icon of an outcome alone, on a line of a list: a failure filled, so that it stands out. */
-export const OutcomeIcons: Story = {
-  render: () => (
-    <span style={{ display: "flex", gap: "var(--space-2)" }}>
-      <OutcomeIcon outcome="passed" label="Réussi" />
-      <OutcomeIcon outcome="failed" label="Échec" />
-      <OutcomeIcon outcome="not-run" label="Jamais exécuté" />
     </span>
   ),
 };

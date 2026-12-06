@@ -23,7 +23,7 @@ function begun(document = FIRST_DRAFT, ...actions: readonly ConfigurationAction[
 
 /** The setting up at a step, as the text a person reads. */
 const at = (step: FirstUseStep, state: ConfigurationState = begun()): string =>
-  textOf(render(createElement(FirstUse, { project: "shop-tests", state, controls: CONTROLS, step, ...MOVES })));
+  textOf(render(createElement(FirstUse, { state, controls: CONTROLS, step, ...MOVES })));
 
 describe("the setting up of an instance that has no configuration", () => {
   it("begins from a draft only while there is neither a draft nor a revision, and keeps where the repository stands and what its setup did", () => {
@@ -41,32 +41,39 @@ describe("the setting up of an instance that has no configuration", () => {
     assert.deepEqual([after.repository, after.preparation], [{ folder: "/work/shop-tests", git: "empty", playwright: false }, preparation]);
   });
 
-  it("opens on a welcome that says what the tool does, with no steps to show yet", () => {
-    const html = render(createElement(FirstUse, { project: "shop-tests", state: begun(), controls: CONTROLS, step: "welcome", ...MOVES }));
-    assert.match(textOf(html), /^Bienvenue Des agents découvrent votre application.* Rien n’est écrit avant la dernière\. Commencer$/);
-    assert.doesNotMatch(html, /first-use-steps/);
+  it("opens on a welcome that says what the tool does, alone without the navigation, under the steps to come", () => {
+    const html = render(createElement(FirstUse, { state: begun(), controls: CONTROLS, step: "welcome", ...MOVES }));
+    assert.match(
+      textOf(html),
+      /^Open QA Stack Démarrer un projet 1\. Bienvenue 2\. Applications 3\. Connaissances 4\. Modèle 5\. Récapitulatif Bienvenue Des agents découvrent votre application.* Rien n’est écrit avant la dernière\. Pour un autre dossier, .* Commencer Rien n’est écrit avant la dernière étape\.$/,
+    );
+    assert.match(html, /^<div class="first-use">/);
+    assert.match(html, /<li class="done" aria-current="step">1\. Bienvenue<\/li><li>2\. Applications<\/li>/);
     const told = begun(FIRST_DRAFT, { type: "repository", repository: { folder: "/work/shop-tests", git: "none", playwright: false } });
     assert.match(
-      textOf(render(createElement(FirstUse, { project: "shop-tests", state: told, controls: CONTROLS, step: "welcome", ...MOVES }))),
-      /Le projet sera créé dans \/work\/shop-tests Pour un autre dossier, relancez oqas --ui --repository suivi du dossier : il est créé au besoin\. Commencer$/,
+      textOf(render(createElement(FirstUse, { state: told, controls: CONTROLS, step: "welcome", ...MOVES }))),
+      /Pour un autre dossier, relancez oqas --ui --repository suivi du dossier : il est créé au besoin\. Commencer Rien n’est écrit avant la dernière étape\. Le projet sera créé dans \/work\/shop-tests \.$/,
     );
   });
 
   it("shows the steps, the one the person is at marked, with the cards of the configuration", () => {
-    const applications = render(createElement(FirstUse, { project: "shop-tests", state: begun(), controls: CONTROLS, step: "applications", ...MOVES }));
-    assert.match(applications, /<li aria-current="step">Applications<\/li>/);
-    assert.match(textOf(applications), /Vos applications .*Application 1 · sans identifiant Retirer .* Ajouter une application Retour Suivant$/);
+    const applications = render(createElement(FirstUse, { state: begun(), controls: CONTROLS, step: "applications", ...MOVES }));
+    assert.match(applications, /<li class="done">1\. Bienvenue<\/li><li class="done" aria-current="step">2\. Applications<\/li><li>3\. Connaissances<\/li>/);
     assert.match(
-      textOf(render(createElement(FirstUse, { project: "shop-tests", state: begun(DOCUMENT), controls: CONTROLS, step: "applications", ...MOVES }))),
+      textOf(applications),
+      /Vos applications .*Application 1 · sans identifiant Retirer .* Ajouter une application Retour Suivant Rien n’est écrit avant la dernière étape\.$/,
+    );
+    assert.match(
+      textOf(render(createElement(FirstUse, { state: begun(DOCUMENT), controls: CONTROLS, step: "applications", ...MOVES }))),
       /Shop · shop Retirer /,
     );
     assert.match(at("knowledge", begun(DOCUMENT)), /Ce que les agents peuvent lire .* Documentation de l’API Retirer Identifiant/);
     // A person who is not in IT is offered four kinds: a contract of an API, the code, a database, documents.
     assert.match(
       at("knowledge"),
-      /plus tard\. Documentation de l’API La description .* Code Le code .* Base de données La base .* Documents déposés Des fichiers .* Retour Suivant$/,
+      /plus tard\. Documentation de l’API La description .* Code Le code .* Base de données La base .* Documents déposés Des fichiers .* Retour Suivant Rien n’est écrit avant la dernière étape\.$/,
     );
-    assert.match(at("model"), /Récapitulatif Le modèle avec lequel les agents réfléchissent .* Compte GitHub de cette machine/);
+    assert.match(at("model"), /Récapitulatif Le modèle Le modèle avec lequel les agents réfléchissent .* Compte GitHub de cette machine/);
     assert.match(at("model", begun(FIRST_DRAFT, { type: "testing", model: FIRST_DRAFT.model })), /Test en cours…/);
     const source = DOCUMENT.knowledge[0]!;
     assert.match(at("knowledge", begun(DOCUMENT, { type: "sourceChecking", rank: 0, source })), /Test en cours…/);
@@ -92,7 +99,7 @@ describe("the setting up of an instance that has no configuration", () => {
     const named = begun(DOCUMENT, { type: "repository", repository: { folder: "/work/shop-tests", git: "none", playwright: false } });
     assert.match(
       at("summary", named),
-      /dans ce dossier\. 1 application : Shop 8 sources de connaissance Chacune est cartographiée dès la création du projet, puis l’ensemble est mis en commun par domaine\. Modèle : test-model, par une clé de fournisseur Ce dossier deviendra un dépôt git, et ce qui est créé y sera enregistré\. Retour Créer le projet$/,
+      /dans ce dossier\. 1 application : Shop 8 sources de connaissance Chacune est cartographiée dès la création du projet, puis l’ensemble est mis en commun par domaine\. Modèle : test-model, par une clé de fournisseur Ce dossier deviendra un dépôt git, et ce qui est créé y sera enregistré\. Retour Créer le projet Rien n’est écrit avant la dernière étape\. Le projet sera créé dans \/work\/shop-tests \.$/,
     );
     assert.match(at("summary"), /Modèle : , par le compte GitHub de cette machine Ce dossier est déjà un dépôt git/);
     const wrong = begun(FIRST_DRAFT, {
@@ -104,7 +111,7 @@ describe("the setting up of an instance that has no configuration", () => {
   });
 
   it("says it creates the project while the instance does, and why the instance refused it", () => {
-    assert.match(at("summary", begun(FIRST_DRAFT, { type: "saving" })), /Création du projet…$/);
+    assert.match(at("summary", begun(FIRST_DRAFT, { type: "saving" })), /Création du projet… Rien n’est écrit avant la dernière étape\.$/);
     const refused = begun(FIRST_DRAFT, { type: "refused", code: "unavailable", text: "L’instance ne répond pas.", errors: [] });
     assert.match(at("summary", refused), /L’instance ne répond pas\./);
   });

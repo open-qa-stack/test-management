@@ -450,9 +450,19 @@ a.row:hover {
 }
 
 @media (min-width: 1100px) {
+  /* On a desktop what the page is for runs on beside its actions, as wide as the band, six pixels under the title. */
   .ph {
-    row-gap: var(--space-2);
+    row-gap: var(--space-1-5);
     padding-top: var(--space-5);
+  }
+
+  .ph > .page-hint {
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .content {
+    padding-top: var(--space-6);
   }
 }
 
@@ -534,6 +544,18 @@ a.row:hover {
   border-bottom: var(--hairline) solid var(--line);
 }
 
+.side-panel-title {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.side-panel-hint {
+  margin: 0;
+  color: var(--text-3);
+}
+
 .side-panel-head h2 {
   flex: 1;
   min-width: 0;
@@ -599,12 +621,39 @@ a.row:hover {
   }
 }
 
+/* From a tablet, a panel is a sheet that floats at the right of the page, off its edges, its actions at its foot on the right. */
 @media (min-width: 720px) {
   .side-panel {
-    left: auto;
-    width: var(--drawer);
-    border-left: var(--hairline) solid var(--line);
-    box-shadow: var(--elevation-raised);
+    inset: var(--space-2) var(--space-2) var(--space-2) auto;
+    width: min(calc(2 * var(--sidebar) - var(--space-4)), calc(100vw - 2 * var(--space-2)));
+    height: auto;
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--elevation-overlay);
+  }
+
+  .side-panel:not(.centred) .side-panel-head {
+    align-items: flex-start;
+    padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5);
+  }
+
+  .side-panel:not(.centred) .side-panel-body {
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  .side-panel:not(.centred) .side-panel-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3-5) var(--space-5);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .side-panel-foot .save-bar {
+    flex: 1;
+    justify-content: flex-end;
+    padding: 0;
+    border-top: 0;
   }
 }
 
@@ -640,4 +689,15 @@ a.row:hover {
     border-radius: var(--radius-panel);
     box-shadow: var(--elevation-overlay);
   }
+}
+
+/* What stands in place of a screen, a session or an address that leads nowhere: a card at the centre of the page. */
+.console-notice {
+  max-width: var(--column-narrow);
+  margin: var(--space-6) auto 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
 }

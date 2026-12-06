@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Kbd } from "@open-qa-stack/ui";
 import { t } from "../i18n/i18n.ts";
 import { SHORTCUTS, type ShortcutKey } from "./shortcuts-help.ts";
 
@@ -21,7 +22,7 @@ export function ShortcutsList(): ReactNode {
           <div key={does} className="shortcut">
             <dt>
               {keys.map((key) => (
-                <kbd key={written(key)}>{written(key)}</kbd>
+                <Kbd key={written(key)}>{written(key)}</Kbd>
               ))}
             </dt>
             <dd>{t(`shortcuts.does.${does}`)}</dd>

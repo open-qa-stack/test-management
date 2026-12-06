@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Dialog, EmbeddedView, Field, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
+import { Button, Dialog, EmbeddedView, Field, Mark, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
 
 const meta = {
   title: "Components/Overlays",
@@ -48,11 +48,38 @@ export const Confirmation: StoryObj<typeof Dialog> = {
   ),
 };
 
+/** A short question its own buttons answer: led by the mark, without hairlines nor a button that closes it. */
+export const Question: StoryObj<typeof Dialog> = {
+  render: () => (
+    <div style={{ minHeight: "var(--column-narrow)" }}>
+      <Dialog
+        open
+        ruled={false}
+        leading={<Mark state="busy" tasks={1} />}
+        title="Arrêter cette session ?"
+        titleId="stop-title"
+        footer={
+          <>
+            <Button id="stop-cancel" href="#/agent/sessions/s">
+              Annuler
+            </Button>
+            <Button variant="danger">Arrêter la session</Button>
+          </>
+        }
+      >
+        Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas.
+      </Dialog>
+    </div>
+  ),
+};
+
 /** The bar of a selection, at the bottom of the page. */
 export const Selection: StoryObj<typeof SelectionBar> = {
   render: () => (
     <div style={{ padding: "var(--space-4)" }}>
-      <SelectionBar actions={<Button variant="primary">Figer les tests</Button>}>Sélection modifiée, pas encore enregistrée.</SelectionBar>
+      <SelectionBar actions={<Button variant="primary">Figer les tests</Button>} note="pas encore enregistrée">
+        Sélection modifiée
+      </SelectionBar>
     </div>
   ),
 };

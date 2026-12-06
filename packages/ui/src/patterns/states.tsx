@@ -39,18 +39,26 @@ export interface NoticeProps {
   readonly leading?: ReactNode;
   /** What it offers to do, at its right end. */
   readonly action?: ReactNode;
+  /** What it says first, in a sentence over its words, in its tone: a failure told in plain words. */
+  readonly title?: ReactNode;
 }
 
 /**
  * A line across a page that tells what a person should know before the rest: failures found, a warning.
  *
- * @param props - The tone, what leads it, the words and the action.
+ * Given a title, it says it first in its tone, its words under it.
+ *
+ * @param props - The tone, what leads it, the title, the words and the action.
  * @returns The notice.
  */
-export function Notice({ tone, children, leading, action }: NoticeProps): ReactNode {
+export function Notice({ tone, children, leading, action, title }: NoticeProps): ReactNode {
   return (
-    <div className={`oq-notice oq-notice-${tone}`} role={tone === "ko" ? "alert" : "status"}>
+    <div
+      className={title === undefined ? `oq-notice oq-notice-${tone}` : `oq-notice oq-notice-${tone} oq-notice-titled`}
+      role={tone === "ko" ? "alert" : "status"}
+    >
       {leading}
+      {title !== undefined && <span className="oq-notice-title">{title}</span>}
       <span className="oq-notice-text">{children}</span>
       {action}
     </div>

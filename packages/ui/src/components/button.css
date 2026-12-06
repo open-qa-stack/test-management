@@ -100,6 +100,22 @@
   color: var(--text);
 }
 
+.oq-icon-button-primary {
+  border-radius: var(--radius-tile);
+  background: var(--primary);
+  color: var(--on-brand);
+}
+
+.oq-icon-button-primary:hover {
+  background: var(--link-hover);
+  color: var(--on-brand);
+}
+
+.oq-icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .oq-icon-button-framed {
   background: var(--surface);
   box-shadow:

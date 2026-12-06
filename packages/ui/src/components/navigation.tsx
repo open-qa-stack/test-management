@@ -18,18 +18,20 @@ export interface FiltersProps {
   readonly label: string;
   /** What narrows the list further, after a rule: lists of choices drawn as filters. */
   readonly children?: ReactNode;
+  /** How they are drawn: chips side by side, or segments of one control, as the views of a tree. */
+  readonly look?: "chips" | "segmented";
 }
 
 /**
  * Filters of a list, side by side: the one in force is filled with ink. Each is a link, so that every view of a list
- * has its address.
+ * has its address. Drawn as segments, they are the few views of a pane, the one in force raised on the others.
  *
- * @param props - The filters and what they choose.
+ * @param props - The filters, what they choose, and how they are drawn.
  * @returns The filters.
  */
-export function Filters({ items, label, children }: FiltersProps): ReactNode {
+export function Filters({ items, label, look = "chips", children }: FiltersProps): ReactNode {
   return (
-    <nav className="oq-filters" aria-label={label}>
+    <nav className={look === "segmented" ? "oq-filters oq-filters-segmented" : "oq-filters"} aria-label={label}>
       {items.map(({ label: name, count, href, current = false }, rank) => (
         <a key={rank} className="oq-filter" href={href} {...(current ? { "aria-current": "true" } : {})}>
           {name}
@@ -81,26 +83,43 @@ export function FilterSelect({ label, choices, value, onChange }: FilterSelectPr
   );
 }
 
-/** What a filter that is on or off needs. */
-export interface FilterToggleProps {
+/** A switch of what a view shows, or of what narrows a list: an address to follow, or a change to make where it stands. */
+export type ToggleItem = {
   readonly label: ReactNode;
-  /** Whether it narrows the list now. */
-  readonly pressed: boolean;
-  /** What pressing does, given whether it is to be on. */
-  readonly onChange: (pressed: boolean) => void;
+  /** Whether what it shows, or narrows to, is in force. */
+  readonly on: boolean;
+} & ({ readonly href: string; readonly onToggle?: undefined } | { readonly href?: undefined; readonly onToggle: (on: boolean) => void });
+
+/** What a row of switches needs. */
+export interface TogglesProps {
+  readonly items: readonly ToggleItem[];
+  /** What the switches show, for assistive technologies. */
+  readonly label: string;
 }
 
 /**
- * A filter that is on or off, such as keeping only what is chosen: a button pressed or not, filled with ink while on.
+ * Switches of what a view shows besides its content, or of what narrows a list, side by side and each on its own,
+ * drawn as filters: the one on is filled with ink. One that is an address is a link, so that the view has its address;
+ * one that changes a choice where it stands, such as keeping only what is chosen, is a button.
  *
- * @param props - What it keeps, whether it is on, and what pressing does.
- * @returns The filter.
+ * @param props - The switches and what they show.
+ * @returns The switches.
  */
-export function FilterToggle({ label, pressed, onChange }: FilterToggleProps): ReactNode {
+export function Toggles({ items, label }: TogglesProps): ReactNode {
   return (
-    <button type="button" className="oq-filter" aria-pressed={pressed} onClick={() => onChange(!pressed)}>
-      {label}
-    </button>
+    <span className="oq-filters" role="group" aria-label={label}>
+      {items.map((item, rank) =>
+        item.href === undefined ? (
+          <button key={rank} type="button" className="oq-filter oq-filter-sm" role="switch" aria-checked={item.on} onClick={() => item.onToggle(!item.on)}>
+            {item.label}
+          </button>
+        ) : (
+          <a key={rank} className="oq-filter oq-filter-sm" href={item.href} role="switch" aria-checked={item.on}>
+            {item.label}
+          </a>
+        ),
+      )}
+    </span>
   );
 }
 
@@ -162,16 +181,20 @@ export function Segmented({ name, label, choices, defaultValue }: SegmentedProps
 export interface Step {
   readonly title: ReactNode;
   readonly description?: ReactNode;
-  /** Where it stands: done, the one being taken, or to come. */
-  readonly state: "done" | "current" | "todo";
+  /** What stands at its right end, such as the button that changes its text. */
+  readonly trailing?: ReactNode;
+  /** Where it stands: done, the one being taken, or to come; or, as the step of a test, the one it failed at. */
+  readonly state: "done" | "current" | "todo" | "failed";
 }
 
 /** What a procedure needs. */
 export interface StepsProps {
   readonly steps: readonly Step[];
   readonly label: string;
-  /** Whether the steps run across, as the head of an assistant, down, as a note, or side by side as tiles, as the empty page of what they make. */
-  readonly direction?: "across" | "down" | "tiles";
+  /** Whether the steps run across, as the head of an assistant, down, as a note, or side by side on cards, as what a screen explains. */
+  readonly direction?: "across" | "down" | "cards";
+  /** Whether a line parts each step from the one above, as the steps of a test, each told on several lines. */
+  readonly ruled?: boolean;
 }
 
 /**
@@ -180,16 +203,17 @@ export interface StepsProps {
  * @param props - The steps, what they are, and which way they run.
  * @returns The steps.
  */
-export function Steps({ steps, label, direction = "down" }: StepsProps): ReactNode {
+export function Steps({ steps, label, direction = "down", ruled = false }: StepsProps): ReactNode {
   return (
-    <ol className={`oq-steps oq-steps-${direction}`} aria-label={label}>
-      {steps.map(({ title, description, state }, rank) => (
+    <ol className={ruled ? `oq-steps oq-steps-${direction} oq-steps-ruled` : `oq-steps oq-steps-${direction}`} aria-label={label}>
+      {steps.map(({ title, description, trailing, state }, rank) => (
         <li key={rank} className={`oq-step oq-step-${state}`} {...(state === "current" ? { "aria-current": "step" } : {})}>
           <span className="oq-step-number">{rank + 1}</span>
           <span className="oq-step-text">
             <span className="oq-step-title">{title}</span>
             {description !== undefined && <span className="oq-step-description">{description}</span>}
           </span>
+          {trailing !== undefined && <span className="oq-step-trailing">{trailing}</span>}
         </li>
       ))}
     </ol>

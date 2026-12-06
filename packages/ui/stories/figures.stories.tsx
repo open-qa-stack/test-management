@@ -12,6 +12,24 @@ export const Linked: Story = { args: { label: "Échoués", value: "3", note: "3 
 export const LinkedPlain: Story = { args: { label: "Ignorés", value: "0", href: "#/skipped" } };
 export const Plain: Story = {};
 
+/** Figures flush in a row on a card, one with its bar beside it and a note in the tone of what it tells. */
+export const FlushRow: Story = {
+  render: () => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", maxWidth: "var(--column)" }}>
+      <Stat
+        flush
+        label="Tests clos"
+        value="34"
+        beside={<OutcomeBar passed={31} failed={3} notRun={0} size="sm" label="31 réussis, 3 échoués" />}
+        note="3 échoués"
+        noteTone="ko"
+      />
+      <Stat flush label="Durée" value="64 min" note="23:52 → 00:56" />
+      <Stat flush label="Travail des agents" value="1 084" note="actions · 989 requêtes au modèle" />
+    </div>
+  ),
+};
+
 /** The outcomes of a set of tests as one bar, whose words say it for whoever does not see it. */
 export const Outcomes: StoryObj<typeof OutcomeBar> = {
   render: () => (

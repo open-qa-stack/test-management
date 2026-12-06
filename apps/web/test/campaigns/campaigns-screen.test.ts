@@ -129,7 +129,7 @@ describe("the screen of the campaigns", () => {
     );
     assert.match(steps(41), / Parmi les 41 du dépôt\. /);
     assert.match(steps(1), / Parmi le test du dépôt\. /);
-    assert.match(screen({ value: { items: [] } }), /<ol class="oq-steps oq-steps-tiles"/);
+    assert.match(screen({ value: { items: [] } }), /<ol class="oq-steps oq-steps-cards"/);
     assert.doesNotMatch(screen({ value: { items: [] } }), /<form|<dialog/);
     // Once there is a campaign, the list takes the place of the steps.
     const listed = textOf(screen({ value: { items: OVERVIEWS } }));

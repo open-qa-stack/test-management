@@ -1,17 +1,17 @@
-import { Status } from "@open-qa-stack/ui";
+import { Button, ListRow, MetaLine, OutcomeIcon } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, FormEventHandler, ReactNode } from "react";
 import type { LastVerdict, LaunchRequest, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import { dayText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { LEVELS, levelName, statusCount, statusName } from "../i18n/vocabulary.ts";
+import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { applicationName } from "../applications/application-names.ts";
-import { hrefTo, withPanel, type Route } from "../routing/route.ts";
+import { hrefTo, parseRoute, withPanel, type Route } from "../routing/route.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { TestRelaunch, type RelaunchState } from "./test-relaunch.tsx";
-import { TestPreview, TestsNav } from "./tests-panes.tsx";
+import { TestPreview, TestsNav, type TreeChoice, type TreeView } from "./tests-panes.tsx";
 import { TESTS_PATH } from "./tests-paths.ts";
 import type { TestsState } from "./tests-state.ts";
 
@@ -19,8 +19,15 @@ import type { TestsState } from "./tests-state.ts";
 export interface TestsControls {
   /** Narrows the tests to the words of the search form. */
   readonly search: FormEventHandler<HTMLFormElement>;
-  /** Groups the tests by what the list chosen says: their application, their domain or their level. */
+  /** Groups the tests by what the list chosen says: their application, their domain, their functionality or their level. */
   readonly group: ChangeEventHandler<HTMLSelectElement>;
+}
+
+/** A relaunch the screen offers: where it stands, and what asks for it. */
+export interface RelaunchOffer {
+  readonly state: RelaunchState;
+  /** Runs the tests again, against the environment chosen, if any. */
+  readonly onLaunch: (where: Pick<LaunchRequest, "environment">) => void;
 }
 
 /** What the screen of the tests is drawn from. */
@@ -41,10 +48,17 @@ export interface TestsScreenProps {
   readonly relaunchAll?: RelaunchState;
   /** Runs every test of the repository again, against the environment chosen, if any. */
   readonly onRelaunchAll?: (where: Pick<LaunchRequest, "environment">) => void;
+  /** The run of the files of the tests listed, once an application is chosen; none offers it. */
+  readonly folder?: RelaunchOffer;
+  /** The run of the file of the test previewed; none offers it. */
+  readonly previewed?: RelaunchOffer;
 }
 
-/** What the list keeps of the tests by what came of them last: those that failed, or those that passed. */
-export type Outcome = "failed" | "passed";
+/** What the list keeps of the tests by what came of them last: those that failed, those that passed, or those never run. */
+export type Outcome = "failed" | "passed" | "never";
+
+/** The outcomes the list is narrowed to, in the order the filters offer them. */
+const OUTCOMES = ["failed", "passed", "never"] as const satisfies readonly Outcome[];
 
 /** How the address narrows the list: to a level, to what came of the tests, to what they test, to the words of a search; how it groups them, and the group it shows whole. */
 export interface TestsFilter {
@@ -59,14 +73,16 @@ export interface TestsFilter {
   /** `api` for the tests of an API, `web` for those of the screens. */
   readonly type?: string | undefined;
   readonly search?: string | undefined;
-  /** `domain` or `level`; by application when left out. */
+  /** `application`, `domain`, `feature` or `level`; by what the tree chose under when left out. */
   readonly group?: string | undefined;
   /** The group whose every test is shown, past the first {@link GROUP_ROWS}. */
   readonly whole?: string | undefined;
+  /** `level` for the tree ranged by level; by application when left out. */
+  readonly by?: string | undefined;
 }
 
-/** How the list groups the tests: by the application they act on first, by their domain, or by their level. */
-export const GROUPINGS = ["application", "domain", "level"] as const;
+/** How the list groups the tests: by the application they act on first, by their domain, by their functionality, or by their level. */
+export const GROUPINGS = ["application", "domain", "feature", "level"] as const;
 
 /** How the list groups the tests. */
 export type Grouping = (typeof GROUPINGS)[number];
@@ -98,8 +114,9 @@ function lastOf(test: RepositoryTest, verdicts: readonly LastVerdict[]): LastVer
   return verdicts.find((verdict) => verdict.path === test.path && verdict.title === test.title);
 }
 
-/** Whether a verdict is one the list keeps for an outcome: a failure, or a pass, flaky or not. */
+/** Whether a verdict is one the list keeps for an outcome: a failure, a pass, flaky or not, or none. */
 function isOutcome(verdict: LastVerdict["verdict"] | undefined, outcome: Outcome): boolean {
+  if (outcome === "never") return verdict === undefined;
   return outcome === "failed" ? verdict === "failed" : verdict === "passed" || verdict === "flaky";
 }
 
@@ -120,8 +137,9 @@ function matches(test: RepositoryTest, search: string): boolean {
  * @param filter - The application, the domain, the test, the level, the outcome, the type and the words; every test for what is left out, and for empty words.
  * @returns The fragment to put in an `href`.
  */
-export function testsHref({ app, domain, test, level, outcome, type, search, group, whole }: TestsFilter = {}): string {
+export function testsHref({ app, domain, test, level, outcome, type, search, group, whole, by }: TestsFilter = {}): string {
   return hrefTo(TESTS_PATH, {
+    ...(by === undefined ? {} : { by }),
     ...(app === undefined ? {} : { app }),
     ...(domain === undefined ? {} : { domain }),
     ...(test === undefined ? {} : { test }),
@@ -136,200 +154,160 @@ export function testsHref({ app, domain, test, level, outcome, type, search, gro
 
 /** The filter the address keeps, the group shown whole aside: what a link to another filter keeps of it. */
 function filterOf(route: Route): TestsFilter {
-  const { app, domain, level, outcome, type, q: search, group } = route.query;
-  return { app, domain, level, outcome, type, search, group };
+  const { app, domain, level, outcome, type, q: search, group, by } = route.query;
+  return { app, domain, level, outcome, type, search, group, by };
 }
 
-/** The filter of the outcomes: every test, those that failed last, those that passed, each with how many tests it holds. */
-function OutcomeFilter({
+/** The outcome the address narrows the list to, if it is one the list knows. */
+function outcomeOf(route: Route): Outcome | undefined {
+  return OUTCOMES.find((outcome) => outcome === route.query["outcome"]);
+}
+
+/**
+ * The tests the address keeps: those of the application, the domain, the level, the outcome and the type chosen,
+ * that hold the words searched.
+ *
+ * @param tests - Every test of the repository.
+ * @param route - Where the console is.
+ * @param verdicts - What came of each test the last time it ran.
+ * @returns The tests kept, in the order of the repository.
+ */
+export function shownTests(tests: readonly RepositoryTest[], route: Route, verdicts: readonly LastVerdict[]): readonly RepositoryTest[] {
+  const { app, domain, level, type, q: search = "" } = route.query;
+  const outcome = outcomeOf(route);
+  return tests.filter(
+    (test) =>
+      (app === undefined || test.applications[0] === app) &&
+      (domain === undefined || test.domain === domain) &&
+      (level === undefined || test.level === level) &&
+      (outcome === undefined || isOutcome(verdictOf(test, verdicts), outcome)) &&
+      (type === undefined || typeOf(test) === type) &&
+      matches(test, search),
+  );
+}
+
+/** A choice of the panel of the filters: its words, how many tests it keeps, and where it leads. */
+interface Choice {
+  readonly label: string;
+  readonly count: number;
+  readonly href: string;
+  readonly current: boolean;
+}
+
+/** The choices of the panel under a heading: a row each, the one chosen marked by a filled round. */
+function Choices({ heading, label, choices }: { readonly heading: string; readonly label: string; readonly choices: readonly Choice[] }): ReactNode {
+  return (
+    <>
+      <h3 className="grp">{heading}</h3>
+      <nav className="tests-level-rows" aria-label={label}>
+        {choices.map((choice) => (
+          <a
+            key={choice.label}
+            className={choice.current ? "row tests-level-row on" : "row tests-level-row"}
+            href={choice.href}
+            aria-current={choice.current ? "page" : undefined}
+          >
+            <span className="tests-radio" aria-hidden="true" />
+            <span className="grow">{choice.label}</span>
+            <span className="small muted">{choice.count}</span>
+          </a>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+/**
+ * The panel the list is narrowed and grouped in: the words of a search, what came of the tests last, their level,
+ * what they test when the repository holds both kinds, and how the list groups them.
+ */
+function FilterPanel({
   tests,
   verdicts,
   route,
+  controls,
+  grouping,
 }: {
   readonly tests: readonly RepositoryTest[];
   readonly verdicts: readonly LastVerdict[];
   readonly route: Route;
+  readonly controls: TestsControls;
+  readonly grouping: Grouping;
 }): ReactNode {
   const kept = filterOf(route);
-  const chosen = kept.outcome;
-  const entries = [
-    { outcome: undefined, label: t("tests.allOutcomes"), count: tests.length },
-    ...(["failed", "passed"] as const).map((outcome) => ({
-      outcome,
-      label: t(`tests.outcomes.${outcome}`),
-      count: tests.filter((test) => isOutcome(verdictOf(test, verdicts), outcome)).length,
-    })),
-  ];
-  return (
-    <nav className="tests-levels" aria-label={t("tests.outcomeFilter")}>
-      {entries.map(({ outcome, label, count }) => (
-        <a
-          key={label}
-          className={outcome === chosen ? "chip on" : outcome === "failed" ? "chip ko" : "chip"}
-          href={testsHref({ ...kept, outcome })}
-          aria-current={outcome === chosen ? "page" : undefined}
-        >
-          {outcome === "failed" && outcome !== chosen && <Icon name="close" size={12} />}
-          {label} <span className="muted">{count}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-/** The levels of the pyramid, every level first, each with how many tests it holds. */
-function levelsOf(tests: readonly RepositoryTest[]): readonly { readonly level: string | undefined; readonly label: string; readonly count: number }[] {
-  return [
-    { level: undefined, label: t("tests.allLevels"), count: tests.length },
-    ...LEVELS.map((level) => ({ level, label: levelName(level), count: tests.filter((test) => test.level === level).length })),
-  ];
-}
-
-/** The filter of the levels: every level, then each level of the pyramid with how many tests it holds; a phone opens it in a panel. */
-function LevelFilter({ tests, route }: { readonly tests: readonly RepositoryTest[]; readonly route: Route }): ReactNode {
-  const kept = filterOf(route);
-  const chosen = kept.level;
-  return (
-    <nav className="tests-levels tests-levels-row" aria-label={t("tests.levelFilter")}>
-      {levelsOf(tests).map(({ level, label, count }) => (
-        <a
-          key={label}
-          className={level === chosen ? "chip on" : "chip"}
-          href={testsHref({ ...kept, level })}
-          aria-current={level === chosen ? "page" : undefined}
-        >
-          {label} <span className="muted">{count}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-/** What the tests test, every type first, each with how many tests it holds; none when the list holds a single type. */
-function typesOf(tests: readonly RepositoryTest[]): readonly { readonly type: TestType | undefined; readonly label: string; readonly count: number }[] {
-  const types = (["web", "api"] as const).map((type) => ({
-    type,
-    label: t(`tests.types.${type}`),
-    count: tests.filter((test) => typeOf(test) === type).length,
-  }));
-  return types.some(({ count }) => count === 0) ? [] : [{ type: undefined, label: t("tests.allTypes"), count: tests.length }, ...types];
-}
-
-/** The filter of what the tests test: every type, the tests of the screens, those of an API; none when the list holds a single type. */
-function TypeFilter({ tests, route }: { readonly tests: readonly RepositoryTest[]; readonly route: Route }): ReactNode {
-  const kept = filterOf(route);
-  const chosen = kept.type;
-  const types = typesOf(tests);
-  if (types.length === 0) return null;
-  return (
-    <nav className="tests-levels tests-levels-row" aria-label={t("tests.typeFilter")}>
-      {types.map(({ type, label, count }) => (
-        <a key={label} className={type === chosen ? "chip on" : "chip"} href={testsHref({ ...kept, type })} aria-current={type === chosen ? "page" : undefined}>
-          {label} <span className="muted">{count}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-/** The panel a phone chooses a level and a type in: a row each, the one chosen marked, with how many tests it holds. */
-function LevelPanel({ tests, route }: { readonly tests: readonly RepositoryTest[]; readonly route: Route }): ReactNode {
-  const kept = filterOf(route);
-  const { level: chosen, type: kind } = kept;
-  const types = typesOf(tests);
+  const types = (["web", "api"] as const).map((type) => ({ type, count: tests.filter((test) => typeOf(test) === type).length }));
   return (
     <SidePanel id="tests-levels" title={t("tests.filterTitle")} close={withPanel(route)}>
-      <h3 className="grp">{t("tests.levelHeading")}</h3>
-      <nav className="tests-level-rows" aria-label={t("tests.levelFilter")}>
-        {levelsOf(tests).map(({ level, label, count }) => (
-          <a
-            key={label}
-            className={level === chosen ? "row tests-level-row on" : "row tests-level-row"}
-            href={testsHref({ ...kept, level })}
-            aria-current={level === chosen ? "page" : undefined}
-          >
-            <span className="tests-radio" aria-hidden="true" />
-            <span className="grow">{label}</span>
-            <span className="small muted">{count}</span>
-          </a>
-        ))}
-      </nav>
-      {types.length > 0 && (
-        <>
-          <h3 className="grp">{t("tests.typeHeading")}</h3>
-          <nav className="tests-level-rows" aria-label={t("tests.typeFilter")}>
-            {types.map(({ type, label, count }) => (
-              <a
-                key={label}
-                className={type === kind ? "row tests-level-row on" : "row tests-level-row"}
-                href={testsHref({ ...kept, type })}
-                aria-current={type === kind ? "page" : undefined}
-              >
-                <span className="tests-radio" aria-hidden="true" />
-                <span className="grow">{label}</span>
-                <span className="small muted">{count}</span>
-              </a>
-            ))}
-          </nav>
-        </>
+      <form className="tests-search" role="search" onSubmit={controls.search}>
+        <input type="search" name="q" defaultValue={kept.search} aria-label={t("tests.search")} placeholder={t("tests.search")} />
+      </form>
+      <Choices
+        heading={t("tests.outcomeFilter")}
+        label={t("tests.outcomeFilter")}
+        choices={[undefined, ...OUTCOMES].map((outcome) => ({
+          label: outcome === undefined ? t("tests.allOutcomes") : t(`tests.outcomes.${outcome}`),
+          count: outcome === undefined ? tests.length : tests.filter((test) => isOutcome(verdictOf(test, verdicts), outcome)).length,
+          href: withPanel(parseRoute(testsHref({ ...kept, outcome })), "levels"),
+          current: kept.outcome === outcome,
+        }))}
+      />
+      <Choices
+        heading={t("tests.levelHeading")}
+        label={t("tests.levelFilter")}
+        choices={[undefined, ...LEVELS].map((level) => ({
+          label: level === undefined ? t("tests.allLevels") : levelName(level),
+          count: level === undefined ? tests.length : tests.filter((test) => test.level === level).length,
+          href: withPanel(parseRoute(testsHref({ ...kept, level })), "levels"),
+          current: kept.level === level,
+        }))}
+      />
+      {types.every(({ count }) => count > 0) && (
+        <Choices
+          heading={t("tests.typeHeading")}
+          label={t("tests.typeFilter")}
+          choices={[{ type: undefined, count: tests.length }, ...types].map(({ type, count }) => ({
+            label: type === undefined ? t("tests.allTypes") : t(`tests.types.${type}`),
+            count,
+            href: withPanel(parseRoute(testsHref({ ...kept, type })), "levels"),
+            current: kept.type === type,
+          }))}
+        />
       )}
+      <label className="tests-grouping">
+        <h3 className="grp">{t("tests.groupBy")}</h3>
+        <select name="group" value={grouping} onChange={controls.group}>
+          {GROUPINGS.map((choice) => (
+            <option key={choice} value={choice}>
+              {t(`tests.groupings.${choice}`)}
+            </option>
+          ))}
+        </select>
+      </label>
     </SidePanel>
   );
 }
 
-/** What came of a test last, in words: the step it failed at, or its verdict at the hour it ran; that it never ran. */
-function resultText(last: LastVerdict | undefined): string {
-  if (last === undefined) return t("test.neverRun");
-  if (last.verdict !== "failed") return t("tests.ranAt", { verdict: statusName(last.verdict), hour: hourText(last.ranAt) });
-  return last.failure?.step === undefined ? statusName("failed") : t("tests.failedAt", { step: last.failure.step.number });
-}
-
-/** Where and why a test failed, on the line a phone gives it: the step, then what was expected and received when the report says both. */
-function failureText(last: LastVerdict): string {
-  const { expected, received } = last.failure ?? {};
-  const compared = expected === undefined || received === undefined ? [] : [t("tests.compared", { expected, received })];
-  return [resultText(last), ...compared].join(" · ");
-}
-
-/**
- * A test in the list, which opens its preview beside the list, marked while it shows: what came of it last, its title over its domain and functionality,
- * then its level, its kind, its steps and what came of it last in words; a test that failed in the tone of the failure.
- * A phone sets its facts under its title, with its domain, and where and why it failed under them.
- */
-function TestRow({ test, last, route }: { readonly test: RepositoryTest; readonly last: LastVerdict | undefined; readonly route: Route }): ReactNode {
-  const where = [test.domain, test.feature].filter((part) => part !== undefined).join(" › ");
-  const verdict = last?.verdict;
-  const failed = last !== undefined && last.verdict === "failed";
-  const facts = [test.level === undefined ? undefined : levelName(test.level), t("tests.steps", { count: test.steps.length }), test.domain].filter(
-    (fact) => fact !== undefined,
-  );
-  const kind = test.kind === "visual" ? t("tests.visual") : test.kind === "api" ? t("tests.types.api") : undefined;
+/** What a row says under the title of a test: why it failed, or what came of it last and when; then its level and what it tests. */
+function RowFacts({ test, last }: { readonly test: RepositoryTest; readonly last: LastVerdict | undefined }): ReactNode {
+  const facts = [
+    test.level === undefined ? undefined : levelName(test.level),
+    test.kind === "visual" ? t("tests.visual") : t(`tests.types.${typeOf(test)}`),
+  ].filter((fact) => fact !== undefined);
+  const lead =
+    last === undefined ? (
+      t("test.neverRun")
+    ) : last.verdict === "failed" ? (
+      <span className="tests-ko">
+        {last.failure?.message ?? (last.failure?.step === undefined ? statusName("failed") : t("tests.failedAt", { step: last.failure.step.number }))}
+      </span>
+    ) : (
+      t("tests.verdictOn", { verdict: statusName(last.verdict), day: dayText(last.ranAt), hour: hourText(last.ranAt) })
+    );
   return (
-    <a
-      className={failed ? "row tests-row failed" : "row tests-row"}
-      href={testsHref({ ...filterOf(route), test: test.path })}
-      {...(route.query["test"] === test.path ? { "aria-current": "true" } : {})}
-    >
-      <span className={`tests-mark ${verdict ?? "never"}`} role="img" aria-label={verdict === undefined ? t("test.neverRun") : statusName(verdict)}>
-        {verdict !== undefined && <Icon name={failed ? "close" : "check"} size={12} />}
-      </span>
-      <div className="grow tests-row-text">
-        <b>{test.title}</b>
-        {where !== "" && <div className="small muted mono tests-wide">{where}</div>}
-        <div className="small muted tests-narrow">
-          {facts.join(" · ")}
-          {kind !== undefined && <> · {kind}</>}
-        </div>
-        {failed && <div className="small tests-verdict ko tests-narrow">{failureText(last)}</div>}
-      </div>
-      <span className="tests-row-facts small muted tests-wide">
-        {test.level !== undefined && <span>{levelName(test.level)}</span>}
-        {kind !== undefined && <Status tone="outline">{kind}</Status>}
-        <span>{t("tests.steps", { count: test.steps.length })}</span>
-        <span className={failed ? "tests-verdict ko" : "tests-verdict"}>{resultText(last)}</span>
-      </span>
-      <Icon name="chevron" />
-    </a>
+    <>
+      {lead}
+      {facts.map((fact) => ` · ${fact}`).join("")}
+    </>
   );
 }
 
@@ -342,11 +320,11 @@ interface TestGroup {
 
 /**
  * The tests grouped as the list asks: by the application they act on first — a test that crosses applications is under
- * its first —, by their domain, or by their level, in the order of the pyramid; each group in the order of the first
- * test of it, a test with nothing to group it by last.
+ * its first —, by their domain, by their functionality, or by their level, in the order of the pyramid; each group in
+ * the order of the first test of it, a test with nothing to group it by last.
  */
 function groupsOf(tests: readonly RepositoryTest[], grouping: Grouping): readonly TestGroup[] {
-  const keyOf = (test: RepositoryTest): string => (grouping === "application" ? test.applications[0] : grouping === "domain" ? test.domain : test.level) ?? "";
+  const keyOf = (test: RepositoryTest): string => (grouping === "application" ? test.applications[0] : test[grouping]) ?? "";
   const labelOf = (key: string): string => {
     if (key === "") return t(`tests.without.${grouping}`);
     return grouping === "application" ? applicationName(key) : grouping === "level" ? levelName(key) : key;
@@ -362,107 +340,122 @@ function rankOf(level: string): number {
   return LEVELS.indexOf(level as (typeof LEVELS)[number]);
 }
 
-/**
- * A group of the list, which folds under its name: open when one of its tests failed, or when it comes first. It shows
- * its first {@link GROUP_ROWS} tests, then the link that shows the others; a phone tells how many failed out of how many.
- */
-function Group({
-  group,
-  rank,
-  verdicts,
-  route,
-}: {
-  readonly group: TestGroup;
-  readonly rank: number;
-  readonly verdicts: readonly LastVerdict[];
-  readonly route: Route;
-}): ReactNode {
-  const failed = group.tests.filter((test) => verdictOf(test, verdicts) === "failed").length;
+/** A group of the list: its name and how many tests it holds, then its first {@link GROUP_ROWS} tests, then the link that shows the others. */
+function Group({ group, verdicts, route }: { readonly group: TestGroup; readonly verdicts: readonly LastVerdict[]; readonly route: Route }): ReactNode {
   const whole = route.query["whole"] === group.key;
   const shown = whole ? group.tests : group.tests.slice(0, GROUP_ROWS);
-  const count = t("tests.count", { count: group.tests.length });
   return (
-    <details className="card tests-group" open={failed > 0 || rank === 0 || whole}>
-      <summary className="tests-group-head">
-        <Icon name="chevron" />
-        <b>{group.label}</b>
-        <span className="small muted grow tests-wide">{count}</span>
-        {failed > 0 && (
-          <span className="tests-wide">
-            <Status tone="ko">{statusCount("failed", failed)}</Status>
-          </span>
-        )}
-        <span className="small muted tests-narrow tests-group-count">
-          {failed > 0 ? t("tests.failedOf", { count: failed, total: group.tests.length }) : count}
-        </span>
-      </summary>
-      {shown.map((test) => (
-        <TestRow key={`${test.path}\n${test.title}`} test={test} last={lastOf(test, verdicts)} route={route} />
-      ))}
+    <section className="tests-group" aria-label={group.label}>
+      <h3 className="tests-group-head">
+        <span>{group.label}</span>
+        <span className="tests-group-count">{group.tests.length}</span>
+      </h3>
+      {shown.map((test) => {
+        const last = lastOf(test, verdicts);
+        return (
+          <ListRow
+            key={`${test.path}\n${test.title}`}
+            inset
+            chevron={false}
+            current={route.query["test"] === test.path}
+            leading={
+              <OutcomeIcon outcome={last === undefined ? "not-run" : last.verdict} label={last === undefined ? t("test.neverRun") : statusName(last.verdict)} />
+            }
+            title={test.title}
+            description={<RowFacts test={test} last={last} />}
+            href={testsHref({ ...filterOf(route), test: test.path })}
+          />
+        );
+      })}
       {shown.length < group.tests.length && (
         <a className="tests-more" href={testsHref({ ...filterOf(route), whole: group.key })}>
           {t("tests.more", { count: group.tests.length - shown.length })}
         </a>
       )}
-    </details>
+    </section>
   );
 }
 
-/**
- * What the screen says under its title: how many tests the repository has, then when the last execution ran and
- * against what — in a sentence from a tablet, in short on a phone.
- */
-function Lead({ count, verdicts }: { readonly count: number; readonly verdicts: readonly LastVerdict[] }): ReactNode {
-  const latest = verdicts.reduce<LastVerdict | undefined>(
-    (found, verdict) => (found === undefined || verdict.ranAt > found.ranAt ? verdict : found),
-    undefined,
-  );
-  const when = latest === undefined ? undefined : { day: dayText(latest.ranAt), hour: hourText(latest.ranAt) };
-  const environment = latest?.environment;
+/** What the screen says under its title: how many tests and applications, how many failed, how many never ran. */
+function Lead({ tests, verdicts }: { readonly tests: readonly RepositoryTest[]; readonly verdicts: readonly LastVerdict[] }): ReactNode {
+  const applications = new Set(tests.flatMap((test) => test.applications.slice(0, 1))).size;
+  const failed = tests.filter((test) => verdictOf(test, verdicts) === "failed").length;
+  const never = tests.filter((test) => verdictOf(test, verdicts) === undefined).length;
   return (
-    <>
-      <span className="tests-wide">
-        {t("tests.lead", { count })}
-        {when !== undefined && <> · {t(environment === undefined ? "tests.lastRun" : "tests.lastRunIn", { ...when, environment })}</>}
-      </span>
-      <span className="tests-narrow">
-        {t("tests.count", { count })}
-        {when !== undefined && <> · {t("tests.ranOn", when)}</>}
-        {environment !== undefined && <> · {environment}</>}
-      </span>
-    </>
+    <MetaLine
+      items={[
+        t("tests.count", { count: tests.length }),
+        ...(applications === 0 ? [] : [t("tests.applications", { count: applications })]),
+        ...(failed === 0
+          ? []
+          : [
+              <span key="failed" className="tests-ko">
+                {statusCount("failed", failed)}
+              </span>,
+            ]),
+        ...(never === 0 ? [] : [t("tests.never", { count: never })]),
+      ]}
+    />
   );
 }
 
+/** What the list holds, under its heading: how many tests, how many failed, and how many never ran. */
+function folderFacts(tests: readonly RepositoryTest[], verdicts: readonly LastVerdict[]): string {
+  const failed = tests.filter((test) => verdictOf(test, verdicts) === "failed").length;
+  const never = tests.filter((test) => verdictOf(test, verdicts) === undefined).length;
+  return [
+    t("tests.count", { count: tests.length }),
+    ...(failed === 0 ? [] : [statusCount("failed", failed)]),
+    never === 0 ? t("tests.allRun") : t("tests.never", { count: never }),
+  ].join(" · ");
+}
+
+/** The heading of the list: what the tree chose, the application of a domain over it. */
+function folderTitle(route: Route): { readonly title: string; readonly over?: string } {
+  const { app, domain, level } = route.query;
+  const outcome = outcomeOf(route);
+  if (app !== undefined && domain !== undefined) return { title: domain, over: app };
+  if (app !== undefined) return { title: applicationName(app) };
+  if (level !== undefined) return { title: levelName(level) };
+  if (outcome !== undefined) return { title: t(`tests.outcomes.${outcome}`) };
+  return { title: t("tests.pane.allTests") };
+}
+
 /**
- * The screen of the tests of the repository: at its left the tree of the applications and their domains, and the views;
- * in its middle every test chosen, grouped by application, domain or level, each with what came of it last, narrowed to what came of them, to a level, to what they test — the screens or an API — and to the words
- * of a search that the address keeps, so that a person shares what they look at; at its right the preview of the test
- * chosen in the list. Its actions run every test again,
- * and the files of the tests that failed.
+ * The screen of the tests of the repository: at its left the tree of the applications and their domains, or of the
+ * levels, and the views; in its middle the tests the tree chose, grouped by the level under it, each with what came
+ * of it last, narrowed in a panel to what came of them, to a level, to what they test and to the words of a search
+ * that the address keeps, so that a person shares what they look at; at its right the preview of the test chosen in
+ * the list. Its actions run every test again, the files of the tests that failed, and those of the folder chosen. A
+ * phone shows the tree alone until something is chosen in it.
  *
  * @param props - The name of the project, where the console is, what the instance told, and the relaunches.
  * @returns The screen.
  */
-export function TestsScreen({ project, route, state, controls, verdicts = [], relaunch, onRelaunch, relaunchAll, onRelaunchAll }: TestsScreenProps): ReactNode {
+export function TestsScreen({
+  project,
+  route,
+  state,
+  controls,
+  verdicts = [],
+  relaunch,
+  onRelaunch,
+  relaunchAll,
+  onRelaunchAll,
+  folder,
+  previewed,
+}: TestsScreenProps): ReactNode {
   const title = t("tests.title");
   const { tests } = state;
-  const { app, domain, level, outcome, type, q: search = "", group } = route.query;
-  const kept = outcome === "failed" || outcome === "passed" ? outcome : undefined;
-  // Within an application, the tests are grouped by their domain unless the list asks otherwise.
-  const grouping = GROUPINGS.find((candidate) => candidate === group) ?? (app === undefined ? "application" : "domain");
-  const shown = (tests ?? []).filter(
-    (test) =>
-      (app === undefined || test.applications[0] === app) &&
-      (domain === undefined || test.domain === domain) &&
-      (level === undefined || test.level === level) &&
-      (kept === undefined || isOutcome(verdictOf(test, verdicts), kept)) &&
-      (type === undefined || typeOf(test) === type) &&
-      matches(test, search),
-  );
+  const kept = filterOf(route);
+  const { app, domain, level, group } = route.query;
+  const view: TreeView = kept.by === "level" ? "level" : "application";
+  const grouping = GROUPINGS.find((candidate) => candidate === group) ?? (domain !== undefined ? "feature" : app !== undefined ? "domain" : "application");
+  const shown = shownTests(tests ?? [], route, verdicts);
   const failing = (tests ?? []).filter((test) => verdictOf(test, verdicts) === "failed").length;
   const chosen = (tests ?? []).find((test) => test.path === route.query["test"]);
   const listed = tests !== undefined && tests.length > 0;
+  const rooted = Object.keys(route.query).every((key) => key === "by" || key === "group" || key === "panel");
   const failures =
     failing === 0 || relaunch === undefined || onRelaunch === undefined
       ? undefined
@@ -483,11 +476,13 @@ export function TestsScreen({ project, route, state, controls, verdicts = [], re
         several={{ label: t("tests.relaunchAll"), note: t("tests.relaunchAllNote"), icon: "play", secondary: true }}
       />
     );
+  const heading = folderTitle(route);
+  const choose = (choice: TreeChoice): string => testsHref({ ...choice, ...(view === "level" ? { by: "level" } : {}) });
   return (
     <Page
       crumbs={[{ label: project }, { label: title }]}
       title={title}
-      {...(listed ? { hint: <Lead count={tests.length} verdicts={verdicts} /> } : {})}
+      {...(listed ? { hint: <Lead tests={tests} verdicts={verdicts} /> } : {})}
       {...(all === undefined && failures === undefined
         ? {}
         : {
@@ -506,50 +501,63 @@ export function TestsScreen({ project, route, state, controls, verdicts = [], re
       ) : tests.length === 0 ? (
         <EmptyState title={t("tests.none")}>{t("tests.noneNote")}</EmptyState>
       ) : (
-        <div className={chosen === undefined ? "tests-layout" : "tests-layout previewing"}>
+        <div className={["tests-layout", chosen === undefined ? "" : "previewing", rooted ? "rooted" : ""].filter((part) => part !== "").join(" ")}>
           <TestsNav
             tests={tests}
-            failed={(test) => verdictOf(test, verdicts) === "failed"}
-            app={app}
-            domain={domain}
-            outcome={kept}
-            hrefOf={(narrowed) => testsHref({ ...narrowed, ...(group === undefined ? {} : { group }) })}
+            verdict={(test) => lastOf(test, verdicts)}
+            view={view}
+            chosen={{ app, domain, level, outcome: kept.outcome }}
+            hrefOf={choose}
+            viewHref={(choice) => testsHref(choice === "level" ? { by: "level" } : {})}
           />
-          <div className="tests-main">
-            <div className="tests-toolbar">
-              <form className="tests-search" role="search" onSubmit={controls.search}>
-                <input type="search" name="q" defaultValue={search} aria-label={t("tests.search")} placeholder={t("tests.search")} />
-              </form>
-              <div className="tests-filters">
-                <OutcomeFilter tests={tests} verdicts={verdicts} route={route} />
-                <a className="btn tests-filter-open" href={withPanel(route, "levels")} aria-label={t("tests.filterTitle")}>
-                  <Icon name="filter" />
-                </a>
+          {failures?.("tests-narrow")}
+          <section className="tests-main" aria-label={heading.title}>
+            <div className="tests-head">
+              <div className="tests-head-text">
+                {heading.over !== undefined && <ApplicationSwatch id={heading.over} />}
+                <h2>{heading.title}</h2>
               </div>
-              <label className="tests-grouping small muted">
-                {t("tests.groupBy")}
-                <select name="group" value={grouping} onChange={controls.group}>
-                  {GROUPINGS.map((choice) => (
-                    <option key={choice} value={choice}>
-                      {t(`tests.groupings.${choice}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <LevelFilter tests={tests} route={route} />
-              <TypeFilter tests={tests} route={route} />
+              <Button href={withPanel(route, "levels")} icon="filter">
+                {t("tests.pane.filter")}
+              </Button>
+              {folder !== undefined && app !== undefined && (
+                <TestRelaunch
+                  state={folder.state}
+                  onLaunch={folder.onLaunch}
+                  several={{ label: t("tests.pane.runFolder"), note: t("tests.pane.runFolderNote"), icon: "play", secondary: true }}
+                />
+              )}
             </div>
-            {failures?.("tests-narrow")}
+            <p className="tests-head-facts">{folderFacts(shown, verdicts)}</p>
             {shown.length === 0 ? (
               <EmptyState title={t("tests.noMatch")}>{t("tests.noMatchNote")}</EmptyState>
             ) : (
-              groupsOf(shown, grouping).map((grouped, rank) => <Group key={grouped.key} group={grouped} rank={rank} verdicts={verdicts} route={route} />)
+              groupsOf(shown, grouping).map((grouped) => <Group key={grouped.key} group={grouped} verdicts={verdicts} route={route} />)
             )}
-          </div>
-          {chosen !== undefined && <TestPreview test={chosen} last={lastOf(chosen, verdicts)} closeHref={testsHref(filterOf(route))} />}
+          </section>
+          {chosen !== undefined && (
+            <TestPreview
+              test={chosen}
+              last={lastOf(chosen, verdicts)}
+              closeHref={testsHref(filterOf(route))}
+              {...(previewed === undefined
+                ? {}
+                : {
+                    relaunch: (
+                      <TestRelaunch
+                        state={previewed.state}
+                        onLaunch={previewed.onLaunch}
+                        several={{ label: t("tests.pane.replay"), note: t("tests.pane.replayNote") }}
+                      />
+                    ),
+                  })}
+            />
+          )}
         </div>
       )}
-      {tests !== undefined && route.query["panel"] === "levels" && <LevelPanel tests={tests} route={route} />}
+      {tests !== undefined && route.query["panel"] === "levels" && (
+        <FilterPanel tests={tests} verdicts={verdicts} route={route} controls={controls} grouping={grouping} />
+      )}
     </Page>
   );
 }

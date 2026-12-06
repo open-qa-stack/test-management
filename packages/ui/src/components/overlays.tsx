@@ -5,14 +5,20 @@ import { IconButton } from "./button.tsx";
 export interface OverlayProps {
   /** Its title. */
   readonly title: ReactNode;
+  /** The id of its title, which then names it for assistive technologies. */
+  readonly titleId?: string;
   /** What says more under the title. */
   readonly description?: ReactNode;
   /** Its content. */
   readonly children: ReactNode;
   /** Its actions, at the bottom, the primary one last. */
   readonly footer?: ReactNode;
-  /** The words of the button that closes it. */
-  readonly closeLabel: string;
+  /** What stands before its title, such as the mark of the agents in a question about their work. */
+  readonly leading?: ReactNode;
+  /** The words of the button that closes it; none for a question its own buttons answer, which Escape still closes. */
+  readonly closeLabel?: string;
+  /** Whether hairlines set its head and its actions apart from its content; yes by default, no for a short question. */
+  readonly ruled?: boolean;
   /** What closes it. */
   readonly onClose?: () => void;
   /** Whether it is open as the page is drawn; the page opens it as a modal otherwise. */
@@ -28,22 +34,34 @@ export interface OverlayProps {
 function Overlay({
   kind,
   title,
+  titleId,
   description,
   children,
   footer,
+  leading,
   closeLabel,
+  ruled = true,
   onClose,
   open = false,
   dialogRef,
 }: OverlayProps & { readonly kind: "side-panel" | "dialog" }): ReactNode {
   return (
-    <dialog className={`oq-${kind}`} open={open} {...(dialogRef === undefined ? {} : { ref: dialogRef })} {...(onClose === undefined ? {} : { onClose })}>
+    <dialog
+      className={ruled ? `oq-${kind}` : `oq-${kind} oq-overlay-plain`}
+      open={open}
+      {...(titleId === undefined ? {} : { "aria-labelledby": titleId })}
+      {...(dialogRef === undefined ? {} : { ref: dialogRef })}
+      {...(onClose === undefined ? {} : { onClose })}
+    >
       <header className="oq-overlay-head">
+        {leading !== undefined && <span className="oq-overlay-leading">{leading}</span>}
         <div className="oq-overlay-heading">
-          <h2 className="oq-overlay-title">{title}</h2>
+          <h2 className="oq-overlay-title" {...(titleId === undefined ? {} : { id: titleId })}>
+            {title}
+          </h2>
           {description !== undefined && <p className="oq-overlay-description">{description}</p>}
         </div>
-        <IconButton icon="close" label={closeLabel} {...(onClose === undefined ? {} : { onClick: onClose })} />
+        {closeLabel !== undefined && <IconButton icon="close" label={closeLabel} {...(onClose === undefined ? {} : { onClick: onClose })} />}
       </header>
       <div className="oq-overlay-body">{children}</div>
       {footer !== undefined && <footer className="oq-overlay-foot">{footer}</footer>}
@@ -76,20 +94,25 @@ export function Dialog(props: OverlayProps): ReactNode {
 export interface SelectionBarProps {
   /** What the selection is, or what is left to do with it. */
   readonly children: ReactNode;
+  /** What says more of it, in a lighter text after it. */
+  readonly note?: ReactNode;
   /** What can be done with it, the primary action last. */
   readonly actions: ReactNode;
 }
 
 /**
- * The bar that stays at the bottom of a page while a selection is made, with what can be done with it.
+ * The bar that stays at the bottom of a page, at its centre, while a selection is made, with what can be done with it.
  *
  * @param props - The words and the actions.
  * @returns The bar.
  */
-export function SelectionBar({ children, actions }: SelectionBarProps): ReactNode {
+export function SelectionBar({ children, note, actions }: SelectionBarProps): ReactNode {
   return (
     <div className="oq-selection-bar" role="region" aria-live="polite">
-      <span className="oq-selection-text">{children}</span>
+      <span className="oq-selection-text">
+        <strong>{children}</strong>
+        {note !== undefined && <span className="oq-selection-note"> {note}</span>}
+      </span>
       <span className="oq-selection-actions">{actions}</span>
     </div>
   );

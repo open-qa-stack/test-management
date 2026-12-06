@@ -40,6 +40,7 @@ export const IconOnly: StoryObj<typeof IconButton> = {
       <IconButton icon="close" label="Fermer" />
       <IconButton icon="fullscreen" label="Plein écran" framed onClick={() => undefined} />
       <IconButton icon="external" label="Ouvrir dans un onglet" framed href="#trace" newTab />
+      <IconButton icon="arrow-up" label="Envoyer" primary type="submit" />
     </span>
   ),
 };

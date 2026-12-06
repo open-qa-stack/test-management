@@ -7,8 +7,8 @@
 .oq-filter {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
-  min-height: var(--chip);
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--chip));
   padding: 0 var(--space-2-5);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -34,11 +34,16 @@ button.oq-filter {
 }
 
 .oq-filter[aria-current="true"],
-.oq-filter[aria-pressed="true"],
+.oq-filter[aria-checked="true"],
 .oq-filter-on {
   background: var(--text);
   box-shadow: none;
   color: var(--surface);
+}
+
+/* A switch of a view, beside its title: as high as a small control. */
+.oq-filter-sm {
+  min-height: max(var(--tap), var(--control-sm));
 }
 
 .oq-filter-count {
@@ -67,7 +72,7 @@ button.oq-filter {
 
 .oq-filter-select select {
   field-sizing: content;
-  min-height: var(--chip);
+  min-height: max(var(--tap), var(--chip));
   padding: 0 calc(var(--space-2-5) + var(--space-3) + var(--space-1-5)) 0 var(--space-2-5);
   border: 0;
   border-radius: inherit;
@@ -91,6 +96,32 @@ button.oq-filter {
 .oq-filter[aria-current="true"] .oq-filter-count {
   color: inherit;
   opacity: 0.75;
+}
+
+/* Filters drawn as the segments of one control: the one in force raised on the others. */
+.oq-filters-segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+}
+
+.oq-filters-segmented .oq-filter {
+  min-height: max(var(--tap), var(--segment));
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-badge);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-3);
+  font-size: var(--type-label);
+}
+
+.oq-filters-segmented .oq-filter[aria-current="true"] {
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text);
 }
 
 .oq-tabs {
@@ -196,13 +227,7 @@ button.oq-filter {
   display: none;
 }
 
-/* Steps side by side as tiles, each numbered on a raised square; one under the other on a phone. */
-.oq-steps-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--measure) / 3), 1fr));
-}
-
-.oq-steps-tiles > .oq-step {
+.oq-step {
   padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-card);
   background: var(--sheet);
@@ -243,6 +268,88 @@ button.oq-filter {
 .oq-step-current .oq-step-number {
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+.oq-step-failed .oq-step-number {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+/* Steps on cards of their own, side by side from a tablet: each its number on a tile, then what it says. */
+.oq-steps-cards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: var(--cards-flow);
+  gap: var(--space-3-5);
+}
+
+.oq-steps-cards > .oq-step {
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-4-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-steps-cards .oq-step-number {
+  width: var(--numeral);
+  height: var(--numeral);
+  border-radius: var(--radius-tile);
+  font-size: var(--type-body);
+}
+
+.oq-steps-cards .oq-step-text {
+  gap: var(--space-1-5);
+  padding-top: var(--space-1);
+}
+
+.oq-steps-cards .oq-step-title {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.oq-steps-cards .oq-step-description {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+/* Steps told on several lines, ruled off one from another. */
+.oq-steps-ruled {
+  gap: 0;
+}
+
+.oq-steps-ruled > .oq-step {
+  padding: var(--space-3-5) 0;
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.oq-steps-ruled .oq-step-number {
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: var(--radius-tree);
+  font-size: var(--type-label);
+}
+
+.oq-steps-ruled .oq-step-text {
+  gap: var(--space-0-75);
+  min-width: 0;
+}
+
+.oq-steps-ruled .oq-step-trailing {
+  flex: none;
+  margin-left: auto;
+}
+
+.oq-step-description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-75);
+  color: var(--text-2);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
 }
 
 .oq-step-done .oq-step-number {

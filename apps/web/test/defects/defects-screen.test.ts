@@ -117,7 +117,7 @@ describe("the defects reported from tests that failed", () => {
     assert.match(textOf(screen("#/defects", { value: none }, CONTROLS, { ...failing, count: 1 })), /mais un test a échoué .* Voir le test échoué$/);
     const told = screen("#/defects", { value: DEFECTS }, CONTROLS, failing);
     assert.match(textOf(told), /rejouer\. 12 tests ont échoué, depuis l’exécution du 27 nov\.(?: 2026)? à 19:42\. Voir les 12 tests échoués Ouvertes 1 /);
-    assert.match(told, /<div class="oq-notice oq-notice-ko" role="alert"><span class="oq-outcome-icon oq-outcome-icon-ko" aria-hidden="true">/);
+    assert.match(told, /<div class="oq-notice oq-notice-ko" role="alert"><span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true">/);
     // The other views say nothing of the tests that failed.
     assert.doesNotMatch(textOf(screen("#/defects?view=closed", { value: none }, CONTROLS, failing)), /échoué/);
   });

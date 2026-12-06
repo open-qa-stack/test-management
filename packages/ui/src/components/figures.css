@@ -30,6 +30,42 @@
   line-height: var(--leading-small);
 }
 
+/* A figure flush in a row of figures: no surface of its own, a line before each but the first. */
+.oq-stat-flush {
+  min-width: 0;
+  padding: var(--hairline) var(--space-4);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.oq-stat-flush:first-child {
+  padding-left: var(--hairline);
+}
+
+.oq-stat-flush + .oq-stat-flush {
+  border-left: var(--hairline) solid var(--line-soft);
+}
+
+.oq-stat-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.oq-stat-beside {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.oq-stat-note.oq-text-ok {
+  color: var(--ok);
+}
+
+.oq-stat-note.oq-text-ko {
+  color: var(--ko);
+}
+
 .oq-stat-value {
   font-size: var(--type-title);
   font-weight: var(--weight-strong);

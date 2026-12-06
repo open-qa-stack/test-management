@@ -23,17 +23,17 @@ const stateAfter = (actions: readonly ConfigurationAction[] = []): Configuration
 
 /** The page of an address in a state, as HTML. */
 const page = (hash: string, state: ConfigurationState = stateAfter()): string =>
-  render(createElement(ApplicationScreen, { project: "shop-tests", route: parseRoute(hash), state, controls: CONTROLS }));
+  render(createElement(ApplicationScreen, { route: parseRoute(hash), state, controls: CONTROLS }));
 
 describe("the page of an application", () => {
   it("says it reads the configuration until the instance told it, and leads back to the configuration", () => {
     assert.match(
       textOf(page("#/applications/shop", INITIAL_CONFIGURATION)),
-      /^Applications shop-tests \/ Applications \/ shop shop Lecture de la configuration Elle apparaît dès que l’instance a répondu\. Revenir aux applications$/,
+      /^shop Ce que les agents savent de l’application Lecture de la configuration Elle apparaît dès que l’instance a répondu\. Revenir aux applications$/,
     );
     assert.match(
       textOf(page("#/applications?add=application", { ...INITIAL_CONFIGURATION, unread: "Down." })),
-      /Nouvelle application Lecture de la configuration Down\./,
+      /Nouvelle application Ce que les agents savent de l’application Lecture de la configuration Down\./,
     );
   });
 
@@ -46,17 +46,18 @@ describe("the page of an application", () => {
     assert.deepEqual(linksOf(html).at(-1), "#/applications");
   });
 
-  it("shows what the application is, then its test accounts and its environments a row each, with nothing to save while nothing changed, and no button that removes it", () => {
+  it("shows what the application is in a sheet over the list, then its test accounts and its environments a row each, with nothing to save while nothing changed, and a link that removes it", () => {
     const html = page("#/applications/shop");
     const text = textOf(html);
-    assert.match(text, /^Applications shop-tests \/ Applications \/ Shop Shop Retirer l’application Nom .* Avancé Identifiant Minuscules/);
+    assert.match(text, /^Shop Ce que les agents savent de l’application Shop Interface web et API Nom .* Avancé Identifiant Minuscules/);
     assert.match(
       text,
-      /Comptes de test clerk Modifier Ajouter un compte Tester les comptes Environnements local http:\/\/127\.0\.0\.1:3000 · 1 API Modifier Ajouter un environnement Enregistrée$/,
+      /Comptes de test clerk Modifier Ajouter un compte Tester les comptes Environnements local http:\/\/127\.0\.0\.1:3000 · 1 API Modifier Ajouter un environnement Enregistrée Retirer l’application$/,
     );
     assert.doesNotMatch(html, /data-remove="\/applications\/0"/);
-    assert.doesNotMatch(html, /<dialog/, "no panel is open");
-    assert.match(html, /<a class="btn ghost" href="#\/applications\/shop\?drop=application">Retirer l’application<\/a>/);
+    assert.match(html, /^<dialog class="side-panel form-sheet application-sheet" aria-labelledby="application-sheet-title">/);
+    assert.doesNotMatch(html, /application-panel-title/, "no panel is open");
+    assert.match(html, /<a class="btn ghost application-drop" href="#\/applications\/shop\?drop=application">Retirer l’application<\/a>/);
     assert.match(html, /<label for="config-applications-0-id">Identifiant<\/label>/);
     assert.ok(bears(html, "/applications/0/id", "input", 'id="config-applications-0-id"', 'data-kind="text"', 'class="mono"', 'value="shop"'));
     assert.match(html, /<option value="web">Interface web<\/option><option value="api">API<\/option><option value="web-and-api" selected="">/);
@@ -71,7 +72,7 @@ describe("the page of an application", () => {
     const html = page("#/applications/shop?panel=account%3A0");
     assert.match(
       html,
-      /<dialog class="side-panel" aria-labelledby="application-panel-title"><header class="side-panel-head"><h2 id="application-panel-title">Compte clerk<\/h2><a class="side-panel-close" href="#\/applications\/shop" aria-label="Fermer">/,
+      /<dialog class="side-panel" aria-labelledby="application-panel-title"><header class="side-panel-head"><div class="side-panel-title"><h2 id="application-panel-title">Compte clerk<\/h2><p class="side-panel-hint">[^<]+<\/p><\/div><a class="side-panel-close" href="#\/applications\/shop" aria-label="Fermer">/,
     );
     for (const variable of ["SHOP_USER", "SHOP_PASSWORD"]) assert.match(html, new RegExp(`id="secret-${variable}"`));
     assert.ok(bears(html, "/applications/0/authentication/accounts/0/passwordEnv", 'value="SHOP_PASSWORD"', 'class="mono"'));
@@ -79,8 +80,8 @@ describe("the page of an application", () => {
       html,
       /<button type="button" class="btn ghost" data-remove="\/applications\/0\/authentication\/accounts\/0" data-panel="">Retirer ce compte<\/button>/,
     );
-    assert.match(textOf(html), /Retirer ce compte Enregistrée Enregistrée$/, "the panel and the page each tell where the change stands");
-    assert.doesNotMatch(page("#/applications/shop?panel=account%3A3"), /<dialog/, "an account the draft no longer holds opens no panel");
+    assert.match(textOf(html), /Retirer ce compte Enregistrée Enregistrée Retirer l’application$/, "the panel and the page each tell where the change stands");
+    assert.doesNotMatch(page("#/applications/shop?panel=account%3A3"), /application-panel-title/, "an account the draft no longer holds opens no panel");
   });
 
   it("changes an environment in a panel: its fields, its APIs each with what removes it, and what removes the environment and closes the panel", () => {
@@ -91,7 +92,7 @@ describe("the page of an application", () => {
     assert.match(html, /aria-label="Retirer l’API backend de l’environnement local" data-remove="\/applications\/0\/environments\/0\/apis\/0"/);
     assert.match(html, /<option value="read-write" selected="">/);
     assert.match(html, /data-remove="\/applications\/0\/environments\/0" data-panel="">Retirer cet environnement<\/button>/);
-    assert.doesNotMatch(page("#/applications/shop?panel=other%3A0"), /<dialog/, "a panel the page does not know opens nothing");
+    assert.doesNotMatch(page("#/applications/shop?panel=other%3A0"), /application-panel-title/, "a panel the page does not know opens nothing");
   });
 
   it("criterion 3 — offers to test each address of an environment beside its field, and tells the wait, then what the test found, while the field holds the address tested", () => {
@@ -230,7 +231,7 @@ describe("the page of an application", () => {
     const document = { ...DOCUMENT, applications: [{ ...DOCUMENT.applications[0]!, name: "" }] };
     const view = { ...VIEW, revision: { ...VIEW.revision!, document } };
     const unnamed = configurationAfter(INITIAL_CONFIGURATION, { type: "read", view, revisions: REVISIONS });
-    assert.match(textOf(page("#/applications/shop", unnamed)), /^Applications shop-tests \/ Applications \/ Application 1 Application 1 Retirer l’application/);
+    assert.match(textOf(page("#/applications/shop", unnamed)), /^Application 1 Ce que les agents savent de l’application Application 1 /);
   });
 
   it("folds the identifier and the variables under « Avancé », which opens by itself on an error of one of them", () => {
@@ -265,7 +266,7 @@ describe("the page of an application", () => {
     const errors: ConfigError[] = [{ kind: "structure", path: "/applications/1/environments", rule: "too-few-items", message: "Too few items." }];
     const html = page("#/applications?add=application", { ...added, errors, tried: true });
     const text = textOf(html);
-    assert.match(text, /^Applications shop-tests \/ Applications \/ Nouvelle application Nouvelle application 1 erreur à corriger avant d’enregistrer/);
+    assert.match(text, /^Nouvelle application Ce que les agents savent de l’application 1 erreur à corriger avant d’enregistrer/);
     assert.match(text, /avant d’enregistrer .*Nom /);
     assert.doesNotMatch(html, /data-remove="\/applications\/1"/);
     assert.match(text, /Environnements Environnement 1 aucune API Modifier Il en faut au moins un\. Ajouter un environnement/);

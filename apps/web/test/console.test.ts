@@ -123,10 +123,13 @@ describe("the console", () => {
         project: { name: "lakeside-tests", applications: [] },
         ...(sessions === undefined ? {} : { sessions }),
       });
-      assert.match(pageOf(html), /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\., 14:44 Session du 15 nov\., 14:44 En direct/);
+      assert.match(
+        pageOf(html),
+        /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\. à 14:44 Session du 15 nov\. à 14:44 Voir le navigateur .* En direct · /,
+      );
       assert.match(html, /<section class="thread" aria-label="Fil de la session">/);
     }
-    assert.match(pageOf(consoleAt(`${SESSION}?show=talk`, { live: liveOf(COMPLETED) })), /^Agent Projet \/ Agent \/ Session du 15 nov\., 14:44 /);
+    assert.match(pageOf(consoleAt(`${SESSION}?show=talk`, { live: liveOf(COMPLETED) })), /^Agent Projet \/ Agent \/ Session du 15 nov\. à 14:44 /);
   });
 
   it("names the project by a word of its own while the instance has none", () => {
@@ -187,7 +190,7 @@ describe("the console", () => {
   it("shows a journey at its address, which reads it from the instance, and none without a path", () => {
     assert.match(
       pageOf(consoleAt("#/blocks/journey?path=journeys%2Fquote.spec.ts", { project: PROJECT })),
-      /^Blocs lakeside-tests \/ Blocs \/ journeys\/quote\.spec\.ts .* Lecture du parcours/,
+      /^Blocs Blocs \/ Parcours journeys\/quote\.spec\.ts .* Lecture du parcours/,
     );
     assert.equal(documentTitleOf({ route: at("#/blocks/journey?path=journeys%2Fquote.spec.ts") }), "Parcours · Open QA Stack");
     for (const hash of ["#/blocks/journey", "#/blocks/journey?path=", "#/blocks/journey/more"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/);
@@ -298,7 +301,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/applications/shop") }), "Applications · Open QA Stack");
     assert.match(
       pageOf(consoleAt("#/applications/shop", { project: PROJECT, onConfigured: () => undefined })),
-      /^Applications lakeside-tests \/ Applications \/ shop shop Lecture/,
+      /^Applications Lecture de la configuration .* shop Ce que les agents savent de l’application Lecture/,
     );
     assert.match(pageOf(consoleAt("#/applications/shop/more")), /Page introuvable/);
     // Told what reads the project again once a change is saved, the screen shows the same until one is.

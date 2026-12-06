@@ -253,11 +253,16 @@ describe("what the conversation shows", () => {
   const kinds = (view: Parameters<typeof shows>[1], speaker?: Parameters<typeof shows>[2]) =>
     STEPS.filter((step) => shows(step, view, speaker)).map((step) => step.kind);
 
-  it("is what is said — the notes of the harness included —, the start of a pass and what the session produced, then the verdicts and the actions when asked", () => {
-    assert.deepEqual(kinds({ verdicts: false, actions: false }), ["say", "pass", "say", "note", "say", "outcome"]);
-    assert.deepEqual(kinds(DEFAULT_VIEW), ["say", "pass", "say", "verdict", "note", "plan", "say", "outcome"]);
+  it("is what is said — the notes of the harness included —, the start of a pass and what the session produced, then the verdicts, and the actions with the reasonings when asked", () => {
+    assert.deepEqual(kinds({ verdicts: false, actions: false }), ["say", "pass", "note", "say", "outcome"]);
+    assert.deepEqual(kinds(DEFAULT_VIEW), ["say", "pass", "verdict", "note", "plan", "say", "outcome"]);
     assert.deepEqual(kinds({ verdicts: false, actions: true }), ["say", "pass", "say", "tool", "note", "say", "tool", "outcome"]);
     assert.equal(kinds({ verdicts: true, actions: true }).length, STEPS.length);
+  });
+
+  it("tells what the harness hands to an agent among the actions, as the reasoning of an agent", () => {
+    const brief: Step = { kind: "say", from: "harness", to: "writer", at: "10:00:10", text: "Write the test." };
+    assert.deepEqual([shows(brief, DEFAULT_VIEW), shows(brief, { verdicts: false, actions: true })], [false, true]);
   });
 
   it("follows one speaker, a verdict or a note being the harness speaking, a plan nobody", () => {

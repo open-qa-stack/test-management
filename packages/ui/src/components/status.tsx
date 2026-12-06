@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "../foundations/icon.tsx";
+import { OutcomeIcon } from "./outcome-icon.tsx";
 
 /** The colour family of a status: what it says of the thing it marks. */
 export type StatusTone = "ok" | "ko" | "warn" | "ai" | "info" | "neutral" | "outline";
@@ -26,38 +26,6 @@ const OUTCOME_TONES = { passed: "ok", failed: "ko", "not-run": "neutral" } as co
  */
 export function Status({ tone, children }: StatusProps): ReactNode {
   return <span className={`oq-status oq-tone-${tone}`}>{children}</span>;
-}
-
-/** What the icon of an outcome needs. */
-export interface OutcomeIconProps {
-  readonly outcome: Outcome;
-  /** Its side, in pixels: the size of a badge, of a line or of a step. */
-  readonly size?: 12 | 13 | 16 | 18;
-  /** What it says, which assistive technologies read; none when the words beside it say it already. */
-  readonly label?: string;
-}
-
-/**
- * The icon of an outcome, in its colour: a failure is a filled disc, which stands out of a list, the others an
- * outline.
- *
- * @param props - The outcome, the size and the words.
- * @returns The icon.
- */
-export function OutcomeIcon({ outcome, size = 16, label }: OutcomeIconProps): ReactNode {
-  const named = label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label };
-  return (
-    <span className={`oq-outcome-icon oq-outcome-icon-${OUTCOME_TONES[outcome]}`} {...named}>
-      {outcome === "failed" ? (
-        <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M9 9l6 6M15 9l-6 6" />
-        </svg>
-      ) : (
-        <Icon name={outcome} size={size} />
-      )}
-    </span>
-  );
 }
 
 /** What the outcome of a test needs. */

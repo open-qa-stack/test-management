@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-
 /**
  * What the agents are at, as the mark tells it: available, at work, waiting for a person, done with failures, done
  * with all green, or with nothing to show.

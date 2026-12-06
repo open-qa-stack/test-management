@@ -1,4 +1,4 @@
-import { Button, Card, FilterSelect, FilterToggle, SelectionBar, Tag } from "@open-qa-stack/ui";
+import { Button, Card, FilterSelect, SelectionBar, Tag, Toggles } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -149,7 +149,10 @@ export function CampaignComposer({ tests, filter, chosen, changed, saving, onFil
             value={filter.tag}
             onChange={(tag) => set({ tag })}
           />
-          <FilterToggle label={t("campaignComposer.chosenOnly")} pressed={filter.chosenOnly} onChange={(chosenOnly) => set({ chosenOnly })} />
+          <Toggles
+            label={t("campaignComposer.chosenOnly")}
+            items={[{ label: t("campaignComposer.chosenOnly"), on: filter.chosenOnly, onToggle: (chosenOnly) => set({ chosenOnly }) }]}
+          />
           <span className="campaign-composer-bulk">
             <Button size="sm" disabled={keys.length === 0} onClick={() => onTick(keys, !allTicked)}>
               {allTicked ? t("campaignComposer.untickShown", { count: shown.length }) : t("campaignComposer.tickShown", { count: shown.length })}

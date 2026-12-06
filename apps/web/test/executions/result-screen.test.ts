@@ -259,6 +259,6 @@ describe("the screen of what came of a test in an execution", () => {
       textOf(html),
       /Bloc · Open the policy Réussi · 224 ms 2\. Read its amounts Relais de Customer Self-Service vers policy-management Échoué · 5,0 s/,
     );
-    assert.match(html, /<li class="run-substep ko"><span class="oq-outcome-icon oq-outcome-icon-ko" role="img" aria-label="Échoué">/);
+    assert.match(html, /<li class="run-substep ko"><span class="oq-outcome-icon oq-outcome-icon-failed" role="img" aria-label="Échoué">/);
   });
 });

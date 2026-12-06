@@ -79,6 +79,6 @@
 
 .oq-meta-item + .oq-meta-item::before {
   content: "·";
-  margin: 0 var(--space-2);
-  color: var(--field-line);
+  margin: 0 var(--space-3);
+  color: var(--text-4);
 }

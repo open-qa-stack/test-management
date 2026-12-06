@@ -1,23 +1,22 @@
-import { Status } from "@open-qa-stack/ui";
-import type { FormEventHandler, ReactNode } from "react";
+import { Button, Card, Disclosure, Facts, ListRow, MetaLine, OutcomeBadge, Status, Tag } from "@open-qa-stack/ui";
+import { Fragment, type FormEventHandler, type ReactNode } from "react";
 import type { LaunchRequest, RepositoryTest, TestEdit, TestExecution, LastVerdict, TestVersion } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { resultHref } from "../executions/executions-paths.ts";
 import { VerdictBadge } from "../executions/verdicts.tsx";
 import { dateText, durationText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { levelName, originName, statusName } from "../i18n/vocabulary.ts";
+import { kindName, levelName, originName, statusName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
-import { TechnicalDetails } from "../ui/technical-details.tsx";
+import { ApplicationSwatch } from "../applications/application-swatch.tsx";
+import { testsHref } from "./tests-screen.tsx";
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
-import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { REPORT_PANEL, TESTS_PATH, testHref } from "./tests-paths.ts";
 import { TestRelaunch, type RelaunchState } from "./test-relaunch.tsx";
 import { TestCode } from "./test-code.tsx";
-import { TestTree } from "./test-tree.tsx";
 import { TestFailure } from "./test-failure.tsx";
 import type { QualifyingState } from "./failure-qualification.tsx";
 import { DefectReportPanel, type DefectReporting } from "../defects/defect-report-panel.tsx";
@@ -64,30 +63,63 @@ export interface TestScreenProps {
   readonly onQualify?: FormEventHandler<HTMLFormElement>;
 }
 
-/** What the tags of the test say of it, on a line of facts: its level, its domain and functionality, the applications it goes through. */
-function Facts({ test }: { readonly test: RepositoryTest }): ReactNode {
-  const where = [test.domain, test.feature].filter((part) => part !== undefined).join(" › ");
+/** What the tags of the test say of it: its applications, its domain and functionality, its level and what it tests. */
+function Details({ test }: { readonly test: RepositoryTest }): ReactNode {
+  const type = kindName(test.kind);
   return (
-    <dl className="test-facts">
-      {test.level !== undefined && (
-        <div>
-          <dt>{t("test.facts.level")}</dt>
-          <dd>{levelName(test.level)}</dd>
-        </div>
-      )}
-      {where !== "" && (
-        <div>
-          <dt>{t("test.facts.feature")}</dt>
-          <dd className="mono">{where}</dd>
-        </div>
-      )}
-      {test.applications.length > 0 && (
-        <div>
-          <dt>{t("test.facts.applications")}</dt>
-          <dd>{test.applications.map(applicationName).join(" → ")}</dd>
-        </div>
-      )}
-    </dl>
+    <Card title={t("test.details")}>
+      <Facts
+        items={[
+          ...(test.applications.length === 0
+            ? []
+            : [
+                {
+                  term: t(test.applications.length === 1 ? "test.facts.application" : "test.facts.applications"),
+                  value: (
+                    <span className="test-applications">
+                      {test.applications.map((id) => (
+                        <ApplicationSwatch key={id} id={id} />
+                      ))}
+                    </span>
+                  ),
+                },
+              ]),
+          ...(test.domain === undefined ? [] : [{ term: t("test.facts.domain"), value: test.domain }]),
+          ...(test.feature === undefined ? [] : [{ term: t("test.facts.feature"), value: test.feature }]),
+          ...(test.level === undefined ? [] : [{ term: t("test.facts.level"), value: levelName(test.level) }]),
+          { term: t("test.facts.type"), value: type },
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** What the head of the page says of the test: what came of it last, its level and what it tests. */
+function Meta({ test, latest }: { readonly test: RepositoryTest | undefined; readonly latest: TestExecution | undefined }): ReactNode {
+  const verdict = latest?.result.verdict;
+  const type = kindName(test?.kind);
+  return (
+    <MetaLine
+      items={[
+        verdict === undefined ? (
+          <OutcomeBadge key="outcome" outcome="not-run">
+            {t("test.neverRun")}
+          </OutcomeBadge>
+        ) : (
+          <OutcomeBadge key="outcome" outcome={verdict === "failed" ? "failed" : verdict === "skipped" ? "not-run" : "passed"}>
+            {statusName(verdict)}
+          </OutcomeBadge>
+        ),
+        ...(test === undefined
+          ? []
+          : [
+              <span key="tags" className="test-tags">
+                {test.level !== undefined && <Tag>{levelName(test.level)}</Tag>}
+                <Tag>{type}</Tag>
+              </span>,
+            ]),
+      ]}
+    />
   );
 }
 
@@ -140,7 +172,7 @@ function FailureNavigation({
   );
 }
 
-/** What came of the test lately: its latest verdict and when, how many of its latest executions passed when there were several, and the way to the latest result. */
+/** What came of the test lately: when it ran last, how many of its latest executions passed when there were several, and the way to the latest result. */
 function Summary({ path, executions }: { readonly path: string; readonly executions: readonly TestExecution[] }): ReactNode {
   const [latest] = executions;
   if (latest === undefined)
@@ -153,8 +185,7 @@ function Summary({ path, executions }: { readonly path: string; readonly executi
   const passed = recent.filter(({ result }) => result.verdict === "passed" || result.verdict === "flaky").length;
   return (
     <Card>
-      <div className="row test-summary">
-        <VerdictBadge verdict={latest.result.verdict} />
+      <div className="test-summary">
         <div className="grow">
           <b>{t("test.lastRun", { date: dateText(latest.ranAt) })}</b>
           {recent.length > 1 && <div className="small muted">{t("test.rate", { passed, count: recent.length })}</div>}
@@ -164,9 +195,7 @@ function Summary({ path, executions }: { readonly path: string; readonly executi
             <span key={`${id}-${rank}`} className={`test-dot ${result.verdict}`} title={statusName(result.verdict)} />
           ))}
         </span>
-        <a className="btn" href={resultHref(latest.id, path)}>
-          {t("test.lastResult")} →
-        </a>
+        <Button href={resultHref(latest.id, path)}>{t("test.lastResult")}</Button>
       </div>
     </Card>
   );
@@ -179,29 +208,43 @@ function Summary({ path, executions }: { readonly path: string; readonly executi
 function History({ path, title, executions }: { readonly path: string; readonly title: string; readonly executions: readonly TestExecution[] }): ReactNode {
   if (executions.length === 0) return null;
   return (
-    <Card title={t("test.executions")} hint={t("test.executionsHint", { count: executions.length })}>
+    <Card title={t("test.executions")} actions={<span className="test-card-count">{t("test.executionsHint", { count: executions.length })}</span>}>
       {executions.map((execution, rank) => (
-        <a key={`${execution.id}-${rank}`} className="row tests-row" href={resultHref(execution.id, path)}>
-          <VerdictBadge verdict={execution.result.verdict} />
-          <div className="grow">
-            <b>{dateText(execution.ranAt)}</b>
-            {execution.result.title !== title && <span className="small"> · {execution.result.title}</span>}
-            <div className="small muted">
-              {originName(execution.origin)}
-              {execution.environment !== undefined && ` · ${execution.environment}`}
-              {execution.result.version !== undefined && (
-                <>
-                  {" · "}
-                  <span {...(execution.commit === undefined ? {} : { title: execution.commit.slice(0, 7) })}>
-                    {t("test.versionShort", { number: execution.result.version })}
-                  </span>
-                </>
-              )}
-              {execution.result.committed === false && <> · {t("test.uncommitted")}</>}
-            </div>
-          </div>
-          <span className="small muted">{durationText(execution.result.durationMs)}</span>
-        </a>
+        <ListRow
+          key={`${execution.id}-${rank}`}
+          flush
+          chevron={false}
+          href={resultHref(execution.id, path)}
+          leading={<VerdictBadge verdict={execution.result.verdict} />}
+          title={
+            <>
+              {dateText(execution.ranAt)}
+              <span className="test-run-facts">
+                {[
+                  ...(execution.result.title === title ? [] : [execution.result.title]),
+                  originName(execution.origin),
+                  ...(execution.environment === undefined ? [] : [execution.environment]),
+                  ...(execution.result.version === undefined
+                    ? []
+                    : [
+                        // The commit a version ran at is told to the reader who looks for it.
+                        <span key="version" {...(execution.commit === undefined ? {} : { title: execution.commit.slice(0, 7) })}>
+                          {t("test.versionShort", { number: execution.result.version })}
+                        </span>,
+                      ]),
+                  ...(execution.result.committed === false ? [t("test.uncommitted")] : []),
+                  durationText(execution.result.durationMs),
+                ].map((fact, rank) => (
+                  <Fragment key={rank}>
+                    {rank > 0 && " · "}
+                    {fact}
+                  </Fragment>
+                ))}
+              </span>
+            </>
+          }
+          trailing={<span className="test-run-link">{t("test.seeRun")}</span>}
+        />
       ))}
     </Card>
   );
@@ -211,29 +254,39 @@ function History({ path, title, executions }: { readonly path: string; readonly 
 function Versions({ title, versions }: { readonly title: string; readonly versions: readonly TestVersion[] }): ReactNode {
   if (versions.length === 0) return null;
   return (
-    <Card title={t("test.versions")} hint={t("test.versionsHint", { count: versions.length })}>
+    <Card title={t("test.versions")} actions={<span className="test-card-count">{t("test.versionsHint", { count: versions.length })}</span>}>
       {versions.map((version) => (
-        <div key={`${version.title}-${version.number}`} className="row tests-row">
-          <div className="grow">
-            <b {...(version.commit === undefined ? {} : { title: version.commit.slice(0, 7) })}>{t("test.version", { number: version.number })}</b>
-            {version.title !== title && <span className="small"> · {version.title}</span>}
-            <div className="small muted">{t("test.versionSince", { date: dateText(version.since), count: version.executions })}</div>
-          </div>
-          {version.commit === undefined && (
-            <span title={t("test.uncommittedNote")}>
-              <Status tone="outline">{t("test.uncommitted")}</Status>
-            </span>
-          )}
-        </div>
+        <ListRow
+          key={`${version.title}-${version.number}`}
+          flush
+          title={
+            <>
+              <span {...(version.commit === undefined ? {} : { title: version.commit.slice(0, 7) })}>{t("test.version", { number: version.number })}</span>
+              {version.title !== title && <span className="test-run-facts">{version.title}</span>}
+            </>
+          }
+          description={t("test.versionSince", { date: dateText(version.since), count: version.executions })}
+          {...(version.commit === undefined
+            ? {
+                trailing: (
+                  <span title={t("test.uncommittedNote")}>
+                    <Status tone="outline">{t("test.uncommitted")}</Status>
+                  </span>
+                ),
+              }
+            : {})}
+        />
       ))}
     </Card>
   );
 }
 
 /**
- * The card of a test: what it is — its title, its path, what its tags say, its steps as written, its code, its versions
- * — and what came of it lately — its latest verdict, how many of its latest executions passed, and each of them, at the
- * version it ran, leading to what came of it there; what to do when it failed, and the tests of the repository by domain. Its title and the text of each of its steps are changed in a panel.
+ * The card of a test: in its head, what came of it last, its level and what it tests, the way through the tests that
+ * failed and its run; then, when it failed, the failure in a sentence and what to do; what it checks, step by step;
+ * each of its executions, at the version it ran, leading to what came of it there; its versions; and at its side what
+ * its tags say of it and its technical details — its path, its tags and its code. Its title and the text of each of its
+ * steps are changed in a panel.
  *
  * @param props - The name of the project, the path of the test, the route, what the instance told, and what changes the test.
  * @returns The screen.
@@ -259,9 +312,16 @@ export function TestScreen({
   const test = tests.value?.find((candidate) => candidate.path === path);
   const title = test?.title ?? path;
   const ran = executions.value;
+  const app = test?.applications[0];
   return (
     <Page
-      crumbs={[{ label: project }, { label: t("tests.title"), href: hrefTo(TESTS_PATH) }, { label: title }]}
+      crumbs={[
+        { label: project },
+        { label: t("tests.title"), href: hrefTo(TESTS_PATH) },
+        ...(app === undefined ? [] : [{ label: applicationName(app), href: testsHref({ app }) }]),
+        ...(app === undefined || test?.domain === undefined ? [] : [{ label: test.domain, href: testsHref({ app, domain: test.domain }) }]),
+        { label: title },
+      ]}
       title={
         <>
           {title}
@@ -272,6 +332,7 @@ export function TestScreen({
           )}
         </>
       }
+      {...(ran === undefined ? {} : { hint: <Meta test={test} latest={ran[0]} /> })}
       actions={
         <>
           <FailureNavigation path={path} tests={tests.value ?? []} verdicts={verdicts} />
@@ -279,43 +340,52 @@ export function TestScreen({
         </>
       }
     >
-      {test !== undefined && <Facts test={test} />}
       {tests.value === undefined || ran === undefined ? (
         <EmptyState title={t("test.reading")}>
           <span role="status">{tests.unread ?? executions.unread ?? t("test.readingNote")}</span>
         </EmptyState>
       ) : (
-        <>
-          {ran[0]?.result.verdict === "failed" ? (
-            <TestFailure
-              path={path}
-              steps={test?.steps.length ?? 0}
-              latest={ran[0]}
-              qualifying={qualifying}
-              onQualify={onQualify}
-              {...(test === undefined ? {} : { report: withPanel(route, REPORT_PANEL) })}
-            />
-          ) : (
-            <Summary path={path} executions={ran} />
-          )}
-          {test === undefined && <EmptyState title={t("test.unknown")}>{t("test.unknownNote")}</EmptyState>}
-          <div className="test-reading">
-            <div className="test-column">
-              {test !== undefined && (
-                <TestSteps
-                  test={test}
-                  editHref={(number) => withPanel(route, `step:${number}`)}
-                  {...(ran[0]?.result.failure === undefined ? {} : { failure: ran[0].result.failure })}
-                />
-              )}
-              <Versions title={title} versions={versions.value ?? []} />
-            </div>
-            <div className="test-column">
-              <History path={path} title={title} executions={ran} />
-              {test !== undefined && <TestCode source={source} />}
-              <TestTree path={path} tests={tests.value} verdicts={verdicts} failing={route.query["tree"] === "failing"} />
-            </div>
+        <div className="test-page">
+          <div className="test-page-column">
+            {ran[0]?.result.verdict === "failed" ? (
+              <TestFailure
+                path={path}
+                steps={test?.steps.length ?? 0}
+                latest={ran[0]}
+                qualifying={qualifying}
+                onQualify={onQualify}
+                {...(test === undefined ? {} : { report: withPanel(route, REPORT_PANEL) })}
+              />
+            ) : (
+              <Summary path={path} executions={ran} />
+            )}
+            {test === undefined && <EmptyState title={t("test.unknown")}>{t("test.unknownNote")}</EmptyState>}
+            {test !== undefined && (
+              <TestSteps
+                test={test}
+                editHref={(number) => withPanel(route, `step:${number}`)}
+                {...(ran[0]?.result.failure === undefined ? {} : { failure: ran[0].result.failure })}
+              />
+            )}
+            <History path={path} title={title} executions={ran} />
+            <Versions title={title} versions={versions.value ?? []} />
           </div>
+          <aside className="test-page-column" aria-label={t("test.details")}>
+            {test !== undefined && <Details test={test} />}
+            <Disclosure title={t("technicalDetails")} hint={t("test.technicalHint")}>
+              <span className="mono small">{path}</span>
+              {test !== undefined && test.tags.length > 0 && (
+                <span className="test-tag-list">
+                  {test.tags.map((tag) => (
+                    <Tag key={tag} code>
+                      {tag}
+                    </Tag>
+                  ))}
+                </span>
+              )}
+              {test !== undefined && <TestCode source={source} />}
+            </Disclosure>
+          </aside>
           {test !== undefined && <TestEditPanel test={test} route={route} tests={tests.value} saving={saving} onChange={onChange} />}
           {test !== undefined && route.query["panel"] === REPORT_PANEL && ran[0]?.result.verdict === "failed" && (
             <DefectReportPanel
@@ -326,11 +396,8 @@ export function TestScreen({
               {...(onReport === undefined ? {} : { onSubmit: onReport })}
             />
           )}
-        </>
+        </div>
       )}
-      <TechnicalDetails>
-        <span className="mono">{path}</span>
-      </TechnicalDetails>
     </Page>
   );
 }
