@@ -40,7 +40,8 @@ import {
   type SharedBrowserReader,
 } from "@open-qa-stack/domain";
 import { blockSources, CleanupTransaction, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
-import { CleanupTrials, type CleanupDatabase } from "./cleanup-trials.ts";
+import { CleanupPostScript, npmInstall } from "./cleanup-post-script.ts";
+import { CleanupTrials, type CleanupDatabase, type CleanupSource } from "./cleanup-trials.ts";
 import { agentMemory } from "../common/agent-memory.ts";
 import { sharedBrowserTool } from "../common/shared-browser-tool.ts";
 import { runAgentTask, taskEnd, taskLimits, type AgentTask } from "../common/agent-task.ts";
@@ -186,6 +187,8 @@ export interface DesignerOptions {
   readonly newId?: () => string;
   /** Reaches a database a cleanup is tried on, from its connection string; PostgreSQL itself by default. */
   readonly cleanupDatabase?: (connectionString: () => string) => CleanupDatabase;
+  /** Installs packages in the test repository, as development dependencies at exact versions; npm by default. */
+  readonly installPackages?: (packages: readonly string[]) => Promise<void>;
   /** How tests that passed alone failed when the whole suite ran, by their path: the agent that repairs one is told it. None by default. */
   readonly suiteFailures?: ReadonlyMap<string, string>;
 }
@@ -309,18 +312,16 @@ export class Designer {
    */
   #cleanups(sources: readonly Knowledge[], env: Readonly<Record<string, string | undefined>>, journal: Journal, now: () => Date): CleanupTrials {
     const reach = this.options.cleanupDatabase ?? ((connectionString: () => string) => new CleanupTransaction(connectionString));
-    const databases = new Map<string, CleanupDatabase>();
+    const databases = new Map<string, CleanupSource>();
     for (const source of sources)
       if (source.type === "postgresql" && source.writes === "cleanup") {
         const variable = source.connectionStringEnv;
-        databases.set(
-          source.id,
-          reach(() => {
-            const value = env[variable];
-            if (value === undefined || value === "") throw new Error(`Environment variable ${variable} is not set.`);
-            return value;
-          }),
-        );
+        const database = reach(() => {
+          const value = env[variable];
+          if (value === undefined || value === "") throw new Error(`Environment variable ${variable} is not set.`);
+          return value;
+        });
+        databases.set(source.id, { database, variable });
       }
     return new CleanupTrials(databases, journal, now);
   }
@@ -651,6 +652,7 @@ export class Designer {
           ...(repaired === undefined ? {} : { repairs: repaired }),
           ...(this.options.newId === undefined ? {} : { newId: this.options.newId }),
           cleanups: this.#cleanups(readable, env, journal, now),
+          postScript: new CleanupPostScript(repositoryRoot, written, this.options.installPackages ?? npmInstall(repositoryRoot)),
         },
         journal,
         planned,

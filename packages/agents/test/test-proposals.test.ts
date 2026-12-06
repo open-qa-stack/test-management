@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, it } from "vitest";
-import type { Block, Knowledge, PlannedScenario, TestCheck, TestRunner, ToolDefinition } from "@open-qa-stack/domain";
+import {
+  DATABASE_CLEANUP,
+  DATABASE_CLEANUP_PACKAGES,
+  type Block,
+  type Knowledge,
+  type PlannedScenario,
+  type TestCheck,
+  type TestRunner,
+  type ToolDefinition,
+} from "@open-qa-stack/domain";
 import { Journal } from "../src/common/journal.ts";
 import { ScreenWatch } from "../src/designer/screen-watch.ts";
 import { skeleton } from "../src/designer/scenario-sheet.ts";
@@ -15,6 +24,8 @@ import type { QualityJudge } from "../src/designer/quality-judge.ts";
 import type { CoherenceFinding } from "../src/designer/design-state.ts";
 import { TestProposals, type ProposalRules } from "../src/designer/test-proposals.ts";
 import { CleanupTrials } from "../src/designer/cleanup-trials.ts";
+import { CleanupPostScript } from "../src/designer/cleanup-post-script.ts";
+import { WrittenFiles } from "../src/designer/written-files.ts";
 import type { CleanupTrial } from "@open-qa-stack/tools";
 
 const root = mkdtempSync(join(tmpdir(), "oqas-proposals-"));
@@ -1166,35 +1177,142 @@ describe("the cleanup of a test that writes", () => {
     effects: [{ table: "public.ledger", inserted: 0, updated: 0, deleted: 1 }],
   };
 
-  it("is counted for before the first run, refused until a trial put the database back, then kept with the test", async () => {
-    const planned = { ...scenario("ledger", []), effect: "write" as const };
-    let counted = 0;
+  /** The ledger, whose test added a row after the first reading of its activity. */
+  const ledger = () => {
+    let read = 0;
     const database = {
-      // The test added a row to the ledger after the first reading.
-      activity: async () => ((counted += 1), new Map([["public.ledger", { inserted: counted === 1 ? 2 : 3, updated: 0, deleted: 0 }]])),
+      activity: async () => ((read += 1), new Map([["public.ledger", { inserted: read === 1 ? 2 : 3, updated: 0, deleted: 0 }]])),
       trial: async () => trial,
     };
-    const cleanups = new CleanupTrials(new Map([["ledger-db", database]]), new Journal(), () => new Date(NOW));
-    const proposals = new TestProposals({ ...rules(passing), cleanups }, new Journal(), { scenarios: [planned] });
+    return { database, reads: () => read };
+  };
+  const SQL = trial.statements[0]!.sql;
+
+  it("is read for before the first run, kept once a trial undid what the test wrote, then run by the test at its end", async () => {
+    const planned = { ...scenario("ledger", []), effect: "write" as const };
+    const { database, reads } = ledger();
+    const cleanups = new CleanupTrials(new Map([["ledger-db", { database, variable: "LEDGER_DB_URL" }]]), new Journal(), () => new Date(NOW));
+    const installed: (readonly string[])[] = [];
+    const own = mkdtempSync(join(tmpdir(), "oqas-cleanup-"));
+    writeFileSync(join(own, "package.json"), "{}\n");
+    const postScript = new CleanupPostScript(own, new WrittenFiles(own), async (packages) => void installed.push(packages));
+    const proposals = new TestProposals({ ...rules(passing), repositoryRoot: own, cleanups, postScript }, new Journal(), { scenarios: [planned] });
     const NONE_OPEN = { error: "No scenario is open: a cleanup is tried for the test of the scenario being written." };
     // Before its session begins, no scenario is open.
-    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [SQL] }), NONE_OPEN);
     assert.ok("error" in ((await proposals.tool().execute({ cleanup: true })) as object));
     proposals.begin(BLIND);
     assert.equal(proposals.cleanupTool()?.name, "try_cleanup");
     assert.ok("cleanup" in (proposals.tool().parameters as { properties: object }).properties);
-    await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
-    assert.equal(counted, 1);
+    const content = acted(skeleton(planned, false));
+    await proposals.trialTool().execute({ content });
+    assert.equal(reads(), 1);
     const refused = (await proposals.tool().execute({ cleanup: true })) as { error: string };
     assert.match(refused.error, /^Refused \(PROPOSE-CLEANUP\): scenario open-ledger tried no cleanup that touched a row and undid what its test wrote\./);
-    await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] });
+    await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [SQL] });
+    // Kept, the cleanup is given as the post-script the test runs at its end, the repository made ready for it.
+    const asked = (await proposals.tool().execute({ cleanup: true })) as { error: string };
+    const path = "apps/ledger/tests/ledger/listing/open-ledger.spec.ts";
+    const post = [
+      'import { cleanDatabase } from "../../../../../database-cleanup.ts";',
+      "",
+      "test.afterAll(async () => {",
+      '  await cleanDatabase("LEDGER_DB_URL", [',
+      `    { sql: ${JSON.stringify(SQL)}, rows: 1 },`,
+      "  ]);",
+      "});",
+    ].join("\n");
+    assert.ok(asked.error.startsWith(`Refused (PROPOSE-CLEANUP): the test does not run its cleanup at its end. Add this post-script to ${path},`));
+    assert.ok(asked.error.includes(`\n${post}\n`));
+    assert.equal(readFileSync(join(own, "database-cleanup.ts"), "utf8"), DATABASE_CLEANUP);
+    assert.deepEqual(installed, [DATABASE_CLEANUP_PACKAGES]);
+    assert.match(String(await proposals.trialTool().execute({ content: `${content}\n${post}\n` })), /^Run of the file: passed\./);
     await proposals.tool().execute({ cleanup: true });
     assert.deepEqual(
       proposals.accepted.map((test) => test.cleanup),
-      [{ source: "ledger-db", statements: [trial.statements[0]!.sql], trial, at: NOW }],
+      [{ source: "ledger-db", variable: "LEDGER_DB_URL", statements: [SQL], trial, at: NOW }],
     );
     // Once its scenario is closed, none is.
-    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [SQL] }), NONE_OPEN);
+  });
+
+  it("never lets a test run SQL that no trial kept, more rows than its trial, or a step written otherwise", async () => {
+    const planned = { ...scenario("ledger", []), effect: "write" as const };
+    const cleanups = new CleanupTrials(
+      new Map([["ledger-db", { database: ledger().database, variable: "LEDGER_DB_URL" }]]),
+      new Journal(),
+      () => new Date(NOW),
+    );
+    const paths: string[] = [];
+    const runner: TestRunner = { run: async (test) => (paths.push(test.path), passing.run(test)) };
+    const proposals = new TestProposals({ ...rules(runner), cleanups }, new Journal(), { scenarios: [planned] });
+    proposals.begin(BLIND);
+    const content = acted(skeleton(planned, false));
+    const calling = (steps: string, variable = "LEDGER_DB_URL") =>
+      `${content}\ntest.afterAll(async () => {\n  await cleanDatabase("${variable}", [${steps}]);\n});\n`;
+    const refused = async (text: string) => ((await proposals.trialTool().execute({ content: text })) as { error: string }).error;
+    assert.match(
+      await refused(calling(`{ sql: ${JSON.stringify(SQL)}, rows: 1 }`)),
+      /^Refused \(TEST-CLEANUP\): it runs SQL in a database with cleanDatabase, and no trial of try_cleanup kept its statements\./,
+    );
+    await proposals.trialTool().execute({ content });
+    await cleanups.tool(() => planned.id).execute({ source: "ledger-db", statements: [SQL] });
+    assert.match(
+      await refused(calling('{ sql: "DELETE FROM ledger WHERE id > 0", rows: 1 }')),
+      /\(TEST-CLEANUP\): its cleanup runs DELETE FROM ledger WHERE id > 0, which no trial of try_cleanup kept\./,
+    );
+    assert.match(
+      await refused(calling(`{ sql: ${JSON.stringify(SQL)}, rows: 5 }`)),
+      /\(TEST-CLEANUP\): its cleanup lets .* touch 5 rows, more than the 1 of its trial\./,
+    );
+    assert.match(
+      await refused(calling(`{ sql: \`${SQL}\`, rows: 1 }`)),
+      /\(TEST-CLEANUP\): its cleanup is not written as the harness gives it\. Write it as follows:\n/,
+    );
+    assert.match(await refused(calling(`{ sql: ${JSON.stringify(SQL)}, rows: 1 }`, "OTHER_DB_URL")), /its cleanup is not written as the harness gives it/);
+    assert.equal(paths.length, 2, "only the runs of the test without SQL ran: its first run and the run again after it passed");
+  });
+
+  it("gives the post-script before any run, says when the repository cannot take it, and keeps a test that does not run it without it", async () => {
+    const planned = { ...scenario("ledger", []), effect: "write" as const };
+    const cleanups = new CleanupTrials(
+      new Map([["ledger-db", { database: ledger().database, variable: "LEDGER_DB_URL" }]]),
+      new Journal(),
+      () => new Date(NOW),
+    );
+    const bare = mkdtempSync(join(tmpdir(), "oqas-cleanup-"));
+    const postScript = new CleanupPostScript(bare, new WrittenFiles(bare), async () => {
+      throw new Error("npm ERR! network");
+    });
+    const proposals = new TestProposals({ ...rules(passing), cleanups }, new Journal(), { scenarios: [planned] });
+    proposals.begin(BLIND);
+    // Tried before any run, the cleanup could not be compared, and is kept with a note.
+    await cleanups.tool(() => planned.id).execute({ source: "ledger-db", statements: [SQL] });
+    const given = (await proposals.tool().execute({ cleanup: true })) as { error: string };
+    assert.match(given.error, /\(PROPOSE-CLEANUP\): the test does not run its cleanup at its end\./);
+    const failing = new TestProposals({ ...rules(passing), cleanups, postScript }, new Journal(), { scenarios: [planned] });
+    failing.begin(BLIND);
+    await failing.trialTool().execute({ content: acted(skeleton(planned, false)) });
+    const refused = (await failing.tool().execute({ cleanup: true })) as { error: string };
+    assert.match(refused.error, /\(PROPOSE-CLEANUP\): The packages of the cleanup could not be installed in the test repository: npm ERR! network/);
+    await failing.tool().execute({});
+    assert.deepEqual(
+      failing.accepted.map((test) => test.cleanup),
+      [undefined],
+    );
+  });
+
+  it("says why the repository could not be made ready for the post-script, and installs nothing it already has", async () => {
+    const own = mkdtempSync(join(tmpdir(), "oqas-cleanup-"));
+    writeFileSync(join(own, "package.json"), '{ "devDependencies": { "pg": "8.23.1" } }\n');
+    const installed: unknown[] = [];
+    assert.equal(await new CleanupPostScript(own, new WrittenFiles(own), async (packages) => void installed.push(packages)).ready(), undefined);
+    assert.deepEqual(installed, []);
+    const bare = mkdtempSync(join(tmpdir(), "oqas-cleanup-"));
+    const failing = new CleanupPostScript(bare, new WrittenFiles(bare), async () => {
+      throw new Error("npm ERR! network");
+    });
+    assert.equal(await failing.ready(), "The packages of the cleanup could not be installed in the test repository: npm ERR! network");
   });
 
   it("is neither offered nor kept when no database may be cleaned, or when the agent does not ask for it", async () => {
@@ -1203,7 +1321,7 @@ describe("the cleanup of a test that writes", () => {
     assert.equal(bare.cleanupTool(), undefined);
     assert.ok(!("cleanup" in (bare.tool().parameters as { properties: object }).properties));
     const cleanups = new CleanupTrials(
-      new Map([["ledger-db", { activity: async () => new Map(), trial: async () => trial }]]),
+      new Map([["ledger-db", { database: { activity: async () => new Map(), trial: async () => trial }, variable: "LEDGER_DB_URL" }]]),
       new Journal(),
       () => new Date(NOW),
     );

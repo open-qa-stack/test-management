@@ -32,4 +32,19 @@ describe("the files a design writes beside its tests", () => {
     await written.restore("own.ts");
     assert.deepEqual([existsSync(join(root, "one.ts")), readFileSync(join(root, "own.ts"), "utf8"), written.paths], [false, "own\n", ["two.ts"]]);
   });
+
+  it("keeps the files a command changes as they were, counts those it made, and puts them back", async () => {
+    writeFileSync(join(root, "manifest.json"), "{}\n");
+    const written = new WrittenFiles(root);
+    await written.remember("manifest.json");
+    await written.remember("lock.json");
+    await written.remember("absent.json");
+    // The command changes the one and makes the other.
+    writeFileSync(join(root, "manifest.json"), "{ pg }\n");
+    writeFileSync(join(root, "lock.json"), "lock\n");
+    await written.remember("manifest.json");
+    assert.deepEqual(written.paths, ["manifest.json", "lock.json"]);
+    await written.revert();
+    assert.deepEqual([readFileSync(join(root, "manifest.json"), "utf8"), existsSync(join(root, "lock.json"))], ["{}\n", false]);
+  });
 });

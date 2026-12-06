@@ -35,6 +35,13 @@ export interface CleanupDatabase {
   trial(statements: readonly CleanupStatement[]): Promise<CleanupTrial>;
 }
 
+/** A database a cleanup may be tried on, with the variable that holds its connection string. */
+export interface CleanupSource {
+  readonly database: CleanupDatabase;
+  /** The variable that holds its connection string, which a test reads to run its cleanup. */
+  readonly variable: string;
+}
+
 /** What a scenario wrote in a database, and what its trials did, which the counters of the database count as well. */
 interface Watched {
   /** The activity before its first run; `undefined` when it could not be read. */
@@ -62,7 +69,7 @@ const NONE: TableActivity = { inserted: 0, updated: 0, deleted: 0 };
  * scenario that touched rows and matches what the test wrote is what `propose_test` with `cleanup` keeps.
  */
 export class CleanupTrials {
-  private readonly databases: ReadonlyMap<string, CleanupDatabase>;
+  private readonly databases: ReadonlyMap<string, CleanupSource>;
   private readonly journal: Journal;
   private readonly now: () => Date;
   /** The last trial that touched rows and matched what the test wrote, by scenario. */
@@ -71,11 +78,11 @@ export class CleanupTrials {
   private readonly watched = new Map<string, Map<string, Watched>>();
 
   /**
-   * @param databases - The databases a cleanup may be tried on, by the identifier of their source.
+   * @param databases - The databases a cleanup may be tried on, each with its variable, by the identifier of their source.
    * @param journal - Where each trial is written.
    * @param now - The clock of the dates.
    */
-  public constructor(databases: ReadonlyMap<string, CleanupDatabase>, journal: Journal, now: () => Date) {
+  public constructor(databases: ReadonlyMap<string, CleanupSource>, journal: Journal, now: () => Date) {
     this.databases = databases;
     this.journal = journal;
     this.now = now;
@@ -105,7 +112,7 @@ export class CleanupTrials {
     if (this.watched.has(scenario)) return;
     const watched = new Map<string, Watched>();
     this.watched.set(scenario, watched);
-    for (const [source, database] of this.databases) {
+    for (const [source, { database }] of this.databases) {
       const before = await database.activity().catch((failure: unknown) => {
         this.journal.record("error", `The activity of ${source} could not be read before the scenario ${scenario} ran: ${(failure as Error).message}`);
         return undefined;
@@ -144,7 +151,7 @@ export class CleanupTrials {
         const { source, statements } = args as { source: string; statements: string[] };
         const scenario = open();
         if (scenario === undefined) return { error: "No scenario is open: a cleanup is tried for the test of the scenario being written." };
-        const database = this.databases.get(source);
+        const database = this.databases.get(source)?.database;
         if (database === undefined) return { error: `The database ${source} may not be cleaned: give one of ${sources.join(", ")}.` };
         const read = statements.map(cleanupStatement);
         const refused = read.flatMap((statement, k) => ("error" in statement ? [`Statement ${k + 1}: ${statement.error}`] : []));
@@ -188,7 +195,13 @@ export class CleanupTrials {
     const mismatches = written === undefined ? [] : mismatched(written, trial.effects);
     const kept = touched && mismatches.length === 0;
     if (kept) {
-      this.tried.set(scenario, { source, statements: trial.statements.map((statement) => statement.sql), trial, at: this.now().toISOString() });
+      this.tried.set(scenario, {
+        source,
+        variable: this.databases.get(source)!.variable,
+        statements: trial.statements.map((statement) => statement.sql),
+        trial,
+        at: this.now().toISOString(),
+      });
       this.journal.record("info", `The agent tried a cleanup of ${source} for the scenario ${scenario}: ${described(trial.effects)}.`);
     }
     return [
@@ -202,7 +215,7 @@ export class CleanupTrials {
       !touched
         ? "No statement touched a row: run the test first, then keep each WHERE to what it created."
         : kept
-          ? `Check that these are only the rows the test created. If they are, call ${PROPOSE} with cleanup: true. If not, correct the WHERE and try again.`
+          ? `Check that these are only the rows the test created. If they are, call ${PROPOSE} with cleanup: true: the harness then gives the post-script the test runs these statements with at its end. If not, correct the WHERE and try again.`
           : "Correct the statements and try again: a cleanup is kept only when it removes what the test created, and nothing else. If something else wrote in the database meanwhile, try again once it stopped.",
     ].join("\n");
   }

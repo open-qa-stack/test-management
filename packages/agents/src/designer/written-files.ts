@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -15,9 +16,9 @@ export class WrittenFiles {
     this.#root = root;
   }
 
-  /** The paths of the files written, relative to the root of the repository. */
+  /** The paths of the files written, relative to the root of the repository; a file kept that no command made is not one. */
   public get paths(): string[] {
-    return [...this.#before.keys()];
+    return [...this.#before.keys()].filter((path) => existsSync(join(this.#root, path)));
   }
 
   /**
@@ -33,6 +34,15 @@ export class WrittenFiles {
     if (!this.#before.has(path)) this.#before.set(path, held);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, content);
+  }
+
+  /**
+   * Keeps a file as it is now, to put it back, before a command changes it; once only.
+   *
+   * @param path - Its path, relative to the root of the repository.
+   */
+  public async remember(path: string): Promise<void> {
+    if (!this.#before.has(path)) this.#before.set(path, await readFile(join(this.#root, path), "utf8").catch(() => undefined));
   }
 
   /**

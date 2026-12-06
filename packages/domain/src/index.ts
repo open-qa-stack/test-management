@@ -116,6 +116,7 @@ export { applicationVariable, camelName, className } from "./test-repository/app
 export { appsFrom, sharedFixtures } from "./test-repository/shared-fixtures.ts";
 export { ENVIRONMENT_VARIABLE, GLOBAL_SETUP_FILE, PLAYWRIGHT_CONFIG, PLAYWRIGHT_CONFIG_MARK } from "./test-repository/playwright-config.ts";
 export { GLOBAL_SETUP } from "./test-repository/global-setup.ts";
+export { DATABASE_CLEANUP, DATABASE_CLEANUP_FILE, DATABASE_CLEANUP_PACKAGES } from "./test-repository/database-cleanup.ts";
 export { tabVariable } from "./test-repository/tab-variable.ts";
 export { ExitCode, type ExitCodeValue } from "./run/exit-code.ts";
 export type { ModelUsage } from "./run/model-usage.ts";

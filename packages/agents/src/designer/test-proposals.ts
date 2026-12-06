@@ -1,5 +1,6 @@
 import type { CoherenceJudge } from "./coherence-judge.ts";
 import type { QualityJudge } from "./quality-judge.ts";
+import { CleanupPostScript } from "./cleanup-post-script.ts";
 import type { CleanupTrials } from "./cleanup-trials.ts";
 import { borneId, withTags } from "./scenario-tags.ts";
 import { scenarioScope } from "./screen-watch.ts";
@@ -130,6 +131,8 @@ export interface ProposalRules {
   readonly newId?: () => string;
   /** The trials of the SQL that removes what a test creates, in the databases the agents may clean; none by default. */
   readonly cleanups?: CleanupTrials;
+  /** Gives the post-script that runs a cleanup kept at the end of its test, and makes the test repository ready for it. */
+  readonly postScript?: CleanupPostScript;
 }
 
 /** What the agent sees and reads in the session that writes the test of one scenario. */
@@ -233,7 +236,6 @@ export class TestProposals {
   /** The blocks the tests create. */
   private readonly created: BlockProposals;
   /** The scenarios whose agent proposed with its test the cleanup it tried last. */
-  private readonly cleaned = new Set<string>();
 
   /**
    * @param rules - What the tests are checked against.
@@ -458,7 +460,7 @@ export class TestProposals {
         this.serial(async () => {
           const { diagnosis, unfeasible, cleanup } = args as { diagnosis?: Diagnosis; unfeasible?: { reason: string }; cleanup?: boolean };
           if (cleanup === true && unfeasible === undefined) {
-            const refused = this.cleanupRefused();
+            const refused = await this.cleanupRefused();
             if (refused !== undefined) return refused;
           }
           return unfeasible === undefined ? this.propose(diagnosis) : this.giveUpScenario(unfeasible.reason);
@@ -518,6 +520,9 @@ export class TestProposals {
     if (asIs.length > 0) return this.refuse(what, asIs);
     const repair = this.repairErrors(cursor, scenario, content);
     if (repair.length > 0) return this.refuse(what, repair);
+    // A test never runs SQL in a database that no trial kept: its run would write for real.
+    const cleanup = CleanupPostScript.errors(content, this.rules.cleanups?.last(scenario.id)).map((message) => ({ code: "TEST-CLEANUP", message }));
+    if (cleanup.length > 0) return this.refuse(what, cleanup);
     // The blocks the test creates are read with it, though they are written only once it passed its gates.
     const companions = blocks.map((block) => ({ path: this.created.pathOf(block), content: block.content }));
     const refusals = await this.checked(scenario, path, content, companions);
@@ -885,7 +890,7 @@ export class TestProposals {
       ...(closedBy === undefined ? {} : { closedBy }),
       ...(duplicates === undefined ? {} : { duplicates }),
       ...reviews,
-      ...this.cleanupOf(open.scenario.id),
+      ...this.cleanupOf(open.scenario.id, run.content),
       ...this.createdBy(run.content),
       content: run.content,
       references: this.references.get(run.content)!,
@@ -894,26 +899,39 @@ export class TestProposals {
     return quarantine === undefined ? "passed" : `failing (${quarantine.cause}), kept for a person to decide`;
   }
 
-  /** Takes the cleanup the scenario open tried last to keep with its test; a refusal when it tried none that touched rows. */
-  private cleanupRefused(): string | { error: string } | undefined {
+  /**
+   * A refusal when the test of the scenario open does not run the cleanup it tried last at its end: it tried none that
+   * undid what the test wrote, or its last run did not run it, whose post-script is then given, the file it imports and
+   * its packages added to the test repository.
+   */
+  private async cleanupRefused(): Promise<string | { error: string } | undefined> {
     const open = this.open();
     if ("error" in open) return open;
-    const { scenario } = open;
-    if (this.rules.cleanups?.last(scenario.id) === undefined)
-      return this.refuse(`The scenario ${scenario.id} could not be closed`, [
+    const { scenario, cursor, path } = open;
+    const what = `The scenario ${scenario.id} could not be closed`;
+    const cleanup = this.rules.cleanups?.last(scenario.id);
+    if (cleanup === undefined)
+      return this.refuse(what, [
         {
           code: "PROPOSE-CLEANUP",
           message: `scenario ${scenario.id} tried no cleanup that touched a row and undid what its test wrote. Run the test, try its cleanup with try_cleanup, then call ${PROPOSE_TOOL} with cleanup; or call it without cleanup.`,
         },
       ]);
-    this.cleaned.add(scenario.id);
-    return undefined;
+    if (CleanupPostScript.runs(cursor.runs.at(-1)?.content ?? "", cleanup)) return undefined;
+    const failed = await this.rules.postScript?.ready();
+    if (failed !== undefined) return this.refuse(what, [{ code: "PROPOSE-CLEANUP", message: failed }]);
+    return this.refuse(what, [
+      {
+        code: "PROPOSE-CLEANUP",
+        message: `the test does not run its cleanup at its end. Add this post-script to ${path}, after its imports and its test, then run it again with ${RUN_TOOL}: it then removes, for real, what the test created. Then call ${PROPOSE_TOOL} with cleanup again.\n${CleanupPostScript.text(path, cleanup)}`,
+      },
+    ]);
   }
 
-  /** The cleanup kept with the test of a scenario: the one it tried last, when its agent proposed it. */
-  private cleanupOf(scenario: string): Pick<DesignedTest, "cleanup"> {
-    const cleanup = this.cleaned.has(scenario) ? this.rules.cleanups?.last(scenario) : undefined;
-    return cleanup === undefined ? {} : { cleanup };
+  /** The cleanup kept with the test of a scenario: the one it tried last, when the test runs it. */
+  private cleanupOf(scenario: string, content: string): Pick<DesignedTest, "cleanup"> {
+    const cleanup = this.rules.cleanups?.last(scenario);
+    return cleanup === undefined || !CleanupPostScript.runs(content, cleanup) ? {} : { cleanup };
   }
 
   /**
