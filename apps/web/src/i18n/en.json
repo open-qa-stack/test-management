@@ -1254,7 +1254,7 @@
     "followCorrection": "Follow the correction",
     "readCorrection": "Read the session",
     "correct": {
-      "title": "Ask for a correction · {{title}}",
+      "title": "Ask for a correction",
       "intro": "Tell the agent what to change. The session that wrote this test corrects it, runs it again and reviews it, then it comes back here.",
       "instruction": "Instruction",
       "example": "For instance: use the policy of Max Mustermann as reference data rather than creating a customer.",

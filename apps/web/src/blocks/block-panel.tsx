@@ -115,6 +115,7 @@ export function BlockPanel({
     <SidePanel
       id="block-panel-title"
       title={block.title}
+      {...(block.id === undefined ? {} : { hint: <span title={block.id}>{t("blocks.panel.id", { id: block.id.slice(0, SHORT_ID) })}</span> })}
       close={close}
       footer={
         <span className="block-foot">
@@ -122,11 +123,6 @@ export function BlockPanel({
         </span>
       }
     >
-      {block.id !== undefined && (
-        <p className="small muted" title={block.id}>
-          {t("blocks.panel.id", { id: block.id.slice(0, SHORT_ID) })}
-        </p>
-      )}
       <div className="block-of">
         <Monogram
           kind="application"

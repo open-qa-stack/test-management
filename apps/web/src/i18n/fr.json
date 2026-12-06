@@ -1254,7 +1254,7 @@
     "followCorrection": "Suivre la correction",
     "readCorrection": "Lire la session",
     "correct": {
-      "title": "Demander une correction · {{title}}",
+      "title": "Demander une correction",
       "intro": "Dites à l’agent ce qu’il faut changer. La session qui a écrit ce test le corrige, le rejoue et le relit, puis il revient ici.",
       "instruction": "Consigne",
       "example": "Par exemple : utilise la police de Max Mustermann comme donnée de référence plutôt que de créer un client.",
