@@ -20,6 +20,20 @@ function changeBadge(result: ExecutionResult): ReactNode {
   return change === undefined ? null : <Status tone={CHANGES[change]}>{t(`execution.change.${change}`)}</Status>;
 }
 
+/** The test of the repository each test of an execution is, as the repository says it now. */
+export type RepositoryTestOf = (result: Pick<ExecutionResult, "path" | "title">) => RepositoryTest | undefined;
+
+/**
+ * Finds the test of the repository a test of an execution is.
+ *
+ * @param tests - The tests of the repository; none until they are read.
+ * @returns What gives it, by the path and the title of the test.
+ */
+export function repositoryTestsOf(tests: readonly RepositoryTest[]): RepositoryTestOf {
+  const known = new Map(tests.map((test) => [JSON.stringify([test.path, test.title]), test]));
+  return ({ path, title }) => known.get(JSON.stringify([path, title]));
+}
+
 /** The domain of each test of an execution, as the test repository says it now. */
 export type DomainOf = (result: ExecutionResult) => string | undefined;
 
@@ -30,8 +44,8 @@ export type DomainOf = (result: ExecutionResult) => string | undefined;
  * @returns What gives it, by the path and the title of the test.
  */
 export function domainsOf(tests: readonly RepositoryTest[]): DomainOf {
-  const domains = new Map(tests.map(({ path, title, domain }) => [JSON.stringify([path, title]), domain]));
-  return ({ path, title }) => domains.get(JSON.stringify([path, title]));
+  const testOf = repositoryTestsOf(tests);
+  return (result) => testOf(result)?.domain;
 }
 
 /** Whether a test holds every word of a search, in its title, its path or its domain, case aside. */

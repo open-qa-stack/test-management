@@ -1505,7 +1505,20 @@
     "sizeFilter": "Par page",
     "seeFailures_one": "Voir l’échec",
     "seeFailures_other": "Voir les {{count}} échecs",
-    "byTest": "Détail par test"
+    "launch": "Lancer une exécution",
+    "failures_one": "{{count}} échec",
+    "failures_other": "{{count}} échecs",
+    "sound": "Sans échec",
+    "score_one": "/ {{count}} réussi",
+    "score_other": "/ {{count}} réussis",
+    "environment": "Environnement {{name}}",
+    "byTest_one": "Détail du test",
+    "byTest_other": "Détail des {{count}} tests",
+    "days": {
+      "today": "Aujourd’hui",
+      "yesterday": "Hier"
+    },
+    "perPage": "{{size}} par page"
   },
   "execution": {
     "title": "Exécution du {{date}}",

@@ -1,82 +1,33 @@
 /*
- * The screen of the executions: a card each, what came of it at its right from a tablet and under it on a phone, then
- * the ways to its failures and to each of its tests; the links between the pages, with how many a page holds, close it.
+ * The screen of the executions, under the day each ran: a card each, what ran it at its left and how many of its tests
+ * passed at its right from a desktop, under it on a phone; then each test that failed, and the ways to its failures and
+ * to each of its tests. The links between the pages, with how many a page holds, close it.
  */
+.exec-day {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.exec-day-title {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-small);
+}
+
 .exec-card {
   display: grid;
-  padding: 0;
+  grid-template-areas: "head" "score" "origin" "meta";
+  gap: var(--space-1-5);
 }
 
 .exec-card-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-5) var(--inset) var(--space-4);
-}
-
-.exec-card-what {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-/* What ran it, on two lines at most: what was asked of a session can be long. */
-.exec-card-origin {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-/* What ran it reads as a fact, its link in the colour of the text until it is pointed at. */
-.exec-card-origin a {
-  color: var(--text-2);
-  text-decoration: none;
-}
-
-.exec-card-origin a:hover {
-  color: var(--text);
-  text-decoration: underline;
-}
-
-.exec-card-result {
-  display: grid;
-  grid-column: 2;
-  align-self: start;
-  gap: var(--space-1);
-}
-
-.exec-card-result .verdict-bar {
-  width: 100%;
-}
-
-.exec-card-words {
   display: flex;
-  justify-content: space-between;
-}
-
-/* The ways out of an execution, under a hairline: to its failures, the primary one, then to each of its tests. */
-.exec-card-actions {
-  display: flex;
+  grid-area: head;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--inset) var(--space-4);
-  border-top: var(--hairline) solid var(--line-soft);
-}
-
-.exec-card-actions .btn {
-  min-height: var(--tap);
-}
-
-/* How many executions a page holds, its label beside its choice, at the end of the links between the pages. */
-.exec-pages .exec-size {
-  display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
+  gap: var(--space-2-5);
 }
 
 .exec-date {
@@ -91,17 +42,103 @@
   text-decoration: underline;
 }
 
-.exec-pages {
+/* What ran it, on one line: what was asked of a session can be long. */
+.exec-card-origin {
+  display: flex;
+  grid-area: origin;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.exec-card-request {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What ran it reads as a fact, its link in the colour of the text until it is pointed at. */
+.exec-card-origin a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.exec-card-origin a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.exec-card-meta {
+  grid-area: meta;
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.exec-card-score {
+  display: grid;
+  grid-area: score;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+/* Each test that failed, a line each, under a hairline. */
+.exec-card-failures {
+  margin-top: var(--space-3-5);
+}
+
+/* The ways out of an execution, under a hairline: to its failures, the primary one, then to each of its tests. */
+.exec-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: center;
-  justify-content: flex-end;
+  margin-top: var(--space-3-5);
+  padding-top: var(--space-3-5);
+  border-top: var(--hairline) solid var(--line-soft);
 }
 
-/* Which executions the page shows, on the left of the links between the pages. */
-.exec-range {
-  margin-right: auto;
+/* On a phone the way to the failures takes the width of the card, and the lines that failed say all of their words. */
+@media (max-width: 719px) {
+  .exec-launch {
+    display: none;
+  }
+
+  .exec-card-actions > .oq-button {
+    flex: 1;
+  }
+
+  .exec-card-failures .oq-row-title,
+  .exec-card-failures .oq-row-description {
+    white-space: normal;
+  }
+
+  .exec-card-failures .oq-row-trailing {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .exec-card {
+    grid-template-columns: minmax(0, 1fr) var(--column-score);
+    grid-template-areas: "head score" "origin score" "meta score";
+    column-gap: var(--space-4);
+  }
+
+  .exec-card-score {
+    align-self: start;
+  }
+}
+
+/* Which executions the page shows, the links between the pages and how many a page holds, centred under them. */
+.exec-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--type-small);
 }
 
 /* The lists that narrow the executions, side by side, each under its name. */
@@ -112,37 +149,20 @@
   margin-block: var(--space-3);
 }
 
-.exec-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* A filter reads as a pill: its name, then its choice, on one line. */
-.exec-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: max(var(--tap), var(--space-8));
-  padding: 0 var(--space-1) 0 var(--space-3);
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
-
-.exec-filter select {
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-weight: var(--weight-medium);
-}
-
 /* The launch that runs, above the executions kept, and how far it went. */
 .exec-running {
+  display: flex;
   flex-wrap: wrap;
-  margin-block: var(--space-3);
+  align-items: center;
+  gap: var(--space-3);
   color: inherit;
   text-decoration: none;
+}
+
+.exec-running-what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
 }
 
 .exec-advance {

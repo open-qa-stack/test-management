@@ -903,10 +903,11 @@ describe("the code of the console is covered in full", () => {
         await page.goto("http://console.test/#/executions/view?id=gone");
         await page.getByText("L’instance ne garde plus cette exécution.").waitFor();
         await page.goto("http://console.test/#/executions");
-        const outcome = page.getByLabel("Résultat");
         const period = page.getByLabel("Période");
-        await outcome.selectOption("failing");
+        await page.getByRole("link", { name: "Avec un échec" }).click();
         await page.waitForURL(/#\/executions\?outcome=failing$/);
+        // A filter that is a link is in force once the page is drawn again from its address.
+        await page.locator('a[aria-current="true"]', { hasText: "Avec un échec" }).waitFor();
         await period.selectOption("week");
         await page.waitForURL(/#\/executions\?outcome=failing&period=week$/);
         await page.getByRole("link", { name: /Plus anciennes/ }).click();
@@ -917,8 +918,9 @@ describe("the code of the console is covered in full", () => {
         await page.getByLabel("Origine").selectOption("");
         await page.waitForURL(/#\/executions\?outcome=failing&period=week$/);
         // Choosing a filter opens its first page; the first choice of a list keeps every execution.
-        await outcome.selectOption("");
+        await page.getByRole("link", { name: "Toutes", exact: true }).click();
         await page.waitForURL(/#\/executions\?period=week$/);
+        await page.locator('a[aria-current="true"]', { hasText: "Toutes" }).waitFor();
         await period.selectOption("");
         await page.waitForURL(/#\/executions$/);
         await page.getByLabel(/^Campagne/).selectOption({ index: 1 });

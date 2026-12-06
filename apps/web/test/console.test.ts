@@ -194,7 +194,10 @@ describe("the console", () => {
   });
 
   it("shows the executions at their address, which lists them from the instance", () => {
-    assert.equal(pageOf(consoleAt("#/executions", { project: PROJECT })), "Exécutions Lecture des exécutions Elles apparaissent dès que l’instance a répondu.");
+    assert.equal(
+      pageOf(consoleAt("#/executions", { project: PROJECT })),
+      "Exécutions Lancer une exécution Lecture des exécutions Elles apparaissent dès que l’instance a répondu.",
+    );
     assert.equal(documentTitleOf({ route: at("#/executions") }), "Exécutions · Open QA Stack");
     // A page is narrowed to an outcome and a period the console knows, and starts after the execution the address names.
     for (const query of [

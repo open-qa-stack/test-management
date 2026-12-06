@@ -1505,7 +1505,20 @@
     "sizeFilter": "Per page",
     "seeFailures_one": "See the failure",
     "seeFailures_other": "See the {{count}} failures",
-    "byTest": "Detail by test"
+    "launch": "Launch an execution",
+    "failures_one": "{{count}} failure",
+    "failures_other": "{{count}} failures",
+    "sound": "No failure",
+    "score_one": "/ {{count}} passed",
+    "score_other": "/ {{count}} passed",
+    "environment": "Environment {{name}}",
+    "byTest_one": "Detail of the test",
+    "byTest_other": "Detail of the {{count}} tests",
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "perPage": "{{size}} per page"
   },
   "execution": {
     "title": "Execution of {{date}}",
