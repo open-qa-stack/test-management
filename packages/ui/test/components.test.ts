@@ -79,8 +79,8 @@ describe("the mark", () => {
     const monograms = storyHtml("mark / Monograms");
     assert.match(monograms, /oq-monogram-role-planner/);
     assert.match(monograms, /oq-monogram-category-3/);
-    assert.match(monograms, /aria-label="Customer Core"><span class="oq-monogram-face">CC/);
-    assert.match(monograms, /aria-label="Claims  Desk"><span class="oq-monogram-face">CD/);
+    assert.match(monograms, /aria-label="Customer Core"><span class="oq-monogram-face" data-initials="CC">/);
+    assert.match(monograms, /aria-label="Claims  Desk"><span class="oq-monogram-face" data-initials="CD">/);
     assert.match(monograms, /oq-monogram-person/);
   });
 });

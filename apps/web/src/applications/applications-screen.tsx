@@ -7,6 +7,7 @@ import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { APPLICATIONS, applicationPath } from "./application-paths.ts";
 import { ApplicationScreen, type ApplicationControls } from "./application-screen.tsx";
+import { ApplicationMark } from "./application-mark.tsx";
 
 /**
  * An application of the configuration in force, as a tile that leads to its page: its name, what it exposes and its
@@ -33,6 +34,7 @@ function ApplicationTile({
   return (
     <a className="tile app-tile" href={hrefTo(applicationPath(application.id))}>
       <span className="tile-head">
+        <ApplicationMark id={application.id} />
         <span className="app-tile-name">
           <b>{application.name === "" ? t("configuration.application.untitled", { rank: rank + 1 }) : application.name}</b>
           <span className="mono">{application.id}</span>

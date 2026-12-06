@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { stepWording, type LastVerdict, type RepositoryTest } from "@open-qa-stack/domain/sessions";
 import { Count, Icon } from "@open-qa-stack/ui";
+import { ApplicationMark } from "../applications/application-mark.tsx";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName, statusName } from "../i18n/vocabulary.ts";
@@ -30,10 +31,11 @@ export interface TestsNavProps {
   readonly hrefOf: (narrowed: { readonly app?: string; readonly domain?: string; readonly outcome?: string }) => string;
 }
 
-/** An entry of the tree: its name, the failures under it, marked when it is the one shown. */
-function Entry({ link, depth = 0 }: { readonly link: TreeLink; readonly depth?: number }): ReactNode {
+/** An entry of the tree: the picture of its application, its name, the failures under it, marked when it is the one shown. */
+function Entry({ link, depth = 0, app }: { readonly link: TreeLink; readonly depth?: number; readonly app?: string }): ReactNode {
   return (
     <a className={depth === 0 ? "tests-nav-entry" : "tests-nav-entry nested"} href={link.href} {...(link.current ? { "aria-current": "page" } : {})}>
+      {app !== undefined && <ApplicationMark id={app} size="sm" />}
       <span className="tests-nav-label">{link.label}</span>
       {link.failed > 0 && <Count value={link.failed} tone="ko" label={t("shell.counts.tests", { count: link.failed })} />}
     </a>
@@ -58,7 +60,10 @@ export function TestsNav({ tests, failed, app, domain, outcome, hrefOf }: TestsN
       <Entry link={{ label: t("tests.pane.allTests"), href: hrefOf({}), current: app === undefined && outcome === undefined, failed: failures(tests) }} />
       {applications.map((id) => (
         <div key={id} className="tests-nav-app">
-          <Entry link={{ label: applicationName(id), href: hrefOf({ app: id }), current: app === id && domain === undefined, failed: failures(ofApp(id)) }} />
+          <Entry
+            app={id}
+            link={{ label: applicationName(id), href: hrefOf({ app: id }), current: app === id && domain === undefined, failed: failures(ofApp(id)) }}
+          />
           {app === id &&
             domains.map((name) => (
               <Entry

@@ -140,6 +140,10 @@
   flex: none;
 }
 
+.oq-monogram-face::before {
+  content: attr(data-initials);
+}
+
 .oq-monogram-face {
   display: flex;
   align-items: center;

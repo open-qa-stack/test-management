@@ -41,3 +41,20 @@ export function applicationName(id: string): string {
 export function nameIn(applications: readonly ConfiguredApplication[], id: string): string {
   return applications.find((application) => application.id === id && application.name !== "")?.name ?? id;
 }
+
+/** The categories of colour an application takes its picture from, in turn. */
+const CATEGORIES = 6;
+
+/**
+ * The category of colour of an application: its rank among the applications of the project, in turn, so that the
+ * applications of a project never share one before all were taken; for an application the project does not describe,
+ * one read from its identifier.
+ *
+ * @param id - Its identifier.
+ * @returns Its category, from 1.
+ */
+export function applicationCategory(id: string): 1 | 2 | 3 | 4 | 5 | 6 {
+  const rank = ids.indexOf(id);
+  const index = rank === -1 ? Array.from({ length: id.length }, (_, at) => id.charCodeAt(at)).reduce((sum, code) => sum + code, 0) : rank;
+  return ((index % CATEGORIES) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
+}

@@ -85,7 +85,8 @@ function hueOf(props: MonogramKind): string {
 
 /**
  * The picture of an agent, an application or a person: the shape of the mark, with initials. An agent wears the
- * muted hue of its role, an application one of the categories, flat; none takes the blue of the mark.
+ * muted hue of its role, an application one of the categories, flat; none takes the blue of the mark. The sheet draws
+ * the initials, so that the text around a monogram is its words alone.
  *
  * @param props - What it stands for, its name, its size and its light.
  * @returns The monogram.
@@ -94,7 +95,7 @@ export function Monogram(props: MonogramProps): ReactNode {
   const { name, initials = initialsOf(name), size = "md", light, decorative = false } = props;
   return (
     <span className={`oq-monogram oq-monogram-${size} ${hueOf(props)}`} {...(decorative ? { "aria-hidden": "true" } : { role: "img", "aria-label": name })}>
-      <span className="oq-monogram-face">{initials}</span>
+      <span className="oq-monogram-face" data-initials={initials} />
       {light !== undefined && <span className={`oq-monogram-light oq-monogram-light-${light}`} />}
     </span>
   );
