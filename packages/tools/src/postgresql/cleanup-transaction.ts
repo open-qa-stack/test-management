@@ -1,4 +1,3 @@
-import { KEYS_QUERY, TABLES_QUERY } from "./catalog-query.ts";
 import type { CleanupStatement } from "./cleanup-statement.ts";
 import { DATABASE_TIMEOUT_MS, type PgConnect, type PgConnection } from "./pg-sql-client.ts";
 import pg from "pg";
@@ -9,6 +8,43 @@ export const MAX_SHOWN_ROWS = 10;
 const MAX_VALUE_LENGTH = 80;
 /** Longest wait for a lock: a cleanup that would wait on another transaction gives up rather than block it. */
 const LOCK_TIMEOUT_MS = 2000;
+/** Time between two readings of the activity of the tables. */
+const READING_INTERVAL_MS = 1000;
+/**
+ * How many readings in a row must agree for the activity to be settled: a server publishes what an idle connection
+ * wrote within ten seconds at most.
+ */
+const SETTLED_READINGS = 11;
+/** Most readings of the activity before it is given as it stands. */
+const MAX_READINGS = 30;
+
+/** The counters of the statistics of PostgreSQL for every table, cheap to read whatever the size of the tables. */
+const ACTIVITY_QUERY = `SELECT schemaname AS schema, relname AS table, n_tup_ins::text AS inserted, n_tup_upd::text AS updated,
+    n_tup_del::text AS deleted
+  FROM pg_catalog.pg_stat_user_tables
+  ORDER BY schemaname, relname`;
+/** What the transaction under way did to each table, cascades included. */
+const TRANSACTION_QUERY = `SELECT schemaname AS schema, relname AS table, n_tup_ins::text AS inserted, n_tup_upd::text AS updated,
+    n_tup_del::text AS deleted
+  FROM pg_catalog.pg_stat_xact_user_tables
+  WHERE n_tup_ins + n_tup_upd + n_tup_del > 0
+  ORDER BY schemaname, relname`;
+
+/** How many rows were inserted, updated and deleted in a table. */
+export interface TableActivity {
+  readonly inserted: number;
+  readonly updated: number;
+  readonly deleted: number;
+}
+
+/** The activity of each table of a database, by `schema.table`, as the statistics of PostgreSQL count it since they started. */
+export type Activity = ReadonlyMap<string, TableActivity>;
+
+/** What a transaction did to a table. */
+export interface TableEffect extends TableActivity {
+  /** The table, as `schema.table`. */
+  readonly table: string;
+}
 
 /** What one statement of a cleanup did, in a trial. */
 export interface TriedStatement extends CleanupStatement {
@@ -18,68 +54,62 @@ export interface TriedStatement extends CleanupStatement {
   readonly shown: readonly Readonly<Record<string, string>>[];
 }
 
-/** How many rows a table held before a cleanup and after it, for a table whose count it changed. */
-export interface CountedTable {
-  /** The table, as `schema.table`. */
-  readonly table: string;
-  readonly before: number;
-  readonly after: number;
-}
-
-/** How many rows each table of a database holds, by `schema.table`. */
-export type TableCounts = ReadonlyMap<string, number>;
-
-/** What a cleanup did in a transaction rolled back: each statement, and each table whose count changed, cascades included. */
+/** What a cleanup did in a transaction rolled back: each statement, and each table it changed, cascades included. */
 export interface CleanupTrial {
   readonly statements: readonly TriedStatement[];
-  readonly tables: readonly CountedTable[];
-  /**
-   * Each table that, once the cleanup ran, does not hold as many rows as the counts it was compared with, which are the
-   * `before`; absent when it was compared with none.
-   */
-  readonly drift?: readonly CountedTable[];
+  /** Each table it inserted, updated or deleted rows of, in the order of their names. */
+  readonly effects: readonly TableEffect[];
 }
 
 const connectWithPg: PgConnect = (connectionString) =>
   new pg.Client({ connectionString, connectionTimeoutMillis: DATABASE_TIMEOUT_MS, query_timeout: DATABASE_TIMEOUT_MS });
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /**
- * Runs the statements of a cleanup in a transaction of their own on a PostgreSQL database, and counts its rows.
+ * Tries the statements of a cleanup on a PostgreSQL database, and reads which tables are written.
  *
  * @remarks
- * A census counts the rows of every table, as they are before a test runs. A trial compares with it: a cleanup that
- * puts the database back leaves every table with the rows it held then.
- *
- * A trial runs them, reads what each deleted or updated, counts the rows of the tables they write on and of every
- * table that references them, directly or not, before and after, so that a cascade shows, then rolls back: nothing is
- * kept, and the transaction is never left open. A statement waits for a lock `LOCK_TIMEOUT_MS` at most, and runs
+ * Nothing counts the rows of a table: a database may hold hundreds of tables of millions of rows. The activity reads
+ * the counters PostgreSQL keeps of the rows inserted, updated and deleted in each table, again until they settle, since
+ * a server publishes them a few seconds late; what changed between two readings is what was written meanwhile, a
+ * transaction rolled back included. A trial runs the statements in a transaction, reads what each deleted or updated,
+ * reads what the transaction did to every table, cascades included, then rolls back: nothing is kept, and the
+ * transaction is never left open. A statement waits for a lock `LOCK_TIMEOUT_MS` at most, and runs
  * `DATABASE_TIMEOUT_MS` at most. Errors never repeat the connection string.
  */
 export class CleanupTransaction {
   private readonly connectionString: () => string;
   private readonly connect: PgConnect;
+  private readonly pause: (ms: number) => Promise<void>;
 
   /**
    * @param connectionString - Gives where the database is, with its credentials; throws when it is not set.
    * @param connect - Makes the connection; the `pg` client when absent.
+   * @param pause - Waits between two readings of the activity.
    */
-  public constructor(connectionString: () => string, connect: PgConnect = connectWithPg) {
+  public constructor(connectionString: () => string, connect: PgConnect = connectWithPg, pause: (ms: number) => Promise<void> = sleep) {
     this.connectionString = connectionString;
     this.connect = connect;
+    this.pause = pause;
   }
 
   /**
-   * Counts the rows of every table, in a transaction that only reads.
+   * Reads the activity of every table, again until it settles.
    *
-   * @returns How many rows each table holds.
-   * @throws Error when the database cannot be reached or refuses to count, which it says.
+   * @returns The activity of each table.
+   * @throws Error when the database cannot be reached or refuses to read its statistics, which it says.
    */
-  public async census(): Promise<TableCounts> {
-    return this.rolledBack("BEGIN READ ONLY", async (connection) => {
-      const { rows } = await connection.query(TABLES_QUERY);
-      const tables = rows.map((row) => `${String(row["schema"])}.${String(row["table"])}`);
-      const counted = await counts(connection, tables);
-      return new Map(tables.map((table, k) => [table, counted[k]!]));
+  public async activity(): Promise<Activity> {
+    return this.connected(async (connection) => {
+      let last = await read(connection, ACTIVITY_QUERY);
+      for (let readings = 1, agreeing = 1; agreeing < SETTLED_READINGS && readings < MAX_READINGS; readings++) {
+        await this.pause(READING_INTERVAL_MS);
+        const next = await read(connection, ACTIVITY_QUERY);
+        agreeing = same(last, next) ? agreeing + 1 : 1;
+        last = next;
+      }
+      return new Map(last.map(({ table, ...counted }) => [table, counted]));
     });
   }
 
@@ -87,46 +117,33 @@ export class CleanupTransaction {
    * Runs the statements, says what they did, and rolls back.
    *
    * @param statements - The statements, read by `cleanupStatement`, in order.
-   * @param baseline - Counts to compare every table with once the statements ran, such as those taken before the test
-   *   ran; none when absent.
    * @returns What they did.
    * @throws Error when the database cannot be reached or refuses a statement, which it says.
    */
-  public async trial(statements: readonly CleanupStatement[], baseline?: TableCounts): Promise<CleanupTrial> {
-    return this.rolledBack("BEGIN", async (connection) => {
-      const watched = await referencing(
-        connection,
-        statements.map((statement) => statement.table),
-      );
-      const before = await counts(connection, watched);
-      const tried: TriedStatement[] = [];
-      for (const statement of statements) {
-        const { rows } = await connection.query(`${statement.sql} RETURNING *`);
-        tried.push({ ...statement, rows: rows.length, shown: rows.slice(0, MAX_SHOWN_ROWS).map(shownRow) });
-      }
-      const after = await counts(connection, watched);
-      const tables = watched.map((table, k) => ({ table, before: before[k]!, after: after[k]! })).filter((counted) => counted.before !== counted.after);
-      if (baseline === undefined) return { statements: tried, tables };
-      const compared = [...baseline.keys()];
-      const now = await counts(connection, compared);
-      const drift = compared.map((table, k) => ({ table, before: baseline.get(table)!, after: now[k]! })).filter((counted) => counted.before !== counted.after);
-      return { statements: tried, tables, drift };
-    });
-  }
-
-  /** Runs some work in a transaction it opens with `begin`, then rolls back, whatever the work did. */
-  private async rolledBack<T>(begin: string, work: (connection: PgConnection) => Promise<T>): Promise<T> {
-    const connection = this.connect(this.connectionString());
-    try {
-      await connection.connect();
-      await connection.query(begin);
+  public async trial(statements: readonly CleanupStatement[]): Promise<CleanupTrial> {
+    return this.connected(async (connection) => {
+      await connection.query("BEGIN");
       try {
         await connection.query(`SET LOCAL statement_timeout = ${DATABASE_TIMEOUT_MS}`);
         await connection.query(`SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`);
-        return await work(connection);
+        const tried: TriedStatement[] = [];
+        for (const statement of statements) {
+          const { rows } = await connection.query(`${statement.sql} RETURNING *`);
+          tried.push({ ...statement, rows: rows.length, shown: rows.slice(0, MAX_SHOWN_ROWS).map(shownRow) });
+        }
+        return { statements: tried, effects: await read(connection, TRANSACTION_QUERY) };
       } finally {
         await connection.query("ROLLBACK");
       }
+    });
+  }
+
+  /** Runs some work on a connection of its own, closed after it, its failure said without the connection string. */
+  private async connected<T>(work: (connection: PgConnection) => Promise<T>): Promise<T> {
+    const connection = this.connect(this.connectionString());
+    try {
+      await connection.connect();
+      return await work(connection);
     } catch (failure) {
       throw new Error(`The database failed: ${describe(failure)}.`, { cause: failure });
     } finally {
@@ -135,33 +152,20 @@ export class CleanupTransaction {
   }
 }
 
-/** The tables written on, then every table that references one of them, directly or not, each once. */
-async function referencing(connection: PgConnection, written: readonly string[]): Promise<string[]> {
-  const { rows } = await connection.query(KEYS_QUERY);
-  const referencedBy = new Map<string, string[]>();
-  for (const row of rows.filter((key) => key["kind"] === "f")) {
-    const referenced = `${String(row["referenced_schema"])}.${String(row["referenced_table"])}`;
-    referencedBy.set(referenced, [...(referencedBy.get(referenced) ?? []), `${String(row["schema"])}.${String(row["table"])}`]);
-  }
-  const tables = [...new Set(written)];
-  for (let k = 0; k < tables.length; k++) for (const table of referencedBy.get(tables[k]!) ?? []) if (!tables.includes(table)) tables.push(table);
-  return tables;
+/** The activity a query of the statistics gives of each table. */
+async function read(connection: PgConnection, query: string): Promise<TableEffect[]> {
+  const { rows } = await connection.query(query);
+  return rows.map((row) => ({
+    table: `${String(row["schema"])}.${String(row["table"])}`,
+    inserted: Number(row["inserted"]),
+    updated: Number(row["updated"]),
+    deleted: Number(row["deleted"]),
+  }));
 }
 
-/** How many rows each table holds. */
-async function counts(connection: PgConnection, tables: readonly string[]): Promise<number[]> {
-  const counted: number[] = [];
-  for (const table of tables) {
-    const [schema, name] = [table.slice(0, table.indexOf(".")), table.slice(table.indexOf(".") + 1)];
-    const { rows } = await connection.query(`SELECT count(*)::text AS count FROM ${quoted(schema)}.${quoted(name)}`);
-    counted.push(Number(rows[0]!["count"]));
-  }
-  return counted;
-}
-
-/** A name of SQL, quoted. */
-function quoted(name: string): string {
-  return `"${name.replace(/"/g, '""')}"`;
+/** Whether two readings of the activity agree. */
+function same(one: readonly TableEffect[], other: readonly TableEffect[]): boolean {
+  return JSON.stringify(one) === JSON.stringify(other);
 }
 
 /** A row as a trial shows it: each value as text, a date in ISO, any other value that is not a text in JSON, cut. */
