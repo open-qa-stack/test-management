@@ -1328,7 +1328,6 @@
     },
     "report": {
       "title": "Signaler l’anomalie",
-      "of": "Depuis le test « {{title}} », à son dernier échec.",
       "titleField": "Titre",
       "fails": "{{title}} échoue",
       "failsAt": "{{title}} échoue à l’étape {{step}}",
@@ -1343,7 +1342,10 @@
       "kept": "L’anomalie est gardée par l’instance et liée au test ; marquée corrigée, elle attend que le test repasse.",
       "cancel": "Annuler",
       "confirm": "Créer l’anomalie",
-      "incomplete": "Donnez un titre à l’anomalie."
+      "incomplete": "Donnez un titre à l’anomalie.",
+      "lead": "Depuis le test, à son dernier échec.",
+      "failed": "Échoué",
+      "lastFailure": "À son dernier échec · exécution du {{date}}"
     },
     "failing_one": "Un test a échoué, depuis l’exécution du {{date}}.",
     "failing_other": "{{count}} tests ont échoué, depuis l’exécution du {{date}}.",
@@ -1352,7 +1354,13 @@
     "blocks": "empêche de passer",
     "emptyFailing_one": "Aucune anomalie ouverte, mais un test a échoué",
     "emptyFailing_other": "Aucune anomalie ouverte, mais {{count}} tests ont échoué",
-    "since": "Depuis l’exécution du {{date}}."
+    "since": "Depuis l’exécution du {{date}}.",
+    "severityWords": {
+      "S1": "bloquante",
+      "S2": "majeure",
+      "S3": "mineure",
+      "S4": "cosmétique"
+    }
   },
   "test": {
     "reading": "Lecture du test",

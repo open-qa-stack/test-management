@@ -106,3 +106,66 @@
     justify-content: flex-end;
   }
 }
+
+/* The panel that reports a defect: where it comes from, the failure on a soft sheet, then its fields. */
+.defect-report {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.defect-report-lead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+.defect-report-failure {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  color: var(--ko);
+}
+
+.defect-report-failure-text {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text);
+}
+
+.defect-report-failure-text b {
+  font-weight: var(--weight-medium);
+}
+
+.defect-report-failure-text span {
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+.defect-report-severity {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.defect-report-severity legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-medium);
+}
+
+.defect-report-severities {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.defect-report-hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}

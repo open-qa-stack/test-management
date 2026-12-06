@@ -1,7 +1,8 @@
+import { Button, Field, Notice, OutcomeIcon, RadioCard, TextArea, TextInput } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import { DEFECT_SEVERITIES, MAX_DEFECT_DESCRIPTION, MAX_DEFECT_TITLE, type TestExecution } from "@open-qa-stack/domain/sessions";
 import { dateText } from "../i18n/formats.ts";
-import { t } from "../i18n/i18n.ts";
+import { locale, t } from "../i18n/i18n.ts";
 import { SidePanel } from "../ui/side-panel.tsx";
 
 /** The identifier of the form of the panel, which its foot submits. */
@@ -33,9 +34,9 @@ export function failureDescription({ id, ranAt, result: { failure } }: TestExecu
 }
 
 /**
- * The panel that reports a defect of a test that failed: its title and its description, written for the person from the
- * failure and theirs to change, how serious it is, and the execution it comes from. The instance keeps it, and the
- * defects list it.
+ * The panel that reports a defect of a test that failed: the failure it comes from, its title and its description,
+ * written for the person from the failure and theirs to change, and how serious it is, among four cards. The instance
+ * keeps it, and the defects list it.
  *
  * @param props - The test and the execution it failed in, the link that closes the panel, what submits the form, and where the reporting stands.
  * @returns The panel.
@@ -55,54 +56,73 @@ export function DefectReportPanel({
 }): ReactNode {
   const step = latest.result.failure?.step;
   const footer = (
-    <>
-      <a className="btn ghost" href={close}>
+    <div className="save-bar action-bar">
+      <Button variant="secondary" href={close}>
         {t("defects.report.cancel")}
-      </a>
-      <button type="submit" form={FORM} className="btn primary" disabled={reporting.pending || onSubmit === undefined}>
+      </Button>
+      <Button variant="primary" type="submit" form={FORM} disabled={reporting.pending || onSubmit === undefined}>
         {t("defects.report.confirm")}
-      </button>
-    </>
+      </Button>
+    </div>
   );
   return (
     <SidePanel id="defect-report-title" title={t("defects.report.title")} close={close} footer={footer}>
-      <form id={FORM} className="defect-report" onSubmit={onSubmit}>
-        <p className="small muted">{t("defects.report.of", { title })}</p>
-        <input type="hidden" name="execution" value={latest.id} />
-        <div className="config-field">
-          <label htmlFor="defect-title">{t("defects.report.titleField")}</label>
-          <input
-            id="defect-title"
-            name="title"
-            type="text"
-            required
-            maxLength={MAX_DEFECT_TITLE}
-            defaultValue={step === undefined ? t("defects.report.fails", { title }) : t("defects.report.failsAt", { title, step: step.number })}
-          />
-        </div>
-        <div className="config-field">
-          <label htmlFor="defect-severity">{t("defects.report.severity")}</label>
-          <select id="defect-severity" name="severity" defaultValue="S2" aria-describedby="defect-severity-hint">
-            {DEFECT_SEVERITIES.map((severity) => (
-              <option key={severity} value={severity}>
-                {t(`defects.severities.${severity}`)}
-              </option>
-            ))}
-          </select>
-          <span id="defect-severity-hint" className="field-hint">
-            {t("defects.report.severityHint")}
+      {/* The words written from the failure are drawn again in the language the console speaks once it read it. */}
+      <form key={locale()} id={FORM} className="defect-report" onSubmit={onSubmit}>
+        <p className="defect-report-lead">{t("defects.report.lead")}</p>
+        <div className="defect-report-failure">
+          <OutcomeIcon outcome="failed" label={t("defects.report.failed")} />
+          <span className="defect-report-failure-text">
+            <b>{title}</b>
+            <span>{t("defects.report.lastFailure", { date: dateText(latest.ranAt) })}</span>
           </span>
         </div>
-        <div className="config-field">
-          <label htmlFor="defect-description">{t("defects.report.description")}</label>
-          <textarea id="defect-description" name="description" rows={8} maxLength={MAX_DEFECT_DESCRIPTION} defaultValue={failureDescription(latest)} />
-        </div>
-        {reporting.refusal !== undefined && (
-          <p className="defects-unread small" role="alert">
-            {reporting.refusal}
-          </p>
-        )}
-        <p className="small muted">{t("defects.report.kept")}</p>
+        <input type="hidden" name="execution" value={latest.id} />
+        <Field label={t("defects.report.titleField")}>
+          {({ id, describedBy }) => (
+            <TextInput
+              id={id}
+              {...(describedBy === undefined ? {} : { describedBy })}
+              name="title"
+              required
+              maxLength={MAX_DEFECT_TITLE}
+              defaultValue={step === undefined ? t("defects.report.fails", { title }) : t("defects.report.failsAt", { title, step: step.number })}
+            />
+          )}
+        </Field>
+        <fieldset className="defect-report-severity" aria-describedby="defect-severity-hint">
+          <legend>{t("defects.report.severity")}</legend>
+          <span className="defect-report-severities">
+            {DEFECT_SEVERITIES.map((severity) => (
+              <RadioCard
+                key={severity}
+                name="severity"
+                value={severity}
+                label={severity}
+                description={t(`defects.severityWords.${severity}`)}
+                defaultChecked={severity === "S2"}
+                compact
+              />
+            ))}
+          </span>
+          <span id="defect-severity-hint" className="defect-report-hint">
+            {t("defects.report.severityHint")}
+          </span>
+        </fieldset>
+        <Field label={t("defects.report.description")}>
+          {({ id, describedBy }) => (
+            <TextArea
+              id={id}
+              {...(describedBy === undefined ? {} : { describedBy })}
+              name="description"
+              rows={8}
+              maxLength={MAX_DEFECT_DESCRIPTION}
+              defaultValue={failureDescription(latest)}
+            />
+          )}
+        </Field>
+        {reporting.refusal !== undefined && <Notice tone="ko">{reporting.refusal}</Notice>}
+        <p className="defect-report-hint">{t("defects.report.kept")}</p>
       </form>
     </SidePanel>
   );

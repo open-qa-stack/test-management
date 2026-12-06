@@ -200,19 +200,20 @@ describe("the card of a test", () => {
     const html = screen({ value: [failed] }, { value: TESTS }, DETAIL.path, {}, { hash });
     assert.match(
       textOf(html),
-      / Signaler l’anomalie Depuis le test « Display the detail of a policy », à son dernier échec\. Titre Sévérité proposée S1 · bloquante S2 · majeure S3 · mineure S4 · cosmétique À confirmer lors du tri\. Description /,
+      / Signaler l’anomalie Depuis le test, à son dernier échec\. Display the detail of a policy À son dernier échec · exécution du 19 nov\.(?: 2026)? à 11:00 Titre Sévérité proposée S1 bloquante S2 majeure S3 mineure S4 cosmétique À confirmer lors du tri\. Description /,
     );
     assert.match(
       html,
-      /<input id="defect-title" type="text" required="" maxLength="200" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
+      /<input class="oq-input" type="text" required="" maxLength="200" id="[^"]+" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
     );
     assert.match(
       html,
-      /<textarea id="defect-description" name="description" rows="8" maxLength="10000">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
+      /<textarea class="oq-input oq-textarea" rows="8" maxLength="10000" id="[^"]+" name="description">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
     );
     assert.match(html, /<input type="hidden" name="execution" value="e3"\/>/);
+    assert.match(html, /<label class="oq-radio-card oq-radio-card-compact"><input type="radio" name="severity" checked="" value="S2"\/>/);
     // Without what submits it, or while it is under way, the panel waits; a refusal says why.
-    assert.match(html, /<button type="submit" form="defect-report" class="btn primary" disabled="">/);
+    assert.match(html, /<button class="oq-button oq-button-primary" type="submit" form="defect-report" disabled="">/);
     const refused = render(
       createElement(TestScreen, {
         project: "lakeside-tests",
@@ -230,7 +231,7 @@ describe("the card of a test", () => {
     );
     assert.match(textOf(refused), / Donnez un titre à l’anomalie\. L’anomalie est gardée par l’instance/);
     assert.match(refused, /value="Display the detail of a policy échoue"/, "a failure at no step names none");
-    assert.match(refused, /<button type="submit" form="defect-report" class="btn primary">/);
+    assert.match(refused, /<button class="oq-button oq-button-primary" type="submit" form="defect-report">/);
     // A test that did not fail last has no defect to report.
     assert.doesNotMatch(textOf(screen({ value: EXECUTIONS.slice(1) }, { value: TESTS }, DETAIL.path, {}, { hash })), /Signaler l’anomalie/);
   });

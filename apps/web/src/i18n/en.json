@@ -1328,7 +1328,6 @@
     },
     "report": {
       "title": "Report the defect",
-      "of": "From the test “{{title}}”, at its last failure.",
       "titleField": "Title",
       "fails": "{{title}} fails",
       "failsAt": "{{title}} fails at step {{step}}",
@@ -1343,7 +1342,10 @@
       "kept": "The defect is kept by the instance and linked to the test; marked fixed, it waits for the test to pass again.",
       "cancel": "Cancel",
       "confirm": "Create the defect",
-      "incomplete": "Give the defect a title."
+      "incomplete": "Give the defect a title.",
+      "lead": "From the test, at its last failure.",
+      "failed": "Failed",
+      "lastFailure": "At its last failure · execution of {{date}}"
     },
     "failing_one": "One test failed, as of the execution of {{date}}.",
     "failing_other": "{{count}} tests failed, as of the execution of {{date}}.",
@@ -1352,7 +1354,13 @@
     "blocks": "keeps it from passing",
     "emptyFailing_one": "No open defect, but a test failed",
     "emptyFailing_other": "No open defect, but {{count}} tests failed",
-    "since": "Since the execution of {{date}}."
+    "since": "Since the execution of {{date}}.",
+    "severityWords": {
+      "S1": "blocking",
+      "S2": "major",
+      "S3": "minor",
+      "S4": "cosmetic"
+    }
   },
   "test": {
     "reading": "Reading the test",
