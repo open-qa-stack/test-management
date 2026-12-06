@@ -87,7 +87,7 @@
       "campaign": "Campaign",
       "applications": "Applications",
       "discovery": "Discovery",
-      "running": "Execution that runs",
+      "running": "Launch an execution",
       "review": "To review",
       "defects": "Defects",
       "memory": "Memory",
@@ -2104,7 +2104,7 @@
   "running": {
     "title": "Execution that runs",
     "badge": "Running",
-    "since": "Execution that runs since {{date}}",
+    "since": "since {{time}}",
     "preparing": "Preparing the tests…",
     "progress": "{{finished}} / {{total}} tests",
     "finished": "Tests that ended",
@@ -2609,5 +2609,34 @@
   },
   "dates": {
     "at": "{{day}} at {{time}}"
+  },
+  "launcher": {
+    "title": "Launch an execution",
+    "lead": "The tests of the repository, run as they are on an environment.",
+    "which": "Which tests",
+    "whichNote": "All, those of a view, or a selection",
+    "scopes": {
+      "all": "All",
+      "failing": "Failing",
+      "never_run": "Never run"
+    },
+    "noTest": "No test in this view.",
+    "where": "Where",
+    "whereNote": "The environment of the applications",
+    "only": "{{name}} only",
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "summary": "Summary",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "testsOn_one": "{{count}} test on {{environment}}",
+    "testsOn_other": "{{count}} tests on {{environment}}",
+    "asTheyAre": "Without an agent: the tests run as they are in the repository.",
+    "launch_one": "Launch the test",
+    "launch_other": "Launch the {{count}} tests",
+    "pending": "Sending…",
+    "reading": "Reading the tests of the repository",
+    "readingNote": "They show as soon as the instance answered.",
+    "launchNone": "No test to launch"
   }
 }

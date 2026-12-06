@@ -17,6 +17,7 @@ import { isExecutionView, type ExecutionView } from "./executions/execution-view
 import { executionsHref, isExecutionsSize, type ExecutionsFilter } from "./executions/executions-paths.ts";
 import { ExecutionsPage } from "./executions/executions-page.tsx";
 import { LaunchPage } from "./executions/launch-page.tsx";
+import { isLaunchScope, type LaunchScope } from "./executions/launch-selection.ts";
 import { ResultPage } from "./executions/result-page.tsx";
 import { TracePage } from "./executions/trace-page.tsx";
 import { KnowledgePage } from "./knowledge/knowledge-page.tsx";
@@ -86,11 +87,11 @@ type Shown =
         | "memory"
         | "more"
         | "campaigns"
-        | "running"
         | "no_session"
         | "nowhere";
     }
   | { readonly screen: "campaign"; readonly id: string }
+  | { readonly screen: "running"; readonly scope?: LaunchScope }
   | { readonly screen: "executions"; readonly filter: ExecutionsFilter; readonly before?: string }
   | { readonly screen: "execution"; readonly id: string; readonly view?: ExecutionView; readonly search?: string }
   | { readonly screen: "result"; readonly id: string; readonly path: string; readonly step?: number }
@@ -164,7 +165,7 @@ export function isTrace(route: Route): boolean {
 function executionsShown(part: string | undefined, query: Route["query"]): Shown | undefined {
   const { id, path, before, view, q: search } = query;
   if (part === undefined) return { screen: "executions", filter: filterOf(query), ...(given(before) ? { before } : {}) };
-  if (part === "running") return { screen: "running" };
+  if (part === "running") return { screen: "running", ...(isLaunchScope(query["scope"]) ? { scope: query["scope"] } : {}) };
   if (part === "view" && given(id)) return { screen: "execution", id, ...(isExecutionView(view) ? { view } : {}), ...(given(search) ? { search } : {}) };
   if (part === "result" && given(id) && given(path)) return { screen: "result", id, path, ...stepOf(query["step"]) };
   if (part === "trace" && given(id) && given(path)) return { screen: "trace", id, path };
@@ -282,7 +283,7 @@ function Screen(props: ConsoleProps): ReactNode {
         />
       );
     case "running":
-      return <LaunchPage project={name} />;
+      return <LaunchPage project={name} {...(shown.scope === undefined ? {} : { scope: shown.scope })} />;
     case "execution":
       return (
         <ExecutionPage

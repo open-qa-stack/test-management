@@ -21,7 +21,6 @@ import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { campaignHref } from "../campaigns/campaigns-paths.ts";
 import { hrefTo } from "../routing/route.ts";
-import { TESTS_PATH } from "../tests/tests-paths.ts";
 import { LaunchAdvance } from "./launch-advance.tsx";
 import { repositoryTestsOf, type RepositoryTestOf } from "./execution-results.tsx";
 import { campaignText, environmentText, executionDuration, launchOrigin, launchText } from "./execution-text.ts";
@@ -361,7 +360,7 @@ export function ExecutionsScreen({
       title={title}
       actions={
         <span className="exec-launch">
-          <Button variant="primary" icon="play" href={hrefTo(TESTS_PATH)}>
+          <Button variant="primary" icon="play" href={hrefTo(RUNNING_PATH)}>
             {t("executions.launch")}
           </Button>
         </span>

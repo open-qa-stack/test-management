@@ -231,9 +231,13 @@ describe("the console", () => {
     assert.match(consoleAt("#/agent?request=Repair+it", { project: PROJECT }), /<textarea [^>]*>Repair it<\/textarea>/);
   });
 
-  it("shows the execution that runs at its address", () => {
-    assert.match(pageOf(consoleAt("#/executions/running", { project: PROJECT })), /Exécution en cours Lecture de l’exécution/);
-    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Exécution en cours · Open QA Stack");
+  it("shows the launch of tests at its address, with the tests the address names", () => {
+    assert.match(
+      pageOf(consoleAt("#/executions/running", { project: PROJECT })),
+      /Lancer une exécution Les tests du dépôt, joués tels quels sur un environnement\. Lecture des tests du dépôt/,
+    );
+    assert.match(pageOf(consoleAt("#/executions/running?scope=failing", { project: PROJECT })), /Lancer une exécution/);
+    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Lancer une exécution · Open QA Stack");
   });
 
   it("shows the campaigns and one campaign at their addresses, which read them from the instance", () => {

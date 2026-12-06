@@ -35,7 +35,7 @@ describe("the executions of the tests", () => {
   it("leads to the launch of the tests, and says it reads the executions until the instance listed them, and why it could not", () => {
     assert.equal(textOf(screen({})), "Exécutions Lancer une exécution Lecture des exécutions Elles apparaissent dès que l’instance a répondu.");
     assert.match(textOf(screen({ unread: "L’instance ne répond pas." })), /Lecture des exécutions L’instance ne répond pas\.$/);
-    assert.equal(linksOf(screen({}))[0], "#/tests");
+    assert.equal(linksOf(screen({}))[0], "#/executions/running");
   });
 
   it("says the instance keeps no execution yet, and none of a filter once narrowed to it", () => {

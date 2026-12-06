@@ -87,7 +87,7 @@
       "campaign": "Campagne",
       "applications": "Applications",
       "discovery": "Découverte",
-      "running": "Exécution en cours",
+      "running": "Lancer une exécution",
       "review": "À relire",
       "defects": "Anomalies",
       "memory": "Mémoire",
@@ -2104,7 +2104,7 @@
   "running": {
     "title": "Exécution en cours",
     "badge": "En cours",
-    "since": "Exécution en cours depuis le {{date}}",
+    "since": "depuis {{time}}",
     "preparing": "Préparation des tests…",
     "progress": "{{finished}} / {{total}} tests",
     "finished": "Tests terminés",
@@ -2609,5 +2609,34 @@
   },
   "dates": {
     "at": "{{day}} à {{time}}"
+  },
+  "launcher": {
+    "title": "Lancer une exécution",
+    "lead": "Les tests du dépôt, joués tels quels sur un environnement.",
+    "which": "Quels tests",
+    "whichNote": "Tous, ceux d’une vue, ou une sélection",
+    "scopes": {
+      "all": "Tous",
+      "failing": "En échec",
+      "never_run": "Jamais exécutés"
+    },
+    "noTest": "Aucun test dans cette vue.",
+    "where": "Où",
+    "whereNote": "L’environnement des applications",
+    "only": "{{name}} seulement",
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "summary": "Récapitulatif",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "testsOn_one": "{{count}} test sur {{environment}}",
+    "testsOn_other": "{{count}} tests sur {{environment}}",
+    "asTheyAre": "Sans agent : les tests sont joués tels qu’ils sont dans le dépôt.",
+    "launch_one": "Lancer le test",
+    "launch_other": "Lancer les {{count}} tests",
+    "pending": "Envoi…",
+    "reading": "Lecture des tests du dépôt",
+    "readingNote": "Ils apparaissent dès que l’instance a répondu.",
+    "launchNone": "Aucun test à lancer"
   }
 }

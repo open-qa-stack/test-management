@@ -944,11 +944,41 @@ describe("the code of the console is covered in full", () => {
         await page.waitForURL(/#\/executions\?size=50$/);
         await page.getByLabel("Par page").selectOption("");
         await page.waitForURL(/#\/executions$/);
+        // Tests are launched as they are: a view, the applications ticked, an environment; once refused, then followed to the execution they kept.
+        // Without a configuration, no environment is offered; once it is read, its environments are.
+        instance.unconfigured = true;
+        await page.getByRole("link", { name: "Lancer une exécution" }).click();
+        await page.waitForURL(/#\/executions\/running$/);
+        const launcher = page.locator(".launch-layout");
+        await launcher
+          .getByText("Aucun test à lancer")
+          .or(launcher.getByRole("button", { name: /^Lancer/ }))
+          .first()
+          .waitFor();
+        instance.unconfigured = false;
+        await page.evaluate(() => (window.location.hash = "#/executions"));
+        await page.getByRole("link", { name: "Lancer une exécution" }).click();
+        await launcher.getByRole("radio").first().waitFor();
+        await launcher.getByRole("checkbox").first().uncheck();
+        await launcher.getByRole("checkbox").first().check();
+        await launcher.getByRole("link", { name: /^En échec/ }).click();
+        await page.waitForURL(/#\/executions\/running\?scope=failing$/);
+        await launcher.getByRole("link", { name: /^Tous/ }).click();
+        await page.waitForURL(/#\/executions\/running$/);
+        await launcher.getByRole("radio").first().check();
+        instance.refusal = "launch_refused";
+        await launcher.getByRole("button", { name: /^Lancer (les \d+ tests|le test)$/ }).click();
+        await launcher.getByRole("alert").waitFor();
+        await launcher.getByRole("button", { name: /^Lancer (les \d+ tests|le test)$/ }).click();
+        await page.getByText(/^depuis \d\d:\d\d/).waitFor();
+        instance.launches = { last: { ...instance.launches.running!, endedAt: "2026-11-20T10:02:00.000Z", execution: EXECUTIONS[0]!.id } };
+        await page.waitForURL(`**/#/executions/view?id=${EXECUTIONS[0]!.id}`);
+        await page.goto("http://console.test/#/executions");
         // The launch that runs is followed to the execution it kept, which opens in its place.
         const running = { startedAt: "2026-11-20T09:01:00.000Z", environment: "local", paths: [DETAIL] };
         instance.launches = { running };
         await page.getByRole("link", { name: /En cours/ }).click();
-        await page.getByText("Exécution en cours depuis").waitFor();
+        await page.getByText(/^depuis \d\d:\d\d/).waitFor();
         instance.launches = { last: { ...running, endedAt: "2026-11-20T09:02:00.000Z", execution: EXECUTIONS[0]!.id } };
         await page.waitForURL(`**/#/executions/view?id=${EXECUTIONS[0]!.id}`);
         await page.goto("http://console.test/#/executions");
