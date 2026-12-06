@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mark, Monogram } from "../src/index.ts";
+import { IconTile, Mark, Monogram } from "../src/index.ts";
 
 const meta = {
   title: "Foundations/Mark",
@@ -54,5 +54,17 @@ export const Monograms: StoryObj<typeof Monogram> = {
       <Monogram kind="application" category={6} name="Portal" decorative />
       <Monogram kind="person" name="Quentin" />
     </span>
+  ),
+};
+
+/** The tiles of the sources of the knowledge: an icon each, on a neutral tile of the size of a monogram. */
+export const IconTiles: StoryObj<typeof IconTile> = {
+  render: () => (
+    <div style={{ display: "flex", gap: "var(--space-3)" }}>
+      <IconTile icon="document" />
+      <IconTile icon="database" />
+      <IconTile icon="folder" />
+      <IconTile icon="code" />
+    </div>
   ),
 };

@@ -246,3 +246,15 @@
 .oq-monogram-light-waiting {
   background: var(--warn);
 }
+
+.oq-icon-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--picture);
+  height: var(--picture);
+  border-radius: var(--radius-card);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}

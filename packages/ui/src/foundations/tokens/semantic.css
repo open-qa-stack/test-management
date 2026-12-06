@@ -14,6 +14,8 @@
   --text: var(--stone-900);
   --text-2: var(--stone-700);
   --text-3: var(--stone-500);
+  /* What reads second on the ink of a bar, as the note of a selection. */
+  --on-ink-2: var(--stone-300);
 
   /* The one action a screen leads to, and the links. */
   --primary: var(--blue-600);
@@ -93,8 +95,11 @@
   --space-1: var(--size-1);
   --space-1-5: var(--size-1-5);
   --space-2: var(--size-2);
+  --space-2-5: var(--size-2-5);
   --space-3: var(--size-3);
+  --space-3-5: var(--size-3-5);
   --space-4: var(--size-4);
+  --space-4-5: var(--size-4-5);
   --space-5: var(--size-5);
   --space-6: var(--size-6);
   --space-8: var(--size-8);

@@ -63,6 +63,8 @@ const DRAWINGS = {
   send: '<path d="M4 12l16-8-6 16-3-7z"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',
+  note: '<path d="M4 5h16v11H9l-5 4z"/>',
+  folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
 } as const;
 
 /** The name of an icon of the design system. */

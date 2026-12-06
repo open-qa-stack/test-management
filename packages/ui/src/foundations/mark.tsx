@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icon.tsx";
 
 /**
  * What the agents are at, as the mark tells it: available, at work, waiting for a person, done with failures, done
@@ -97,6 +98,27 @@ export function Monogram(props: MonogramProps): ReactNode {
     <span className={`oq-monogram oq-monogram-${size} ${hueOf(props)}`} {...(decorative ? { "aria-hidden": "true" } : { role: "img", "aria-label": name })}>
       <span className="oq-monogram-face" data-initials={initials} />
       {light !== undefined && <span className={`oq-monogram-light oq-monogram-light-${light}`} />}
+    </span>
+  );
+}
+
+/** What a tile of an icon needs. */
+export interface IconTileProps {
+  /** The icon it holds. */
+  readonly icon: IconName;
+}
+
+/**
+ * An icon on a neutral tile of the size of a monogram, which stands for a thing that has no colour of its own nor a
+ * state to tell, as a source of the knowledge.
+ *
+ * @param props - The icon.
+ * @returns The tile.
+ */
+export function IconTile({ icon }: IconTileProps): ReactNode {
+  return (
+    <span className="oq-icon-tile" aria-hidden="true">
+      <Icon name={icon} />
     </span>
   );
 }

@@ -60,6 +60,27 @@ describe("a field", () => {
   });
 });
 
+describe("the search of a list", () => {
+  it("is a search named by its label, a magnifier before it", () => {
+    assert.match(
+      storyHtml("field / SearchList"),
+      /^<label class="oq-search"><svg[^>]*>.*<\/svg><input type="search" aria-label="Chercher" placeholder="Chercher" value="quote"\/><\/label>$/,
+    );
+  });
+});
+
+describe("a card to tick", () => {
+  it("is ticked from its title and description, its foot apart, and framed once ticked", () => {
+    const cards = storyHtml("field / ChoiceCards");
+    assert.match(
+      cards,
+      /^<div[^>]*><div class="oq-choice-card oq-choice-card-on"><label class="oq-choice-pick" for="([^"]+)">.*<input id="\1" class="oq-choice-input" type="checkbox" name="domain" checked=""/,
+    );
+    assert.match(cards, /<\/label><div class="oq-choice-foot"><span class="oq-tag">2 applications<\/span>/);
+    assert.match(cards, /<div class="oq-choice-card"><label/);
+  });
+});
+
 describe("the mark", () => {
   it("stacks a card for each task at work, three at most, only while the agents work", () => {
     const cards = (html: string): number => html.split('class="oq-mark-card').length - 1;
@@ -87,6 +108,13 @@ describe("the mark", () => {
   });
 });
 
+describe("a tile of an icon", () => {
+  it("holds its icon on a neutral tile, hidden from assistive technologies as the words beside it name it", () => {
+    assert.match(storyHtml("mark / IconTiles"), /^<div[^>]*><span class="oq-icon-tile" aria-hidden="true"><svg/);
+    assert.equal(storyHtml("mark / IconTiles").split('class="oq-icon-tile"').length - 1, 4);
+  });
+});
+
 describe("a row of a list", () => {
   it("ends on a chevron when it leads somewhere, unless told not to, and stands without inset in a list of its own", () => {
     assert.match(storyHtml("rows / Leading"), /class="oq-row-chevron"/);
@@ -98,6 +126,11 @@ describe("a row of a list", () => {
 });
 
 describe("what leads elsewhere", () => {
+  it("makes a whole card a link when it leads somewhere, and a section otherwise", () => {
+    assert.match(storyHtml("card / Link"), /^<a class="oq-card oq-card-md oq-card-link" href="#\/applications\/policy-management"><header/);
+    assert.match(storyHtml("card / TitleOnly"), /^<section class="oq-card oq-card-md">/);
+  });
+
   it("marks the filter, the tab and the step in force", () => {
     assert.match(storyHtml("navigation / FilterRow"), /href="#\/watch" aria-current="true">À regarder<span class="oq-filter-count">3/);
     assert.match(storyHtml("navigation / TabRow"), /aria-current="page"/);
@@ -139,6 +172,15 @@ describe("a panel and a dialog", () => {
     assert.match(panel, /<footer class="oq-overlay-foot">/);
     assert.doesNotMatch(storyHtml("overlays / PanelBare"), /oq-overlay-foot|oq-overlay-description/);
     assert.match(storyHtml("overlays / Confirmation"), /<dialog class="oq-dialog" open=""/);
+  });
+});
+
+describe("the bar of a selection", () => {
+  it("says what is selected in strong words, then its note, before its actions", () => {
+    assert.match(
+      storyHtml("overlays / Selection"),
+      /<span class="oq-selection-text"><strong>Sélection modifiée<\/strong><span class="oq-selection-note"> pas encore enregistrée<\/span><\/span><span class="oq-selection-actions">/,
+    );
   });
 });
 
