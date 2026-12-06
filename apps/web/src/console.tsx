@@ -34,7 +34,7 @@ import { nameApplications } from "./applications/application-names.ts";
 import { busyOf } from "./shell/agents-mark.tsx";
 import { Shell, type ShellMenu } from "./shell/shell.tsx";
 import type { MenuCounts } from "./shell/navigation.ts";
-import { EmptyState } from "./ui/empty-state.tsx";
+import { EmptyState } from "@open-qa-stack/ui";
 import { Page } from "./ui/page.tsx";
 
 /** What the console is drawn from. */
@@ -218,7 +218,6 @@ function Screen(props: ConsoleProps): ReactNode {
   // Every screen names an application as the project does; drawing the screen again names it anew.
   nameApplications(project?.applications ?? []);
   const shown = shownOf(props);
-  const back = <a href={hrefTo("/agent")}>{t("console.back")}</a>;
   switch (shown.screen) {
     case "entry":
       return (
@@ -309,9 +308,19 @@ function Screen(props: ConsoleProps): ReactNode {
           : [{ label: name }, { label: titleOf(shown.screen) }];
       return (
         <Page crumbs={crumbs} title={titleOf(shown.screen)}>
-          <EmptyState title={t(`console.${words}.title`)} action={back}>
-            {t(`console.${words}.body`)}
-          </EmptyState>
+          <div className="console-notice">
+            <EmptyState
+              state={shown.screen === "opening" ? "busy" : "empty"}
+              title={t(`console.${words}.title`)}
+              actions={
+                <a className={shown.screen === "no_session" ? "btn primary" : "btn"} href={hrefTo("/agent")}>
+                  {t("console.back")}
+                </a>
+              }
+            >
+              {t(`console.${words}.body`)}
+            </EmptyState>
+          </div>
         </Page>
       );
     }

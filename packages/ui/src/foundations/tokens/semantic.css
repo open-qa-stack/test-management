@@ -16,6 +16,8 @@
   --text-3: var(--stone-500);
   /* The faintest text, which says nothing by itself: the dot between two facts, the chevron of a folder. */
   --text-4: var(--stone-400);
+  /* What reads second on the ink of a bar, as the note of a selection. */
+  --on-ink-2: var(--stone-300);
 
   /* The one action a screen leads to, and the links. */
   --primary: var(--blue-600);

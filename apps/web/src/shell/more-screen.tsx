@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { Icon } from "@open-qa-stack/ui";
 import { hrefTo } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
-import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { summariesOf, type MoreFacts } from "./more-facts.ts";
 import { MORE } from "./navigation.ts";
@@ -26,7 +26,9 @@ export function MoreScreen({ project, facts }: { readonly project: string; reado
           <div className="more-list">
             {group.entries.map((entry) => (
               <a key={entry.key} className="more-link" href={hrefTo(entry.path)}>
-                <Icon name={entry.icon} />
+                <span className="more-tile">
+                  <Icon name={entry.icon} />
+                </span>
                 <span className="more-text">
                   <span>{t(`shell.entries.${entry.key}`)}</span>
                   {summaries[entry.key] !== undefined && <small>{summaries[entry.key]}</small>}

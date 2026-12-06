@@ -50,7 +50,7 @@ describe("the shell", () => {
     assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Rechercher… ⌘K Recette Agent /);
     assert.match(
       html,
-      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><\/div><a class="side-search" href="#\/\?find=open"/,
+      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><span class="side-project-sort"><svg[^>]*><path d="M8 9l4-4 4 4M8 15l4 4 4-4"\/><\/svg><\/span><\/a><\/div><a class="side-search" href="#\/\?find=open"/,
     );
     assert.match(html, /<\/aside><main class="shell-page"><p>page<\/p><\/main><nav class="tabs" aria-label="Onglets">.*<\/nav><\/div>$/);
   });
@@ -116,7 +116,7 @@ describe("the shell", () => {
     );
     assert.doesNotMatch(closed, /<dialog/);
     const open = shell("#/review?id=a&keys=open");
-    assert.match(open, /<dialog class="side-panel" aria-labelledby="shell-shortcuts">/);
+    assert.match(open, /<dialog class="side-panel centred" aria-labelledby="shell-shortcuts">/);
     assert.match(open, /<a class="side-panel-close" href="#\/review\?id=a"/);
     assert.match(
       textOf(open.slice(open.indexOf("<dialog"))),
@@ -129,12 +129,12 @@ describe("the shell", () => {
     );
   });
 
-  it("has a button beside the mark of the menu that folds it to its icons and unfolds it, when it is given one, and none otherwise", () => {
+  it("has a button at the foot of the menu, beside the help, that folds it to its icons and unfolds it, when it is given one, and none otherwise", () => {
     const toggle = (): void => undefined;
     const unfolded = shell("#/", { menu: { folded: false, toggle } });
     assert.match(
       unfolded,
-      /<div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
+      /<kbd class="oq-kbd">\?<\/kbd><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
     );
     const folded = shell("#/", { menu: { folded: true, toggle } });
     assert.match(folded, /^<div class="shell folded">/);

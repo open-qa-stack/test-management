@@ -9,3 +9,12 @@
   background: var(--primary-soft);
   color: var(--primary);
 }
+
+/* A neutral tile, at the size of a monogram, for a thing with no colour of its own. */
+.oq-icon-tile-neutral {
+  width: var(--picture);
+  height: var(--picture);
+  border-radius: var(--radius-card);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}

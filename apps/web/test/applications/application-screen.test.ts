@@ -71,7 +71,7 @@ describe("the page of an application", () => {
     const html = page("#/applications/shop?panel=account%3A0");
     assert.match(
       html,
-      /<dialog class="side-panel" aria-labelledby="application-panel-title"><header class="side-panel-head"><h2 id="application-panel-title">Compte clerk<\/h2><a class="side-panel-close" href="#\/applications\/shop" aria-label="Fermer">/,
+      /<dialog class="side-panel" aria-labelledby="application-panel-title"><header class="side-panel-head"><div class="side-panel-title"><h2 id="application-panel-title">Compte clerk<\/h2><p class="side-panel-hint">[^<]+<\/p><\/div><a class="side-panel-close" href="#\/applications\/shop" aria-label="Fermer">/,
     );
     for (const variable of ["SHOP_USER", "SHOP_PASSWORD"]) assert.match(html, new RegExp(`id="secret-${variable}"`));
     assert.ok(bears(html, "/applications/0/authentication/accounts/0/passwordEnv", 'value="SHOP_PASSWORD"', 'class="mono"'));

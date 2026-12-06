@@ -76,20 +76,25 @@ export function Dialog(props: OverlayProps): ReactNode {
 export interface SelectionBarProps {
   /** What the selection is, or what is left to do with it. */
   readonly children: ReactNode;
+  /** What says more of it, in a lighter text after it. */
+  readonly note?: ReactNode;
   /** What can be done with it, the primary action last. */
   readonly actions: ReactNode;
 }
 
 /**
- * The bar that stays at the bottom of a page while a selection is made, with what can be done with it.
+ * The bar that stays at the bottom of a page, at its centre, while a selection is made, with what can be done with it.
  *
  * @param props - The words and the actions.
  * @returns The bar.
  */
-export function SelectionBar({ children, actions }: SelectionBarProps): ReactNode {
+export function SelectionBar({ children, note, actions }: SelectionBarProps): ReactNode {
   return (
     <div className="oq-selection-bar" role="region" aria-live="polite">
-      <span className="oq-selection-text">{children}</span>
+      <span className="oq-selection-text">
+        <strong>{children}</strong>
+        {note !== undefined && <span className="oq-selection-note"> {note}</span>}
+      </span>
       <span className="oq-selection-actions">{actions}</span>
     </div>
   );

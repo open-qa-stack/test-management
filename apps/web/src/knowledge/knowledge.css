@@ -53,68 +53,60 @@
 .knowledge-mapping {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4) var(--pad);
 }
 
 .knowledge-mapping-text {
   display: grid;
-  gap: var(--space-1);
 }
 
 .knowledge-mapping-text p {
   margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.knowledge-mapping-icon {
+  display: none;
+  color: var(--ok);
 }
 
 .knowledge-mapping .remap .btn {
   flex: 1;
-  min-height: calc(var(--space-8) + var(--space-3));
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
 }
 
-/* The sources of each application, a card each: one under the other on a phone, side by side as many as the width takes. */
+/* The sources of each application, a card each: one under the other on a phone, two by two from a desktop. */
 .knowledge-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--column-narrow) / 2)), 1fr));
+  gap: var(--gap-turn);
   align-items: start;
 }
 
-.knowledge-group > .hd {
-  display: flex;
-  align-items: center;
-  background: var(--surface-soft);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+@media (min-width: 1100px) {
+  .knowledge-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.knowledge-group > .hd .right {
-  margin-left: auto;
-  color: var(--text-3);
-  font-size: var(--type-small);
-  font-weight: var(--weight-regular);
-}
-
-.knowledge-row {
-  min-height: calc(var(--space-8) + var(--space-6));
-}
-
-.knowledge-row .mono {
-  overflow-wrap: anywhere;
-}
-
-.knowledge-go {
-  display: inline-flex;
-  color: var(--text-3);
-  transform: rotate(-90deg);
+/* The word that opens a source, in the colour of a link, at the end of its row. */
+.knowledge-open {
+  color: var(--primary);
+  font-weight: var(--weight-medium);
 }
 
 @media (min-width: 720px) {
   .knowledge-mapping {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
+    gap: var(--space-3-5);
   }
 
-  .knowledge-mapping .remap .btn {
-    min-width: calc(var(--space-12) * 4);
+  .knowledge-mapping-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .knowledge-mapping-icon {
+    display: flex;
   }
 }

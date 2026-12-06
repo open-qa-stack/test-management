@@ -276,29 +276,32 @@ describe("the code of the console is covered in full", () => {
         await page.getByLabel("Chercher").fill("risk");
         await page.waitForURL(/#\/memory\?q=risk$/);
         await page.getByText("Create the customers by the API, never by the screens.").waitFor({ state: "detached" });
-        await page.getByLabel("Type").selectOption("instruction");
+        await page.getByRole("link", { name: "Consignes" }).click();
         await page.waitForURL(/#\/memory\?type=instruction&q=risk$/);
         await page.getByLabel("Chercher").fill("");
         await page.waitForURL(/#\/memory\?type=instruction$/);
-        await page.getByLabel("Type").selectOption("");
-        await page.waitForURL(/#\/memory$/);
-        // A type chosen in the list narrows the view, every type again once the first choice is taken.
-        await page.getByLabel("Type").selectOption("correction");
-        await page.waitForURL(/#\/memory\?type=correction$/);
-        await page.getByLabel("Type").selectOption("");
+        await page.getByRole("link", { name: "Tous les types" }).click();
         await page.waitForURL(/#\/memory$/);
         // From a view narrowed to a type, a lesson is kept to an application, and the panel closes on that view.
-        await page.getByLabel("Type").selectOption("instruction");
+        await page.getByRole("link", { name: "Consignes" }).click();
         await page.waitForURL(/#\/memory\?type=instruction$/);
         await page.getByRole("link", { name: "Ajuster « Never test the risk report. »" }).click();
         await page.getByRole("dialog").getByLabel("Portée").selectOption("customer-management");
         await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
         await page.waitForURL(/#\/memory\?type=instruction$/);
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        // A line is set aside from its card: a refusal says why, and once taken the line leaves the view.
+        instance.refusal = "invalid_request";
+        await page.getByRole("button", { name: "Mettre de côté « Never test the risk report. »" }).click();
+        await page.getByRole("alert").waitFor();
+        await page.getByRole("button", { name: "Mettre de côté « Never test the risk report. »" }).click();
+        await page.getByText("Never test the risk report.").waitFor({ state: "detached" });
         assert.deepEqual(instance.sent, [
           { text: "Never test the risk report.", target: "all", active: true },
           { id: "l1", change: { text: "Create the customers by the API, never by the screens.", application: null, target: "design", active: true } },
           { id: "m1", change: { text: "The quote screens bear data-testid in quote-*.", active: false } },
           { id: "l4", change: { text: "Never test the risk report.", application: "customer-management", target: "all", active: true } },
+          { id: "l4", change: { active: false } },
         ]);
       },
       instance.api,
@@ -601,13 +604,13 @@ describe("the code of the console is covered in full", () => {
         await step.getByRole("button", { name: "Enregistrer" }).click();
         await step.waitFor({ state: "detached" });
         await page.getByText("Read the amounts of the policy", { exact: true }).waitFor();
-        // On a wide screen, the panel is a drawer at the right, which Cancel closes without a change.
+        // On a wide screen, the panel is a drawer that floats at the right, off the edges, which Cancel closes without a change.
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.getByRole("link", { name: "Modifier l’étape 1" }).click();
         const first = page.getByRole("dialog", { name: "Étape 1" });
         await settled(first);
         const drawer = (await first.boundingBox())!;
-        assert.ok(drawer.x > 720 && drawer.x + drawer.width === 1440 && drawer.height === 900, `the drawer is at ${JSON.stringify(drawer)}`);
+        assert.ok(drawer.x > 720 && drawer.x + drawer.width === 1432 && drawer.y === 8 && drawer.height === 884, `the drawer is at ${JSON.stringify(drawer)}`);
         await first.getByRole("link", { name: "Annuler" }).click();
         await first.waitFor({ state: "detached" });
         assert.deepEqual(instance.changes, [
@@ -1241,16 +1244,16 @@ describe("the code of the console is covered in full", () => {
         // The test repository is read again into the instance, which tells what it brought.
         await page.getByRole("button", { name: "Relire le dépôt de tests" }).click();
         await page.getByRole("status").filter({ hasText: "Dépôt de tests relu" }).waitFor();
-        // The settings of an expert are folded: those of the model, then those of the autonomy.
-        await page
-          .locator("details", { has: page.getByLabel("Attente d’une réponse, en secondes") })
-          .locator("summary")
-          .click();
+        // The settings of an expert open under the buttons of the card of the model: a model for each role, then what an expert tunes.
+        await page.getByRole("button", { name: "Un modèle par rôle…" }).click();
+        await page.locator("#config-model-roles").waitFor();
+        await page.getByRole("button", { name: "Réglages avancés…" }).click();
         await page.getByLabel("Attente d’une réponse, en secondes").fill("90");
         await page.getByRole("button", { name: "Tester la connexion" }).last().click();
         await page.getByRole("status").filter({ hasText: "Choisissez un modèle dans la liste" }).waitFor();
-        await page.getByLabel("Connexion au modèle").selectOption("Autre serveur (adresse à saisir)");
-        await page.getByLabel("Connexion au modèle").selectOption("Compte GitHub de cette machine (Copilot)");
+        await page.getByLabel("Autre serveur (adresse à saisir)").check();
+        await page.getByLabel("Compte GitHub de cette machine (Copilot)").check();
+        await page.getByRole("button", { name: "Réglages avancés…" }).click();
         await page.getByLabel(/^Autonome/).check();
         await page.getByLabel("Entre applications").check();
         await page.getByRole("button", { name: "Annuler les modifications" }).click();

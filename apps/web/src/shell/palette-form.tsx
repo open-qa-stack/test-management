@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
+import { Icon, Kbd } from "@open-qa-stack/ui";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo, parseRoute } from "../routing/route.ts";
 import { HOME_PATH } from "./navigation.ts";
@@ -19,14 +20,15 @@ function search(event: FormEvent<HTMLFormElement>): void {
 
 /**
  * The field of the palette, which has the focus as it opens: Enter searches what it holds, and, once searched, asks
- * the agents for it.
+ * the agents for it. From a tablet, the key that closes it stands at its end, a way out to press.
  *
- * @param props - The words searched so far.
+ * @param props - The words searched so far, and the address that closes the palette.
  * @returns The form.
  */
-export function PaletteForm({ words }: { readonly words: string }): ReactNode {
+export function PaletteForm({ words, close }: { readonly words: string; readonly close: string }): ReactNode {
   return (
     <form className="palette-form" role="search" onSubmit={search}>
+      <Icon name="search" size={20} />
       <input
         key={words}
         type="search"
@@ -36,6 +38,30 @@ export function PaletteForm({ words }: { readonly words: string }): ReactNode {
         placeholder={t("shell.palette.placeholder")}
         data-autofocus=""
       />
+      <a className="palette-escape" href={close} aria-label={t("panel.close")}>
+        <Kbd>{t("shell.palette.escape")}</Kbd>
+      </a>
     </form>
+  );
+}
+
+/**
+ * The keys of the palette, at its foot from a tablet: Enter searches, then asks the agents; Escape closes.
+ *
+ * @returns The keys.
+ */
+export function PaletteKeys(): ReactNode {
+  return (
+    <p className="palette-keys">
+      <span>
+        <Kbd>↵</Kbd> {t("shell.palette.keys.search")}
+      </span>
+      <span>
+        <Kbd>↵</Kbd> <Kbd>↵</Kbd> {t("shell.palette.keys.ask")}
+      </span>
+      <span>
+        <Kbd>{t("shell.palette.escape")}</Kbd> {t("shell.palette.keys.close")}
+      </span>
+    </p>
   );
 }

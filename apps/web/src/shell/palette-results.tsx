@@ -25,14 +25,15 @@ export function PaletteResults({ words }: { readonly words: string }): ReactNode
   const screens = NAVIGATION.flatMap((group) => group.entries).filter((entry) => holds(t(`shell.entries.${entry.key}`), asked));
   return (
     <div className="palette-results">
+      {asked !== "" && <h3 className="grp">{t("shell.palette.ask")}</h3>}
       {asked !== "" && (
         <a className="palette-result palette-ask" href={hrefTo(HOME_PATH, { request: asked })}>
           <span className="palette-icon">
             <Icon name="agent" />
           </span>
           <span className="palette-text">
-            <b>{t("shell.palette.ask")}</b>
-            <span className="small muted">« {asked} »</span>
+            <b>{t("shell.palette.asked", { words: asked })}</b>
+            <span className="small muted">{t("shell.palette.askedNote")}</span>
           </span>
           <Kbd>↵</Kbd>
         </a>

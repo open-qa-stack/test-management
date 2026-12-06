@@ -64,7 +64,15 @@
       "ask": "Demander aux agents",
       "screens": "Écrans",
       "none": "Aucun écran ne correspond : Entrée en fait une demande aux agents.",
-      "words": "Un écran, ou une demande aux agents"
+      "words": "Un écran, ou une demande aux agents",
+      "asked": "« {{words}} » comme demande aux agents",
+      "askedNote": "Ouvre une session avec ce texte",
+      "escape": "Échap",
+      "keys": {
+        "search": "rechercher",
+        "ask": "demander aux agents",
+        "close": "fermer"
+      }
     }
   },
   "console": {
@@ -627,13 +635,15 @@
       "visionHint": "les agents voient les captures des écrans",
       "visionTold": "la liste indique que ce modèle lit les images",
       "roles": {
-        "title": "Avancé : un modèle par rôle",
+        "title": "Un modèle par rôle",
         "hint": "Par la même connexion. Un rôle laissé tel quel utilise le modèle ci-dessus.",
         "same": "Même modèle que ci-dessus",
         "cartographer": "Cartographie",
         "designer": "Conception des tests",
-        "reviewer": "Relecture des tests"
-      }
+        "reviewer": "Relecture des tests",
+        "open": "Un modèle par rôle…"
+      },
+      "advancedOpen": "Réglages avancés…"
     },
     "secret": {
       "model_key": "Clé",
@@ -852,7 +862,7 @@
       "save": "Enregistrer",
       "history": "Historique et copies des réglages",
       "secrets": "Les valeurs tapées ici — clé, chaînes de connexion, mots de passe — restent sur l’ordinateur où tourne l’outil, hors du dépôt de tests et de la base. Une variable d’environnement l’emporte : c’est le chemin d’une CI.",
-      "lead": "Les réglages d’Open QA Stack. Les applications testées et les connaissances que lisent les agents ont leurs propres écrans.",
+      "lead": "Les réglages d’Open QA Stack. Les applications et les connaissances ont leurs propres écrans.",
       "addApplication": "Ajouter une application",
       "parts": "Parties des réglages",
       "part": {
@@ -881,6 +891,12 @@
       "cancel": "Annuler",
       "add": "Ajouter une application",
       "title": "Applications",
+      "passedOf": "{{passed}} / {{total}}",
+      "passed_one": "test réussi",
+      "passed_other": "tests réussis",
+      "failed_one": "{{count}} échoué",
+      "failed_other": "{{count}} échoués",
+      "outcomes": "{{passed}} réussis, {{failed}} échoués, {{notRun}} jamais exécutés",
       "lead": "Les applications que testent les agents, chacune avec ses environnements et ses API.",
       "none": "Aucune configuration pour l’instant",
       "noneNote": "Configurez le projet : ses applications se déclarent au démarrage.",
@@ -978,6 +994,7 @@
     }
   },
   "knowledge": {
+    "open": "Ouvrir",
     "remap": {
       "all": "Tout cartographier à nouveau",
       "one": "Cartographier à nouveau",
@@ -1881,6 +1898,8 @@
     }
   },
   "discovery": {
+    "pickedOf": "sur {{total}} · {{labels}}",
+    "pickedNone": "sur {{total}} · cochez ceux à couvrir",
     "title": "Découverte",
     "reading": "Lecture de la cartographie",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
@@ -1896,13 +1915,13 @@
     "sourceCount_one": "{{count}} lue par la cartographie",
     "sourceCount_other": "{{count}} lues par la cartographie",
     "seeSources": "Voir chaque source",
-    "picked_zero": "Aucun domaine choisi sur {{total}}",
-    "picked_one": "1 domaine choisi sur {{total}}",
-    "picked_other": "{{count}} domaines choisis sur {{total}}",
+    "picked_zero": "Aucun domaine choisi",
+    "picked_one": "1 domaine choisi",
+    "picked_other": "{{count}} domaines choisis",
     "rename": "Renommer",
     "renameOne": "Renommer {{label}}",
-    "renameTitle": "Nom du domaine",
-    "renameLabel": "Nom",
+    "renameTitle": "Renommer le domaine",
+    "renameLabel": "Nom du domaine",
     "foundLabel": "La cartographie l’a nommé « {{label}} ».",
     "exclude": "Exclure",
     "excludeOne": "Exclure {{label}}",
@@ -1925,7 +1944,8 @@
     "noMatch": "Aucun domaine ne correspond",
     "noMatchNote": "Cherchez d’autres mots.",
     "more": "Actions du domaine",
-    "moreOne": "Actions du domaine {{label}}"
+    "moreOne": "Actions du domaine {{label}}",
+    "renameKept": "Le nom reste le vôtre : une prochaine cartographie ne le remplace pas."
   },
   "harness": {
     "configurationValid": "La configuration est valide ; la session vise l’environnement {{environment}}.",
@@ -2106,8 +2126,12 @@
     }
   },
   "memory": {
+    "restoreNamed": "Reprendre « {{text}} »",
+    "restore": "Reprendre",
+    "setAsideNamed": "Mettre de côté « {{text}} »",
+    "setAside": "Mettre de côté",
     "title": "Mémoire",
-    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant. Reformulez, changez la portée, mettez de côté sans supprimer.",
+    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant.",
     "reading": "Lecture de la mémoire",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
     "add": "Ajouter une consigne",
@@ -2170,8 +2194,7 @@
     "notedBy": "Noté par un agent · {{date}}",
     "more_one": "Afficher l’autre",
     "more_other": "Afficher les {{count}} autres",
-    "search": "Chercher",
-    "searchHint": "Un mot de la consigne"
+    "search": "Chercher"
   },
   "page": {
     "back": "Retour à {{screen}}"
@@ -2273,10 +2296,14 @@
       "show": "Reprendre",
       "recording": "enregistre"
     },
+    "closed": {
+      "title": "Aucun navigateur ouvert",
+      "note": "Choisissez une application et un environnement, puis « Ouvrir » : la page s’affiche ici, en direct, et vous agissez dessus."
+    },
     "recordings": {
       "title": "Enregistrements",
       "none": "Aucun enregistrement pour l’instant",
-      "noneNote": "Ouvrez un navigateur, puis « Enregistrer » : chaque geste devient une étape avec son code Playwright.",
+      "noneNote": "Ouvrez un navigateur puis « Enregistrer ».",
       "steps_one": "{{count}} étape",
       "steps_other": "{{count}} étapes",
       "show": "Voir les étapes",
@@ -2286,7 +2313,8 @@
         "target": "Application",
         "steps": "Étapes",
         "gestures": "Gestes"
-      }
+      },
+      "hint": "Chaque geste devient une étape avec son code Playwright"
     },
     "recording": {
       "title": "Enregistrement",

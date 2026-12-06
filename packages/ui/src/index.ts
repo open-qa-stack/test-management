@@ -6,7 +6,20 @@ export { Swatch, type SwatchProps } from "./foundations/swatch.tsx";
 // Components: the parts of a screen, which know nothing of what the console is about.
 export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./components/button.tsx";
 export { Card, Overline, type CardProps } from "./components/card.tsx";
-export { Checkbox, Field, RadioCard, Select, TextArea, TextInput, type Choice, type FieldProps } from "./components/field.tsx";
+export {
+  Checkbox,
+  ChoiceCard,
+  Field,
+  RadioCard,
+  SearchField,
+  Select,
+  TextArea,
+  TextInput,
+  type Choice,
+  type ChoiceCardProps,
+  type FieldProps,
+  type SearchFieldProps,
+} from "./components/field.tsx";
 export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from "./components/figures.tsx";
 export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
