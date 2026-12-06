@@ -285,23 +285,121 @@
   color: var(--text-2);
 }
 
+/* The setting up stands alone: the navigation of the console is not shown until the project exists. */
+.shell:has(.first-use) > :is(.top, .shell-sidebar, .tabs) {
+  display: none;
+}
+
+.shell:has(.first-use) {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell:has(.first-use) > .shell-page {
+  flex: 1;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A column at the centre of the window: the product, the steps, the card of the step, what moves between them. */
+.first-use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(100%, var(--column-narrow));
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter);
+}
+
+.first-use-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.first-use-brand > span {
+  display: grid;
+}
+
+.first-use-brand b {
+  font-size: var(--type-heading);
+}
+
+/* Each step a bar over its name, coloured up to the step the person is at. */
 .first-use-steps {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-4);
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--text-3);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+}
+
+.first-use-steps li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.first-use-steps li::before {
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  content: "";
+}
+
+.first-use-steps li.done {
+  color: var(--text);
+}
+
+.first-use-steps li.done::before {
+  background: var(--primary);
 }
 
 .first-use-steps [aria-current="step"] {
-  color: var(--text);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
+}
+
+.first-use-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-7);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+}
+
+.first-use-card h1 {
+  margin: 0;
 }
 
 .first-use-lead {
   max-width: 60ch;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.first-use-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.first-use-actions .btn.primary {
+  margin-left: auto;
+}
+
+.first-use-note {
+  margin: 0;
+  text-align: center;
 }
 
 .first-use-summary {

@@ -1846,7 +1846,8 @@
     "saving": "Enregistrement…"
   },
   "firstUse": {
-    "crumb": "Démarrer",
+    "brand": "Démarrer un projet",
+    "unwritten": "Rien n’est écrit avant la dernière étape.",
     "steps": "Étapes de la mise en place",
     "start": "Commencer",
     "back": "Retour",

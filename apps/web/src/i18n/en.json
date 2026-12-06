@@ -1846,7 +1846,8 @@
     "saving": "Keeping…"
   },
   "firstUse": {
-    "crumb": "Get started",
+    "brand": "Start a project",
+    "unwritten": "Nothing is written before the last step.",
     "steps": "Steps of the setting up",
     "start": "Start",
     "back": "Back",
