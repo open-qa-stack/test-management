@@ -12,6 +12,7 @@ export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./c
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
 export { OutcomeIcon, type OutcomeIconProps } from "./components/outcome-icon.tsx";
+export { Disclosure, type DisclosureProps } from "./components/disclosure.tsx";
 export { Tree, TreeHeading, TreeItem, type TreeItemProps, type TreeProps } from "./components/tree.tsx";
 export { Count, Kbd, OutcomeBadge, Status, Tag, type Outcome, type StatusTone } from "./components/status.tsx";
 

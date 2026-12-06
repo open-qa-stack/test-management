@@ -148,7 +148,13 @@ describe("what leads elsewhere", () => {
     assert.doesNotMatch(storyHtml("navigation / FilterRow"), /oq-filters-segmented/);
     const ruled = storyHtml("navigation / StepsRuled");
     assert.match(ruled, /<ol class="oq-steps oq-steps-down oq-steps-ruled" aria-label="Ce que vérifie le test"><li class="oq-step oq-step-failed">/);
-    assert.doesNotMatch(storyHtml("navigation / StepsDown"), /oq-steps-ruled/);
+    assert.match(ruled, /<span class="oq-step-trailing"><a class="btn ghost sm" href="#\/tests\/view\?step=1"/);
+    assert.doesNotMatch(storyHtml("navigation / StepsDown"), /oq-steps-ruled|oq-step-trailing/);
+    assert.match(
+      storyHtml("disclosure / Folded"),
+      /^<details class="oq-disclosure"><summary class="oq-disclosure-summary">.*<span class="oq-disclosure-title">Détails techniques<\/span><span class="oq-disclosure-hint">code, étiquettes, fichier<\/span><\/summary>/,
+    );
+    assert.match(storyHtml("disclosure / Open"), /^<details class="oq-disclosure" open="">/);
   });
 
   it("leads a figure or a row to what it counts", () => {

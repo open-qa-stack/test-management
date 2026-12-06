@@ -72,7 +72,6 @@ const STEPS = [
 /** The steps of a procedure, down a note. */
 export const StepsDown: StoryObj<typeof Steps> = { render: () => <Steps label="Comment se fait une campagne" steps={STEPS} /> };
 
-/** The steps of an assistant, across its head. */
 /** The steps of a test, ruled off one from another, the one it failed at in the tone of the failure. */
 export const StepsRuled: StoryObj<typeof Steps> = {
   render: () => (
@@ -87,6 +86,11 @@ export const StepsRuled: StoryObj<typeof Steps> = {
             <span key="ko">Non conforme : la plus récente porte le n° 16.</span>,
           ],
           state: "failed",
+          trailing: (
+            <a className="btn ghost sm" href="#/tests/view?step=1" aria-label="Modifier l’étape 1">
+              ✎
+            </a>
+          ),
         },
         { title: "Ouvrir la demande n° 1 de la liste", description: "Non jouée, l’étape 1 a échoué", state: "todo" },
       ]}
@@ -94,4 +98,5 @@ export const StepsRuled: StoryObj<typeof Steps> = {
   ),
 };
 
+/** The steps of an assistant, across its head. */
 export const StepsAcross: StoryObj<typeof Steps> = { render: () => <Steps label="Étapes de la mise en place" direction="across" steps={STEPS} /> };

@@ -219,7 +219,12 @@
   min-width: 0;
 }
 
-.oq-steps-ruled .oq-step-description {
+.oq-steps-ruled .oq-step-trailing {
+  flex: none;
+  margin-left: auto;
+}
+
+.oq-step-description {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-75);

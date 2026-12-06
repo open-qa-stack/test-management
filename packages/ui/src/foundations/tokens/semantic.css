@@ -145,6 +145,8 @@
   /* A row that says a thing on two lines, as a test in a list; a segment of a segmented control. */
   --row-double: var(--size-13);
   --segment: var(--size-7);
+  /* The head of a card folded on its title. */
+  --fold: var(--size-11-5);
   --keyline: calc(var(--picture) + var(--space-3));
 
   /* The columns: the sidebar, the rail it folds to, the thread, the entry, the drawer of a look, the measures. */

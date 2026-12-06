@@ -13,6 +13,7 @@
 @import "./components/rows.css";
 @import "./components/outcome-icon.css";
 @import "./components/tree.css";
+@import "./components/disclosure.css";
 @import "./components/overlays.css";
 @import "./patterns/page-header.css";
 @import "./patterns/states.css";

@@ -97,6 +97,8 @@ export function Segmented({ name, label, choices, defaultValue }: SegmentedProps
 export interface Step {
   readonly title: ReactNode;
   readonly description?: ReactNode;
+  /** What stands at its right end, such as the button that changes its text. */
+  readonly trailing?: ReactNode;
   /** Where it stands: done, the one being taken, or to come; or, as the step of a test, the one it failed at. */
   readonly state: "done" | "current" | "todo" | "failed";
 }
@@ -120,13 +122,14 @@ export interface StepsProps {
 export function Steps({ steps, label, direction = "down", ruled = false }: StepsProps): ReactNode {
   return (
     <ol className={ruled ? `oq-steps oq-steps-${direction} oq-steps-ruled` : `oq-steps oq-steps-${direction}`} aria-label={label}>
-      {steps.map(({ title, description, state }, rank) => (
+      {steps.map(({ title, description, trailing, state }, rank) => (
         <li key={rank} className={`oq-step oq-step-${state}`} {...(state === "current" ? { "aria-current": "step" } : {})}>
           <span className="oq-step-number">{rank + 1}</span>
           <span className="oq-step-text">
             <span className="oq-step-title">{title}</span>
             {description !== undefined && <span className="oq-step-description">{description}</span>}
           </span>
+          {trailing !== undefined && <span className="oq-step-trailing">{trailing}</span>}
         </li>
       ))}
     </ol>
