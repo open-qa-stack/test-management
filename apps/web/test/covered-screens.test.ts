@@ -631,15 +631,17 @@ describe("the code of the console is covered in full", () => {
       ["src/executions/trace-page.tsx"],
       async (page) => {
         await page.goto(`http://console.test/#/executions/result?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}`);
-        await page.getByRole("link", { name: "Ouvrir la trace Playwright" }).click();
+        await page.getByRole("link", { name: "Ouvrir en grand", exact: true }).click();
         await page.waitForURL(/#\/executions\/trace\?id=/);
         await page.locator("iframe.trace-frame").waitFor();
         assert.equal(await page.locator(".shell-sidebar").count(), 0, "a trace has no menu");
         await page.getByRole("link", { name: "Contexte du test" }).click();
-        await page.waitForURL(/context=hidden/);
+        await page.waitForURL(/context=shown/);
+        await page.locator(".trace-context").waitFor();
+        await page.getByRole("link", { name: "Contexte du test" }).click();
         await page.locator(".trace-context").waitFor({ state: "detached" });
         await page.getByRole("link", { name: "Revenir au résultat" }).click();
-        await page.getByRole("link", { name: "Ouvrir la trace Playwright" }).waitFor();
+        await page.getByRole("link", { name: "Ouvrir en grand", exact: true }).waitFor();
       },
       new ListedInstance().api,
     );
@@ -649,6 +651,8 @@ describe("the code of the console is covered in full", () => {
 
   it("runs every line of the pages of the campaigns when they are used in the browser: plan one, fix its tests, launch them, close it", async () => {
     const instance = new ListedInstance();
+    // A defect keeps another campaign from passing: none of this one's.
+    instance.defects = [{ ...DEFECTS.items[0]!, blocks: [{ id: "c1", name: "Recette 4.2" }] }];
     const [list, one] = await app().measure(
       ["src/campaigns/campaigns-page.tsx", "src/campaigns/campaign-page.tsx"],
       async (page) => {
@@ -677,7 +681,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("searchbox", { name: "Filtrer par mots" }).fill("zzz");
         await page.getByText("Aucun test ne correspond à ces filtres.").waitFor();
         await page.getByRole("searchbox", { name: "Filtrer par mots" }).fill("");
-        await page.getByRole("button", { name: "Cocher les tests affichés", exact: true }).click();
+        await page.getByRole("button", { name: /^Cocher (les \d+|le test) affichés?$/ }).click();
         await page.getByRole("checkbox", { name: /Display the detail of a policy/ }).uncheck();
         await page.getByRole("checkbox", { name: /Display the detail of a policy/ }).check();
         instance.refusal = "campaign_refused";
@@ -701,7 +705,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("La campagne refuse ce changement").waitFor();
         await page.getByRole("button", { name: "Clôturer", exact: true }).click();
         await page.getByRole("button", { name: "Clôturer la campagne" }).click();
-        await page.getByText("Clôturée le").waitFor();
+        await page.locator(".campaign-said").getByText("Clôturée").waitFor();
         // Once the configuration is read again, the form offers the environments it declares.
         instance.unconfigured = false;
         await page.evaluate(() => (window.location.hash = "#/campaigns?panel=plan"));
@@ -719,7 +723,10 @@ describe("the code of the console is covered in full", () => {
       ["src/campaigns/schedules-page.tsx"],
       async (page) => {
         await page.goto("http://console.test/#/campaigns");
-        await page.getByText("Aucun lancement planifié.").waitFor();
+        await page.getByText("Aucun lancement planifié").waitFor();
+        // The form waits in a panel the head of the section opens, and closes once the launch is scheduled.
+        await page.getByRole("link", { name: "Planifier un lancement" }).click();
+        await page.getByRole("dialog", { name: "Planifier un lancement" }).waitFor();
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Nuit");
         await page.locator('.schedule-plan select[name="day"]').selectOption("monday");
         instance.scheduleRefusal = "schedule_refused";
@@ -727,19 +734,21 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("La planification est refusée").waitFor();
         await page.getByRole("button", { name: "Planifier", exact: true }).click();
         await page.getByText("Le lundi à 03:00").waitFor();
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        await page.getByRole("link", { name: "Planifier un lancement" }).click();
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Recette");
-        await page.locator('.schedule-plan select[name="what"]').selectOption("c1");
+        await page.getByRole("radio", { name: /Campagne Recette 4\.2/ }).check();
         await page.getByRole("button", { name: "Planifier", exact: true }).click();
-        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor();
+        await page.locator(".oq-row", { hasText: "Campagne Recette 4.2" }).waitFor();
         await page.getByRole("button", { name: "Mettre en pause" }).first().click();
         await page.getByRole("button", { name: "Reprendre" }).waitFor();
         await page.getByRole("button", { name: "Reprendre" }).click();
         await page.getByRole("button", { name: "Supprimer" }).first().click();
-        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor({ state: "detached" });
+        await page.locator(".oq-row", { hasText: "Campagne Recette 4.2" }).waitFor({ state: "detached" });
         // The environment is typed while the configuration cannot be read.
         instance.unconfigured = true;
         await page.evaluate(() => (window.location.hash = "#/agent"));
-        await page.evaluate(() => (window.location.hash = "#/campaigns"));
+        await page.evaluate(() => (window.location.hash = "#/campaigns?panel=schedule"));
         await page.locator('.schedule-plan input[name="environment"]').fill("");
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Tout");
         await page.getByRole("button", { name: "Planifier", exact: true }).click();
@@ -784,7 +793,11 @@ describe("the code of the console is covered in full", () => {
   });
 
   it("gives the viewer and the context of the test the window under the bar, from a tablet", async () => {
-    const page = await app().open(1280, `#/executions/trace?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}`, new ListedInstance().api);
+    const page = await app().open(
+      1280,
+      `#/executions/trace?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}&context=shown`,
+      new ListedInstance().api,
+    );
     try {
       const frame = page.locator("iframe.trace-frame");
       await frame.waitFor();
@@ -887,7 +900,7 @@ describe("the code of the console is covered in full", () => {
       await page.locator(".exec-card").first().waitFor();
       assert.equal(await overflowOf(page), 0);
       await page.goto(`http://console.test/#/executions/view?id=${EXECUTIONS[0]!.id}`);
-      await page.locator(".tests-row").first().waitFor();
+      await page.locator(".exec-result-line:not(.exec-result-head)").first().waitFor();
       assert.equal(await overflowOf(page), 0);
     } finally {
       await page.close();
@@ -901,9 +914,16 @@ describe("the code of the console is covered in full", () => {
     ] as const) {
       const page = await app().open(width, "#/executions", new ListedInstance().api);
       try {
-        const card = page.locator(".exec-card").first();
-        const what = (await card.locator(".exec-card-what").boundingBox())!;
-        const result = (await card.locator(".exec-card-result").boundingBox())!;
+        const card = page.locator(".exec-card", { has: page.locator(".exec-card-score") }).first();
+        await card.waitFor();
+        // Both boxes read at once, again until laid out, as the list may draw its cards anew while what it shows comes in.
+        const boxesOf = (): Promise<DOMRect[]> =>
+          card.evaluate((element) =>
+            [".exec-card-head", ".exec-card-score"].map((part) => element.querySelector(part)!.getBoundingClientRect().toJSON() as DOMRect),
+          );
+        let boxes = await boxesOf();
+        while (boxes.some(({ width }) => width === 0)) boxes = await boxesOf();
+        const [what, result] = boxes as [DOMRect, DOMRect];
         assert.equal(result.x >= what.x + what.width && result.y < what.y + what.height, beside, `${width} ${JSON.stringify({ what, result })}`);
         assert.equal(await overflowOf(page), 0);
       } finally {
@@ -921,10 +941,11 @@ describe("the code of the console is covered in full", () => {
         await page.goto("http://console.test/#/executions/view?id=gone");
         await page.getByText("L’instance ne garde plus cette exécution.").waitFor();
         await page.goto("http://console.test/#/executions");
-        const outcome = page.getByLabel("Résultat");
         const period = page.getByLabel("Période");
-        await outcome.selectOption("failing");
+        await page.getByRole("link", { name: "Avec un échec" }).click();
         await page.waitForURL(/#\/executions\?outcome=failing$/);
+        // A filter that is a link is in force once the page is drawn again from its address.
+        await page.locator('a[aria-current="true"]', { hasText: "Avec un échec" }).waitFor();
         await period.selectOption("week");
         await page.waitForURL(/#\/executions\?outcome=failing&period=week$/);
         await page.getByRole("link", { name: /Plus anciennes/ }).click();
@@ -935,8 +956,9 @@ describe("the code of the console is covered in full", () => {
         await page.getByLabel("Origine").selectOption("");
         await page.waitForURL(/#\/executions\?outcome=failing&period=week$/);
         // Choosing a filter opens its first page; the first choice of a list keeps every execution.
-        await outcome.selectOption("");
+        await page.getByRole("link", { name: "Toutes", exact: true }).click();
         await page.waitForURL(/#\/executions\?period=week$/);
+        await page.locator('a[aria-current="true"]', { hasText: "Toutes" }).waitFor();
         await period.selectOption("");
         await page.waitForURL(/#\/executions$/);
         await page.getByLabel(/^Campagne/).selectOption({ index: 1 });
@@ -946,11 +968,41 @@ describe("the code of the console is covered in full", () => {
         await page.waitForURL(/#\/executions\?size=50$/);
         await page.getByLabel("Par page").selectOption("");
         await page.waitForURL(/#\/executions$/);
+        // Tests are launched as they are: a view, the applications ticked, an environment; once refused, then followed to the execution they kept.
+        // Without a configuration, no environment is offered; once it is read, its environments are.
+        instance.unconfigured = true;
+        await page.getByRole("link", { name: "Lancer une exécution" }).click();
+        await page.waitForURL(/#\/executions\/running$/);
+        const launcher = page.locator(".launch-layout");
+        await launcher
+          .getByText("Aucun test à lancer")
+          .or(launcher.getByRole("button", { name: /^Lancer/ }))
+          .first()
+          .waitFor();
+        instance.unconfigured = false;
+        await page.evaluate(() => (window.location.hash = "#/executions"));
+        await page.getByRole("link", { name: "Lancer une exécution" }).click();
+        await launcher.getByRole("radio").first().waitFor();
+        await launcher.getByRole("checkbox").first().uncheck();
+        await launcher.getByRole("checkbox").first().check();
+        await launcher.getByRole("link", { name: /^En échec/ }).click();
+        await page.waitForURL(/#\/executions\/running\?scope=failing$/);
+        await launcher.getByRole("link", { name: /^Tous/ }).click();
+        await page.waitForURL(/#\/executions\/running$/);
+        await launcher.getByRole("radio").first().check();
+        instance.refusal = "launch_refused";
+        await launcher.getByRole("button", { name: /^Lancer (les \d+ tests|le test)$/ }).click();
+        await launcher.getByRole("alert").waitFor();
+        await launcher.getByRole("button", { name: /^Lancer (les \d+ tests|le test)$/ }).click();
+        await page.getByText(/^depuis \d\d:\d\d/).waitFor();
+        instance.launches = { last: { ...instance.launches.running!, endedAt: "2026-11-20T10:02:00.000Z", execution: EXECUTIONS[0]!.id } };
+        await page.waitForURL(`**/#/executions/view?id=${EXECUTIONS[0]!.id}`);
+        await page.goto("http://console.test/#/executions");
         // The launch that runs is followed to the execution it kept, which opens in its place.
         const running = { startedAt: "2026-11-20T09:01:00.000Z", environment: "local", paths: [DETAIL] };
         instance.launches = { running };
         await page.getByRole("link", { name: /En cours/ }).click();
-        await page.getByText("Exécution en cours depuis").waitFor();
+        await page.getByText(/^depuis \d\d:\d\d/).waitFor();
         instance.launches = { last: { ...running, endedAt: "2026-11-20T09:02:00.000Z", execution: EXECUTIONS[0]!.id } };
         await page.waitForURL(`**/#/executions/view?id=${EXECUTIONS[0]!.id}`);
         await page.goto("http://console.test/#/executions");

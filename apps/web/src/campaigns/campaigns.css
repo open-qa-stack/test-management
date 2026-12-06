@@ -1,45 +1,28 @@
-/* The campaigns: the form that plans one beside their list, and the screen of one. */
-.campaigns-layout {
+/*
+ * The campaigns: what one is while there is none, their list, and the panels that plan one and schedule a launch; then
+ * the screen of one.
+ */
+.campaign-steps {
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+/* The panel that plans a campaign: what it is, the steps of a campaign on the sheet, then the form. */
+.campaign-panel-lead {
+  margin: 0 0 var(--space-4);
+  color: var(--text-3);
+}
+
+.campaign-plan-steps {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.campaign-plan,
+.schedule-plan {
   display: grid;
   gap: var(--space-4);
-}
-
-@media (min-width: 1100px) {
-  .campaigns-layout {
-    grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  /* Once a campaign exists, the list takes the width: the form waits in its panel. */
-  .campaigns-layout.listed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* In its panel, the form stands on the panel itself, under the steps of a campaign. */
-.side-panel .campaign-plan {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-
-.side-panel .campaign-plan-title {
-  display: none;
-}
-
-.campaign-plan {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--pad);
-}
-
-.campaign-plan-head {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.campaign-plan-head p {
-  margin: 0;
 }
 
 .campaign-plan-title {
@@ -48,101 +31,134 @@
   line-height: var(--leading-heading);
 }
 
-.campaign-field {
+/* What says more of a campaign, folded under a link, its fields two by two. */
+.campaign-more-fields {
   display: grid;
-  gap: var(--space-2);
-  font-weight: var(--weight-medium);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  padding-top: var(--space-4);
 }
 
-/* The fields and the button of the form take the height of a thumb, on every screen. */
-.campaign-plan .campaign-field :is(input, select),
-.campaign-plan > .btn {
-  min-height: calc(var(--space-8) + var(--space-3));
-  font-weight: var(--weight-regular);
-}
-
-.campaign-plan > .btn {
-  margin-top: var(--space-2);
-  font-weight: var(--weight-strong);
-}
-
-/* How a campaign is made, its steps numbered, the one the form is at filled. */
-.campaign-steps {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.campaign-steps li {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.campaign-step-number {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-pill);
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
-}
-
-.campaign-steps [aria-current="step"] .campaign-step-number {
-  background: var(--primary);
-  color: var(--on-brand);
-}
-
-.campaign-step-text {
-  display: grid;
-  color: var(--text-2);
-}
-
-.campaign-step-text b {
-  color: var(--text);
+.campaign-more-fields > :last-child {
+  grid-column: 1 / -1;
 }
 
 .campaign-refusal {
   color: var(--ko);
 }
 
-.campaign-row,
-.campaign-result {
-  min-height: var(--tap);
+/* The campaigns, as a table that reads as cards on a phone, as one from a desktop. */
+.campaigns-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.campaign-row-side {
+.campaigns-table thead {
+  display: none;
+}
+
+.campaigns-table tr {
   display: grid;
-  justify-items: end;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1-5) var(--space-3);
+  padding: var(--space-3-5) var(--space-5);
+  border-top: var(--hairline) solid var(--line-soft);
 }
 
-.campaign-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
+.campaigns-table tbody tr:first-child {
+  border-top: 0;
 }
 
-.campaign-facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+.campaigns-table td:first-child,
+.campaigns-table td:nth-child(5) {
+  grid-column: 1 / -1;
 }
 
-.campaign-counts {
-  padding: var(--space-3) var(--inset);
+.campaign-row-environment,
+.campaign-row-tests {
+  display: none;
+}
+
+.campaign-row-name {
+  display: block;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.campaign-row-name:hover {
+  color: var(--primary);
+}
+
+.campaign-row-when,
+.campaign-row-note {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.campaign-row-verdict {
+  text-align: right;
+}
+
+.campaign-row-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.campaign-row-progress .campaign-bar {
+  width: 100%;
+  height: var(--space-1-5);
+}
+
+@media (min-width: 960px) {
+  .campaigns-table thead {
+    display: table-header-group;
+  }
+
+  .campaigns-table tr {
+    display: table-row;
+  }
+
+  .campaign-row-environment,
+  .campaign-row-tests {
+    display: table-cell;
+  }
+
+  .campaigns-table th,
+  .campaigns-table td {
+    padding: var(--space-3-5) var(--space-2-5);
+    border-top: var(--hairline) solid var(--line-soft);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .campaigns-table th {
+    padding-block: var(--space-4) var(--space-2-5);
+    border-top: 0;
+    color: var(--text-3);
+    font-size: var(--type-small);
+    font-weight: var(--weight-regular);
+  }
+
+  .campaigns-table th:first-child,
+  .campaigns-table td:first-child {
+    padding-left: var(--space-5);
+  }
+
+  .campaigns-table th:last-child,
+  .campaigns-table td:last-child {
+    padding-right: var(--space-5);
+    text-align: right;
+  }
+
+  .campaigns-table td:nth-child(5) {
+    width: var(--column-progress);
+  }
 }
 
 /* What may be said of a campaign when it is planned, folded. */
-.campaign-more > .campaign-field {
-  margin-top: var(--space-3);
-}
-
 .campaign-more > summary {
   display: flex;
   align-items: center;
@@ -177,56 +193,8 @@
   vertical-align: middle;
 }
 
-.campaign-bar.wide {
-  display: flex;
-  width: 100%;
-  height: var(--space-3);
-}
-
 .verdict-part.not_run {
   background: transparent;
-}
-
-.campaign-row-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.campaign-progress {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--pad);
-}
-
-.campaign-progress-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.campaign-progress-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.campaign-launch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--primary);
-}
-
-.campaign-launch-bar {
-  flex: 1 1 var(--space-12);
-  height: var(--space-2);
-  accent-color: var(--primary);
 }
 
 .campaign-spinner {
@@ -250,35 +218,224 @@
   }
 }
 
-/* The life of a campaign as steps: those it went through, the one it is at, those to come. */
-.campaign-lifecycle {
+/* What a campaign says under its name: its state, then its facts parted by middle dots. */
+.campaign-said {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.campaign-said > span:not(:first-child) + span::before {
+  content: "·";
+  margin-right: var(--space-3);
+  color: var(--text-3);
+}
+
+/* How far a campaign went, the launch that runs and what keeps it from passing, side by side from a desktop. */
+.campaign-summaries {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 960px) {
+  .campaign-summaries {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+
+.campaign-summary {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.campaign-summary-label {
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+.campaign-summary-counts {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  font-size: var(--type-small);
+}
+
+.campaign-launch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.campaign-launch-text {
+  display: grid;
+  flex: 1;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.campaign-launch-note {
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+/* What keeps a campaign from passing: each failure led by its severity or its qualification. */
+.campaign-blockers {
+  display: grid;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--text-3);
 }
 
-.campaign-lifecycle li + li::before {
-  content: "›";
-  margin-right: var(--space-2);
-  color: var(--text-3);
+.campaign-blocker {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
 }
 
-.campaign-lifecycle .done {
+.campaign-blocker:hover b {
+  text-decoration: underline;
+}
+
+.campaign-blocker-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.campaign-blocker-note {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+/* The tests of a campaign: what came of each, its title and the defect that blocks it, its applications, when it ran. */
+.campaign-result {
+  display: grid;
+  grid-template-columns: var(--column-outcome) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--inset);
+  border-top: var(--hairline) solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.campaign-result:hover {
+  background: var(--surface-soft);
+}
+
+.campaign-result-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.campaign-result-text b {
+  font-weight: var(--weight-medium);
+}
+
+.campaign-result-defect {
+  font-size: var(--type-small);
+}
+
+.campaign-result-applications,
+.campaign-result-when {
+  grid-column: 2;
   color: var(--text-2);
+  font-size: var(--type-small);
 }
 
-.campaign-lifecycle .current {
-  color: var(--primary);
-  font-weight: var(--weight-strong);
+.campaign-result-applications {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 
-.campaign-verdict {
+@media (min-width: 960px) {
+  .campaign-result {
+    grid-template-columns: var(--column-outcome) minmax(0, 1fr) var(--column-application) var(--column-change);
+  }
+
+  .campaign-result-applications,
+  .campaign-result-when {
+    grid-column: auto;
+  }
+
+  .campaign-result-when {
+    text-align: right;
+  }
+}
+
+/* The life of a campaign as steps across its card, joined by rules, then what closes it. */
+.campaign-lifecycle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.campaign-lifecycle ol {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campaign-lifecycle li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--column-application);
+}
+
+.campaign-lifecycle li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: var(--hairline);
+  background: var(--line);
+}
+
+.campaign-life-mark {
+  display: inline-flex;
   flex: none;
-  min-width: calc(var(--space-12) + var(--space-6));
+  align-items: center;
+  justify-content: center;
+  width: var(--picture);
+  height: var(--picture);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+}
+
+.campaign-life-done .campaign-life-mark {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.campaign-life-current .campaign-life-mark {
+  background: var(--primary-faint);
+  color: var(--primary);
+}
+
+.campaign-life-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.campaign-life-text b {
+  font-weight: var(--weight-medium);
+}
+
+.campaign-life-note {
+  color: var(--text-3);
+  font-size: var(--type-small);
 }
 
 .campaign-confirm {
@@ -288,167 +445,150 @@
   gap: var(--space-2);
 }
 
-/* The choice of the tests of a planned campaign: the filters, what is shown ticked at once, the tests, then the choice kept. */
-.campaign-composer {
-  display: grid;
+.campaign-confirm-question {
+  font-size: var(--type-small);
 }
 
-.campaign-composer-head,
-.campaign-composer-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--inset);
+/* The choice of the tests of a planned campaign: how many are chosen, the filters, then the tests, each to tick. */
+.campaign-composer-count {
+  white-space: nowrap;
 }
 
-.campaign-composer-foot {
-  position: sticky;
-  bottom: 0;
-  border-top: var(--hairline) solid var(--line);
-  background: var(--surface);
+.campaign-composer-count b {
+  font-weight: var(--weight-strong);
 }
 
 .campaign-composer-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
-  padding: 0 var(--inset) var(--space-3);
-}
-
-.campaign-composer-criterion {
-  display: grid;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .campaign-composer-words {
-  flex: 1 1 var(--measure);
-}
-
-.campaign-composer-criterion input,
-.campaign-composer-criterion select {
-  min-height: var(--tap);
-  padding: 0 var(--space-2);
-  border: var(--hairline) solid var(--field-line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--type-reading);
+  flex: 0 1 var(--column-application);
 }
 
 .campaign-composer-bulk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--inset);
+  margin-left: auto;
+}
+
+.campaign-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
   border-top: var(--hairline) solid var(--line);
-  border-bottom: var(--hairline) solid var(--line);
-  background: var(--surface-soft);
-}
-
-.campaign-composer-bulk .muted {
-  margin-right: auto;
-}
-
-.campaign-composer-list {
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.campaign-composer-test {
-  align-items: flex-start;
-  min-height: var(--tap);
   cursor: pointer;
 }
 
-.campaign-composer-test input {
-  margin-top: var(--space-1);
+.campaign-pick input {
+  width: var(--space-4-5);
+  height: var(--space-4-5);
+  margin: var(--space-1) 0 0;
+  accent-color: var(--primary);
 }
 
-.campaign-composer-test .grow {
+.campaign-pick-text {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
 
-.campaign-composer-test.ticked {
-  background: var(--primary-faint);
+.campaign-pick-text b {
+  font-weight: var(--weight-medium);
 }
 
-.campaign-composer-facets {
-  display: flex;
-  flex-wrap: wrap;
+.campaign-pick-where {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.campaign-pick-level,
+.campaign-pick-applications {
+  grid-column: 2;
+}
+
+.campaign-pick-applications {
+  display: grid;
   gap: var(--space-1);
+  font-size: var(--type-small);
+}
+
+@media (min-width: 960px) {
+  .campaign-pick {
+    grid-template-columns: auto minmax(0, 1fr) auto var(--column-application);
+  }
+
+  .campaign-pick-level,
+  .campaign-pick-applications {
+    grid-column: auto;
+  }
 }
 
 .campaign-composer-empty {
-  padding: var(--space-4) var(--inset);
-}
-
-.campaign-row-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1);
-}
-
-/* What keeps a campaign from passing: the summary under its head, then each failure with its qualification at its right. */
-.campaign-blockers-summary {
   margin: 0;
-  padding: 0 var(--inset) var(--space-2);
+  padding: var(--space-4) 0;
+  color: var(--text-3);
 }
 
-.campaign-standing {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-/* The scheduled launches, under the campaigns: their rows, then the form that schedules another. */
-.schedules {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding: var(--pad);
-}
-
-.schedules > p {
+/* The scheduled launches, under the campaigns: their rows, or that there is none on the sheet. */
+.schedules-none {
   margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  color: var(--text-3);
+  text-align: center;
 }
 
-.schedule-row {
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  min-height: var(--tap);
-}
-
-.schedule-row .grow {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.schedule-row-actions {
+.schedule-clock {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  width: var(--picture);
+  height: var(--picture);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
 }
 
-.schedule-row-actions .btn,
-.schedule-plan .campaign-field :is(input, select),
-.schedule-plan > .btn {
-  min-height: var(--tap);
-}
-
-.schedule-plan {
+/* The time and the day of a launch, side by side. */
+.schedule-when {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  max-width: var(--measure);
-  padding-top: var(--space-3);
-  border-top: var(--hairline) solid var(--line);
+}
+
+.schedule-what {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedule-what legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-medium);
+}
+
+.schedule-note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+/* What came of the last launch of a schedule, at the right of its row, in the tone of a failure when one failed. */
+.schedule-last {
+  font-size: var(--type-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.schedule-last:hover {
+  text-decoration: underline;
 }

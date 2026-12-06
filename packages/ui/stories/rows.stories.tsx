@@ -76,6 +76,22 @@ export const FactList: StoryObj<typeof Facts> = {
   ),
 };
 
+/** Facts across, each value under its term, as what was said of a campaign. */
+export const FactsAcross: StoryObj<typeof Facts> = {
+  render: () => (
+    <div style={{ padding: "var(--space-4)" }}>
+      <Facts
+        direction="across"
+        items={[
+          { term: "Environnement", value: "local" },
+          { term: "Version visée", value: "4.3.0" },
+          { term: "Fenêtre", value: "du 15 au 19 déc." },
+        ]}
+      />
+    </div>
+  ),
+};
+
 /** A row of a queue set in, whose title runs on several lines, the number of remarks at its end. */
 export const Wrapped: Story = {
   args: {

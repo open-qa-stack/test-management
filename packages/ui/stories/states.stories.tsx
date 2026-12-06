@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, EmptyState, Notice } from "../src/index.ts";
+import { Button, EmptyState, Notice, OutcomeIcon } from "../src/index.ts";
 
 const meta = {
   title: "Patterns/Empty state",
@@ -26,6 +26,7 @@ export const Notices: StoryObj<typeof Notice> = {
     <div style={{ display: "grid", gap: "var(--space-3)" }}>
       <Notice
         tone="ko"
+        leading={<OutcomeIcon outcome="failed" />}
         action={
           <Button size="sm" href="#/tests?outcome=failed">
             Voir les 3 tests échoués

@@ -87,10 +87,10 @@ export function resultHref(id: string, path: string, step?: number): string {
  *
  * @param id - The identifier of the execution.
  * @param path - The path of the test, relative to the root of the test repository.
- * @param context - `hidden` for the trace without the context of the test beside it.
+ * @param context - `shown` for the trace with the context of the test beside it.
  * @returns The fragment to put in an `href`.
  */
-export function traceHref(id: string, path: string, context?: "hidden"): string {
+export function traceHref(id: string, path: string, context?: "shown"): string {
   return hrefTo(TRACE_PATH, { id, path, ...(context === undefined ? {} : { context }) });
 }
 
@@ -102,6 +102,16 @@ export function traceHref(id: string, path: string, context?: "hidden"): string 
  * @returns The address, on the origin of the console.
  */
 export function traceViewerSrc(id: string, path: string): string {
-  const trace = `${API_BASE}/tests/trace?${new URLSearchParams({ path, execution: id }).toString()}`;
-  return `${TRACE_VIEWER}?${new URLSearchParams({ trace }).toString()}`;
+  return `${TRACE_VIEWER}?${new URLSearchParams({ trace: traceFileSrc(id, path) }).toString()}`;
+}
+
+/**
+ * The address of the trace of a test in an execution, the file itself, as the instance serves it to download.
+ *
+ * @param id - The identifier of the execution.
+ * @param path - The path of the test, relative to the root of the test repository.
+ * @returns The address, on the origin of the console.
+ */
+export function traceFileSrc(id: string, path: string): string {
+  return `${API_BASE}/tests/trace?${new URLSearchParams({ path, execution: id }).toString()}`;
 }

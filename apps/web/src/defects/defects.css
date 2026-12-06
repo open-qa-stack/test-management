@@ -1,52 +1,13 @@
-/* The screen of the defects: the views, then a table that reads as cards on a phone. */
-.defects-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+/*
+ * The screen of the defects: the views, then a table that reads as cards on a phone, as one from a desktop. Until a
+ * defect is reported, a card says what to do.
+ */
+.defects-failing {
+  font-weight: var(--weight-medium);
+  text-decoration: none;
 }
 
-/* The views take the height of a thumb on every screen; the count of the chosen one reads lighter on its colour. */
-.defects-views .chip {
-  min-height: calc(var(--space-8) + var(--space-3));
-}
-
-.defects-views .chip.on .muted {
-  color: inherit;
-  opacity: 0.75;
-}
-
-/* A view without a defect: a card with a dashed edge, what to do, and the way to the tests that failed. */
-.defects-empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  padding: var(--pad);
-  border-style: dashed;
-  border-color: var(--line);
-}
-
-.defects-empty h2,
-.defects-empty p {
-  margin: 0;
-}
-
-.defects-empty h2 {
-  font-size: var(--type-heading);
-  line-height: var(--leading-heading);
-}
-
-.defects-empty p {
-  max-width: var(--measure);
-  color: var(--text-2);
-}
-
-.defects-empty .btn {
-  min-height: calc(var(--space-8) + var(--space-3));
-  margin-top: var(--space-2);
-  font-weight: var(--weight-strong);
-}
-
-.defects-table table {
+.defects-table {
   width: 100%;
   border-collapse: collapse;
 }
@@ -58,26 +19,51 @@
 .defects-table tr {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-top: var(--hairline) solid var(--line);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.defects-table tbody tr:first-child {
+  border-top: 0;
 }
 
 .defects-table td {
   overflow-wrap: anywhere;
 }
 
+.defects-reference {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+}
+
+.defects-title {
+  display: block;
+  font-weight: var(--weight-medium);
+}
+
+.defects-test {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+  text-decoration: none;
+}
+
+.defects-test:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.defects-opened {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
 .defects-gestures {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.defects-gestures .btn {
-  min-height: 44px;
-}
-
-.defects-unread {
-  color: var(--ko);
 }
 
 /* A wide screen shows the table as one: a line a defect, its gestures at its end. */
@@ -92,17 +78,94 @@
 
   .defects-table th,
   .defects-table td {
-    padding: var(--space-2) var(--space-3);
-    border-top: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-2-5);
+    border-top: var(--hairline) solid var(--line-soft);
     text-align: left;
     vertical-align: middle;
+  }
+
+  .defects-table th {
+    padding-block: var(--space-3);
+    border-top: 0;
+    color: var(--text-3);
+    font-size: var(--type-small);
+    font-weight: var(--weight-regular);
+  }
+
+  .defects-table th:first-child,
+  .defects-table td:first-child {
+    padding-left: var(--space-5);
+  }
+
+  .defects-table th:last-child,
+  .defects-table td:last-child {
+    padding-right: var(--space-5);
   }
 
   .defects-gestures {
     justify-content: flex-end;
   }
+}
 
-  .defects-gestures .btn {
-    min-height: 0;
-  }
+/* The panel that reports a defect: where it comes from, the failure on a soft sheet, then its fields. */
+.defect-report {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.defect-report-lead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+.defect-report-failure {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  color: var(--ko);
+}
+
+.defect-report-failure-text {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text);
+}
+
+.defect-report-failure-text b {
+  font-weight: var(--weight-medium);
+}
+
+.defect-report-failure-text span {
+  color: var(--text-2);
+  font-size: var(--type-small);
+}
+
+.defect-report-severity {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.defect-report-severity legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-medium);
+}
+
+.defect-report-severities {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.defect-report-hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
 }

@@ -12,7 +12,9 @@
   padding: 0 var(--space-2-5);
   border-radius: var(--radius-control);
   background: var(--surface);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
   color: var(--text-2);
   font-size: var(--type-small);
   font-weight: var(--weight-medium);
@@ -20,12 +22,20 @@
   white-space: nowrap;
 }
 
+/* A filter on or off is a button, drawn as the links of its row. */
+button.oq-filter {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .oq-filter:hover {
   color: var(--text);
 }
 
 .oq-filter[aria-current="true"],
-.oq-filter[aria-checked="true"] {
+.oq-filter[aria-checked="true"],
+.oq-filter-on {
   background: var(--text);
   box-shadow: none;
   color: var(--surface);
@@ -38,6 +48,49 @@
 
 .oq-filter-count {
   color: var(--text-3);
+}
+
+/* A count follows the label of its filter after a middle dot, as in “Ouvertes · 2”. */
+.oq-filter-count::before {
+  content: "· ";
+}
+
+/* The rule that parts the filters of a row from the lists that narrow further. */
+.oq-filters-rule {
+  align-self: center;
+  width: var(--hairline);
+  height: var(--space-5);
+  margin: 0 var(--space-1);
+  background: var(--line);
+}
+
+/* A list of choices drawn as a filter: the native control spans it, its chevron drawn over the end. */
+.oq-filter-select {
+  position: relative;
+  padding: 0;
+}
+
+.oq-filter-select select {
+  field-sizing: content;
+  min-height: max(var(--tap), var(--chip));
+  padding: 0 calc(var(--space-2-5) + var(--space-3) + var(--space-1-5)) 0 var(--space-2-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.oq-filter-select select:focus-visible {
+  outline: var(--stroke) solid var(--primary);
+}
+
+.oq-filter-select svg {
+  position: absolute;
+  right: var(--space-2-5);
+  pointer-events: none;
 }
 
 .oq-filter[aria-current="true"] .oq-filter-count {
@@ -172,6 +225,25 @@
 
 .oq-steps-across .oq-step-number {
   display: none;
+}
+
+.oq-step {
+  padding: var(--space-3-5) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.oq-steps-tiles .oq-step-number {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
+}
+
+.oq-steps-tiles .oq-step-title {
+  color: var(--text);
+  font-weight: var(--weight-strong);
 }
 
 .oq-step {

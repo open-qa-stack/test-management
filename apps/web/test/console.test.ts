@@ -197,7 +197,10 @@ describe("the console", () => {
   });
 
   it("shows the executions at their address, which lists them from the instance", () => {
-    assert.equal(pageOf(consoleAt("#/executions", { project: PROJECT })), "Exécutions Lecture des exécutions Elles apparaissent dès que l’instance a répondu.");
+    assert.equal(
+      pageOf(consoleAt("#/executions", { project: PROJECT })),
+      "Exécutions Lancer une exécution Lecture des exécutions Elles apparaissent dès que l’instance a répondu.",
+    );
     assert.equal(documentTitleOf({ route: at("#/executions") }), "Exécutions · Open QA Stack");
     // A page is narrowed to an outcome and a period the console knows, and starts after the execution the address names.
     for (const query of [
@@ -231,13 +234,17 @@ describe("the console", () => {
     assert.match(consoleAt("#/agent?request=Repair+it", { project: PROJECT }), /<textarea [^>]*>Repair it<\/textarea>/);
   });
 
-  it("shows the execution that runs at its address", () => {
-    assert.match(pageOf(consoleAt("#/executions/running", { project: PROJECT })), /Exécution en cours Lecture de l’exécution/);
-    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Exécution en cours · Open QA Stack");
+  it("shows the launch of tests at its address, with the tests the address names", () => {
+    assert.match(
+      pageOf(consoleAt("#/executions/running", { project: PROJECT })),
+      /Lancer une exécution Les tests du dépôt, joués tels quels sur un environnement\. Lecture des tests du dépôt/,
+    );
+    assert.match(pageOf(consoleAt("#/executions/running?scope=failing", { project: PROJECT })), /Lancer une exécution/);
+    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Lancer une exécution · Open QA Stack");
   });
 
   it("shows the campaigns and one campaign at their addresses, which read them from the instance", () => {
-    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes .* Planifier une campagne .* Lecture des campagnes/);
+    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes Planifier une campagne .* Lecture des campagnes/);
     assert.equal(documentTitleOf({ route: at("#/campaigns") }), "Campagnes · Open QA Stack");
     assert.equal(
       pageOf(consoleAt("#/campaigns/view?id=c1", { project: PROJECT })),
@@ -264,7 +271,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/executions/result?id=e1&path=a.spec.ts") }), "Résultat d’un test · Open QA Stack");
     // The trace of a test in an execution has its own screen, over the whole window; an address that does not name both leads nowhere.
     const trace = consoleAt("#/executions/trace?id=e1&path=apps%2Fshop%2Forders.spec.ts", { project: PROJECT });
-    assert.match(pageOf(trace), /^Résultat Trace · apps\/shop\/orders\.spec\.ts e1 Lecture du test/);
+    assert.match(pageOf(trace), /^Résultat apps\/shop\/orders\.spec\.ts e1 Revenir au résultat Lecture du test/);
     assert.match(trace, /^<div class="shell bare"><main class="shell-page"><div class="trace-screen">/);
     assert.equal(documentTitleOf({ route: at("#/executions/trace?id=e1&path=a.spec.ts") }), "Trace d’un test · Open QA Stack");
     for (const hash of ["#/executions/trace?id=e1", "#/executions/trace?path=a.spec.ts"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/, hash);

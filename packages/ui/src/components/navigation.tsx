@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "../foundations/icon.tsx";
 
 /** A filter of a list, which is an address: choosing it leads there. */
 export interface FilterItem {
@@ -15,6 +16,8 @@ export interface FiltersProps {
   readonly items: readonly FilterItem[];
   /** What the filters choose, for assistive technologies. */
   readonly label: string;
+  /** What narrows the list further, after a rule: lists of choices drawn as filters. */
+  readonly children?: ReactNode;
   /** How they are drawn: chips side by side, or segments of one control, as the views of a tree. */
   readonly look?: "chips" | "segmented";
 }
@@ -26,7 +29,7 @@ export interface FiltersProps {
  * @param props - The filters, what they choose, and how they are drawn.
  * @returns The filters.
  */
-export function Filters({ items, label, look = "chips" }: FiltersProps): ReactNode {
+export function Filters({ items, label, look = "chips", children }: FiltersProps): ReactNode {
   return (
     <nav className={look === "segmented" ? "oq-filters oq-filters-segmented" : "oq-filters"} aria-label={label}>
       {items.map(({ label: name, count, href, current = false }, rank) => (
@@ -35,17 +38,57 @@ export function Filters({ items, label, look = "chips" }: FiltersProps): ReactNo
           {count !== undefined && <span className="oq-filter-count">{count}</span>}
         </a>
       ))}
+      {children !== undefined && (
+        <>
+          <span className="oq-filters-rule" aria-hidden="true" />
+          {children}
+        </>
+      )}
     </nav>
   );
 }
 
-/** A switch of a view, which is an address: following it turns what it shows on or off. */
-export interface ToggleItem {
-  readonly label: ReactNode;
-  readonly href: string;
-  /** Whether what it shows is shown. */
-  readonly on: boolean;
+/** What a filter that chooses among many needs. */
+export interface FilterSelectProps {
+  /** What it chooses, for assistive technologies, as its first choice already says it to the eye. */
+  readonly label: string;
+  /** Its choices, the first one keeping every item. */
+  readonly choices: readonly { readonly value: string; readonly label: string }[];
+  /** The choice in force. */
+  readonly value: string;
+  /** What choosing does. */
+  readonly onChange: (value: string) => void;
 }
+
+/**
+ * A filter that chooses among more values than a row holds, such as an origin or a period: the native list of the
+ * browser, drawn as a filter that names its choice and ends on a chevron. Once it narrows the list, its first choice
+ * left, it is filled with ink as a filter in force.
+ *
+ * @param props - What it chooses, its choices, the one in force and what choosing does.
+ * @returns The filter.
+ */
+export function FilterSelect({ label, choices, value, onChange }: FilterSelectProps): ReactNode {
+  return (
+    <span className={value === choices[0]?.value ? "oq-filter oq-filter-select" : "oq-filter oq-filter-select oq-filter-on"}>
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.currentTarget.value)}>
+        {choices.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevron" size={12} />
+    </span>
+  );
+}
+
+/** A switch of what a view shows, or of what narrows a list: an address to follow, or a change to make where it stands. */
+export type ToggleItem = {
+  readonly label: ReactNode;
+  /** Whether what it shows, or narrows to, is in force. */
+  readonly on: boolean;
+} & ({ readonly href: string; readonly onToggle?: undefined } | { readonly href?: undefined; readonly onToggle: (on: boolean) => void });
 
 /** What a row of switches needs. */
 export interface TogglesProps {
@@ -55,8 +98,9 @@ export interface TogglesProps {
 }
 
 /**
- * Switches of what a view shows besides its content, side by side and each on its own, drawn as filters: the one on
- * is filled with ink. Each is a link, so that every view has its address.
+ * Switches of what a view shows besides its content, or of what narrows a list, side by side and each on its own,
+ * drawn as filters: the one on is filled with ink. One that is an address is a link, so that the view has its address;
+ * one that changes a choice where it stands, such as keeping only what is chosen, is a button.
  *
  * @param props - The switches and what they show.
  * @returns The switches.
@@ -64,11 +108,17 @@ export interface TogglesProps {
 export function Toggles({ items, label }: TogglesProps): ReactNode {
   return (
     <span className="oq-filters" role="group" aria-label={label}>
-      {items.map(({ label: name, href, on }, rank) => (
-        <a key={rank} className="oq-filter oq-filter-sm" href={href} role="switch" aria-checked={on}>
-          {name}
-        </a>
-      ))}
+      {items.map((item, rank) =>
+        item.href === undefined ? (
+          <button key={rank} type="button" className="oq-filter oq-filter-sm" role="switch" aria-checked={item.on} onClick={() => item.onToggle(!item.on)}>
+            {item.label}
+          </button>
+        ) : (
+          <a key={rank} className="oq-filter oq-filter-sm" href={item.href} role="switch" aria-checked={item.on}>
+            {item.label}
+          </a>
+        ),
+      )}
     </span>
   );
 }

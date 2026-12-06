@@ -78,8 +78,8 @@ const DRAWINGS = {
 /** The name of an icon of the design system. */
 export type IconName = keyof typeof DRAWINGS;
 
-/** The sides an icon is drawn at, in CSS pixels: steps of the grid. */
-export type IconSize = 12 | 16 | 20 | 24;
+/** The sides an icon is drawn at, in CSS pixels: steps of the grid, and the sides of an icon in a badge and in a step. */
+export type IconSize = 12 | 13 | 16 | 18 | 20 | 24;
 
 /** The side of the square every icon is drawn in, in the units of its drawing. */
 const VIEW = 24;

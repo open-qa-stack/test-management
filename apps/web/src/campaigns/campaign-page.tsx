@@ -37,6 +37,8 @@ export function CampaignPage({ project, id }: { readonly project: string; readon
   };
   // The choice the person ticks, until it is kept; the one the instance keeps otherwise.
   const tests = usePolled(() => api.tests(), "tests");
+  // The defects are read again as the campaign is: a launch that ends may let one keep it from passing, or no longer.
+  const defects = usePolled(() => api.defects(), `defects:${asked}:${launches.value?.last?.endedAt}`);
   const [ticked, setTicked] = useState<ReadonlySet<string>>();
   const [filter, setFilter] = useState<CompositionFilter>(EVERY_TEST);
   const [saving, setSaving] = useState(false);
@@ -79,6 +81,8 @@ export function CampaignPage({ project, id }: { readonly project: string; readon
       gestures={gestures}
       onGesture={onGesture}
       {...(state.value?.campaign.status === "planned" ? { composer } : {})}
+      {...(tests.value === undefined ? {} : { tests: tests.value })}
+      defects={defects.value?.items.filter(({ blocks }) => blocks?.some((campaign) => campaign.id === id)) ?? []}
     />
   );
 }

@@ -9,7 +9,11 @@ export function campaignEnvironment({ environment, targetVersion }: Pick<Campaig
 
 /** The days a campaign is meant to run, in a few words; `undefined` when none was said. */
 export function campaignDays({ startsOn, endsOn }: CampaignDetails): string | undefined {
-  if (startsOn !== undefined && endsOn !== undefined) return t("campaigns.days.both", { from: calendarText(startsOn), until: calendarText(endsOn) });
+  if (startsOn !== undefined && endsOn !== undefined) {
+    // Two days of the same month say it once, after the last.
+    const from = startsOn.slice(0, 7) === endsOn.slice(0, 7) ? String(new Date(startsOn).getUTCDate()) : calendarText(startsOn);
+    return t("campaigns.days.both", { from, until: calendarText(endsOn) });
+  }
   if (startsOn !== undefined) return t("campaigns.days.from", { from: calendarText(startsOn) });
   return endsOn === undefined ? undefined : t("campaigns.days.until", { until: calendarText(endsOn) });
 }

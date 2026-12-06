@@ -70,17 +70,20 @@ export function ListRow({
 /** What a list of facts, a term and its value each, needs. */
 export interface FactsProps {
   readonly items: readonly { readonly term: ReactNode; readonly value: ReactNode }[];
+  /** Whether the facts run down, a term and its value on each line, or across, each value under its term, side by side. */
+  readonly direction?: "down" | "across";
 }
 
 /**
- * Facts, a term and its value on each line, as the details of a test or of an application.
+ * Facts, a term and its value on each line, as the details of a test or of an application; or side by side, each value
+ * under its term, as what was said of a campaign.
  *
- * @param props - The facts.
+ * @param props - The facts and which way they run.
  * @returns The list.
  */
-export function Facts({ items }: FactsProps): ReactNode {
+export function Facts({ items, direction = "down" }: FactsProps): ReactNode {
   return (
-    <dl className="oq-facts">
+    <dl className={direction === "across" ? "oq-facts oq-facts-across" : "oq-facts"}>
       {items.map(({ term, value }, rank) => (
         <div key={rank} className="oq-fact">
           <dt>{term}</dt>

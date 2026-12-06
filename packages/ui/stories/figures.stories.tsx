@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { OutcomeBar, Progress, Stat } from "../src/index.ts";
+import { OutcomeBar, Progress, Score, Stat } from "../src/index.ts";
 
 const meta = { title: "Components/Figures", component: Stat, args: { label: "Durée", value: "37 s" } } satisfies Meta<typeof Stat>;
 
@@ -48,4 +48,9 @@ export const Progresses: StoryObj<typeof Progress> = {
       <Progress label="Préparation des tests" />
     </div>
   ),
+};
+
+/** A figure that sums up a set at a glance, with what it counts after it. */
+export const Scores: StoryObj<typeof Score> = {
+  render: () => <Score value="31" note="/ 34 réussis" />,
 };

@@ -27,6 +27,8 @@ export interface ActionButtonProps extends ButtonBase {
   readonly href?: undefined;
   /** The kind of the button in a form; a plain button by default. */
   readonly type?: "button" | "submit" | "reset";
+  /** The identifier of the form it submits, when it stands outside it, as at the foot of a panel. */
+  readonly form?: string;
   /** Whether it cannot be pressed now. */
   readonly disabled?: boolean;
   /** What it does when pressed. */
@@ -81,11 +83,12 @@ export function Button(props: ButtonProps): ReactNode {
       </a>
     );
   }
-  const { type = "button", disabled = false, onClick } = props;
+  const { type = "button", form, disabled = false, onClick } = props;
   return (
     <button
       className={classOf(props)}
       type={type}
+      {...(form === undefined ? {} : { form })}
       disabled={disabled}
       {...(props.id === undefined ? {} : { id: props.id })}
       {...(onClick === undefined ? {} : { onClick })}
@@ -103,6 +106,10 @@ export interface IconButtonProps {
   readonly label: string;
   /** What it does when pressed. */
   readonly onClick?: () => void;
+  /** Where it leads, when it is a link rather than an action. */
+  readonly href?: string;
+  /** Whether the place it leads to opens in a new tab. */
+  readonly newTab?: boolean;
   /** Whether it stands on its own, with the look of a secondary button, rather than quiet in a bar. */
   readonly framed?: boolean;
   /** Whether it is the one action of what holds it, in the primary colour, as the button that sends a message. */
@@ -115,22 +122,31 @@ export interface IconButtonProps {
 
 /**
  * A square button drawn with its icon alone, named for assistive technologies by its label: quiet in a bar, framed
- * on its own, or in the primary colour as the one action of what holds it.
+ * on its own, or in the primary colour as the one action of what holds it. Given an address, it is a link drawn the same.
  *
- * @param props - The icon, the label, its look, and what it does.
+ * @param props - The icon, the label, its look, and what it does or where it leads.
  * @returns The button.
  */
-export function IconButton({ icon, label, onClick, framed = false, primary = false, type = "button", disabled = false }: IconButtonProps): ReactNode {
-  const look = primary ? " oq-icon-button-primary" : framed ? " oq-icon-button-framed" : "";
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  href,
+  newTab = false,
+  framed = false,
+  primary = false,
+  type = "button",
+  disabled = false,
+}: IconButtonProps): ReactNode {
+  const className = `oq-icon-button${primary ? " oq-icon-button-primary" : framed ? " oq-icon-button-framed" : ""}`;
+  if (href !== undefined)
+    return (
+      <a className={className} href={href} aria-label={label} title={label} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}>
+        <Icon name={icon} />
+      </a>
+    );
   return (
-    <button
-      className={`oq-icon-button${look}`}
-      type={type}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      {...(onClick === undefined ? {} : { onClick })}
-    >
+    <button className={className} type={type} disabled={disabled} aria-label={label} title={label} {...(onClick === undefined ? {} : { onClick })}>
       <Icon name={icon} />
     </button>
   );

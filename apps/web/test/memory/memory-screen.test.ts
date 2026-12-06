@@ -60,7 +60,7 @@ describe("the memory of the agents", () => {
     const active = screen("#/memory");
     assert.match(
       textOf(active),
-      /Actives 2 Mises de côté 1 Tous les types Consignes 1 Corrections Refus Déduites 1 Consigne Policy Management · Conception \(concepteur, relecteurs\) Ajuster Mettre de côté Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Déduite quotes repère d’écran Ajuster Mettre de côté The quote screens bear data-testid in quote-\*\. Noté par un agent · .*$/,
+      /Actives 2 Mises de côté 1 Tous les types Consignes 1 Corrections Refus Déduites 1 Consigne Policy Management · Conception \(concepteur, relecteurs\) Ajuster Mettre de côté Create the customers by the API, never by the screens\. \d+ \S+(?: \d{4})? à \d\d:\d\d Déduite quotes repère d’écran Ajuster Mettre de côté The quote screens bear data-testid in quote-\*\. Noté par un agent · .*$/,
     );
     assert.match(active, /<nav class="oq-tabs" aria-label="Vues de la mémoire"><a class="oq-tab" href="#\/memory" aria-current="page">Actives/);
     assert.match(
@@ -119,13 +119,13 @@ describe("the memory of the agents", () => {
     const adjusted = screen("#/memory?view=inactive&panel=l2", { value: MEMORY }, { ...CONTROLS, refusal: "Non." });
     assert.match(
       textOf(adjusted),
-      /Ajuster une leçon 27 nov\. 2026, 09:00 Correction Ce que les agents doivent retenir Use the policy of Max Mustermann as reference data\. .* Non\. Annuler Enregistrer$/,
+      /Ajuster une leçon 27 nov\.(?: 2026)? à 09:00 Correction Ce que les agents doivent retenir Use the policy of Max Mustermann as reference data\. .* Non\. Annuler Enregistrer$/,
     );
     assert.match(adjusted, /<input type="radio" name="target" checked="" value="all"\/>/);
     assert.doesNotMatch(adjusted, /name="active" checked/);
     assert.match(adjusted, /<a class="side-panel-close" href="#\/memory\?view=inactive"/);
     const noted = textOf(screen("#/memory?panel=m1", { value: MEMORY }, CONTROLS));
-    assert.match(noted, /Ajuster une leçon Noté par un agent · 26 nov\. 2026, 08:00 Déduite Ce que les agents doivent retenir The quote screens/);
+    assert.match(noted, /Ajuster une leçon Noté par un agent · 26 nov\.(?: 2026)? à 08:00 Déduite Ce que les agents doivent retenir The quote screens/);
     assert.doesNotMatch(noted, /Portée|S’applique à/);
     assert.match(screen("#/memory?panel=add", { value: MEMORY }, { ...CONTROLS, pending: true }), /disabled="">Enregistrement…<\/button>/);
     assert.match(screen("#/memory?panel=add"), /<button type="submit" form="memory-panel" class="btn primary" disabled="">/);

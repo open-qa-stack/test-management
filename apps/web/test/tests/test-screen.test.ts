@@ -97,11 +97,14 @@ describe("the card of a test", () => {
   it("opens on its last failure, then lists its executions, each leading to what came of it there", () => {
     const html = screen({ value: EXECUTIONS });
     const text = textOf(html);
-    assert.match(text, / Échoué Fonctionnel Web Échoué \d+ nov\. 2026, \d\d:\d\d · 2 s · Session de l’agent · v3 · Voir le dernier résultat Que faire \? /);
+    assert.match(
+      text,
+      / Échoué Fonctionnel Web Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 s · Session de l’agent · v3 · Voir le dernier résultat Que faire \? /,
+    );
     assert.match(html, /<a class="test-title-edit" href="#\/tests\/view\?panel=title" aria-label="Modifier le titre" title="Modifier le titre">/);
     assert.match(
       text,
-      /Exécutions 3 exécutions, la plus récente d’abord Échoué \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v3 · Version de travail · 2 s Voir le passage Instable \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v2 · 2 s Voir le passage Réussi \d+ nov\. 2026, \d\d:\d\d Policies › Edit a policy · Session de l’agent · 2 s Voir le passage Détails /,
+      /Exécutions 3 exécutions, la plus récente d’abord Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v3 · Version de travail · 2 s Voir le passage Instable \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v2 · 2 s Voir le passage Réussi \d+ nov\.(?: 2026)? à \d\d:\d\d Policies › Edit a policy · Session de l’agent · 2 s Voir le passage Détails /,
     );
     // The commit a version ran at is told to the reader who looks for it, never shown.
     assert.match(html, /<span title="4f2a9c0">v2<\/span>/);
@@ -115,7 +118,7 @@ describe("the card of a test", () => {
     );
     assert.match(
       textOf(screen({ value: EXECUTIONS.slice(1) })),
-      / Instable Fonctionnel Web Dernière exécution le \d+ nov\. 2026, \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat Ce que vérifie /,
+      / Instable Fonctionnel Web Dernière exécution le \d+ nov\.(?: 2026)? à \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat Ce que vérifie /,
     );
     const result = (id: string) => `#/executions/result?id=${id}&path=${encodeURIComponent(DETAIL.path)}`;
     const panel = (name: string) => `#/tests/view?panel=${encodeURIComponent(name)}`;
@@ -195,19 +198,20 @@ describe("the card of a test", () => {
     const html = screen({ value: [failed] }, { value: TESTS }, DETAIL.path, {}, { hash });
     assert.match(
       textOf(html),
-      / Signaler l’anomalie Depuis le test « Display the detail of a policy », à son dernier échec\. Titre Sévérité proposée S1 · bloquante S2 · majeure S3 · mineure S4 · cosmétique À confirmer lors du tri\. Description /,
+      / Signaler l’anomalie Depuis le test, à son dernier échec\. Display the detail of a policy À son dernier échec · exécution du 19 nov\.(?: 2026)? à 11:00 Titre Sévérité proposée S1 bloquante S2 majeure S3 mineure S4 cosmétique À confirmer lors du tri\. Description /,
     );
     assert.match(
       html,
-      /<input id="defect-title" type="text" required="" maxLength="200" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
+      /<input class="oq-input" type="text" required="" maxLength="200" id="[^"]+" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
     );
     assert.match(
       html,
-      /<textarea id="defect-description" name="description" rows="8" maxLength="10000">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
+      /<textarea class="oq-input oq-textarea" rows="8" maxLength="10000" id="[^"]+" name="description">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
     );
     assert.match(html, /<input type="hidden" name="execution" value="e3"\/>/);
+    assert.match(html, /<label class="oq-radio-card oq-radio-card-compact"><input type="radio" name="severity" checked="" value="S2"\/>/);
     // Without what submits it, or while it is under way, the panel waits; a refusal says why.
-    assert.match(html, /<button type="submit" form="defect-report" class="btn primary" disabled="">/);
+    assert.match(html, /<button class="oq-button oq-button-primary" type="submit" form="defect-report" disabled="">/);
     const refused = render(
       createElement(TestScreen, {
         project: "lakeside-tests",
@@ -225,7 +229,7 @@ describe("the card of a test", () => {
     );
     assert.match(textOf(refused), / Donnez un titre à l’anomalie\. L’anomalie est gardée par l’instance/);
     assert.match(refused, /value="Display the detail of a policy échoue"/, "a failure at no step names none");
-    assert.match(refused, /<button type="submit" form="defect-report" class="btn primary">/);
+    assert.match(refused, /<button class="oq-button oq-button-primary" type="submit" form="defect-report">/);
     // A test that did not fail last has no defect to report.
     assert.doesNotMatch(textOf(screen({ value: EXECUTIONS.slice(1) }, { value: TESTS }, DETAIL.path, {}, { hash })), /Signaler l’anomalie/);
   });
@@ -253,7 +257,7 @@ describe("the card of a test", () => {
     const html = screen({ value: EXECUTIONS }, { value: TESTS }, DETAIL.path, { value: versions });
     assert.match(
       textOf(html),
-      /Versions 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\. 2026, \d\d:\d\d · 2 exécutions Version 1 Policies › Edit a policy Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Détails/,
+      /Versions 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 exécutions Version 1 Policies › Edit a policy Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Détails/,
     );
     assert.match(html, /<span title="4f2a9c0">Version 2<\/span>/);
     assert.match(html, /<span title="Jouée avant d’être enregistrée dans le dépôt de tests, comme pendant une conception\.">/);

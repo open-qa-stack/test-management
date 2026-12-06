@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Count, Kbd, OutcomeBadge, Status, Tag } from "../src/index.ts";
+import { CategoryLabel, Count, Kbd, OutcomeBadge, Status, Tag } from "../src/index.ts";
 
 const meta = { title: "Components/Status", component: Status, args: { tone: "ok", children: "Réussi" } } satisfies Meta<typeof Status>;
 
@@ -58,6 +58,17 @@ export const Keys: Story = {
     <span style={{ display: "flex", gap: "var(--space-1)" }}>
       <Kbd>⌘</Kbd>
       <Kbd>K</Kbd>
+    </span>
+  ),
+};
+
+/** The application a line belongs to, led by the colour of its category. */
+export const Categories: Story = {
+  render: () => (
+    <span style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)" }}>
+      <CategoryLabel category={1}>Customer Core</CategoryLabel>
+      <CategoryLabel category={3}>Policy Management</CategoryLabel>
+      <CategoryLabel category={5}>Customer Self-Service</CategoryLabel>
     </span>
   ),
 };

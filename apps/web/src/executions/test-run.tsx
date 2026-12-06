@@ -1,3 +1,4 @@
+import { OutcomeIcon } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { QaStep, QaView } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
@@ -110,11 +111,11 @@ export function StepRows({ view, place, shown }: { readonly view: QaView; readon
         <span className="test-step-text">
           <b>{step.title}</b>
           {step.steps.length > 0 && (
-            <ul className="small muted test-substeps">
+            <ul className="run-substeps">
               {step.steps.map((inner, index) => (
-                <li key={index} className={inner.state === "failed" ? "ko" : undefined}>
-                  {innerTitle(inner)}
-                  {inner.state === "failed" && ` · ${statusName(inner.state)}`}
+                <li key={index} className={inner.state === "failed" ? "run-substep ko" : "run-substep"}>
+                  <OutcomeIcon outcome={inner.state} size={13} label={statusName(inner.state)} />
+                  <span>{innerTitle(inner)}</span>
                 </li>
               ))}
             </ul>

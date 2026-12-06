@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "../foundations/icon.tsx";
+import { OutcomeIcon } from "./outcome-icon.tsx";
 
 /** The colour family of a status: what it says of the thing it marks. */
 export type StatusTone = "ok" | "ko" | "warn" | "ai" | "info" | "neutral" | "outline";
@@ -45,7 +45,7 @@ export interface OutcomeBadgeProps {
 export function OutcomeBadge({ outcome, children }: OutcomeBadgeProps): ReactNode {
   return (
     <span className={`oq-status oq-status-outcome oq-tone-${OUTCOME_TONES[outcome]}`}>
-      <Icon name={outcome} size={12} />
+      <OutcomeIcon outcome={outcome} size={13} />
       {children}
     </span>
   );
@@ -67,6 +67,25 @@ export interface TagProps {
  */
 export function Tag({ children, code = false }: TagProps): ReactNode {
   return <span className={code ? "oq-tag oq-tag-code" : "oq-tag"}>{children}</span>;
+}
+
+/** What a label of a category needs. */
+export interface CategoryLabelProps {
+  /** The category, one of the six an application takes its colour from. */
+  readonly category: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Its words, such as the name of the application. */
+  readonly children: ReactNode;
+}
+
+/**
+ * The name of what belongs to a category, such as the application of a test, led by a square of the colour of the
+ * category: lighter than a monogram, for a line of a list.
+ *
+ * @param props - The category and the words.
+ * @returns The label.
+ */
+export function CategoryLabel({ category, children }: CategoryLabelProps): ReactNode {
+  return <span className={`oq-category-label oq-category-label-${category}`}>{children}</span>;
 }
 
 /** What a count needs. */

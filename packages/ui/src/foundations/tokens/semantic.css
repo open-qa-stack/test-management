@@ -175,6 +175,23 @@
   /* The narrower column of a page that asks one thing, as the entry of the agent. */
   --column-narrow: 760px;
   --drawer: clamp(420px, 38vw, 560px);
+  /* The column of the figures of a card, at the right of what it tells. */
+  --column-score: 300px;
+  /* The field that searches a list, at the right of its filters. */
+  --column-search: 280px;
+  /* The column of what came of a test, at the left of its trace. */
+  --column-result: 460px;
+  /* The height of a trace of Playwright embedded in a page. */
+  --trace-height: 560px;
+  /* The columns of a table of test results: what came of a test, what changed since its last run, its application, its duration. */
+  --column-outcome: 96px;
+  --column-change: 150px;
+  --column-application: 170px;
+  --column-duration: 56px;
+  /* The column of how far a campaign went, its bar under its count. */
+  --column-progress: 240px;
+  /* The column at the side of a form, which sums up what it does and holds what starts it. */
+  --column-aside: 340px;
   /* The pane that previews what a list chose, at the right of the list. */
   --preview: 340px;
   /* The pane that lists a queue at the left of what it shows, as the tests to review. */

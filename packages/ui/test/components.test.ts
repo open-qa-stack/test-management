@@ -23,6 +23,7 @@ describe("a button", () => {
   it("is a button that acts, of the kind a form asks for", () => {
     assert.match(storyHtml("button / Primary"), /^<button class="oq-button oq-button-primary" type="button"><svg/);
     assert.match(storyHtml("button / Submit"), /type="submit"/);
+    assert.match(storyHtml("button / SubmitFromOutside"), /type="submit" form="defect-report"/);
     assert.match(storyHtml("button / Disabled"), /disabled=""/);
     assert.match(storyHtml("button / Small"), /oq-button-sm/);
     assert.match(storyHtml("button / Block"), /oq-button-block/);
@@ -39,6 +40,10 @@ describe("a button", () => {
   it("drawn with its icon alone, is named by its label", () => {
     assert.match(storyHtml("button / IconOnly"), /aria-label="Fermer" title="Fermer"/);
     assert.match(storyHtml("button / IconOnly"), /oq-icon-button oq-icon-button-framed/);
+    assert.match(
+      storyHtml("button / IconOnly"),
+      /<a class="oq-icon-button oq-icon-button-framed" href="#trace" aria-label="Ouvrir dans un onglet" title="Ouvrir dans un onglet" target="_blank" rel="noreferrer">/,
+    );
     assert.match(storyHtml("button / IconOnly"), /<button class="oq-icon-button oq-icon-button-primary" type="submit" aria-label="Envoyer"/);
   });
 });
@@ -52,12 +57,22 @@ describe("a field", () => {
     assert.doesNotMatch(storyHtml("field / Text"), /aria-describedby/);
   });
 
+  it("asks for a text the form needs, and bounds what a text takes", () => {
+    assert.match(storyHtml("field / Required"), /<input class="oq-input" type="text" required="" maxLength="200" id="[^"]+" name="name"\/>/);
+    assert.match(storyHtml("field / Required"), /<textarea class="oq-input oq-textarea" rows="3" maxLength="500"/);
+  });
+
   it("holds a text, lines of text, a choice, a box or a card to choose", () => {
     assert.match(storyHtml("field / WithHint"), /class="oq-input oq-input-code" type="url"/);
     assert.match(storyHtml("field / Area"), /<textarea class="oq-input oq-textarea" rows="3"/);
     assert.match(storyHtml("field / Choice"), /<option value="local" selected="">local<\/option>/);
     assert.match(storyHtml("field / Boxes"), /type="checkbox" name="levels" checked=""/);
     assert.match(storyHtml("field / Cards"), /type="radio" name="autonomy" value="guided" checked=""|name="autonomy" checked="" value="guided"/);
+    assert.match(
+      storyHtml("field / CompactCards"),
+      /<label class="oq-radio-card oq-radio-card-compact"><input type="radio" name="severity" checked="" value="S2"\/>/,
+    );
+    assert.doesNotMatch(storyHtml("field / Cards"), /oq-radio-card-compact/);
   });
 });
 
@@ -220,6 +235,19 @@ describe("what leads elsewhere", () => {
     assert.doesNotMatch(storyHtml("rows / Inset"), /oq-row-wrap/);
   });
 
+  it("narrows a list further with lists drawn as filters, after a rule, named for assistive technologies", () => {
+    const row = storyHtml("navigation / FilterRowWithLists");
+    assert.match(row, /<span class="oq-filters-rule" aria-hidden="true"><\/span><span class="oq-filter oq-filter-select"><select aria-label="Origine">/);
+    assert.match(row, /<option value="" selected="">Toutes les origines<\/option>/);
+  });
+
+  it("inks a list once it narrows, and a filter on or off while it is on", () => {
+    const row = storyHtml("navigation / FilterRowNarrowed");
+    assert.match(row, /<span class="oq-filter oq-filter-select oq-filter-on"><select aria-label="Domaine">/);
+    assert.match(row, /<button type="button" class="oq-filter oq-filter-sm" role="switch" aria-checked="false">Seulement la sélection<\/button>/);
+    assert.match(row, /<button type="button" class="oq-filter oq-filter-sm" role="switch" aria-checked="true">Seulement les échecs<\/button>/);
+  });
+
   it("leads a figure or a row to what it counts", () => {
     assert.match(storyHtml("figures / Linked"), /^<a class="oq-stat oq-stat-link" href="#\/failed" aria-current="true">/);
     assert.match(storyHtml("figures / Plain"), /^<div class="oq-stat">/);
@@ -235,6 +263,13 @@ describe("what leads elsewhere", () => {
   });
 });
 
+describe("facts", () => {
+  it("run down by default, and across when asked, each value under its term", () => {
+    assert.match(storyHtml("rows / FactList"), /<dl class="oq-facts"><div class="oq-fact"><dt>Application<\/dt><dd>Policy Management<\/dd>/);
+    assert.match(storyHtml("rows / FactsAcross"), /<dl class="oq-facts oq-facts-across"><div class="oq-fact"><dt>Environnement<\/dt><dd>local<\/dd>/);
+  });
+});
+
 describe("the figures", () => {
   it("say in words what a bar draws, leaving out what counts nothing", () => {
     const bars = storyHtml("figures / Outcomes");
@@ -242,6 +277,21 @@ describe("the figures", () => {
     assert.doesNotMatch(bars.split("</span></span>")[0]!, /oq-outcome-bar-none/);
     assert.match(storyHtml("figures / Progresses"), /aria-valuenow="35"/);
     assert.match(storyHtml("figures / Progresses"), /oq-progress-running/);
+  });
+
+  it("lead an outcome with its icon, hidden from assistive technologies as the words say it", () => {
+    assert.match(storyHtml("status / Outcomes"), /<span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true"><svg width="13" height="13"/);
+  });
+
+  it("lead the name of what belongs to a category with the colour of the category", () => {
+    assert.match(storyHtml("status / Categories"), /<span class="oq-category-label oq-category-label-3">Policy Management<\/span>/);
+  });
+
+  it("set a score large, with what it counts after it", () => {
+    assert.equal(
+      storyHtml("figures / Scores"),
+      '<span class="oq-score"><span class="oq-score-value">31</span><span class="oq-score-note">/ 34 réussis</span></span>',
+    );
   });
 
   it("stand flush in a row, a bar beside the figure and the note in the tone it tells", () => {
@@ -283,7 +333,7 @@ describe("the bar of a selection", () => {
 describe("a notice", () => {
   it("is an alert when something failed, a status otherwise", () => {
     const notices = storyHtml("states / Notices");
-    assert.match(notices, /oq-notice oq-notice-ko" role="alert"/);
+    assert.match(notices, /oq-notice oq-notice-ko" role="alert"><span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true">/);
     assert.match(notices, /oq-notice oq-notice-warn" role="status"/);
     assert.doesNotMatch(notices, /oq-notice-title/);
   });

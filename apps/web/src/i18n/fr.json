@@ -95,7 +95,7 @@
       "campaign": "Campagne",
       "applications": "Applications",
       "discovery": "Découverte",
-      "running": "Exécution en cours",
+      "running": "Lancer une exécution",
       "review": "À relire",
       "defects": "Anomalies",
       "memory": "Mémoire",
@@ -1335,7 +1335,7 @@
   },
   "defects": {
     "title": "Anomalies",
-    "lead": "Les anomalies signalées depuis un test en échec, gardées par l’instance : ce qu’il faut traiter, ce qu’il faut rejouer.",
+    "lead": "Les anomalies signalées depuis un test en échec : ce qu’il faut traiter, ce qu’il faut rejouer.",
     "reading": "Lecture des anomalies",
     "readingNote": "Elles apparaissent dès que l’instance a répondu.",
     "views": "Vues des anomalies",
@@ -1363,13 +1363,11 @@
     },
     "columns": {
       "reference": "Réf.",
-      "title": "Titre",
+      "title": "Titre · test lié",
       "severity": "Sévérité",
       "stage": "État",
-      "test": "Test lié",
       "opened": "Signalée le",
-      "gestures": "Gestes",
-      "campaign": "Campagne touchée"
+      "gestures": "Gestes"
     },
     "empty": {
       "open": "Aucune anomalie ouverte",
@@ -1377,13 +1375,12 @@
       "closed": "Aucune anomalie fermée"
     },
     "emptyNote": {
-      "open": "Une anomalie se signale depuis la fiche d’un test en échec.",
+      "open": "Une anomalie se signale depuis un test en échec, quand l’analyse montre que l’application est en cause.",
       "to_replay": "Une anomalie marquée corrigée attend ici que son test repasse.",
       "closed": "Les anomalies fermées, ou dont le test est repassé depuis leur correction, restent consultables ici."
     },
     "report": {
       "title": "Signaler l’anomalie",
-      "of": "Depuis le test « {{title}} », à son dernier échec.",
       "titleField": "Titre",
       "fails": "{{title}} échoue",
       "failsAt": "{{title}} échoue à l’étape {{step}}",
@@ -1398,13 +1395,25 @@
       "kept": "L’anomalie est gardée par l’instance et liée au test ; marquée corrigée, elle attend que le test repasse.",
       "cancel": "Annuler",
       "confirm": "Créer l’anomalie",
-      "incomplete": "Donnez un titre à l’anomalie."
+      "incomplete": "Donnez un titre à l’anomalie.",
+      "lead": "Depuis le test, à son dernier échec.",
+      "failed": "Échoué",
+      "lastFailure": "À son dernier échec · exécution du {{date}}"
     },
     "failing_one": "Un test a échoué, depuis l’exécution du {{date}}.",
     "failing_other": "{{count}} tests ont échoué, depuis l’exécution du {{date}}.",
     "seeFailing_one": "Voir le test échoué",
     "seeFailing_other": "Voir les {{count}} tests échoués",
-    "blocks": "empêche de passer"
+    "blocks": "empêche de passer",
+    "emptyFailing_one": "Aucune anomalie ouverte, mais un test a échoué",
+    "emptyFailing_other": "Aucune anomalie ouverte, mais {{count}} tests ont échoué",
+    "since": "Depuis l’exécution du {{date}}.",
+    "severityWords": {
+      "S1": "bloquante",
+      "S2": "majeure",
+      "S3": "mineure",
+      "S4": "cosmétique"
+    }
   },
   "test": {
     "reading": "Lecture du test",
@@ -1415,7 +1424,6 @@
     "received": "Obtenu",
     "noCompare": "Le message de l’assertion en échec ne dit pas ce qu’elle a obtenu : les détails le donnent en entier.",
     "steps": "Étapes",
-    "stepKeys": "← → pour changer d’étape",
     "noStep": "L’exécution n’a rapporté aucune étape de ce test.",
     "summary": {
       "failedAt": "Échoue à l’étape {{step}} sur {{count}}.",
@@ -1557,7 +1565,20 @@
     "sizeFilter": "Par page",
     "seeFailures_one": "Voir l’échec",
     "seeFailures_other": "Voir les {{count}} échecs",
-    "byTest": "Détail par test"
+    "launch": "Lancer une exécution",
+    "failures_one": "{{count}} échec",
+    "failures_other": "{{count}} échecs",
+    "sound": "Sans échec",
+    "score_one": "/ {{count}} réussi",
+    "score_other": "/ {{count}} réussis",
+    "environment": "Environnement {{name}}",
+    "byTest_one": "Détail du test",
+    "byTest_other": "Détail des {{count}} tests",
+    "days": {
+      "today": "Aujourd’hui",
+      "yesterday": "Hier"
+    },
+    "perPage": "{{size}} par page"
   },
   "execution": {
     "title": "Exécution du {{date}}",
@@ -1582,35 +1603,35 @@
     "noneInView": "Aucun test dans cette vue.",
     "launchedBy": "Lancée par la session « {{request}} »",
     "bySession": "Lancée par une session de l’agent",
-    "seeSession": "Voir la session →",
+    "seeSession": "Voir la session",
     "noSession": "La session qui l’a lancée n’est plus gardée.",
-    "version": "Version du dépôt de tests : {{commit}}",
-    "noVersion": "Version du dépôt de tests non conservée.",
     "noTest": "Aucun test n’a tourné dans cette exécution.",
-    "forCampaign": "Lancée pour une campagne →",
+    "forCampaign": "Lancée pour une campagne",
     "manual": "Lancée à la main, sans agent.",
     "bySchedule": "Lancée par une planification, sans agent.",
-    "first": "Premier passage de ces tests.",
+    "first": "premier passage de ces tests",
     "search": "Chercher un test",
     "noMatch": "Aucun test ne correspond à cette recherche.",
     "columns": {
       "result": "Résultat",
-      "change": "Depuis son dernier passage",
+      "change": "Depuis le dernier passage",
       "test": "Test",
-      "domain": "Domaine",
-      "duration": "Durée"
+      "duration": "Durée",
+      "application": "Application"
     },
     "tiles": {
       "passed": "Réussis",
       "percent": "{{percent}} %",
       "failed": "Échoués",
-      "new_one": "dont {{count}} nouveau",
-      "new_other": "dont {{count}} nouveaux",
+      "new_one": "{{count}} nouveau",
+      "new_other": "{{count}} nouveaux",
       "skipped": "Ignorés",
       "fixed": "Corrigés",
-      "fixedNote": "depuis leur dernier passage",
+      "fixedNote": "depuis le dernier passage",
       "duration": "Durée"
-    }
+    },
+    "seeCampaign": "Voir la campagne",
+    "commit": "commit {{commit}}"
   },
   "result": {
     "card": "Fiche du test",
@@ -1626,7 +1647,21 @@
     "recording": {
       "action": "En partir comme d’un enregistrement",
       "pending": "Enregistrement…"
-    }
+    },
+    "happened": "Ce qui s’est passé",
+    "trace": {
+      "title": "Trace Playwright",
+      "note": "Actions, captures, réseau et console du passage",
+      "open": "Ouvrir en grand",
+      "openTab": "Ouvrir en grand dans un nouvel onglet"
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "journey": "Le parcours",
+    "detailsNote": "erreur Playwright, journal, fichiers",
+    "replay": "Rejouer",
+    "replayNote": "Le fichier de ce test est rejoué en entier, avec les autres tests qu’il contient.",
+    "analysis": "Analyse de l’agent"
   },
   "trace": {
     "title": "Trace",
@@ -1636,9 +1671,7 @@
     "none": "Aucune trace de ce test",
     "noneNote": "Cette exécution ne l’a pas gardée : Playwright garde la trace d’un test selon sa configuration, souvent seulement quand il échoue.",
     "back": "Revenir au résultat",
-    "openPlaywright": "Ouvrir la trace Playwright",
     "result": "Résultat",
-    "heading": "Trace · {{title}}",
     "ran": "Exécution du {{date}}",
     "failedAt": "Échoué à l’étape {{step}}",
     "context": "Contexte du test",
@@ -1650,11 +1683,12 @@
       "copy": "Copier le lien de la trace",
       "anyway": "L’ouvrir quand même, en plein écran",
       "link": "Le lien ouvre la même trace sur un ordinateur relié à cette instance."
-    }
+    },
+    "download": "Télécharger la trace"
   },
   "campaigns": {
     "title": "Campagnes",
-    "lead": "Une campagne est faite des tests que vous choisissez, figés quand elle est prête, puis suit ce qu’a donné chacun à chaque lancement.",
+    "lead": "Les tests que vous choisissez, figés, et ce qu’a donné chacun à chaque lancement.",
     "reading": "Lecture des campagnes",
     "readingNote": "Elles apparaissent dès que l’instance a répondu.",
     "statuses": {
@@ -1671,7 +1705,9 @@
       "submit": "Planifier, puis choisir les tests",
       "pending": "Planification…",
       "more": "En dire plus (facultatif)",
-      "none": "Aucune campagne pour l’instant."
+      "none": "Aucune campagne pour l’instant.",
+      "lead": "Elle reste modifiable jusqu’à ce que ses tests soient figés.",
+      "cancel": "Annuler"
     },
     "chosen_one": "{{count}} test choisi",
     "chosen_other": "{{count}} tests choisis",
@@ -1692,7 +1728,8 @@
       "label": "Comment se fait une campagne",
       "form": {
         "title": "Un nom et un environnement",
-        "note": "C’est ce formulaire."
+        "note": "C’est ce formulaire.",
+        "example": "Par exemple « Recette v5 · local »"
       },
       "tests": {
         "title": "Vous choisissez ses tests",
@@ -1702,15 +1739,39 @@
       },
       "ready": {
         "title": "Elle est figée, puis lancée",
-        "note": "Chaque lancement garde le résultat de chaque test."
+        "note": "Chaque lancement garde le résultat de chaque test.",
+        "short": "Chaque lancement garde chaque résultat"
       }
+    },
+    "empty": {
+      "title": "Aucune campagne pour l’instant",
+      "note": "Une campagne rassemble les tests que vous choisissez, figés quand elle est prête. Elle garde le résultat de chacun à chaque lancement."
+    },
+    "closedOn": "clôturée le {{day}}",
+    "createdOn": "créée le {{day}}",
+    "toChoose": "Tests à choisir",
+    "passes": "Tout passe",
+    "filter": "Campagnes à montrer",
+    "views": {
+      "in_progress": "En cours",
+      "ready": "Prêtes",
+      "planned": "Planifiées",
+      "closed": "Clôturées"
+    },
+    "columns": {
+      "name": "Campagne",
+      "status": "État",
+      "environment": "Environnement",
+      "tests": "Tests",
+      "progress": "Avancement",
+      "verdict": "Verdict"
     }
   },
   "schedules": {
     "title": "Lancements planifiés",
-    "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine, à l’heure de cette machine, tant que la console tourne.",
+    "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine, tant que la console tourne",
     "reading": "Lecture des lancements planifiés…",
-    "none": "Aucun lancement planifié.",
+    "none": "Aucun lancement planifié",
     "everyDay": "Tous les jours à {{time}}",
     "onDay": "Le {{day}} à {{time}}",
     "allTests": "Tous les tests",
@@ -1720,8 +1781,8 @@
     "next": "Prochain lancement : {{date}}",
     "paused": "En pause",
     "refused": "Rien lancé le {{date}} : {{refusal}}",
-    "lastExecution_one": "Dernière exécution : {{count}} échec sur {{total}} tests →",
-    "lastExecution_other": "Dernière exécution : {{count}} échecs sur {{total}} tests →",
+    "lastExecution_one": "Dernière : {{count}} échec sur {{total}} →",
+    "lastExecution_other": "Dernière : {{count}} échecs sur {{total}} →",
     "pause": "Mettre en pause",
     "resume": "Reprendre",
     "remove": "Supprimer",
@@ -1744,19 +1805,19 @@
       "what": "Ce qu’il lance",
       "environment": "Environnement des tests",
       "submit": "Planifier",
-      "pending": "Planification…"
+      "pending": "Planification…",
+      "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine.",
+      "when": "À l’heure de cette machine, tant que la console tourne.",
+      "cancel": "Annuler"
     }
   },
   "campaign": {
     "reading": "Lecture de la campagne",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
     "environment": "Environnement",
-    "created": "Planifiée le",
-    "closed": "Clôturée le",
     "tests": "Tests de la campagne",
     "testCount_one": "{{count}} test",
     "testCount_other": "{{count}} tests",
-    "plannedNote": "Choisissez ses tests ci-dessous : ils restent modifiables jusqu’à ce que vous les figiez.",
     "noTest": "Aucun test",
     "noTestNote": "Aucun test n’est choisi pour cette campagne.",
     "ready": "Figer les tests",
@@ -1780,25 +1841,18 @@
     "launchNotRun_one": "Lancer le test non joué",
     "launchNotRun_other": "Lancer les {{count}} non joués",
     "launching": "Les tests de la campagne tournent : les verdicts arrivent à la fin du lancement.",
-    "blockers": "Ce qui empêche de passer",
-    "qualifiedOf_one": "{{count}} échec · {{qualified}} qualifié",
-    "qualifiedOf_other": "{{count}} échecs · {{qualified}} qualifiés",
-    "standings": {
-      "probable_regression_one": "{{count}} régression probable",
-      "probable_regression_other": "{{count}} régressions probables",
-      "flaky_test_one": "{{count}} test fragile",
-      "flaky_test_other": "{{count}} tests fragiles",
-      "missing_data_one": "{{count}} donnée absente",
-      "missing_data_other": "{{count}} données absentes",
-      "external_dependency_one": "{{count}} dépendance externe",
-      "external_dependency_other": "{{count}} dépendances externes",
-      "intended_change_one": "{{count}} changement voulu",
-      "intended_change_other": "{{count}} changements voulus"
-    },
-    "unqualified_one": "{{count}} non qualifié",
-    "unqualified_other": "{{count}} non qualifiés",
+    "blockers": "Bloquants",
     "notQualified": "Non qualifié",
-    "byAnalyst": "lecture de l’agent"
+    "byAnalyst": "lecture de l’agent",
+    "ranOf": "/ {{total}} joués",
+    "launchLabel": "Avancement du lancement",
+    "lifecycleTitle": "Cycle de vie",
+    "closedWhen": "quand vous le décidez",
+    "notRunYet": "non joué",
+    "blockedBy": "Anomalie {{id}} · {{severity}} · empêche de passer",
+    "fixedOn_one": "{{count}} test figé le {{day}}",
+    "fixedOn_other": "{{count}} tests figés le {{day}}",
+    "plannedOn": "Planifiée le {{day}}"
   },
   "sessionScope": {
     "label": "Périmètre de la session",
@@ -1836,25 +1890,32 @@
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
     "none": "Aucun test dans le dépôt",
     "noneNote": "Les agents en écrivent dans les sessions de conception.",
-    "chosen": "{{count}} choisis sur {{total}}",
     "search": "Filtrer par mots",
     "searchPlaceholder": "Titre ou chemin",
     "level": "Niveau",
     "domain": "Domaine",
     "application": "Application",
     "tag": "Tag",
-    "every": "tous",
     "chosenOnly": "Seulement la sélection",
-    "shown_one": "{{count}} test affiché",
-    "shown_other": "{{count}} tests affichés",
-    "tickShown": "Cocher les tests affichés",
-    "untickShown": "Décocher les tests affichés",
     "noMatch": "Aucun test ne correspond à ces filtres.",
     "unsaved": "Sélection modifiée, pas encore enregistrée.",
     "saved": "Sélection enregistrée.",
     "save_one": "Enregistrer la sélection ({{count}} test)",
     "save_other": "Enregistrer la sélection ({{count}} tests)",
-    "saving": "Enregistrement…"
+    "saving": "Enregistrement…",
+    "note": "Ils restent modifiables jusqu’à ce que vous les figiez",
+    "chosenCount_one": "{{count}} choisi",
+    "chosenCount_other": "{{count}} choisis",
+    "outOf": "sur {{total}}",
+    "criterion": "{{label}} : {{value}}",
+    "everyLevel": "tous",
+    "everyDomain": "tous",
+    "everyApplication": "toutes",
+    "everyTag": "tous",
+    "tickShown_one": "Cocher le test affiché",
+    "tickShown_other": "Cocher les {{count}} affichés",
+    "untickShown_one": "Décocher le test affiché",
+    "untickShown_other": "Décocher les {{count}} affichés"
   },
   "firstUse": {
     "brand": "Démarrer un projet",
@@ -2099,7 +2160,7 @@
   "running": {
     "title": "Exécution en cours",
     "badge": "En cours",
-    "since": "Exécution en cours depuis le {{date}}",
+    "since": "depuis {{time}}",
     "preparing": "Préparation des tests…",
     "progress": "{{finished}} / {{total}} tests",
     "finished": "Tests terminés",
@@ -2642,5 +2703,37 @@
       "pendingNote": "L’agent modifie {{path}} ; la modification attend dans À relire avant d’entrer dans le dépôt.",
       "empty": "Le catalogue ne compte encore aucun bloc : un bloc naît d’une conception ou d’un enregistrement."
     }
+  },
+  "dates": {
+    "at": "{{day}} à {{time}}"
+  },
+  "launcher": {
+    "title": "Lancer une exécution",
+    "lead": "Les tests du dépôt, joués tels quels sur un environnement.",
+    "which": "Quels tests",
+    "whichNote": "Tous, ceux d’une vue, ou une sélection",
+    "scopes": {
+      "all": "Tous",
+      "failing": "En échec",
+      "never_run": "Jamais exécutés"
+    },
+    "noTest": "Aucun test dans cette vue.",
+    "where": "Où",
+    "whereNote": "L’environnement des applications",
+    "only": "{{name}} seulement",
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "summary": "Récapitulatif",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "testsOn_one": "{{count}} test sur {{environment}}",
+    "testsOn_other": "{{count}} tests sur {{environment}}",
+    "asTheyAre": "Sans agent : les tests sont joués tels qu’ils sont dans le dépôt.",
+    "launch_one": "Lancer le test",
+    "launch_other": "Lancer les {{count}} tests",
+    "pending": "Envoi…",
+    "reading": "Lecture des tests du dépôt",
+    "readingNote": "Ils apparaissent dès que l’instance a répondu.",
+    "launchNone": "Aucun test à lancer"
   }
 }

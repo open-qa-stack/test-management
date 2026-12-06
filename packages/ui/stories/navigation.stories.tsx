@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Filters, Segmented, Steps, Tabs, Toggles } from "../src/index.ts";
+import { FilterSelect, Filters, Segmented, Steps, Tabs, Toggles } from "../src/index.ts";
 
 const meta = {
   title: "Components/Navigation",
@@ -19,6 +19,47 @@ type Story = StoryObj<typeof meta>;
 
 /** The filters of a list: each an address, the one in force filled with ink. */
 export const FilterRow: Story = {};
+
+/** Filters, then lists that narrow further, after a rule, each drawn as a filter that names its choice. */
+export const FilterRowWithLists: Story = {
+  render: (args) => (
+    <Filters {...args}>
+      <FilterSelect
+        label="Origine"
+        value=""
+        onChange={() => undefined}
+        choices={[
+          { value: "", label: "Toutes les origines" },
+          { value: "design", label: "Session de l’agent" },
+        ]}
+      />
+    </Filters>
+  ),
+};
+
+/** Lists that narrow, the one that narrows now filled with ink, and a filter on or off that keeps only what is chosen. */
+export const FilterRowNarrowed: Story = {
+  render: (args) => (
+    <Filters {...args}>
+      <FilterSelect
+        label="Domaine"
+        value="quotes"
+        onChange={() => undefined}
+        choices={[
+          { value: "", label: "Domaine : tous" },
+          { value: "quotes", label: "Domaine : insurance-quote-requests" },
+        ]}
+      />
+      <Toggles
+        label="Restreindre"
+        items={[
+          { label: "Seulement la sélection", on: false, onToggle: () => undefined },
+          { label: "Seulement les échecs", on: true, onToggle: () => undefined },
+        ]}
+      />
+    </Filters>
+  ),
+};
 
 /** What a view shows besides its content, each switch on its own. */
 export const Switches: StoryObj<typeof Toggles> = {

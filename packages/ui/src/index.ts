@@ -20,8 +20,19 @@ export {
   type FieldProps,
   type SearchFieldProps,
 } from "./components/field.tsx";
-export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from "./components/figures.tsx";
-export { Filters, Segmented, Steps, Tabs, Toggles, type FilterItem, type Step, type ToggleItem } from "./components/navigation.tsx";
+export { OutcomeBar, Progress, Score, Stat, type OutcomeBarProps, type ScoreProps, type StatProps } from "./components/figures.tsx";
+export {
+  FilterSelect,
+  Filters,
+  Segmented,
+  Steps,
+  Tabs,
+  Toggles,
+  type FilterItem,
+  type FilterSelectProps,
+  type Step,
+  type ToggleItem,
+} from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
 export { Table, type TableColumn, type TableLine, type TableProps } from "./components/table.tsx";
@@ -29,7 +40,7 @@ export { IconTile, type IconTileProps } from "./components/icon-tile.tsx";
 export { OutcomeIcon, type OutcomeIconProps } from "./components/outcome-icon.tsx";
 export { Disclosure, type DisclosureProps } from "./components/disclosure.tsx";
 export { Tree, TreeHeading, TreeItem, type TreeItemProps, type TreeProps } from "./components/tree.tsx";
-export { Count, Kbd, OutcomeBadge, Status, Tag, type Outcome, type StatusTone } from "./components/status.tsx";
+export { CategoryLabel, Count, Kbd, OutcomeBadge, Status, Tag, type CategoryLabelProps, type Outcome, type StatusTone } from "./components/status.tsx";
 
 // Patterns: the arrangements of components that recur from screen to screen.
 export { EmbeddedView, type EmbeddedViewProps } from "./patterns/embedded-view.tsx";

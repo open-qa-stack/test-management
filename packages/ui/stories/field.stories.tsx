@@ -33,6 +33,15 @@ export const Invalid: Story = {
     children: (ids) => <TextInput id={ids.id} {...(ids.describedBy === undefined ? {} : { describedBy: ids.describedBy })} />,
   },
 };
+/** A text the form cannot be sent without, and lines bounded in length. */
+export const Required: Story = {
+  render: () => (
+    <>
+      <Field label="Nom">{(ids) => <TextInput id={ids.id} name="name" required maxLength={200} />}</Field>
+      <Field label="Objectif">{(ids) => <TextArea id={ids.id} name="objective" rows={3} maxLength={500} />}</Field>
+    </>
+  ),
+};
 export const Disabled: Story = { args: { children: (ids) => <TextInput id={ids.id} disabled defaultValue="local" /> } };
 export const Area: Story = {
   args: {
@@ -77,6 +86,19 @@ export const Cards: StoryObj<typeof RadioCard> = {
       <legend>Autonomie</legend>
       <RadioCard name="autonomy" value="guided" label="Encadré (recommandé)" description="Dix minutes par tâche" defaultChecked />
       <RadioCard name="autonomy" value="free" label="Autonome" />
+    </fieldset>
+  ),
+};
+
+/** A short choice among a row of compact cards, such as a severity. */
+export const CompactCards: StoryObj<typeof RadioCard> = {
+  render: () => (
+    <fieldset style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "var(--space-2)", border: 0, padding: 0, margin: 0 }}>
+      <legend>Sévérité proposée</legend>
+      <RadioCard compact name="severity" value="S1" label="S1" description="bloquante" />
+      <RadioCard compact name="severity" value="S2" label="S2" description="majeure" defaultChecked />
+      <RadioCard compact name="severity" value="S3" label="S3" description="mineure" />
+      <RadioCard compact name="severity" value="S4" label="S4" description="cosmétique" />
     </fieldset>
   ),
 };

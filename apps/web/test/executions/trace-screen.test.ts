@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { describe, it } from "vitest";
 import type { TestReading } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../../src/api/polled-state.ts";
-import { traceHref, traceViewerSrc } from "../../src/executions/executions-paths.ts";
+import { traceFileSrc, traceHref, traceViewerSrc } from "../../src/executions/executions-paths.ts";
 import { TraceScreen } from "../../src/executions/trace-screen.tsx";
 import { at, linksOf, render, textOf } from "../render.ts";
 import { DETAIL, READING } from "../tests/tests-fixture.ts";
@@ -12,11 +12,11 @@ import { DETAIL, READING } from "../tests/tests-fixture.ts";
 const TRACED: TestReading = { ...READING, ranAt: "2026-11-19T00:29:03.488Z", traced: true };
 
 /** The screen of the trace of the test of the policies in the execution, in the state given, as HTML. */
-const screen = (state: PolledState<TestReading>, context?: "hidden"): string =>
+const screen = (state: PolledState<TestReading>, context?: "shown"): string =>
   render(createElement(TraceScreen, { route: at(traceHref("e1", DETAIL.path, context)), id: "e1", path: DETAIL.path, state }));
 
 describe("the screen of the trace of a test", () => {
-  it("takes the window under a bar that leads back to the result, names the test, its execution and where it failed", () => {
+  it("takes the window under a bar that names the test, where it failed and its execution, then leads back to the result and downloads the trace", () => {
     const html = screen({ value: TRACED });
     assert.match(
       html,
@@ -24,49 +24,40 @@ describe("the screen of the trace of a test", () => {
     );
     assert.match(
       textOf(html),
-      /^Résultat Trace · Display the detail of a policy Exécution du 19 nov\. 2026, \d\d:\d\d Échoué à l’étape 2 Contexte du test Ouvrir dans un onglet ↗ /,
+      /^Résultat Display the detail of a policy Échoué à l’étape 2 Exécution du 19 nov\.(?: 2026)? à \d\d:\d\d Contexte du test Revenir au résultat Télécharger la trace /,
     );
-    assert.match(html, /<h1 tabindex="-1">Trace · Display the detail of a policy<\/h1>/);
+    assert.match(html, /<h1 class="trace-bar-title" tabindex="-1">Display the detail of a policy<\/h1>/);
+    assert.match(html, /<span class="trace-bar-outcome"><span class="oq-status oq-status-outcome oq-tone-ko">/);
+    assert.ok(html.includes(`<a class="oq-button oq-button-secondary" href="${traceFileSrc("e1", DETAIL.path).replaceAll("&", "&amp;")}">`));
   });
 
-  it("opens the trace viewer of Playwright the instance serves on the trace of the run, as it is, and in a tab of its own", () => {
+  it("opens the trace viewer of Playwright the instance serves on the trace of the run, as it is", () => {
     const html = screen({ value: TRACED });
     const src = traceViewerSrc("e1", DETAIL.path);
     assert.equal(src, `/trace-viewer/index.html?trace=${encodeURIComponent(`/api/tests/trace?path=${encodeURIComponent(DETAIL.path)}&execution=e1`)}`);
     const escaped = src.replaceAll("&", "&amp;");
     assert.ok(html.includes(`<iframe class="trace-frame" src="${escaped}" title="Trace de « Display the detail of a policy »" loading="lazy"></iframe>`));
-    assert.ok(html.includes(`<a class="btn sm trace-bar-tab" href="${escaped}" target="_blank" rel="noopener">`));
   });
 
-  it("keeps the context of the test beside the viewer: what it expected and received, its steps, and the report of a defect", () => {
-    const html = screen({ value: TRACED });
+  it("gives the viewer the whole window, and the context of the test beside it when the address asks: what it expected and received, its steps, and the report of a defect", () => {
+    assert.doesNotMatch(screen({ value: TRACED }), /trace-context/);
+    const html = screen({ value: TRACED }, "shown");
+    assert.match(html, /^<div class="trace-screen with-context">/);
     assert.match(html, /<aside class="trace-context" aria-label="Contexte du test">/);
     assert.match(
       textOf(html),
       /Ce que le test attendait Attendu "1500 CHF" Obtenu "250 CHF" Étapes du test 1\. Open the policy of the customer Fill the search Réussi · 224 ms 2\. Read its amounts Échoué · 5,0 s · attendu "1500 CHF", obtenu "250 CHF" Signaler une anomalie /,
     );
     assert.ok(linksOf(html).includes(`#/tests/view?path=${encodeURIComponent(DETAIL.path)}&panel=report`));
+    // The button of the context says it is shown, and hides it.
     assert.match(
       html,
-      new RegExp(
-        `<a class="btn sm primary trace-bar-context" href="${traceHref("e1", DETAIL.path, "hidden").replaceAll("&", "&amp;").replace(/[?.]/g, "\\$&")}" aria-pressed="true">`,
-      ),
+      new RegExp(`<a class="oq-button oq-button-primary" href="${traceHref("e1", DETAIL.path).replaceAll("&", "&amp;").replace(/[?.]/g, "\\$&")}">`),
     );
+    assert.ok(linksOf(screen({ value: TRACED })).includes(traceHref("e1", DETAIL.path, "shown")));
     const { failedStep: _failed, ...view } = TRACED.view!;
-    const passed = screen({ value: { ...TRACED, view: { ...view, status: "expected" } } });
+    const passed = screen({ value: { ...TRACED, view: { ...view, status: "expected" } } }, "shown");
     assert.doesNotMatch(passed, /Ce que le test attendait|Signaler une anomalie|Échoué à l’étape/);
-  });
-
-  it("hides the context of the test when the address asks, and offers to show it again", () => {
-    const html = screen({ value: TRACED }, "hidden");
-    assert.match(html, /^<div class="trace-screen without-context">/);
-    assert.doesNotMatch(html, /trace-context/);
-    assert.match(
-      html,
-      new RegExp(
-        `<a class="btn sm trace-bar-context" href="${traceHref("e1", DETAIL.path).replaceAll("&", "&amp;").replace(/[?.]/g, "\\$&")}" aria-pressed="false">`,
-      ),
-    );
   });
 
   it("leads a phone back to the result, and offers the link of the trace to copy, or the viewer anyway", () => {
@@ -82,7 +73,7 @@ describe("the screen of the trace of a test", () => {
   });
 
   it("says it reads the test until the instance read it, and why it could not", () => {
-    assert.match(textOf(screen({})), /^Résultat Trace · apps\/\S+ e1 Lecture du test Il apparaît dès que l’instance a répondu\.$/);
+    assert.match(textOf(screen({})), /^Résultat apps\/\S+ e1 Revenir au résultat Lecture du test Il apparaît dès que l’instance a répondu\.$/);
     assert.match(textOf(screen({ unread: "Down." })), /Lecture du test Down\.$/);
   });
 
@@ -90,7 +81,7 @@ describe("the screen of the trace of a test", () => {
     for (const reading of [{ ...TRACED, traced: false }, { path: DETAIL.path }]) {
       const html = screen({ value: reading });
       assert.match(textOf(html), /Aucune trace de ce test Cette exécution ne l’a pas gardée : .* Revenir au résultat$/);
-      assert.doesNotMatch(html, /iframe|_blank|trace-bar-context/);
+      assert.doesNotMatch(html, /iframe|Télécharger|Contexte du test/);
     }
   });
 });
