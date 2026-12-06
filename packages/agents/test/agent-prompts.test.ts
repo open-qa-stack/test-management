@@ -74,6 +74,8 @@ describe("the prompt of the reviewer of the code of a test", () => {
       "A rule of the charter below that the test breaks: cite its identifier.",
       "What is fixed, and is no finding",
       "not.toHaveCount(0)",
+      "into response and body numbered after the call",
+      "under the number of their step",
       "context.newPage()",
       "process.env.OQAS_BASE_URL_",
       "none breaks a rule of the charter",
