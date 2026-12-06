@@ -147,6 +147,8 @@
   --drawer: clamp(420px, 38vw, 560px);
   /* The column of the figures of a card, at the right of what it tells. */
   --column-score: 300px;
+  /* The field that searches a list, at the right of its filters. */
+  --column-search: 280px;
   --measure: 64ch;
   --measure-wide: 96ch;
 
