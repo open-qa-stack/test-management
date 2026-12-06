@@ -18,6 +18,7 @@ import type {
 import type { Configuration } from "../configuration/configuration.ts";
 import type { Environment, EnvironmentSource } from "../ports/environment-source.ts";
 import type { OpenRuntime } from "../ports/open-runtime.ts";
+import type { CleanupBase } from "../executions/launch-cleanups.ts";
 import type { SessionsLogger } from "./sessions-logger.ts";
 import type { WriterPace } from "./session-writer.ts";
 import type { SessionsPace } from "./sessions-pace.ts";
@@ -44,6 +45,8 @@ export interface SessionsHost {
   readonly testCatalog?: { readonly catalogs: TestCatalogStorePort; readonly identities: TestStorePort };
   /** The store of the tests the designs wrote, read again once a session ended; none for a host that keeps none. */
   readonly reviewCatalog?: ReviewCatalogStorePort;
+  /** Reaches a database the cleanups of the tests launched run in; PostgreSQL itself by default. */
+  readonly cleanupBase?: (connectionString: () => string) => CleanupBase;
   /** The store of the navigations recorded, which a session may start from; none for a host that keeps none. */
   readonly recordings?: Pick<RecordingStorePort, "get">;
   /** The browsers of the instance a session may be asked from; none for a host that opens none. */

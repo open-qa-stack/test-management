@@ -110,6 +110,16 @@ export interface ReplayedTest {
   readonly failedStep?: string;
 }
 
+/** The SQL that removes what a test writes, as its design tried it, which runs after the test in each launch. */
+export interface TestCleanup {
+  /** The PostgreSQL knowledge source it cleans, by its identifier. */
+  readonly source: string;
+  /** Its statements, in order: each a `DELETE` or an `UPDATE` of one table. */
+  readonly statements: readonly string[];
+  /** When the design tried it, as an ISO 8601 date. */
+  readonly at: string;
+}
+
 /** A test the agents wrote, with what a person reads to decide of it. */
 export interface TestProposal extends ReviewedTest {
   /** What the person asked of the design, in their words, when they asked something. */
@@ -137,6 +147,8 @@ export interface TestProposal extends ReviewedTest {
   readonly borrowed?: readonly BorrowedBlock[];
   /** What the person decided, once they did. */
   readonly decision?: TestDecision;
+  /** The SQL that removes what it writes, when its design kept one. */
+  readonly cleanup?: TestCleanup;
 }
 
 /**

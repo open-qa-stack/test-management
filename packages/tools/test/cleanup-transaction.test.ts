@@ -160,4 +160,32 @@ describe("a cleanup tried in a transaction", () => {
   it("says the error is unknown when the driver gives neither a message nor a code", async () => {
     await assert.rejects(new CleanupTransaction(() => "postgresql://x", database("BEGIN").connect).census(), new Error("The database failed: unknown error."));
   });
+
+  it("keeps a cleanup run for real only when every table is back to the counts of before the tests", async () => {
+    const back = new Map([
+      ["public.customers", 2],
+      ["public.orders", 3],
+    ]);
+    const kept = database();
+    const applied = await new CleanupTransaction(() => "postgresql://x", kept.connect).apply(
+      [statement("DELETE FROM customers WHERE name = 'Oqas Ada'")],
+      back,
+    );
+    assert.deepEqual(applied, { committed: true, rows: [1], drift: [] });
+    assert.deepEqual(kept.sent.slice(4), [
+      "DELETE FROM customers WHERE name = 'Oqas Ada' RETURNING 1",
+      'SELECT count(*)::text AS count FROM "public"."customers"',
+      'SELECT count(*)::text AS count FROM "public"."orders"',
+      "COMMIT",
+      "end",
+    ]);
+    const refused = database();
+    const drifted = await new CleanupTransaction(() => "postgresql://x", refused.connect).apply(
+      [statement("DELETE FROM customers WHERE name = 'Oqas Ada'")],
+      new Map([["public.customers", 3]]),
+    );
+    assert.deepEqual(drifted, { committed: false, rows: [1], drift: [{ table: "public.customers", before: 3, after: 2 }] });
+    assert.deepEqual(refused.sent.slice(-2), ["ROLLBACK", "end"]);
+    assert.ok(!refused.sent.includes("COMMIT"));
+  });
 });

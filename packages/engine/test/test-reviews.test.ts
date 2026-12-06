@@ -88,6 +88,9 @@ function written(root: string, path: string, text: string): void {
 /** The block the design created for the test listing the orders, which the test opening an order uses. */
 const CART = { application: "shop", name: "openCart", title: "Open the cart", path: "apps/shop/blocks/cart.ts", reason: "No block opens the cart." };
 
+/** The cleanup the design kept with the test listing the orders. */
+const CLEANUP = { source: "shop-db", statements: ["DELETE FROM orders WHERE reference = 'Oqas'"], at: "2026-11-27T09:00:30.000Z" };
+
 function repository(updated = false, blocks = false): string {
   const root = mkdtempSync(join(tmpdir(), "oqas-reviews-"));
   git(root, "init", "-q", "-b", "main");
@@ -116,7 +119,7 @@ function repository(updated = false, blocks = false): string {
   ];
   written(root, plan, planFileText({ formatVersion: 2, design: "design-20261127T090000Z", environment: "local", scenarios }));
   const tests = [
-    designed("list-orders", "passed", blocks ? { createdBlocks: [CART] } : {}),
+    designed("list-orders", "passed", blocks ? { createdBlocks: [CART], cleanup: { ...CLEANUP, trial: { statements: [], tables: [] } } } : {}),
     designed("open-order", "failing-application", {
       ...(blocks ? { blocks: ["shop/openCart", "shop/signIn"] } : {}),
       review: { at: "2026-11-27T09:01:00.000Z", findings: [{ where: "step 1", what: "It does not check the total." }] },
@@ -249,6 +252,8 @@ describe("the review of the tests the agents wrote", () => {
     const reviews = reviewsOf(repository(false, true), await configured(), new MemoryTestDecisionStore(), IDLE);
     const listing = await reviews.proposal(LIST);
     assert.deepEqual([listing.newBlocks, listing.borrowed, listing.applications], [[CART], undefined, undefined]);
+    // The cleanup the design kept with a test goes with it, without what its trial told.
+    assert.deepEqual(listing.cleanup, CLEANUP);
     // The queue tells them too, which tells the blocks to review.
     const queued = (await reviews.queue()).tests;
     assert.deepEqual(
