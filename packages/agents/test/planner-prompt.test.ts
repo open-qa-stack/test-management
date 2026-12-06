@@ -180,6 +180,8 @@ describe("the request of the session that plans", () => {
     assert.doesNotMatch(api, /may prepare its data/);
     assert.doesNotMatch(planRequest("Test the orders.", "local", DOMAINS, [SHOP], ["functional"]), /may prepare its data/);
     assert.match(api, /values that start with Oqas, and ends on the call that removes it/);
+    // A record another application alone creates is the matter of a journey, never of a scenario of this API.
+    assert.match(api, /created only through the API of another application, say the operation in uncovered, the journeys verify it/);
     assert.ok(api.endsWith("read what it needs, call each operation the brief is about, then call propose_plan."), api);
     assert.ok(
       planRequest(undefined, "local", DOMAINS, [SHOP], ["functional"], false, { api: true }).endsWith(
