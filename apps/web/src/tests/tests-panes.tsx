@@ -1,28 +1,13 @@
 import type { ReactNode } from "react";
-import { stepWording, type LastVerdict, type RepositoryTest } from "@open-qa-stack/domain/sessions";
-import {
-  Button,
-  Card,
-  Count,
-  Filters,
-  ListRow,
-  Monogram,
-  Notice,
-  OutcomeBadge,
-  OutcomeIcon,
-  Steps,
-  Tag,
-  Tree,
-  TreeHeading,
-  TreeItem,
-  type Step,
-} from "@open-qa-stack/ui";
+import type { LastVerdict, RepositoryTest } from "@open-qa-stack/domain/sessions";
+import { Button, Card, Count, Filters, ListRow, Monogram, Notice, OutcomeBadge, OutcomeIcon, Steps, Tag, Tree, TreeHeading, TreeItem } from "@open-qa-stack/ui";
 import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { applicationCategory, applicationName } from "../applications/application-names.ts";
 import { dayText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { LEVELS, levelName, statusName } from "../i18n/vocabulary.ts";
 import { Icon } from "../ui/icon.tsx";
+import { stepsOf } from "./test-steps.tsx";
 import { testHref } from "./tests-paths.ts";
 
 /** How the tree ranges the tests: by the application they act on, then their domain; or by their level. */
@@ -246,45 +231,6 @@ export interface TestPreviewProps {
   readonly closeHref: string;
   /** What runs it again, first among its actions; none where the page cannot. */
   readonly relaunch?: ReactNode;
-}
-
-/** The steps of a test as the preview tells them: what each does, the calls it makes, and, past a failure, that it was not played. */
-function stepsOf(test: RepositoryTest, failure: LastVerdict["failure"]): readonly Step[] {
-  const failedAt = failure?.step?.number;
-  return test.steps.map((title, rank) => {
-    const number = rank + 1;
-    const calls = test.requests?.[rank] ?? [];
-    const failed = failedAt === number;
-    const notes = [
-      ...calls.map((call) => (
-        <span key={call} className="tests-step-call">
-          {call}
-        </span>
-      )),
-      ...(failed && failure?.expected !== undefined && failure.received !== undefined
-        ? [<span key="compared">{t("tests.pane.compared", { expected: failure.expected, received: failure.received })}</span>]
-        : []),
-      ...(failed
-        ? [
-            <span key="failed" className="tests-step-ko">
-              {t("tests.pane.nonCompliant", { message: failure?.message ?? statusName("failed") })}
-            </span>,
-          ]
-        : []),
-      ...(failedAt !== undefined && number > failedAt
-        ? [
-            <span key="skipped" className="tests-step-skipped">
-              {t("tests.pane.notPlayed", { step: failedAt })}
-            </span>,
-          ]
-        : []),
-    ];
-    return {
-      title: stepWording(title).text,
-      ...(notes.length === 0 ? {} : { description: notes }),
-      state: failed ? "failed" : "todo",
-    };
-  });
 }
 
 /**

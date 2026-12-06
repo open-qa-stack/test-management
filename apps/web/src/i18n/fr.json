@@ -1415,8 +1415,6 @@
     "textEmpty": "Écrivez un texte.",
     "textLong": "Le texte dépasse {{max}} caractères.",
     "titleTaken": "Un autre test de ce fichier porte déjà ce titre.",
-    "code": "Code",
-    "codeShow": "Voir le code du test",
     "codeHint": "Le fichier tel qu’il est dans le dépôt de tests.",
     "codeReading": "Lecture du fichier…",
     "executions": "Exécutions",
@@ -1433,13 +1431,6 @@
     "uncommittedNote": "Jouée avant d’être enregistrée dans le dépôt de tests, comme pendant une conception.",
     "unknown": "Ce test n’est plus dans le dépôt",
     "unknownNote": "Son fichier a été renommé ou supprimé ; ses exécutions passées restent listées ici.",
-    "tree": {
-      "title": "Tests par domaine",
-      "all": "Tous",
-      "failing": "Échoués",
-      "none": "Aucun test n’a échoué à son dernier passage.",
-      "noDomain": "Sans domaine"
-    },
     "todo": {
       "note": "Lisez d’abord le résultat : l’échec peut venir de l’application comme du test. L’agent cherche ensuite la cause, et répare le test quand c’est lui qui est en tort.",
       "ask": "Demander à l’agent…",
@@ -1451,12 +1442,17 @@
     "failure": {
       "label": "Dernier échec",
       "failed": "Échoué",
-      "atStep": "Échoué à l’étape {{step}} sur {{count}}"
+      "atStep": "Échoué à l’étape {{step}} sur {{count}}",
+      "todo": "Que faire ?",
+      "todoHint": "Qualifier, demander à l’agent, signaler"
     },
     "facts": {
       "level": "Niveau",
-      "feature": "Fonction",
-      "applications": "Applications"
+      "feature": "Fonctionnalité",
+      "applications": "Applications",
+      "application": "Application",
+      "domain": "Dossier",
+      "type": "Type"
     },
     "failures": {
       "label": "Tests en échec",
@@ -1468,7 +1464,10 @@
     "role": {
       "block": "Bloc · {{title}}",
       "relay": "Relais de {{from}} vers {{to}}"
-    }
+    },
+    "details": "Détails",
+    "technicalHint": "code, étiquettes, fichier",
+    "seeRun": "Voir le passage"
   },
   "executions": {
     "title": "Exécutions",
@@ -1783,7 +1782,7 @@
     "close": "Fermer"
   },
   "relaunch": {
-    "button": "Relancer ce test",
+    "button": "Exécuter",
     "key": "Touche R",
     "pending": "Envoi…",
     "running": "Relance en cours : installation, puis exécution…",

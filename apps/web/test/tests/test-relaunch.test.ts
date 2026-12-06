@@ -12,14 +12,15 @@ const relaunch = (state: RelaunchState): string => render(createElement(TestRela
 const LAUNCH = { startedAt: "2026-11-20T10:00:00.000Z", environment: "local", paths: [DETAIL.path] };
 
 describe("the relaunch of a test", () => {
-  it("is a button, with the environment to choose when the configuration declares several", () => {
-    assert.equal(textOf(relaunch({ environments: ["local"], pending: false })), "Relancer ce test");
+  it("is the primary button, played, with the environment to choose when the configuration declares several", () => {
+    assert.equal(textOf(relaunch({ environments: ["local"], pending: false })), "Exécuter");
+    assert.match(relaunch({ environments: [], pending: false }), /<button type="submit" class="btn primary" aria-keyshortcuts="R"[^>]*><svg/);
     const html = relaunch({ environments: ["local", "staging"], pending: false });
     assert.match(html, /<select name="environment">.*<option value="local" selected="">local<\/option><option value="staging">staging<\/option><\/select>/);
   });
 
   it("says it is asked, that the test runs, then that it ran, and why the instance refused it", () => {
-    assert.match(relaunch({ environments: [], pending: true }), /disabled=""><span class="relaunch-label">Envoi…<\/span><\/button>/);
+    assert.match(relaunch({ environments: [], pending: true }), /disabled=""><svg[^>]*>.*<\/svg><span class="relaunch-label">Envoi…<\/span><\/button>/);
     assert.match(textOf(relaunch({ environments: [], pending: false, launch: LAUNCH })), /Relance en cours : installation, puis exécution…$/);
     const ran = { ...LAUNCH, progress: { total: 1, finished: [{ path: DETAIL.path, title: DETAIL.title, verdict: "passed" as const }] } };
     assert.match(textOf(relaunch({ environments: [], pending: false, launch: ran })), /Test joué, son résultat arrive…$/);
@@ -30,7 +31,7 @@ describe("the relaunch of a test", () => {
   it("leads to the execution the launch kept once it ended, or says why it kept none", () => {
     assert.match(relaunch({ environments: [], pending: false, ended: { execution: "e9" } }), /<a href="#\/executions\/view\?id=e9">Voir le résultat →<\/a>/);
     assert.match(textOf(relaunch({ environments: [], pending: false, ended: { failure: "No report." } })), /No report\.$/);
-    assert.match(textOf(relaunch({ environments: [], pending: false, ended: {} })), /Relancer ce test$/);
+    assert.match(textOf(relaunch({ environments: [], pending: false, ended: {} })), /Exécuter$/);
   });
 
   it("says how many of several tests ran, under the words of their button", () => {
