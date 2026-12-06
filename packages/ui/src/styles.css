@@ -3,6 +3,7 @@
 @import "./foundations/tokens/semantic.css";
 @import "./base.css";
 @import "./foundations/mark.css";
+@import "./foundations/swatch.css";
 @import "./components/button.css";
 @import "./components/status.css";
 @import "./components/card.css";
@@ -10,6 +11,8 @@
 @import "./components/navigation.css";
 @import "./components/figures.css";
 @import "./components/rows.css";
+@import "./components/outcome-icon.css";
+@import "./components/tree.css";
 @import "./components/overlays.css";
 @import "./patterns/page-header.css";
 @import "./patterns/states.css";

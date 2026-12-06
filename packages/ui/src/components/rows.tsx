@@ -16,6 +16,10 @@ export interface ListRowProps {
   readonly chevron?: boolean;
   /** Whether the row stands in a list of its own rather than in a card: no inset at its sides, a line above each. */
   readonly flush?: boolean;
+  /** Whether the row stands in a list on a sheet: set in from its sides, rounded, with no line between rows. */
+  readonly inset?: boolean;
+  /** Whether it is the row shown beside the list, tinted and its title set strong. */
+  readonly current?: boolean;
 }
 
 /**
@@ -25,8 +29,18 @@ export interface ListRowProps {
  * @param props - The parts of the row and where it leads.
  * @returns The row.
  */
-export function ListRow({ leading, title, description, trailing, href, chevron = true, flush = false }: ListRowProps): ReactNode {
-  const kind = flush ? "oq-row oq-row-flush" : "oq-row";
+export function ListRow({
+  leading,
+  title,
+  description,
+  trailing,
+  href,
+  chevron = true,
+  flush = false,
+  inset = false,
+  current = false,
+}: ListRowProps): ReactNode {
+  const kind = ["oq-row", flush ? "oq-row-flush" : "", inset ? "oq-row-inset" : ""].filter((part) => part !== "").join(" ");
   const content = (
     <>
       {leading !== undefined && <span className="oq-row-leading">{leading}</span>}
@@ -39,7 +53,7 @@ export function ListRow({ leading, title, description, trailing, href, chevron =
   );
   if (href === undefined) return <div className={kind}>{content}</div>;
   return (
-    <a className={`${kind} oq-row-link`} href={href}>
+    <a className={`${kind} oq-row-link`} href={href} {...(current ? { "aria-current": "true" } : {})}>
       {content}
       {chevron && (
         <span className="oq-row-chevron">

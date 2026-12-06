@@ -39,6 +39,32 @@
   opacity: 0.75;
 }
 
+/* Filters drawn as the segments of one control: the one in force raised on the others. */
+.oq-filters-segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+}
+
+.oq-filters-segmented .oq-filter {
+  min-height: max(var(--tap), var(--segment));
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-badge);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-3);
+  font-size: var(--type-label);
+}
+
+.oq-filters-segmented .oq-filter[aria-current="true"] {
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text);
+}
+
 .oq-tabs {
   display: flex;
   gap: var(--space-6);
@@ -164,6 +190,42 @@
 .oq-step-current .oq-step-number {
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+.oq-step-failed .oq-step-number {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+/* Steps told on several lines, ruled off one from another. */
+.oq-steps-ruled {
+  gap: 0;
+}
+
+.oq-steps-ruled > .oq-step {
+  padding: var(--space-3-5) 0;
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.oq-steps-ruled .oq-step-number {
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: var(--radius-tree);
+  font-size: var(--type-label);
+}
+
+.oq-steps-ruled .oq-step-text {
+  gap: var(--space-0-75);
+  min-width: 0;
+}
+
+.oq-steps-ruled .oq-step-description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-75);
+  color: var(--text-2);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
 }
 
 .oq-step-done .oq-step-number {

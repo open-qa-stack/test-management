@@ -21,6 +21,18 @@ type Story = StoryObj<typeof meta>;
 export const FilterRow: Story = {};
 
 /** The views of a page. */
+/** Filters drawn as segments, as the few ways a tree ranges what it holds. */
+export const FilterSegments: Story = {
+  args: {
+    look: "segmented",
+    label: "Ranger les tests par",
+    items: [
+      { label: "Applications", href: "#/tests", current: true },
+      { label: "Niveaux", href: "#/tests?by=level" },
+    ],
+  },
+};
+
 export const TabRow: StoryObj<typeof Tabs> = {
   parameters: { layout: "fullscreen" },
   render: () => (
@@ -61,4 +73,25 @@ const STEPS = [
 export const StepsDown: StoryObj<typeof Steps> = { render: () => <Steps label="Comment se fait une campagne" steps={STEPS} /> };
 
 /** The steps of an assistant, across its head. */
+/** The steps of a test, ruled off one from another, the one it failed at in the tone of the failure. */
+export const StepsRuled: StoryObj<typeof Steps> = {
+  render: () => (
+    <Steps
+      ruled
+      label="Ce que vérifie le test"
+      steps={[
+        {
+          title: "Lister toutes les demandes de devis",
+          description: [
+            <span key="expected">Attendu : la plus récente en premier (n° 5).</span>,
+            <span key="ko">Non conforme : la plus récente porte le n° 16.</span>,
+          ],
+          state: "failed",
+        },
+        { title: "Ouvrir la demande n° 1 de la liste", description: "Non jouée, l’étape 1 a échoué", state: "todo" },
+      ]}
+    />
+  ),
+};
+
 export const StepsAcross: StoryObj<typeof Steps> = { render: () => <Steps label="Étapes de la mise en place" direction="across" steps={STEPS} /> };
