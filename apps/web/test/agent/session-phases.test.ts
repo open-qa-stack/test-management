@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { turnsOf, type SessionPhase, type Step } from "@open-qa-stack/domain/sessions";
 import type { ShownStep } from "../../src/agent/playback.ts";
-import { conversationOf, groupsOf, opensByItself, type SessionEnding } from "../../src/agent/session-phases.ts";
+import { conversationOf, groupsOf, opensByItself, rowsOf, type SessionEnding } from "../../src/agent/session-phases.ts";
 
 /** A pass that opens a phase, or a part of one. */
 function pass(at: string, phase: SessionPhase, title: string, minor = false): Step {
@@ -111,5 +111,45 @@ describe("the phases of a session", () => {
       { family: "cartography", title: "Cartography · sources", count: 1, state: "done" },
       { family: "plan", title: "Plan · Smoke", count: 2, state: "current" },
     ]);
+  });
+});
+
+describe("the lines of the thread", () => {
+  it("tell the setup of the session within the phase after it, what it says first", () => {
+    const { phases } = conversation(STEPS, "ended");
+    const rows = rowsOf(phases);
+    assert.deepEqual(
+      rows.map(({ key, title, from, to }) => [key, title, from, to]),
+      [
+        ["phase-1", "Cartography · sources", "09:00:01", "09:00:07"],
+        ["phase-8", "Plan · Smoke", "09:00:08", "09:00:09"],
+        ["phase-10", "Plan · Functional", "09:00:10", "09:00:14"],
+        ["phase-15", "Summary", "09:00:15", "09:00:16"],
+      ],
+    );
+    assert.deepEqual(
+      rows[0]!.turns.map((turn) => turn.kind),
+      ["notes", "agent", "card", "agent"],
+    );
+  });
+
+  it("gather the passes of the plan of one level in a row on one line, their tests summed, and keep a setup the session ends at", () => {
+    const again: readonly Step[] = [
+      pass("09:00:01", "plan", "Plan · Smoke"),
+      { kind: "say", from: "planner", at: "09:00:02", text: "First." },
+      pass("09:00:03", "plan", "Plan · Smoke"),
+      pass("09:00:04", "write", "Writing", true),
+      pass("09:00:05", "plan", "Plan · Functional"),
+      pass("09:00:06", "prerequisites", "Prerequisites"),
+    ];
+    const rows = rowsOf(conversation(again, "ended").phases);
+    assert.deepEqual(
+      rows.map(({ key, title, from, to, written, turns }) => [key, title, from, to, written, turns.length]),
+      [
+        ["phase-0", "Plan · Smoke", "09:00:01", "09:00:04", 1, 2],
+        ["phase-4", "Plan · Functional", "09:00:05", "09:00:05", 0, 0],
+        ["phase-5", "Prerequisites", "09:00:06", "09:00:06", 0, 0],
+      ],
+    );
   });
 });

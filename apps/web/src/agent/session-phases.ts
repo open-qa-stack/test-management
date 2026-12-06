@@ -100,6 +100,45 @@ export function conversationOf(turns: readonly Turn<ShownStep>[], ending: Sessio
   return { head, phases };
 }
 
+/** The phases that set a session up, which the thread tells within the phase that follows them. */
+const SETUP: ReadonlySet<PhaseFamily> = new Set(["configuration", "prerequisites"]);
+
+/**
+ * The phases as the thread lists them: the setup of the session within the phase that follows it, its turns first,
+ * and the passes of the plan of one level in a row on one line, so that each line is a step of the work the person
+ * recognises.
+ *
+ * @param phases - The phases, in order.
+ * @returns The lines of the thread, in order: each keeps the key and the start of its first phase, and the rest of
+ * its last; a setup nothing follows yet keeps its own lines.
+ */
+export function rowsOf(phases: readonly PhaseView[]): PhaseView[] {
+  const rows: PhaseView[] = [];
+  let setup: PhaseView[] = [];
+  for (const phase of phases) {
+    if (SETUP.has(phase.family)) {
+      setup.push(phase);
+      continue;
+    }
+    const first = setup[0];
+    const row = first === undefined ? phase : { ...phase, key: first.key, from: first.from, turns: [...setup.flatMap(({ turns }) => turns), ...phase.turns] };
+    setup = [];
+    const last = rows.at(-1);
+    if (last?.family === "plan" && row.family === "plan" && last.title === row.title)
+      rows[rows.length - 1] = {
+        ...row,
+        key: last.key,
+        pass: last.pass,
+        from: last.from,
+        turns: [...last.turns, ...row.turns],
+        written: last.written + row.written,
+        produced: last.produced || row.produced,
+      };
+    else rows.push(row);
+  }
+  return [...rows, ...setup];
+}
+
 /**
  * Whether a phase opens by itself: the one the agents work in, the one the session stopped in, the summary, the
  * reception, where what was asked is answered, and the one that holds what the session produced.

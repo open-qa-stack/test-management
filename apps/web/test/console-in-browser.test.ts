@@ -27,7 +27,8 @@ describe("the console in a browser", () => {
   it("fills the thread while the agents work, each event once, then shows the verdict when the session completes", async () => {
     const instance = new PlayedInstance();
     instance.happened = 6;
-    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}`, instance.api);
+    // The reasonings of the agents show among their actions.
+    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}?actions=on`, instance.api);
     try {
       const reasoning = page.locator(".thinking-text", { hasText: "I should open the application first." });
       await reasoning.waitFor({ state: "attached" });
@@ -64,7 +65,7 @@ describe("the console in a browser", () => {
     const instance = new PlayedInstance();
     instance.happened = 6;
     instance.streamDown = true;
-    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}`, instance.api);
+    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}?actions=on`, instance.api);
     try {
       await page.getByText("connexion au flux interrompue, nouvelle tentative…").waitFor();
       assert.equal(await page.locator(".thinking-text").count(), 0);
