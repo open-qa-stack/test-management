@@ -145,6 +145,16 @@
   /* A row that says a thing on two lines, as a test in a list; a segment of a segmented control. */
   --row-double: var(--size-13);
   --segment: var(--size-7);
+  /* A filter of a list; the tile of an icon before an item; the number of a step on a card of its own. */
+  --chip: var(--size-7-5);
+  --tile: var(--size-8-5);
+  --numeral: var(--size-7-5);
+  /* How a table and cards side by side lay out: a phone reads a line of a table as a card and the cards one under the other. */
+  --table-head: none;
+  --table-line: grid;
+  --table-cell: 0;
+  --table-column-gap: 0;
+  --cards-flow: row;
   /* The head of a card folded on its title. */
   --fold: var(--size-11-5);
   --keyline: calc(var(--picture) + var(--space-3));
@@ -227,6 +237,11 @@
 @media (min-width: 720px) {
   :root {
     --gutter: var(--space-6);
+    --table-head: table-header-group;
+    --table-line: table-row;
+    --table-cell: var(--space-3-5);
+    --table-column-gap: var(--space-4);
+    --cards-flow: column;
   }
 }
 

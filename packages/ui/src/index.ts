@@ -11,6 +11,8 @@ export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from
 export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
+export { Table, type TableColumn, type TableLine, type TableProps } from "./components/table.tsx";
+export { IconTile, type IconTileProps } from "./components/icon-tile.tsx";
 export { OutcomeIcon, type OutcomeIconProps } from "./components/outcome-icon.tsx";
 export { Disclosure, type DisclosureProps } from "./components/disclosure.tsx";
 export { Tree, TreeHeading, TreeItem, type TreeItemProps, type TreeProps } from "./components/tree.tsx";

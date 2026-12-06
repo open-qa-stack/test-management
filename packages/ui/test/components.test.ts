@@ -155,6 +155,21 @@ describe("what leads elsewhere", () => {
       /^<details class="oq-disclosure"><summary class="oq-disclosure-summary">.*<span class="oq-disclosure-title">Détails techniques<\/span><span class="oq-disclosure-hint">code, étiquettes, fichier<\/span><\/summary>/,
     );
     assert.match(storyHtml("disclosure / Open"), /^<details class="oq-disclosure" open="">/);
+    assert.match(
+      storyHtml("navigation / StepsCards"),
+      /^<ol class="oq-steps oq-steps-cards" aria-label="Comment fonctionnent les blocs"><li class="oq-step oq-step-todo">/,
+    );
+  });
+
+  it("lays a table out on a card, a line that leads somewhere a link as a whole from its first cell", () => {
+    const html = storyHtml("table / Lines");
+    assert.match(
+      html,
+      /^<div class="oq-table-frame"><table class="oq-table" aria-label="Blocs"><thead><tr><th scope="col">Bloc<\/th><th scope="col" class="oq-table-fit">Application<\/th>/,
+    );
+    assert.match(html, /<tr class="oq-table-link"><td><a href="#\/blocks\?block=open"><span [^>]*><span class="oq-icon-tile" aria-hidden="true"><svg/);
+    assert.match(html, /<tr><td>Sign in<\/td>/);
+    assert.match(storyHtml("table / Current"), /<a href="#\/blocks\?block=open" aria-current="true">/);
   });
 
   it("leads a figure or a row to what it counts", () => {

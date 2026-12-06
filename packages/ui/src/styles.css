@@ -11,6 +11,8 @@
 @import "./components/navigation.css";
 @import "./components/figures.css";
 @import "./components/rows.css";
+@import "./components/table.css";
+@import "./components/icon-tile.css";
 @import "./components/outcome-icon.css";
 @import "./components/tree.css";
 @import "./components/disclosure.css";

@@ -98,5 +98,20 @@ export const StepsRuled: StoryObj<typeof Steps> = {
   ),
 };
 
+/** What a screen explains, a card a step, side by side from a tablet. */
+export const StepsCards: StoryObj<typeof Steps> = {
+  render: () => (
+    <Steps
+      direction="cards"
+      label="Comment fonctionnent les blocs"
+      steps={[
+        { title: "Une action métier, une fois", description: "Un bloc décrit un geste d’une application.", state: "todo" },
+        { title: "Les agents cherchent d’abord ici", description: "Avant d’écrire un pas, un agent cherche un bloc existant.", state: "todo" },
+        { title: "Relu comme un test", description: "Un nouveau bloc passe par À relire.", state: "todo" },
+      ]}
+    />
+  ),
+};
+
 /** The steps of an assistant, across its head. */
 export const StepsAcross: StoryObj<typeof Steps> = { render: () => <Steps label="Étapes de la mise en place" direction="across" steps={STEPS} /> };
