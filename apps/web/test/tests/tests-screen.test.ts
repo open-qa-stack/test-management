@@ -293,6 +293,8 @@ describe("the panes of the screen of the tests", () => {
     assert.match(screen("#/tests?app=policy-management&group=application"), /<option value="application" selected="">/);
     assert.match(screen("#/tests?outcome=passed"), /<a class="tests-nav-entry" href="#\/tests\?outcome=passed" aria-current="page">/);
     assert.match(screen("#/tests"), /<a class="tests-nav-entry" href="#\/tests" aria-current="page">/);
+    // An application whose tests tell no domain unfolds on none.
+    assert.doesNotMatch(screen("#/tests?app=customer-management"), /tests-nav-entry nested/);
   });
 
   it("previews the test chosen beside the list: what came of it, why it failed, its page, and what it checks, the step it failed at marked", () => {
