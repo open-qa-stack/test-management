@@ -93,6 +93,8 @@ export default defineConfig({
       ),
       project("apps/cli", { setupFiles: [LOOPBACK_ONLY] }),
       // The console writes its times in the time zone of the browser: its tests read them in universal time, wherever they run.
+      // The design system: its stories, rendered, checked, and measured for accessibility in Chromium.
+      project("packages/ui"),
       project("apps/web", { setupFiles: ["./test/in-french.ts"], env: { TZ: "UTC" } }),
       project("lint"),
     ].filter(({ test }) => chosen(test.root)),

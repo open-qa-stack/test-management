@@ -1,0 +1,122 @@
+.oq-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.oq-field-label {
+  font-weight: var(--weight-medium);
+}
+
+.oq-field-note {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-field-invalid .oq-field-note {
+  color: var(--ko);
+}
+
+.oq-input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--hairline) var(--field-line);
+  color: var(--text);
+}
+
+.oq-input::placeholder {
+  color: var(--text-3);
+}
+
+.oq-input:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--hairline) var(--primary),
+    var(--halo);
+}
+
+.oq-field-invalid .oq-input {
+  box-shadow: 0 0 0 var(--hairline) var(--ko);
+}
+
+.oq-input-code {
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+}
+
+.oq-textarea {
+  min-height: auto;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+.oq-select {
+  position: relative;
+  display: block;
+}
+
+.oq-select select {
+  appearance: none;
+  padding-right: var(--space-8);
+}
+
+.oq-select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-right: var(--stroke) solid var(--text-3);
+  border-bottom: var(--stroke) solid var(--text-3);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
+
+.oq-check,
+.oq-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.oq-check input,
+.oq-radio-card input {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: var(--space-1) 0 0;
+  accent-color: var(--primary);
+}
+
+.oq-check-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.oq-check-label {
+  font-weight: var(--weight-medium);
+}
+
+.oq-check-description {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-radio-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+.oq-radio-card:has(input:checked) {
+  box-shadow: 0 0 0 var(--stroke) var(--primary);
+}

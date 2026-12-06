@@ -1,0 +1,64 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Filters, Segmented, Steps, Tabs } from "../src/index.ts";
+
+const meta = {
+  title: "Components/Navigation",
+  component: Filters,
+  args: {
+    label: "Vues de l’exécution",
+    items: [
+      { label: "À regarder", count: 3, href: "#/watch", current: true },
+      { label: "Tous", count: 34, href: "#/all" },
+      { label: "Instables", href: "#/flaky" },
+    ],
+  },
+} satisfies Meta<typeof Filters>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The filters of a list: each an address, the one in force filled with ink. */
+export const FilterRow: Story = {};
+
+/** The views of a page. */
+export const TabRow: StoryObj<typeof Tabs> = {
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <Tabs
+      label="Vues de la relecture"
+      items={[
+        { label: "À relire", count: 34, href: "#/review", current: true },
+        { label: "Mises à jour", count: 2, href: "#/updates" },
+        { label: "Écartés", href: "#/set-aside" },
+      ]}
+    />
+  ),
+};
+
+/** A choice among a few, in one control. */
+export const Segments: StoryObj<typeof Segmented> = {
+  render: () => (
+    <Segmented
+      name="group"
+      label="Grouper par"
+      defaultValue="apps"
+      choices={[
+        { value: "apps", label: "Applications" },
+        { value: "levels", label: "Niveaux" },
+        { value: "requirements", label: "Exigences" },
+      ]}
+    />
+  ),
+};
+
+const STEPS = [
+  { title: "Un nom et un environnement", description: "C’est ce formulaire.", state: "done" },
+  { title: "Vous choisissez ses tests", description: "Parmi les 42 du dépôt.", state: "current" },
+  { title: "Elle est figée, puis lancée", state: "todo" },
+] as const;
+
+/** The steps of a procedure, down a note. */
+export const StepsDown: StoryObj<typeof Steps> = { render: () => <Steps label="Comment se fait une campagne" steps={STEPS} /> };
+
+/** The steps of an assistant, across its head. */
+export const StepsAcross: StoryObj<typeof Steps> = { render: () => <Steps label="Étapes de la mise en place" direction="across" steps={STEPS} /> };

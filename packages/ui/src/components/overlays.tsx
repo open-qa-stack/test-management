@@ -1,0 +1,96 @@
+import type { ReactNode, Ref } from "react";
+import { IconButton } from "./button.tsx";
+
+/** What a panel or a dialog needs. */
+export interface OverlayProps {
+  /** Its title. */
+  readonly title: ReactNode;
+  /** What says more under the title. */
+  readonly description?: ReactNode;
+  /** Its content. */
+  readonly children: ReactNode;
+  /** Its actions, at the bottom, the primary one last. */
+  readonly footer?: ReactNode;
+  /** The words of the button that closes it. */
+  readonly closeLabel: string;
+  /** What closes it. */
+  readonly onClose?: () => void;
+  /** Whether it is open as the page is drawn; the page opens it as a modal otherwise. */
+  readonly open?: boolean;
+  /** The element, for the page to open it as a modal and to keep the focus in it. */
+  readonly dialogRef?: Ref<HTMLDialogElement>;
+}
+
+/**
+ * A panel or a dialog: a native dialog, so that the browser keeps the focus in it, closes it on Escape and veils the
+ * page under it.
+ */
+function Overlay({
+  kind,
+  title,
+  description,
+  children,
+  footer,
+  closeLabel,
+  onClose,
+  open = false,
+  dialogRef,
+}: OverlayProps & { readonly kind: "side-panel" | "dialog" }): ReactNode {
+  return (
+    <dialog className={`oq-${kind}`} open={open} {...(dialogRef === undefined ? {} : { ref: dialogRef })} {...(onClose === undefined ? {} : { onClose })}>
+      <header className="oq-overlay-head">
+        <div className="oq-overlay-heading">
+          <h2 className="oq-overlay-title">{title}</h2>
+          {description !== undefined && <p className="oq-overlay-description">{description}</p>}
+        </div>
+        <IconButton icon="close" label={closeLabel} {...(onClose === undefined ? {} : { onClick: onClose })} />
+      </header>
+      <div className="oq-overlay-body">{children}</div>
+      {footer !== undefined && <footer className="oq-overlay-foot">{footer}</footer>}
+    </dialog>
+  );
+}
+
+/**
+ * A panel that slides over the right of the page to write or read one thing without leaving the page.
+ *
+ * @param props - The title, the content, the actions and how it closes.
+ * @returns The panel.
+ */
+export function SidePanel(props: OverlayProps): ReactNode {
+  return <Overlay kind="side-panel" {...props} />;
+}
+
+/**
+ * A dialog at the centre of the page, for a question that must be answered before going on, such as stopping a
+ * session.
+ *
+ * @param props - The title, the content, the actions and how it closes.
+ * @returns The dialog.
+ */
+export function Dialog(props: OverlayProps): ReactNode {
+  return <Overlay kind="dialog" {...props} />;
+}
+
+/** What a bar of a selection needs. */
+export interface SelectionBarProps {
+  /** What the selection is, or what is left to do with it. */
+  readonly children: ReactNode;
+  /** What can be done with it, the primary action last. */
+  readonly actions: ReactNode;
+}
+
+/**
+ * The bar that stays at the bottom of a page while a selection is made, with what can be done with it.
+ *
+ * @param props - The words and the actions.
+ * @returns The bar.
+ */
+export function SelectionBar({ children, actions }: SelectionBarProps): ReactNode {
+  return (
+    <div className="oq-selection-bar" role="region" aria-live="polite">
+      <span className="oq-selection-text">{children}</span>
+      <span className="oq-selection-actions">{actions}</span>
+    </div>
+  );
+}

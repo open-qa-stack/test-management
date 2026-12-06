@@ -1,0 +1,15 @@
+/* The whole of the design system, in the order its tiers build on one another: the tokens, the base, then the components. */
+@import "./tokens/primitives.css";
+@import "./tokens/semantic.css";
+@import "./base.css";
+@import "./components/button.css";
+@import "./components/status.css";
+@import "./components/card.css";
+@import "./components/page-header.css";
+@import "./components/field.css";
+@import "./components/navigation.css";
+@import "./components/figures.css";
+@import "./components/mark.css";
+@import "./components/states.css";
+@import "./components/rows.css";
+@import "./components/overlays.css";

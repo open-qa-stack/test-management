@@ -1,0 +1,104 @@
+.oq-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.oq-stat-link:hover {
+  color: var(--text);
+  box-shadow:
+    0 0 0 var(--hairline) var(--field-line),
+    var(--elevation-rest);
+}
+
+.oq-stat-link[aria-current="true"] {
+  box-shadow: 0 0 0 var(--stroke) var(--primary);
+}
+
+.oq-stat-label,
+.oq-stat-note {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-stat-value {
+  font-size: var(--type-title);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.oq-outcome-bar {
+  display: flex;
+  gap: var(--hairline);
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+}
+
+.oq-outcome-bar-sm {
+  height: var(--space-1);
+}
+
+.oq-outcome-bar-md {
+  height: var(--space-2);
+}
+
+.oq-outcome-bar-ok {
+  background: var(--ok);
+}
+
+.oq-outcome-bar-ko {
+  background: var(--ko);
+}
+
+.oq-outcome-bar-none {
+  background: var(--field-line);
+}
+
+.oq-progress {
+  display: block;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+}
+
+.oq-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+}
+
+.oq-progress-running {
+  width: 40%;
+  background: linear-gradient(90deg, var(--mark-violet), var(--mark-cyan), var(--mark-teal));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oq-progress-running {
+    animation: oq-progress-run var(--motion-calm) ease-in-out infinite;
+  }
+}
+
+@keyframes oq-progress-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}

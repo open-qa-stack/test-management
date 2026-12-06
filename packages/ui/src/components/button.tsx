@@ -1,0 +1,115 @@
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icon.tsx";
+
+/** What a button does on its screen: the one action it leads to, another, a quiet one, or one that destroys. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+
+/** What every button needs, whether it acts or leads somewhere. */
+interface ButtonBase {
+  /** What it does on its screen; secondary by default. */
+  readonly variant?: ButtonVariant;
+  /** Its height: the height of a control, or the smaller one of a row. */
+  readonly size?: "md" | "sm";
+  /** The icon before its label. */
+  readonly icon?: IconName;
+  /** The icon after its label, such as an arrow for what leads elsewhere. */
+  readonly iconEnd?: IconName;
+  /** Whether it takes the width of what holds it. */
+  readonly block?: boolean;
+  /** Its label. */
+  readonly children: ReactNode;
+}
+
+/** A button that acts. */
+export interface ActionButtonProps extends ButtonBase {
+  readonly href?: undefined;
+  /** The kind of the button in a form; a plain button by default. */
+  readonly type?: "button" | "submit" | "reset";
+  /** Whether it cannot be pressed now. */
+  readonly disabled?: boolean;
+  /** What it does when pressed. */
+  readonly onClick?: () => void;
+}
+
+/** A button that leads somewhere: a link drawn as a button. */
+export interface LinkButtonProps extends ButtonBase {
+  /** Where it leads. */
+  readonly href: string;
+  /** Whether it opens in a new tab, as a view opened in full does. */
+  readonly newTab?: boolean;
+}
+
+/** What a button needs. */
+export type ButtonProps = ActionButtonProps | LinkButtonProps;
+
+/** The classes of a button. */
+function classOf({ variant = "secondary", size = "md", block = false }: ButtonBase): string {
+  return ["oq-button", `oq-button-${variant}`, size === "sm" ? "oq-button-sm" : "", block ? "oq-button-block" : ""].filter((part) => part !== "").join(" ");
+}
+
+/** The label of a button, between its icons. */
+function Label({ icon, iconEnd, children }: ButtonBase): ReactNode {
+  return (
+    <>
+      {icon !== undefined && <Icon name={icon} />}
+      <span className="oq-button-label">{children}</span>
+      {iconEnd !== undefined && <Icon name={iconEnd} />}
+    </>
+  );
+}
+
+/**
+ * A button: one variant per role on the screen, so that the one primary action stands out and nothing else does.
+ * Given an `href`, it is a link, and opens a new tab when asked.
+ *
+ * @param props - Its variant, its size, its icons, its label, and what it does or where it leads.
+ * @returns The button.
+ */
+export function Button(props: ButtonProps): ReactNode {
+  if (props.href !== undefined) {
+    const { href, newTab = false } = props;
+    return (
+      <a className={classOf(props)} href={href} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}>
+        <Label {...props} />
+      </a>
+    );
+  }
+  const { type = "button", disabled = false, onClick } = props;
+  return (
+    <button className={classOf(props)} type={type} disabled={disabled} {...(onClick === undefined ? {} : { onClick })}>
+      <Label {...props} />
+    </button>
+  );
+}
+
+/** What a button with an icon alone needs. */
+export interface IconButtonProps {
+  /** Its icon. */
+  readonly icon: IconName;
+  /** What it does, which assistive technologies read and a pointer shows. */
+  readonly label: string;
+  /** What it does when pressed. */
+  readonly onClick?: () => void;
+  /** Whether it stands on its own, with the look of a secondary button, rather than quiet in a bar. */
+  readonly framed?: boolean;
+}
+
+/**
+ * A square button drawn with its icon alone, named for assistive technologies by its label.
+ *
+ * @param props - The icon, the label, and what it does.
+ * @returns The button.
+ */
+export function IconButton({ icon, label, onClick, framed = false }: IconButtonProps): ReactNode {
+  return (
+    <button
+      className={framed ? "oq-icon-button oq-icon-button-framed" : "oq-icon-button"}
+      type="button"
+      aria-label={label}
+      title={label}
+      {...(onClick === undefined ? {} : { onClick })}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}

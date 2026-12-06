@@ -1,0 +1,198 @@
+/*
+ * The second tier of the tokens: what a value does, read from the first tier. The components and the screens read
+ * these names, and only these: a theme, a density or a brand is a new mapping here, never a change in a component.
+ */
+:root {
+  /* The surfaces, from the frame the sheets stand on to the white of a card. */
+  --frame: var(--stone-100);
+  --sheet: var(--stone-50);
+  --surface: var(--stone-0);
+  --surface-soft: var(--stone-25);
+  --line: var(--stone-150);
+  --line-soft: var(--stone-75);
+  --field-line: var(--stone-200);
+  --text: var(--stone-900);
+  --text-2: var(--stone-700);
+  --text-3: var(--stone-500);
+
+  /* The one action a screen leads to, and the links. */
+  --primary: var(--blue-600);
+  --primary-soft: var(--blue-50);
+  --primary-faint: var(--blue-25);
+  --primary-tint: var(--blue-100);
+  --primary-line: var(--blue-200);
+  --link-hover: var(--blue-700);
+
+  /* The states. */
+  --ok: var(--green-700);
+  --ok-soft: var(--green-50);
+  --ko: var(--red-700);
+  --ko-soft: var(--red-50);
+  --ko-faint: var(--red-25);
+  --ko-line: var(--red-200);
+  --warn: var(--amber-700);
+  --warn-soft: var(--amber-50);
+  --warn-line: var(--amber-200);
+  --ai: var(--violet-700);
+  --ai-soft: var(--violet-50);
+  --neutral: var(--stone-600);
+  --neutral-soft: var(--stone-75);
+
+  /* The colours of the kinds of token of code, with which alone a block of code is coloured. */
+  --code-foreground: var(--text);
+  --code-background: transparent;
+  --code-token-keyword: var(--brand-violet);
+  --code-token-constant: var(--brand-amber);
+  --code-token-string: var(--ok);
+  --code-token-string-expression: var(--ok);
+  --code-token-comment: var(--text-3);
+  --code-token-function: var(--primary);
+  --code-token-parameter: var(--text-2);
+  --code-token-punctuation: var(--text-2);
+  --code-token-link: var(--primary);
+  --code-token-inserted: var(--ok);
+  --code-token-deleted: var(--ko);
+  --code-token-changed: var(--warn);
+
+  /* The brand, after its mark: a deep blue and the lights that play on it, each dark enough to carry white. */
+  --brand-navy: var(--blue-900);
+  --brand-violet: var(--violet-600);
+  --brand-teal: var(--teal-700);
+  --brand-amber: var(--amber-800);
+  --mark-violet: var(--violet-400);
+  --mark-teal: var(--teal-400);
+  --mark-cyan: var(--cyan-400);
+  --on-brand: var(--stone-0);
+
+  /* The roles of the agents, each a pair: the deep end of its picture, then the light end. */
+  --role-intake: var(--slate-700);
+  --role-intake-light: var(--slate-500);
+  --role-planner: var(--plum-700);
+  --role-planner-light: var(--plum-500);
+  --role-writer: var(--bronze-700);
+  --role-writer-light: var(--bronze-500);
+  --role-reviewer: var(--olive-700);
+  --role-reviewer-light: var(--olive-500);
+
+  /* The categories an application takes its colour from, in turn. */
+  --category-1: var(--petrol-700);
+  --category-2: var(--ochre-700);
+  --category-3: var(--berry-700);
+  --category-4: var(--moss-700);
+  --category-5: var(--indigo-700);
+  --category-6: var(--rust-700);
+
+  --focus-ring: var(--blue-35);
+  --shadow-soft: var(--ink-6);
+  --shadow-deep: var(--ink-12);
+  /* The veil over a page a panel covers. */
+  --veil: var(--ink-32);
+
+  /* The one scale of every margin, padding, gap and offset, a step named after its count of 4 px. */
+  --space-1: var(--size-1);
+  --space-2: var(--size-2);
+  --space-3: var(--size-3);
+  --space-4: var(--size-4);
+  --space-5: var(--size-5);
+  --space-6: var(--size-6);
+  --space-8: var(--size-8);
+  --space-12: var(--size-12);
+
+  /* What stands apart down a page, each step twice the one before. */
+  --gap-line: var(--space-1);
+  --gap-row: var(--space-2);
+  --gap-turn: var(--space-4);
+  --gap-pass: var(--space-8);
+
+  /* The edges the sheets share: the gutter of a page and the inset of what a surface holds. */
+  --gutter: var(--space-4);
+  --pad: var(--space-4);
+  --inset: calc(var(--pad) - var(--hairline));
+  --inset-panel: calc(var(--space-2) - var(--hairline));
+
+  /* What a finger presses, a control, a row, the bar of the console, the pictures of who speaks. */
+  --tap: var(--size-11);
+  --control: var(--size-11);
+  --row: var(--size-12);
+  --bar: var(--size-14);
+  --picture: var(--size-8);
+  --picture-sm: var(--size-5);
+  /* The height of a tab, which stays as high as a finger at every width. */
+  --tab: var(--size-11);
+  /* The sides of the mark and of a monogram, at each of their sizes. */
+  --mark-sm: var(--size-5);
+  --mark-md: var(--size-6);
+  --mark-lg: var(--size-9);
+  --mark-xl: var(--size-14);
+  --monogram-sm: var(--size-5);
+  --monogram-md: var(--size-8);
+  --monogram-lg: var(--size-10);
+  --row-line: calc(var(--row) - 2 * var(--hairline));
+  --keyline: calc(var(--picture) + var(--space-3));
+
+  /* The columns: the sidebar, the rail it folds to, the thread, the entry, the drawer of a look, the measures. */
+  --sidebar: 248px;
+  --rail: var(--size-14);
+  --column: 848px;
+  --column-narrow: 768px;
+  --drawer: clamp(420px, 38vw, 560px);
+  --measure: 64ch;
+  --measure-wide: 96ch;
+
+  --radius-inner: var(--radius-4);
+  --radius-control: var(--radius-8);
+  --radius-card: var(--radius-12);
+  --radius-panel: var(--radius-16);
+  --radius-pill: var(--radius-full);
+
+  --type-caption: var(--font-size-11);
+  --type-small: var(--font-size-12);
+  --type-body: var(--font-size-14);
+  --type-reading: var(--font-size-16);
+  --type-heading: var(--font-size-18);
+  --type-title: var(--font-size-22);
+  --type-display: var(--font-size-28);
+  --leading-caption: var(--line-16);
+  --leading-small: var(--line-16);
+  --leading-body: var(--line-20);
+  --leading-reading: var(--line-24);
+  --leading-heading: var(--line-24);
+  --leading-title: var(--line-28);
+  --leading-display: var(--line-36);
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --tracking-caps: 0.06em;
+  --tracking-title: -0.015em;
+
+  --hairline: var(--width-1);
+  --stroke: var(--width-2);
+
+  /* The heights a surface stands at, and the halo of what has the focus. */
+  --elevation-rest: 0 1px 2px var(--shadow-soft);
+  --elevation-raised: 0 4px 16px var(--shadow-deep);
+  --elevation-sheet: 0 0 0 var(--hairline) var(--line), 0 1px 3px var(--shadow-soft), 0 8px 24px -12px var(--shadow-deep);
+  --elevation-overlay: 0 0 0 var(--hairline) var(--line), 0 24px 48px -16px var(--shadow-deep);
+  --halo: 0 0 0 var(--space-1) var(--focus-ring);
+
+  --font: var(--family-sans);
+  --font-mono: var(--family-mono);
+
+  --motion-quick: var(--duration-quick);
+  --motion-calm: var(--duration-calm);
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gutter: var(--space-6);
+  }
+}
+
+/* A desktop is pointed at with precision: what is pressed there may be smaller, a control and a row lower. */
+@media (min-width: 1100px) {
+  :root {
+    --tap: var(--size-6);
+    --control: var(--size-8);
+    --row: var(--size-8);
+  }
+}

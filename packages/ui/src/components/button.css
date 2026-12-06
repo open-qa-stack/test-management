@@ -1,0 +1,108 @@
+.oq-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--motion-quick),
+    box-shadow var(--motion-quick);
+}
+
+.oq-button:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.oq-button-primary {
+  background: var(--primary);
+  box-shadow: var(--elevation-rest);
+  color: var(--on-brand);
+}
+
+.oq-button-primary:hover {
+  background: var(--link-hover);
+  color: var(--on-brand);
+}
+
+.oq-button-ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.oq-button-ghost:hover {
+  background: var(--line-soft);
+}
+
+.oq-button-danger {
+  background: var(--ko);
+  box-shadow: var(--elevation-rest);
+  color: var(--on-brand);
+}
+
+.oq-button-danger:hover {
+  background: var(--ko);
+  color: var(--on-brand);
+}
+
+.oq-button-sm {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  font-size: var(--type-small);
+}
+
+.oq-button-block {
+  display: flex;
+  width: 100%;
+}
+
+.oq-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.oq-button-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oq-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.oq-icon-button:hover {
+  background: var(--line-soft);
+  color: var(--text);
+}
+
+.oq-icon-button-framed {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text-2);
+}

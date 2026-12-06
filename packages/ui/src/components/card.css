@@ -1,0 +1,72 @@
+.oq-card {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-card-md {
+  padding: var(--space-4) var(--space-5);
+}
+
+.oq-card-lg {
+  padding: var(--space-6);
+}
+
+.oq-card-none {
+  overflow: hidden;
+}
+
+.oq-card-none > .oq-card-header {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.oq-card-emphasis {
+  box-shadow:
+    0 0 0 var(--stroke) var(--primary),
+    var(--elevation-raised);
+}
+
+.oq-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.oq-card-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.oq-card-title {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-body);
+}
+
+.oq-card-description {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.oq-overline {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-caption);
+  text-transform: uppercase;
+}

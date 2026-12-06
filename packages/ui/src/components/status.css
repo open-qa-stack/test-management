@@ -1,0 +1,118 @@
+.oq-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-5);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-inner);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-small);
+  white-space: nowrap;
+}
+
+.oq-status::before {
+  content: "";
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.oq-status-outcome::before {
+  content: none;
+}
+
+.oq-tone-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.oq-tone-ko {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.oq-tone-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.oq-tone-ai {
+  background: var(--ai-soft);
+  color: var(--ai);
+}
+
+.oq-tone-info {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.oq-tone-neutral {
+  background: var(--neutral-soft);
+  color: var(--neutral);
+}
+
+.oq-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-5);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-small);
+  white-space: nowrap;
+}
+
+.oq-tag-code {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-regular);
+}
+
+.oq-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-inner);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-caption);
+}
+
+.oq-count-ko {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.oq-count-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.oq-count-neutral {
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}
+
+.oq-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-inner);
+  background: var(--neutral-soft);
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--field-line);
+  color: var(--text-3);
+  font-family: var(--font);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-caption);
+}
