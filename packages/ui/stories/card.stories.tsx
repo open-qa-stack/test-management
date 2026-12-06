@@ -37,6 +37,8 @@ export const List: Story = {
   },
 };
 /** A card that asks for attention: a question of the agents, their analysis of a failure. */
+/** A card that leads somewhere as a whole, as an application among the others. */
+export const Link: Story = { args: { href: "#/applications/policy-management", actions: undefined } };
 export const Emphasis: Story = { args: { emphasis: true, title: "L’agent rédacteur a besoin de vous", description: undefined, id: "question" } };
 
 export const Heading: StoryObj<typeof Overline> = { render: () => <Overline>Recette</Overline> };

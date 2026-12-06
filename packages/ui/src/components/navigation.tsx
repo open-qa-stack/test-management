@@ -15,18 +15,20 @@ export interface FiltersProps {
   readonly items: readonly FilterItem[];
   /** What the filters choose, for assistive technologies. */
   readonly label: string;
+  /** How they are drawn: chips side by side, or segments of one control, as the views of a tree. */
+  readonly look?: "chips" | "segmented";
 }
 
 /**
  * Filters of a list, side by side: the one in force is filled with ink. Each is a link, so that every view of a list
- * has its address.
+ * has its address. Drawn as segments, they are the few views of a pane, the one in force raised on the others.
  *
- * @param props - The filters and what they choose.
+ * @param props - The filters, what they choose, and how they are drawn.
  * @returns The filters.
  */
-export function Filters({ items, label }: FiltersProps): ReactNode {
+export function Filters({ items, label, look = "chips" }: FiltersProps): ReactNode {
   return (
-    <nav className="oq-filters" aria-label={label}>
+    <nav className={look === "segmented" ? "oq-filters oq-filters-segmented" : "oq-filters"} aria-label={label}>
       {items.map(({ label: name, count, href, current = false }, rank) => (
         <a key={rank} className="oq-filter" href={href} {...(current ? { "aria-current": "true" } : {})}>
           {name}
@@ -129,16 +131,20 @@ export function Segmented({ name, label, choices, defaultValue }: SegmentedProps
 export interface Step {
   readonly title: ReactNode;
   readonly description?: ReactNode;
-  /** Where it stands: done, the one being taken, or to come. */
-  readonly state: "done" | "current" | "todo";
+  /** What stands at its right end, such as the button that changes its text. */
+  readonly trailing?: ReactNode;
+  /** Where it stands: done, the one being taken, or to come; or, as the step of a test, the one it failed at. */
+  readonly state: "done" | "current" | "todo" | "failed";
 }
 
 /** What a procedure needs. */
 export interface StepsProps {
   readonly steps: readonly Step[];
   readonly label: string;
-  /** Whether the steps run across, as the head of an assistant, or down, as a note. */
-  readonly direction?: "across" | "down";
+  /** Whether the steps run across, as the head of an assistant, down, as a note, or side by side on cards, as what a screen explains. */
+  readonly direction?: "across" | "down" | "cards";
+  /** Whether a line parts each step from the one above, as the steps of a test, each told on several lines. */
+  readonly ruled?: boolean;
 }
 
 /**
@@ -147,16 +153,17 @@ export interface StepsProps {
  * @param props - The steps, what they are, and which way they run.
  * @returns The steps.
  */
-export function Steps({ steps, label, direction = "down" }: StepsProps): ReactNode {
+export function Steps({ steps, label, direction = "down", ruled = false }: StepsProps): ReactNode {
   return (
-    <ol className={`oq-steps oq-steps-${direction}`} aria-label={label}>
-      {steps.map(({ title, description, state }, rank) => (
+    <ol className={ruled ? `oq-steps oq-steps-${direction} oq-steps-ruled` : `oq-steps oq-steps-${direction}`} aria-label={label}>
+      {steps.map(({ title, description, trailing, state }, rank) => (
         <li key={rank} className={`oq-step oq-step-${state}`} {...(state === "current" ? { "aria-current": "step" } : {})}>
           <span className="oq-step-number">{rank + 1}</span>
           <span className="oq-step-text">
             <span className="oq-step-title">{title}</span>
             {description !== undefined && <span className="oq-step-description">{description}</span>}
           </span>
+          {trailing !== undefined && <span className="oq-step-trailing">{trailing}</span>}
         </li>
       ))}
     </ol>

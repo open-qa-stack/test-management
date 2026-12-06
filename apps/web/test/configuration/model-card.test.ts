@@ -3,7 +3,7 @@ import { MODEL_PROVIDERS, type Model, type ModelConnectionCheck } from "@open-qa
 import { createElement } from "react";
 import { describe, it } from "vitest";
 import type { ConnectionTest } from "../../src/configuration/configuration-state.ts";
-import { ModelCard } from "../../src/configuration/model-card.tsx";
+import { ModelCard, type ModelFold } from "../../src/configuration/model-card.tsx";
 import { render, textOf } from "../render.ts";
 
 const LOCAL: Model = { mode: "provider-key", provider: "openai", baseUrl: "http://localhost:1234/v1", model: "local", apiKeyEnv: "LOCAL_KEY" };
@@ -12,8 +12,8 @@ const GITHUB: Model = { mode: "github", model: "" };
 const IGNORED = (): void => assert.fail("nothing is tested");
 
 /** The card of a model, with the latest test of its connection. */
-const card = (model: Model, connection?: ConnectionTest): string =>
-  render(createElement(ModelCard, { model, onTest: IGNORED, ...(connection === undefined ? {} : { connection }) }));
+const card = (model: Model, connection?: ConnectionTest, fold?: ModelFold): string =>
+  render(createElement(ModelCard, { model, onTest: IGNORED, ...(connection === undefined ? {} : { connection }), ...(fold === undefined ? {} : { fold }) }));
 
 /** The text of the card once a test of its connection found something. */
 const told = (model: Model, check: ModelConnectionCheck): string => textOf(card(model, { model, check }));
@@ -32,10 +32,13 @@ describe("the card of the model", () => {
   });
 
   it("asks a provider for the variable of its key only, and another server for its address too", () => {
-    const provider = card(OPENAI);
+    // The variable of the key waits under « Réglages avancés… », which opens what an expert tunes.
+    assert.match(card(OPENAI), /<button type="button" class="btn" aria-expanded="false" aria-controls="config-model-advanced">Réglages avancés…<\/button>/);
+    assert.doesNotMatch(card(OPENAI), /id="config-model-apiKeyEnv"/);
+    const provider = card(OPENAI, undefined, "advanced");
     assert.match(provider, /id="config-model-apiKeyEnv"/);
     assert.doesNotMatch(provider, /id="config-model-baseUrl"/);
-    const other = card(LOCAL);
+    const other = card(LOCAL, undefined, "advanced");
     assert.match(other, /id="config-model-baseUrl"[^>]*value="http:\/\/localhost:1234\/v1"/);
     assert.match(other, /id="config-model-requestTimeoutSeconds"/);
   });
@@ -43,10 +46,10 @@ describe("the card of the model", () => {
   it("says a test runs, and does not take another until it ends, then says why one could not be made", () => {
     const testing = card(LOCAL, { model: LOCAL });
     assert.match(textOf(testing), /Test en cours…/);
-    assert.match(testing, /<button type="button" class="btn" disabled="">Tester la connexion<\/button>/);
+    assert.match(testing, /<button type="button" class="btn primary" disabled="">Tester la connexion<\/button>/);
     const failed = card(LOCAL, { model: LOCAL, failure: "L’instance ne répond pas." });
     assert.match(textOf(failed), /Le test n’a pas pu être fait : L’instance ne répond pas\./);
-    assert.match(failed, /<button type="button" class="btn">Tester la connexion<\/button>/);
+    assert.match(failed, /<button type="button" class="btn primary">Tester la connexion<\/button>/);
   });
 
   it("forgets a test made for another way to reach the model", () => {
@@ -66,7 +69,8 @@ describe("the card of the model", () => {
   });
 
   it("offers a model for each role: its name, or one of the models found, with whether it reads images once it has one", () => {
-    const typed = card({ ...LOCAL, roles: { reviewer: { model: "big", capabilities: ["vision"] } } });
+    assert.doesNotMatch(card(LOCAL), /config-model-roles-cartographer/);
+    const typed = card({ ...LOCAL, roles: { reviewer: { model: "big", capabilities: ["vision"] } } }, undefined, "roles");
     const cartographer = /<input id="config-model-roles-cartographer"[^>]*>/.exec(typed)![0];
     for (const said of ['data-kind="role"', 'value=""', 'placeholder="Même modèle que ci-dessus"']) assert.ok(cartographer.includes(said), cartographer);
     assert.match(typed, /id="config-model-roles-reviewer"[^>]*value="big"/);
@@ -77,7 +81,7 @@ describe("the card of the model", () => {
       { id: "mini", name: "mini", reasoningEfforts: [] },
     ];
     const check = { state: "connected", account: "octo", models } as const;
-    const listed = card({ mode: "github", model: "gpt-5", roles: { designer: { model: "gone" } } }, { model: GITHUB, check });
+    const listed = card({ mode: "github", model: "gpt-5", roles: { designer: { model: "gone" } } }, { model: GITHUB, check }, "roles");
     assert.match(
       listed,
       /<select id="config-model-roles-cartographer"[^>]*><option value="" selected="">Même modèle que ci-dessus<\/option><option value="gpt-5">GPT-5 \(gpt-5\)<\/option><option value="mini">/,
@@ -90,7 +94,7 @@ describe("the card of the model", () => {
       { id: "gpt-5", name: "GPT-5", vision: true, reasoningEfforts: ["low", "high"] },
       { id: "mini", name: "mini", reasoningEfforts: [] },
     ];
-    const listed = card({ mode: "github", model: "gpt-5" }, { model: GITHUB, check: { state: "connected", account: "octo", models } });
+    const listed = card({ mode: "github", model: "gpt-5" }, { model: GITHUB, check: { state: "connected", account: "octo", models } }, "advanced");
     assert.match(textOf(listed), /Connecté avec le compte GitHub octo\. Choisissez un modèle dans la liste\./);
     assert.match(
       listed,
@@ -101,7 +105,7 @@ describe("the card of the model", () => {
       /<select id="config-model-reasoningEffort"[^>]*><option value="" selected="">Par défaut<\/option><option value="low">low<\/option><option value="high">high<\/option>/,
     );
     assert.match(textOf(listed), /la liste indique que ce modèle lit les images/);
-    const none = card({ mode: "github", model: "mini" }, { model: GITHUB, check: { state: "connected", account: "octo", models } });
+    const none = card({ mode: "github", model: "mini" }, { model: GITHUB, check: { state: "connected", account: "octo", models } }, "advanced");
     assert.match(none, /<input id="config-model-reasoningEffort"/);
     assert.match(textOf(none), /les agents voient les captures des écrans/);
   });

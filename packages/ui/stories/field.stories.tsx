@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Checkbox, Field, RadioCard, Select, TextArea, TextInput } from "../src/index.ts";
+import { Checkbox, ChoiceCard, Field, RadioCard, SearchField, Select, Tag, TextArea, TextInput } from "../src/index.ts";
 
 const meta = {
   title: "Components/Field",
@@ -81,5 +81,31 @@ export const Cards: StoryObj<typeof RadioCard> = {
   ),
 };
 
+/** Cards that are themselves boxes to tick, the first ticked, each with facts at its foot. */
+export const ChoiceCards: StoryObj<typeof ChoiceCard> = {
+  render: () => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--space-3)" }}>
+      <ChoiceCard
+        title="Polices"
+        description="Consulter et gérer les polices d’assurance et leurs couvertures."
+        checked
+        onChange={() => {}}
+        name="domain"
+        value="policies"
+        footer={
+          <>
+            <Tag>2 applications</Tag>
+            <Tag>7 sources</Tag>
+          </>
+        }
+      />
+      <ChoiceCard title="Clients" description="Rechercher et mettre à jour les profils clients." checked={false} onChange={() => {}} />
+    </div>
+  ),
+};
+
 /** A control that stands without a field, named by its label: the search of a list. */
 export const Search: StoryObj<typeof TextInput> = { render: () => <TextInput type="search" label="Chercher un test" placeholder="Chercher un test" /> };
+
+/** The search of a list, a magnifier before its words. */
+export const SearchList: StoryObj<typeof SearchField> = { render: () => <SearchField label="Chercher" defaultValue="quote" onChange={() => {}} /> };

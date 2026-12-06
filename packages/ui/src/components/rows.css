@@ -36,6 +36,51 @@
   color: var(--text);
 }
 
+/* A row of a list on a sheet, as a test in its folder: set in, rounded, on two lines that end on an ellipsis. */
+.oq-row-inset {
+  gap: var(--space-3);
+  min-height: var(--row-double);
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 0;
+  border-radius: var(--radius-control);
+}
+
+.oq-row-inset .oq-row-text {
+  gap: var(--hairline);
+}
+
+.oq-row-inset .oq-row-title,
+.oq-row-inset .oq-row-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row set in whose title runs on: the end of the row stands by its first line. */
+.oq-row-wrap {
+  align-items: flex-start;
+  padding-block: var(--space-2-5);
+}
+
+.oq-row-wrap .oq-row-title {
+  white-space: normal;
+}
+
+.oq-row-inset .oq-row-trailing {
+  color: var(--text-3);
+  font-size: var(--type-label);
+}
+
+.oq-row-link[aria-current="true"] {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 var(--hairline) var(--primary-line);
+}
+
+.oq-row-link[aria-current="true"] .oq-row-title {
+  font-weight: var(--weight-strong);
+}
+
 .oq-row-leading,
 .oq-row-trailing,
 .oq-row-chevron {

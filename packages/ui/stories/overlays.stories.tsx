@@ -52,7 +52,9 @@ export const Confirmation: StoryObj<typeof Dialog> = {
 export const Selection: StoryObj<typeof SelectionBar> = {
   render: () => (
     <div style={{ padding: "var(--space-4)" }}>
-      <SelectionBar actions={<Button variant="primary">Figer les tests</Button>}>Sélection modifiée, pas encore enregistrée.</SelectionBar>
+      <SelectionBar actions={<Button variant="primary">Figer les tests</Button>} note="pas encore enregistrée">
+        Sélection modifiée
+      </SelectionBar>
     </div>
   ),
 };

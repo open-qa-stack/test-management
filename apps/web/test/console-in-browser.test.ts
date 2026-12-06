@@ -432,9 +432,10 @@ describe("the knowledge in a browser", () => {
           assert.deepEqual(box, { x: 0, y: 0, width, height }, "the panel covers the phone");
           assert.deepEqual(await tooSmallOf(page), [], `panel at ${width}`);
         } else {
-          assert.equal(box.x + box.width, width, "the panel holds to the right edge");
+          // From a tablet, the panel is a sheet that floats 8 px off the edges of the page, at its right.
+          assert.equal(box.x + box.width, width - 8, "the panel holds to the right edge");
           assert.ok(box.width < width / 2, `the panel is ${box.width} px wide`);
-          assert.deepEqual([box.y, box.height], [0, height]);
+          assert.deepEqual([box.y, box.height], [8, height - 16]);
         }
         assert.equal(await overflowOf(page), 0, `panel at ${width}`);
       } finally {

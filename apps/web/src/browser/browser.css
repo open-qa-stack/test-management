@@ -2,18 +2,85 @@
 .browser-home {
   display: grid;
   gap: var(--space-4);
+  align-items: start;
+}
+
+.browser-side {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Where the page of a browser shows: a frame, hatched while none is open. */
+.browser-stage > .state {
+  border: var(--hairline) dashed var(--line);
+  border-radius: var(--radius-card);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface),
+    var(--surface) var(--space-2),
+    var(--neutral-soft) var(--space-2),
+    var(--neutral-soft) var(--space-4)
+  );
+}
+
+@media (min-width: 1100px) {
+  .browser-home {
+    grid-template-columns: calc(var(--sidebar) + var(--size-12) + var(--space-1)) minmax(0, 1fr);
+  }
+
+  .browser-stage > .state {
+    min-height: calc(var(--sidebar) * 2);
+  }
 }
 
 .browser-open {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-1-5);
+  margin-top: var(--space-3-5);
 }
 
-.browser-open label {
+/* The applications a browser opens on, a row each, the one chosen ringed in the tone of the brand. */
+.browser-targets {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.browser-target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-height: var(--size-11);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  cursor: pointer;
+}
+
+.browser-target:has(input:checked) {
+  box-shadow: 0 0 0 var(--stroke) var(--primary);
+}
+
+.browser-target input {
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.browser-target-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-open > .btn {
+  justify-content: center;
+  margin-top: var(--space-1-5);
 }
 
 .recording-ask {
@@ -242,4 +309,16 @@
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
+}
+
+/* No recording yet: a small word in the middle of its card. */
+.browser-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-1);
+  color: var(--text-3);
+  text-align: center;
 }

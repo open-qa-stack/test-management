@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { describe, it } from "vitest";
-import type { OqasConfig } from "@open-qa-stack/domain/sessions";
+import type { LastVerdict, OqasConfig, RepositoryTest } from "@open-qa-stack/domain/sessions";
+import { outcomesByApplication } from "../../src/applications/application-outcomes.ts";
 import type { ApplicationControls } from "../../src/applications/application-screen.tsx";
 import { ApplicationsScreen } from "../../src/applications/applications-screen.tsx";
 import { configurationAfter, INITIAL_CONFIGURATION, type ConfigurationState } from "../../src/configuration/configuration-state.ts";
@@ -52,9 +53,49 @@ describe("the applications of the project", () => {
       "#/applications",
       told({ ...BARE, applications: [{ ...BARE.applications[0]!, authentication: { method: "none" }, environments: [{ name: "local" }] }] }),
     );
-    // An application without a test account says so in the tone of a warning.
     assert.match(textOf(bare), /Application 1 Interface web Environnements 1 · local API 0 Connaissances 0 Comptes de test Aucun$/);
-    assert.match(bare, /<dd class="app-tile-none">Aucun<\/dd>/);
+  });
+
+  it("tells how the tests of each application came out, with a light on its picture once they ran", () => {
+    const outcomes = new Map([["shop", { passed: 3, failed: 1, notRun: 2 }]]);
+    const html = render(
+      createElement(ApplicationsScreen, { project: "shop-tests", route: parseRoute("#/applications"), state: told(), controls: CONTROLS, outcomes }),
+    );
+    assert.match(textOf(html), /Shop shop Interface web et API 3 \/ 6 tests réussis · 1 échoué Environnements/);
+    assert.match(html, /role="img" aria-label="3 réussis, 1 échoués, 2 jamais exécutés"/);
+    assert.match(html, /oq-monogram-light oq-monogram-light-ko/);
+    const green = render(
+      createElement(ApplicationsScreen, {
+        project: "shop-tests",
+        route: parseRoute("#/applications"),
+        state: told(),
+        controls: CONTROLS,
+        outcomes: new Map([["shop", { passed: 1, failed: 0, notRun: 0 }]]),
+      }),
+    );
+    assert.match(textOf(green), /1 \/ 1 test réussi Environnements/);
+    assert.match(green, /oq-monogram-light-ok/);
+    const never = render(
+      createElement(ApplicationsScreen, {
+        project: "shop-tests",
+        route: parseRoute("#/applications"),
+        state: told(),
+        controls: CONTROLS,
+        outcomes: new Map([["shop", { passed: 0, failed: 0, notRun: 2 }]]),
+      }),
+    );
+    assert.doesNotMatch(never, /oq-monogram-light/);
+    assert.match(textOf(never), /0 \/ 2 tests réussis Environnements/);
+  });
+
+  it("counts the outcomes of each application from the last verdict of each of its tests, a flaky pass as a pass", () => {
+    const test = (path: string, applications: readonly string[]) => ({ path, title: path, applications }) as unknown as RepositoryTest;
+    const verdict = (path: string, outcome: LastVerdict["verdict"]) => ({ path, title: path, verdict: outcome }) as unknown as LastVerdict;
+    const outcomes = outcomesByApplication(
+      [test("a", ["shop"]), test("b", ["shop", "stock"]), test("c", ["shop"]), test("d", ["stock"])],
+      [verdict("a", "passed"), verdict("b", "failed"), verdict("d", "flaky")],
+    );
+    assert.deepEqual(Object.fromEntries(outcomes), { shop: { passed: 1, failed: 1, notRun: 1 }, stock: { passed: 1, failed: 1, notRun: 0 } });
   });
 
   it("shows the page of an application, and the application the person adds", () => {

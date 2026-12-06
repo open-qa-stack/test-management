@@ -450,8 +450,8 @@
 
 .phase-at {
   color: var(--text-3);
-  font-size: var(--type-meta);
-  line-height: var(--leading-meta);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -631,8 +631,8 @@
 
 .sent-status {
   color: var(--text-3);
-  font-size: var(--type-meta);
-  line-height: var(--leading-meta);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
 }
 
 /*
@@ -671,7 +671,7 @@
 .turn-head .turn-at {
   margin-left: 0;
   font-family: var(--font);
-  font-size: var(--type-meta);
+  font-size: var(--type-label);
 }
 
 /*

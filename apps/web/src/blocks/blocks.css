@@ -1,88 +1,77 @@
-/* The screen of the blocks: the views and the search, then a table that reads as cards on a phone. */
+/* The screen of the blocks: the views, the search and when the catalogue was read, then the table and what a block is. */
 .blocks-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.blocks-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* The views take the height of a thumb on every screen; the count of the chosen one reads lighter on its colour. */
-.blocks-views .chip {
-  min-height: calc(var(--space-8) + var(--space-3));
-}
-
-.blocks-views .chip.on .muted {
-  color: inherit;
-  opacity: 0.75;
+  gap: var(--space-2) var(--space-3);
 }
 
 .blocks-search input {
   width: min(20rem, 100%);
-  min-height: var(--tap);
+  min-height: max(var(--tap), var(--chip));
 }
 
-.blocks-table table {
-  width: 100%;
-  border-collapse: collapse;
+.blocks-read {
+  margin: 0 0 0 auto;
 }
 
-.blocks-table thead {
-  display: none;
-}
-
-.blocks-table tr {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-top: var(--hairline) solid var(--line);
-}
-
-.blocks-table tr.on {
-  background: var(--surface-soft);
-}
-
-.blocks-table td {
-  overflow-wrap: anywhere;
-}
-
-/* On a phone the title of a block takes the height of a thumb. */
-.blocks-table td > a {
+.blocks-name {
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap);
+  gap: var(--space-3);
+}
+
+.blocks-name-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.blocks-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
 }
 
 .blocks-unread {
   color: var(--ko);
 }
 
-.blocks-anomalies {
-  padding: var(--pad);
-}
-
-.blocks-anomalies h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--type-heading);
-}
-
-.blocks-anomalies ul,
-.block-uses,
-.block-steps,
-.block-inputs {
+.blocks-anomalies,
+.block-steps {
   margin: 0;
   padding-left: var(--space-4);
 }
 
-.block-use-path {
-  display: block;
+/* The panel of a block: what it takes, a line each; the tests that use it on a sunken list; what asks a change at the right of its foot. */
+.block-inputs {
+  display: flex;
+  flex-direction: column;
+}
+
+.block-uses {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-callout);
+  background: var(--sheet);
+}
+
+.block-of {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.block-of-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.block-foot {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* A part of the panel of a block: a heading, then what it says. */
@@ -99,10 +88,6 @@
   overflow-wrap: anywhere;
 }
 
-.block-code {
-  margin-top: var(--space-3);
-}
-
 .block-code-lines {
   max-height: 50vh;
   margin: 0;
@@ -111,39 +96,4 @@
   overscroll-behavior: contain;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-}
-
-.block-warning {
-  padding: var(--space-2) var(--space-3);
-  border-left: var(--stroke) solid var(--warn);
-  background: var(--surface-soft);
-}
-
-/* A wide screen shows the table as one: a line a block, how many use it at the right. */
-@media (min-width: 960px) {
-  .blocks-table thead {
-    display: table-header-group;
-  }
-
-  .blocks-table tr {
-    display: table-row;
-  }
-
-  .blocks-table th,
-  .blocks-table td {
-    padding: var(--space-2) var(--space-3);
-    border-top: var(--hairline) solid var(--line);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  .blocks-table td > a {
-    display: inline;
-    min-height: 0;
-  }
-
-  .blocks-table .blocks-uses {
-    text-align: right;
-    white-space: nowrap;
-  }
 }

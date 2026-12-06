@@ -1,8 +1,10 @@
+import { Count, Filters, Kbd, ListRow, MetaLine, Tabs } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { ReviewedTest, ReviewQueue, TestProposal } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { t } from "../i18n/i18n.ts";
-import { levelName } from "../i18n/vocabulary.ts";
+import { kindName, levelName } from "../i18n/vocabulary.ts";
+import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -10,7 +12,7 @@ import { Page } from "../ui/page.tsx";
 import { ReviewCard, type ReviewGestures } from "./review-card.tsx";
 import { ReviewSetAside } from "./review-set-aside.tsx";
 import { ReviewCorrect } from "./review-correct.tsx";
-import { REVIEW_VIEWS, reviewHref, type ReviewPlace, type ReviewView } from "./review-paths.ts";
+import { REMARK_FILTERS, REVIEW_VIEWS, reviewHref, type RemarkFilter, type ReviewPlace, type ReviewView } from "./review-paths.ts";
 
 /** The panel of the review that sets the test shown aside, as the address names it. */
 export const SET_ASIDE_PANEL = "set-aside";
@@ -56,15 +58,21 @@ function inView(queue: ReviewQueue, view: ReviewView): readonly ReviewedTest[] {
   return queue.tests.filter((test) => (view === "new" ? test.status !== "set_aside" && test.update !== true : test.status === "set_aside"));
 }
 
+/** Whether a test is kept by a filter of the remarks: with some, or with none. */
+const keeps = (test: ReviewedTest, remarks: RemarkFilter | undefined): boolean =>
+  remarks === undefined || (remarks === "with" ? test.remarkCount > 0 : test.remarkCount === 0);
+
 /**
- * The tests a place of the review lists: those of its view, narrowed to its domain.
+ * The tests a place of the review lists: those of its view, narrowed by their remarks, grouped by their application in
+ * the order the queue first names each.
  *
  * @param queue - The queue of the review.
  * @param place - Where the review stands.
- * @returns The tests, in the order of the queue.
+ * @returns The tests, in the order the list shows them.
  */
 export function listedTests(queue: ReviewQueue, place: ReviewPlace): readonly ReviewedTest[] {
-  return inView(queue, place.view).filter((test) => place.domain === undefined || test.domain === place.domain);
+  const kept = inView(queue, place.view).filter((test) => keeps(test, place.remarks));
+  return [...new Set(kept.map((test) => test.application))].flatMap((application) => kept.filter((test) => test.application === application));
 }
 
 /**
@@ -78,7 +86,7 @@ export function shownTest(tests: readonly ReviewedTest[], place: ReviewPlace): R
   return tests.find((test) => test.id === place.id) ?? tests[0];
 }
 
-/** The views of the review, each with how many tests it holds. */
+/** The views of the review, each with how many tests it holds, as the tabs under the head of the screen. */
 function Views({ queue, place }: { readonly queue: ReviewQueue; readonly place: ReviewPlace }): ReactNode {
   const counts: Readonly<Record<ReviewView, number>> = {
     new: queue.counts.inReview - queue.counts.updates,
@@ -86,88 +94,72 @@ function Views({ queue, place }: { readonly queue: ReviewQueue; readonly place: 
     set_aside: queue.counts.setAside,
   };
   return (
-    <nav className="review-views" aria-label={t("review.views")}>
-      {REVIEW_VIEWS.map((view) => (
-        <a
-          key={view}
-          className={view === place.view ? "chip on" : "chip"}
-          href={reviewHref({ view, ...(place.domain === undefined ? {} : { domain: place.domain }) })}
-          aria-current={view === place.view ? "page" : undefined}
-        >
-          {t(`review.view.${view}`)} <span className="muted">{counts[view]}</span>
-        </a>
-      ))}
-    </nav>
+    <Tabs
+      label={t("review.views")}
+      items={REVIEW_VIEWS.map((view) => ({ label: t(`review.view.${view}`), count: counts[view], href: reviewHref({ view }), current: view === place.view }))}
+    />
   );
 }
 
-/** The filter of the domains of a view: every domain, then each domain its tests come from. */
-function Domains({ queue, place }: { readonly queue: ReviewQueue; readonly place: ReviewPlace }): ReactNode {
-  const domains = [...new Set(inView(queue, place.view).map((test) => test.domain))];
-  if (domains.length < 2 && place.domain === undefined) return null;
+/** The filters of a view by the remarks of its tests: every test, those with remarks, those without. */
+function RemarkFilters({ queue, place }: { readonly queue: ReviewQueue; readonly place: ReviewPlace }): ReactNode {
+  const tests = inView(queue, place.view);
   return (
-    <nav className="review-domains" aria-label={t("review.domainFilter")}>
-      {[undefined, ...domains].map((domain) => (
-        <a
-          key={domain ?? ""}
-          className={domain === place.domain ? "chip on" : "chip"}
-          href={reviewHref({ view: place.view, ...(domain === undefined ? {} : { domain }) })}
-          aria-current={domain === place.domain ? "page" : undefined}
-        >
-          {domain ?? t("review.allDomains")}
-        </a>
-      ))}
-    </nav>
+    <Filters
+      label={t("review.remarkFilter")}
+      items={[undefined, ...REMARK_FILTERS].map((remarks) => ({
+        label: t(`review.remarksFilter.${remarks ?? "all"}`),
+        count: tests.filter((test) => keeps(test, remarks)).length,
+        href: reviewHref({ view: place.view, remarks }),
+        current: remarks === place.remarks,
+      }))}
+    />
   );
 }
 
-/** A test of the list, which shows it on the card: its title, then where it comes from and how it went. */
-function Row({
-  test,
-  place,
-  rank,
-  shown,
-}: {
-  readonly test: ReviewedTest;
-  readonly place: ReviewPlace;
-  readonly rank: number;
-  readonly shown: boolean;
-}): ReactNode {
+/** A test of the list, which shows it beside: its title, its level and its type, and how many remarks the agents made. */
+function Row({ test, place, shown }: { readonly test: ReviewedTest; readonly place: ReviewPlace; readonly shown: boolean }): ReactNode {
   const followers = (test.blocks ?? []).reduce((sum, { tests }) => sum + tests, 0);
   const detail = [
-    test.domain,
     levelName(test.level),
+    kindName(test.kind),
     ...(test.blocks === undefined ? [] : [`${t("review.block")} · ${t("review.blockTests", { count: followers })}`]),
     ...(test.status === "in_correction" ? [t("review.status.in_correction")] : []),
   ].join(" · ");
-  const sound = test.verdict === "passed" && test.reviewed;
   return (
-    <a className={shown ? "row review-row on" : "row review-row"} href={reviewHref({ ...place, id: test.id })} aria-current={shown ? "true" : undefined}>
-      <span className="small muted review-row-rank">{rank}</span>
-      <span className="grow">
-        <b>{test.title}</b>
-        <span className="small muted review-row-detail">{detail}</span>
-      </span>
-      {sound && (
-        <span className="review-row-sound" role="img" aria-label={t("review.sound")}>
-          <Icon name="check" />
-        </span>
-      )}
-    </a>
+    <ListRow
+      inset
+      wrap
+      chevron={false}
+      current={shown}
+      href={reviewHref({ ...place, id: test.id })}
+      title={test.title}
+      description={detail}
+      trailing={
+        <Count value={test.remarkCount} tone={test.remarkCount > 0 ? "primary" : "neutral"} label={t("review.remarkCount", { count: test.remarkCount })} />
+      }
+    />
   );
 }
 
-function Steps({ tests, shown, place }: { readonly tests: readonly ReviewedTest[]; readonly shown: ReviewedTest; readonly place: ReviewPlace }): ReactNode {
-  const at = tests.indexOf(shown);
-  const before = tests[at - 1];
-  const after = tests[at + 1];
-  return (
-    <nav className="review-steps-nav" aria-label={t("review.progress")}>
-      {before === undefined ? <span /> : <a href={reviewHref({ ...place, id: before.id })}>{t("review.previous")}</a>}
-      <span className="small muted">{t("review.position", { at: at + 1, count: tests.length })}</span>
-      {after === undefined ? <span /> : <a href={reviewHref({ ...place, id: after.id })}>{t("review.next")}</a>}
-    </nav>
-  );
+/** The tests of the list under the application they act on, the group of the test shown open, the others folded with how many they hold. */
+function Groups({ tests, shown, place }: { readonly tests: readonly ReviewedTest[]; readonly shown: ReviewedTest; readonly place: ReviewPlace }): ReactNode {
+  const applications = [...new Set(tests.map((test) => test.application))];
+  return applications.map((application) => {
+    const held = tests.filter((test) => test.application === application);
+    return (
+      <details key={application} className="review-group" {...(held.includes(shown) ? { open: true } : {})}>
+        <summary className="review-group-head">
+          <Icon name="chevron" />
+          <ApplicationSwatch id={application} />
+          <span className="review-group-count">{held.length}</span>
+        </summary>
+        {held.map((test) => (
+          <Row key={test.id} test={test} place={place} shown={test === shown} />
+        ))}
+      </details>
+    );
+  });
 }
 
 /** The card of the test shown, once the instance told it, or why it cannot be read. */
@@ -180,9 +172,9 @@ function Shown({ proposal, gestures }: { readonly proposal: PolledState<TestProp
   );
 }
 
-/** What a view says when it lists nothing: all reviewed, no update yet, nothing set aside, or nothing for the domain. */
+/** What a view says when it lists nothing: all reviewed, no update yet, nothing set aside, or nothing the filter of the remarks keeps. */
 function Nothing({ place }: { readonly place: ReviewPlace }): ReactNode {
-  if (place.domain !== undefined)
+  if (place.remarks !== undefined)
     return (
       <EmptyState title={t("review.noMatch")} action={<a href={reviewHref({ view: place.view })}>{t("review.clearFilters")}</a>}>
         {t("review.noMatchNote")}
@@ -198,9 +190,10 @@ function Nothing({ place }: { readonly place: ReviewPlace }): ReactNode {
 }
 
 /**
- * The screen of the review: the tests the agents wrote, view by view and narrowed to a domain, and the card of the one
- * shown, which the address names so that a person shares what they look at. Nothing enters the test repository without
- * a decision of theirs.
+ * The screen of the review: how many tests the agents designed and how many remarks they made, the views as tabs, the
+ * tests of a view by their application, narrowed by their remarks, and beside them the card of the one shown, which the
+ * address names so that a person shares what they look at; a phone shows the list, then the test chosen. Nothing enters
+ * the test repository without a decision of theirs.
  *
  * @param props - The name of the project, where the review stands, and what the instance told.
  * @returns The screen.
@@ -234,8 +227,21 @@ export function ReviewScreen({ project, route, place, queue, proposal, controls 
   const reviewing = proposal?.value?.status === "in_review" ? proposal.value : undefined;
   const panel = route.query["panel"] === SET_ASIDE_PANEL ? reviewing : undefined;
   const correcting = route.query["panel"] === CORRECT_PANEL ? reviewing : undefined;
+  const remarks = queue.value.tests.filter((test) => test.status !== "set_aside").reduce((sum, test) => sum + test.remarkCount, 0);
+  const hint = (
+    <MetaLine
+      items={[
+        t("review.designed", { count: queue.value.counts.inReview }),
+        t("review.remarkCount", { count: remarks }),
+        <span key="keys" className="review-keys">
+          <Kbd>J</Kbd>
+          <Kbd>K</Kbd> {t("review.keys")}
+        </span>,
+      ]}
+    />
+  );
   return (
-    <Page crumbs={crumbs} title={title} hint={t("review.lead")}>
+    <Page crumbs={crumbs} title={title} hint={hint} tabs={<Views queue={queue.value} place={place} />}>
       {queue.unread !== undefined && (
         <p className="review-unread small" role="alert">
           {queue.unread}
@@ -246,24 +252,22 @@ export function ReviewScreen({ project, route, place, queue, proposal, controls 
           {controls.told}
         </p>
       )}
-      <div className="review-filters">
-        <Views queue={queue.value} place={place} />
-        <Domains queue={queue.value} place={place} />
-      </div>
       {shown === undefined ? (
-        <Nothing place={place} />
+        <div className="review-empty">
+          <RemarkFilters queue={queue.value} place={place} />
+          <Nothing place={place} />
+        </div>
       ) : (
-        <div className="review-layout">
-          <div className="card review-list" role="list" aria-label={t(`review.view.${place.view}`)}>
-            {tests.map((test, rank) => (
-              <div key={test.id} role="listitem">
-                <Row test={test} place={place} rank={rank + 1} shown={test === shown} />
-              </div>
-            ))}
-            <p className="small muted review-keys">{t("review.keys")}</p>
-          </div>
+        <div className={place.id === undefined ? "review-layout rooted" : "review-layout"}>
+          <nav className="review-list" aria-label={t(`review.view.${place.view}`)}>
+            <RemarkFilters queue={queue.value} place={place} />
+            <Groups tests={tests} shown={shown} place={place} />
+          </nav>
           <div className="review-shown">
-            <Steps tests={tests} shown={shown} place={place} />
+            <a className="review-back" href={reviewHref({ view: place.view, remarks: place.remarks })}>
+              <Icon name="collapse" />
+              {t("review.backToList", { count: tests.length })}
+            </a>
             <Shown proposal={proposal} {...(gestures === undefined ? {} : { gestures })} />
           </div>
         </div>

@@ -33,12 +33,12 @@ const CONTROLS: ReviewControls = {
 };
 
 describe("the place of the review in the address", () => {
-  it("is the view of the new tests, every domain and the first test by default, and is written back the same", () => {
+  it("is the view of the new tests, every test whatever its remarks and the first one by default, and is written back the same", () => {
     assert.deepEqual(reviewPlaceOf(parseRoute("#/review")), { view: "new" });
-    assert.deepEqual(reviewPlaceOf(parseRoute("#/review?view=elsewhere&domain=&id=")), { view: "new" });
-    const place = reviewPlaceOf(parseRoute(`#/review?view=set_aside&domain=quotes&id=${ASIDE.id}`));
-    assert.deepEqual(place, { view: "set_aside", domain: "quotes", id: ASIDE.id });
-    assert.equal(reviewHref(place), `#/review?view=set_aside&domain=quotes&id=${ASIDE.id}`);
+    assert.deepEqual(reviewPlaceOf(parseRoute("#/review?view=elsewhere&remarks=some&id=")), { view: "new" });
+    const place = reviewPlaceOf(parseRoute(`#/review?view=set_aside&remarks=with&id=${ASIDE.id}`));
+    assert.deepEqual(place, { view: "set_aside", remarks: "with", id: ASIDE.id });
+    assert.equal(reviewHref(place), `#/review?view=set_aside&remarks=with&id=${ASIDE.id}`);
     assert.equal(reviewHref({ view: "new" }), "#/review");
   });
 });
@@ -48,70 +48,86 @@ describe("the review of the tests the agents wrote", () => {
     assert.equal(textOf(screen("#/review", {})), "À relire Lecture des tests à relire Ils apparaissent dès que l’instance a répondu.");
     assert.match(textOf(screen("#/review", { unread: "L’instance ne répond pas." })), /Lecture des tests à relire L’instance ne répond pas\.$/);
     // Once told, the queue stays shown while the instance does not answer, with why.
-    assert.match(textOf(screen("#/review", { value: QUEUE, unread: "L’instance ne répond pas." })), /sans vous\. L’instance ne répond pas\. Nouveaux tests 2/);
+    assert.match(textOf(screen("#/review", { value: QUEUE, unread: "L’instance ne répond pas." })), /Écartés 1 L’instance ne répond pas\. Tous 2/);
   });
 
-  it("lists the views with their counts and the tests to review, the first one shown on its card, and the keys that go through them", () => {
+  it("tells how many tests and remarks wait, lists the views as tabs and the tests by application, the first one shown on its card", () => {
     nameApplications([{ id: "policy-management", name: "Policy Management" }]);
     const html = screen("#/review", { value: QUEUE }, { value: PROPOSAL });
     nameApplications([]);
     const text = textOf(html);
-    assert.match(text, /^À relire Les tests que les agents ont écrits attendent votre décision : rien n’entre dans le dépôt sans vous\. /);
-    assert.match(text, /Nouveaux tests 2 Mises à jour 0 Écartés 1 Tous les domaines quotes policies /);
+    assert.match(text, /^À relire 2 tests conçus par les agents 1 remarque J K pour passer d’un test à l’autre Nouveaux tests 2 Mises à jour 0 Écartés 1 /);
     assert.match(
       text,
-      / 1 A quote expires after thirty days quotes · Fonctionnel 2 Edit the dates of a policy policies · Fonctionnel Suivant : J · précédent : K /,
+      / Tous 2 Avec remarques 1 Sans remarque 1 Policy Management 2 A quote expires after thirty days Fonctionnel · Web 1 1 remarque Edit the dates of a policy Fonctionnel · Visuel 0 0 remarque 2 tests /,
     );
     assert.match(
       text,
-      / 1 \/ 2 Suivant › Écrit par l’agent joué ✔ relu ✔ A quote expires after thirty days Niveau Fonctionnel Fonction quotes › quote-expiry Application Policy Management /,
-    );
-    // A test run with success and reviewed is ticked in the list; one that failed or no agent reviewed is not.
-    assert.equal(html.match(/<span class="review-row-sound" role="img" aria-label="Joué avec succès et relu">/g)?.length, 1);
-    assert.match(
-      text,
-      / Pourquoi ce test IA Verify that a quote older than thirty days shows as expired\. Demandé : The expiry of the quotes\. Sources : policy-specs — Quotes, policy-management /,
+      / Réussi à la conception conçu le 27 nov\. 2026, \d\d:\d\d · 3 essais · quotes › quote-expiry A quote expires after thirty days Policy Management · Fonctionnel Web /,
     );
     assert.match(
       text,
-      / Ce que le test vérifie 1 Open the quotes The quotes show 2 Open the quote of 1 October It shows Expired Its price is no longer shown /,
+      / Intention Verify that a quote older than thirty days shows as expired\. Demandé : The expiry of the quotes\. Sources : policy-specs — Quotes, policy-management Étape 1 Open the quotes Attendu : The quotes show Étape 2 Open the quote of 1 October Attendu : It shows Expired Attendu : Its price is no longer shown /,
     );
-    assert.match(text, / Avis des relecteurs Code, line 12 : Use a role in place of the text\. PW-LOC-01 /);
+    assert.match(text, / 1 remarque de l’agent relecteur 1 Remarque 1 Code line 12 Use a role in place of the text\. PW-LOC-01 /);
     assert.match(
       text,
-      / Code ajouté apps\/policy-management\/tests\/quotes\/quote-expiry\/quote-expiry\.spec\.ts \+42 .* apps\/policy-management\/pages\/quotes-page\.ts \+6 /,
+      / Code du test 2 fichiers apps\/policy-management\/tests\/quotes\/quote-expiry\/quote-expiry\.spec\.ts \+42 .* apps\/policy-management\/pages\/quotes-page\.ts \+6 .* Its last run passed\.$/,
     );
-    assert.match(text, / 3 essais · Its last run passed\. Écarter E Demander une correction C Valider et passer au suivant V$/);
-    assert.deepEqual(linksOf(html).slice(0, 4), ["#/review", "#/review?view=updates", "#/review?view=set_aside", "#/review"]);
+    assert.deepEqual(linksOf(html).slice(0, 6), [
+      "#/review",
+      "#/review?view=updates",
+      "#/review?view=set_aside",
+      "#/review",
+      "#/review?remarks=with",
+      "#/review?remarks=without",
+    ]);
     assert.ok(linksOf(html).includes(`#/review?id=${POLICY.id}`));
+    // The views are tabs under the head, the group of the test shown open, the test shown marked, the remarks counted in the tone that asks.
+    assert.match(html, /<nav class="oq-tabs" aria-label="Vues de la relecture"><a class="oq-tab" href="#\/review" aria-current="page">/);
+    assert.match(html, /<details class="review-group" open=""><summary class="review-group-head">/);
+    assert.match(html, /<a class="oq-row oq-row-inset oq-row-wrap oq-row-link" href="#\/review\?id=11111111[^"]*" aria-current="true">/);
+    assert.match(html, /<span class="oq-count oq-count-primary" title="1 remarque">/);
+    // A phone shows the list alone until a test is chosen, then the test under a link back to the list.
+    assert.match(html, /<div class="review-layout rooted">/);
+    assert.match(screen(`#/review?id=${QUOTE.id}`, { value: QUEUE }, {}), /<div class="review-layout">/);
     // The code is folded, file by file, the gestures shown and inactive until the console can make them.
     assert.match(
       html,
       /<details class="review-file"><summary><span class="mono grow">apps\/policy-management\/tests\/quotes\/quote-expiry\/quote-expiry\.spec\.ts<\/span><span class="review-file-added">\+42<\/span><\/summary>/,
     );
     assert.equal(html.match(/<button type="button" class="btn[^"]*" disabled=""/g)?.length, 3);
-    assert.match(html, /aria-current="true"[^>]*>|<a class="row review-row on"/);
   });
 
   it("shows the test the address names, says it reads it until told, and goes back to the first for one no longer listed", () => {
-    const named = textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, {}));
-    assert.match(named, /‹ Précédent 2 \/ 2 Lecture du test…$/);
+    assert.match(textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, {})), /2 tests Lecture du test…$/);
     assert.match(
       textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, { unread: "Aucun test écrit par les agents ne porte plus cet identifiant." })),
-      /2 \/ 2 Aucun test écrit/,
+      /2 tests Aucun test écrit/,
     );
-    assert.match(textOf(screen("#/review?id=gone", { value: QUEUE }, {})), / 1 \/ 2 Suivant › Lecture du test…$/);
+    assert.match(screen("#/review?id=gone", { value: QUEUE }, {}), new RegExp(`href="#/review\\?id=${QUOTE.id}" aria-current="true"`));
   });
 
-  it("narrows the tests to a domain, and says when none of the view is of it", () => {
-    const narrowed = screen("#/review?domain=policies", { value: QUEUE }, {});
-    assert.match(textOf(narrowed), /Tous les domaines quotes policies 1 Edit the dates of a policy .* 1 \/ 1 Lecture du test…$/);
-    assert.ok(linksOf(narrowed).includes(`#/review?domain=policies&id=${POLICY.id}`));
+  it("narrows the tests by their remarks, and says when none of the view is kept", () => {
+    const narrowed = screen("#/review?remarks=without", { value: QUEUE }, {});
+    assert.match(textOf(narrowed), /Tous 2 Avec remarques 1 Sans remarque 1 policy-management 1 Edit the dates of a policy /);
+    assert.doesNotMatch(textOf(narrowed), /A quote expires/);
+    assert.ok(linksOf(narrowed).includes(`#/review?remarks=without&id=${POLICY.id}`));
+    assert.match(textOf(screen("#/review?remarks=with", { value: QUEUE }, {})), /policy-management 1 A quote expires after thirty days /);
+    const none = screen("#/review?view=set_aside&remarks=without");
+    assert.match(textOf(none), /Aucun résultat pour ces filtres Aucun test de cette vue ne correspond à ce filtre\. Effacer les filtres$/);
+    assert.ok(linksOf(none).includes("#/review?view=set_aside"));
+  });
+
+  it("lists the tests of an application together, in the order the queue first names each", () => {
+    const other = { ...POLICY, id: "44444444-4444-4444-8444-444444444444", title: "Request a quote", application: "customer-self-service" };
+    const queue = { tests: [QUOTE, other, POLICY], counts: { inReview: 3, setAside: 0, updates: 0 } };
     assert.match(
-      textOf(screen("#/review?view=set_aside&domain=policies")),
-      /Aucun résultat pour ces filtres Aucun test de ce domaine dans cette vue\. Effacer les filtres$/,
+      textOf(screen("#/review", { value: queue }, {})),
+      / policy-management 2 A quote expires after thirty days .* Edit the dates of a policy .* customer-self-service 1 Request a quote /,
     );
-    assert.ok(linksOf(screen("#/review?view=set_aside&domain=policies")).includes("#/review?view=set_aside"));
+    // The group of the test shown is open, the others folded.
+    assert.equal(screen("#/review", { value: queue }, {}).match(/<details class="review-group" open="">/g)?.length, 1);
   });
 
   it("lists the tests set aside, each card with why, and says when none is", () => {
@@ -129,20 +145,20 @@ describe("the review of the tests the agents wrote", () => {
       },
     } as const;
     const text = textOf(screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }));
-    assert.match(text, /Écartés 1 1 List the quotes /);
+    assert.match(text, /Écartés 1 Tous 1 Avec remarques 1 Sans remarque 0 policy-management 1 List the quotes /);
     assert.match(
       text,
-      / Écrit par l’agent Écarté joué ✔ relu ✔ List the quotes Niveau Fonctionnel Fonction quotes › quote-expiry Application policy-management Écarté : déjà couvert — apps\/x\.spec\.ts · Same steps\. Pourquoi/,
+      / Réussi à la conception conçu le .* Écarté List the quotes policy-management · Fonctionnel Web Remettre en relecture Écarté : déjà couvert — apps\/x\.spec\.ts · Same steps\. Intention/,
     );
     const bare = { ...aside, decision: { id: ASIDE.id, status: "set_aside", at: "2026-11-27T10:00:00.000Z", reason: "wrong_level", version: 1 } } as const;
-    assert.match(textOf(screen("#/review?view=set_aside", { value: QUEUE }, { value: bare })), / Écarté : pas au bon niveau Pourquoi/);
+    assert.match(textOf(screen("#/review?view=set_aside", { value: QUEUE }, { value: bare })), / Écarté : pas au bon niveau Intention/);
     // A test set aside is put back in review, and is neither validated nor set aside again.
     const gestures = screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }, CONTROLS);
-    assert.match(gestures, /<div class="review-actions"><button type="button" class="btn">Remettre en relecture<\/button><\/div><\/footer>/);
+    assert.match(gestures, /<div class="review-actions"><button type="button" class="btn">Remettre en relecture<\/button><\/div>/);
     assert.doesNotMatch(gestures, /Valider/);
     assert.match(screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }), /<button type="button" class="btn" disabled="">Remettre en relecture</);
     const pending = screen("#/review?view=set_aside", { value: QUEUE }, { value: aside }, { ...CONTROLS, pending: true, refusal: "No." });
-    assert.match(textOf(pending), /No\. Remise en relecture…$/);
+    assert.match(textOf(pending), /No\. Remise en relecture… Écarté : déjà couvert/);
     const none = { tests: [QUOTE], counts: { inReview: 1, setAside: 0, updates: 0 } };
     assert.match(textOf(screen("#/review?view=set_aside", { value: none })), /Aucun test écarté Les tests que vous écartez restent consultables ici\.$/);
   });
@@ -159,7 +175,7 @@ describe("the review of the tests the agents wrote", () => {
     const queue = { tests: [update, POLICY, ASIDE], counts: { inReview: 2, setAside: 1, updates: 1 } };
     const updates = textOf(screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, before: 'test("Old");\n' } }));
     assert.match(updates, /Nouveaux tests 1 Mises à jour 1 Écartés 1 /);
-    assert.match(updates, / Écrit par l’agent Mise à jour proposée /);
+    assert.match(updates, / 3 essais · quotes › quote-expiry Mise à jour proposée /);
     assert.match(updates, /quote-expiry\.spec\.ts avant test\("Old"\);/);
     assert.match(textOf(screen("#/review", { value: queue })), /Edit the dates of a policy/);
     assert.doesNotMatch(textOf(screen("#/review", { value: queue }, { value: PROPOSAL })), /Mise à jour proposée| avant /);
@@ -174,8 +190,8 @@ describe("the review of the tests the agents wrote", () => {
     const queue = { tests: [update, POLICY], counts: { inReview: 2, setAside: 0, updates: 1 } };
     const html = screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, blocks } });
     const text = textOf(html);
-    assert.match(text, / bloc · 4 tests concernés /);
-    assert.match(text, / Écrit par l’agent Mise à jour proposée bloc /);
+    assert.match(text, / Fonctionnel · Web · bloc · 4 tests concernés /);
+    assert.match(text, / quote-expiry Mise à jour proposée bloc /);
     assert.match(
       text,
       /Bloc modifié : openQuote, answerQuote, dans apps\/policy-management\/blocks\/quotes\.ts · 3 tests le suivent Bloc modifié : openPolicy, dans apps\/policy-management\/blocks\/policies\.ts · 1 test le suit /,
@@ -190,7 +206,7 @@ describe("the review of the tests the agents wrote", () => {
     ];
     assert.match(
       textOf(screen("#/review?view=updates", { value: queue }, { value: { ...PROPOSAL, update: true, blocks, replayed } })),
-      / Effet rejoué 4 tests qui utilisent le bloc, rejoués sans agent : 1 échoué · 1 ignoré · 2 réussis Échoué apps\/policy-management\/tests\/b\.spec\.ts — 2\. Answer the quote Ignoré apps\/policy-management\/tests\/c\.spec\.ts Réussi apps\/policy-management\/tests\/a\.spec\.ts Réussi journeys\/quote-to-policy\.spec\.ts Ce que le test vérifie/,
+      / Effet rejoué 4 tests qui utilisent le bloc, rejoués sans agent : 1 échoué · 1 ignoré · 2 réussis Échoué apps\/policy-management\/tests\/b\.spec\.ts — 2\. Answer the quote Ignoré apps\/policy-management\/tests\/c\.spec\.ts Réussi apps\/policy-management\/tests\/a\.spec\.ts Réussi journeys\/quote-to-policy\.spec\.ts 1 remarque de l’agent relecteur/,
     );
     assert.doesNotMatch(text, /Effet rejoué/);
     assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Bloc modifié| bloc ·/);
@@ -229,39 +245,47 @@ describe("the review of the tests the agents wrote", () => {
     ];
     const journey = { ...PROPOSAL, applications: ["customer-self-service", "policy-management"], borrowed };
     const html = screen("#/review", { value: QUEUE }, { value: journey });
-    assert.match(textOf(html), / Applications traversées customer-self-service → policy-management /);
+    assert.match(textOf(html), / A quote expires after thirty days customer-self-service policy-management · Fonctionnel /);
     assert.match(
       textOf(html),
       /Utilise le bloc customer-self-service\/requestQuote, proposé avec « A customer requests a quote » · à valider d’abord Utilise le bloc policy-management\/answerQuote, proposé avec « A quote is answered » · validé /,
     );
     assert.ok(linksOf(html).includes("#/review?id=t1"));
-    assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Blocs proposés|Applications traversées|Utilise le bloc/);
+    assert.doesNotMatch(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL })), /Blocs proposés|customer-self-service|Utilise le bloc/);
   });
 
-  it("tells a visual test, and a test no agent reviewed, which has no remark", () => {
+  it("tells a visual test that failed while designed, and a test no agent reviewed, which has no remark", () => {
     const { brief: _, ...withoutBrief }: TestProposal = { ...PROPOSAL, ...POLICY, remarks: [] };
     const text = textOf(screen(`#/review?id=${POLICY.id}`, { value: QUEUE }, { value: withoutBrief }));
-    assert.match(text, / Écrit par l’agent Visuel joué ✗ non relu Edit the dates of a policy /);
-    assert.match(text, / Avis des relecteurs Aucun agent ne l’a relu\. /);
+    assert.match(
+      text,
+      / Échoué à la conception conçu le .* policies › policy-edit non relu Edit the dates of a policy policy-management · Fonctionnel Visuel /,
+    );
+    assert.match(text, / Avis de l’agent relecteur Aucun agent ne l’a relu\. /);
     assert.doesNotMatch(text, /Demandé :/);
     const coherent = { ...PROPOSAL, remarks: [{ about: "coherence", where: "step 2", what: "It does not check the price." }] } as TestProposal;
-    assert.match(
-      textOf(screen("#/review", { value: QUEUE }, { value: coherent })),
-      / Avis des relecteurs Cohérence, step 2 : It does not check the price\. Code ajouté/,
-    );
+    const html = screen("#/review", { value: QUEUE }, { value: coherent });
+    assert.match(textOf(html), / 1 remarque de l’agent relecteur 1 Remarque 1 Cohérence step 2 It does not check the price\. Code du test/);
+    assert.match(html, /<b class="review-remark-coherence">Cohérence<\/b>/);
     const quiet = { ...PROPOSAL, remarks: [] } as TestProposal;
-    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: quiet })), / Avis des relecteurs Aucune remarque des agents qui l’ont relu\. /);
+    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: quiet })), / Avis de l’agent relecteur Aucune remarque des agents qui l’ont relu\. /);
     const bare = { ...PROPOSAL, steps: [{ action: "Open the quotes", expects: [] }], files: [] } as TestProposal;
-    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: bare })), / Ce que le test vérifie 1 Open the quotes Avis/);
+    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: bare })), / Étape 1 Open the quotes 1 remarque/);
   });
 
   it("gives the gestures of a test to review, opens the panel that sets it aside, and tells what came of a decision", () => {
     const html = screen("#/review", { value: QUEUE }, { value: PROPOSAL }, CONTROLS);
     // Set aside and ask for a correction open their panels, validate is a button.
     assert.ok(linksOf(html).includes("#/review?panel=set-aside"));
-    assert.match(html, /<button type="button" class="btn primary" aria-keyshortcuts="V">Valider et passer au suivant <kbd>V<\/kbd><\/button>/);
-    assert.match(html, /<a class="btn ghost" href="[^"]+" aria-keyshortcuts="E">Écarter <kbd>E<\/kbd><\/a>/);
-    assert.match(html, /<a class="btn" href="#\/review\?panel=correct" aria-keyshortcuts="C">Demander une correction <kbd>C<\/kbd><\/a>/);
+    assert.match(
+      html,
+      /<button type="button" class="btn primary" aria-keyshortcuts="V" title="Touche V"><svg[^>]*><path[^>]*\/><\/svg>Valider le test<\/button>/,
+    );
+    assert.match(html, /<a class="btn" href="#\/review\?panel=correct" aria-keyshortcuts="C" title="Touche C">Faire corriger la remarque<\/a>/);
+    assert.match(html, /<a class="btn review-set-aside-gesture" href="[^"]+" aria-keyshortcuts="E" title="Touche E">Écarter<\/a>/);
+    const several = { ...PROPOSAL, remarks: [PROPOSAL.remarks[0]!, { ...PROPOSAL.remarks[0]!, where: "line 14" }] };
+    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: several }, CONTROLS)), /Faire corriger les 2 remarques/);
+    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: { ...PROPOSAL, remarks: [] } }, CONTROLS)), /Valider le test Faire corriger Écarter/);
     const panel = textOf(screen("#/review?panel=set-aside", { value: QUEUE }, { value: PROPOSAL }, CONTROLS));
     assert.match(
       panel,
@@ -269,14 +293,17 @@ describe("the review of the tests the agents wrote", () => {
     );
     // Under way, the gestures wait; refused, they say why; kept, the screen says what came of it.
     const pending = screen("#/review?panel=set-aside", { value: QUEUE }, { value: PROPOSAL }, { ...CONTROLS, pending: true });
-    assert.match(pending, /<button type="button" class="btn primary" disabled="" aria-keyshortcuts="V">Validation… <kbd>V<\/kbd><\/button>/);
+    assert.match(
+      pending,
+      /<button type="button" class="btn primary" disabled="" aria-keyshortcuts="V" title="Touche V"><svg[^>]*><path[^>]*\/><\/svg>Validation…<\/button>/,
+    );
     assert.match(pending, /<button type="submit" form="review-set-aside" class="btn primary" disabled="">/);
     const refused = { ...CONTROLS, refusal: "Ce test ne peut pas entrer dans le dépôt maintenant." };
     assert.match(
       textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL }, refused)),
-      / Ce test ne peut pas entrer dans le dépôt maintenant\. Écarter E Demander une correction C Valider et passer au suivant V$/,
+      / Ce test ne peut pas entrer dans le dépôt maintenant\. Valider le test Faire corriger la remarque Écarter Intention/,
     );
-    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL }, { ...CONTROLS, told: "Écarté." })), /sans vous\. Écarté\. Nouveaux tests/);
+    assert.match(textOf(screen("#/review", { value: QUEUE }, { value: PROPOSAL }, { ...CONTROLS, told: "Écarté." })), /Écartés 1 Écarté\. Tous 2/);
     // Without what makes them, the panel cannot be submitted; a test set aside has no gesture, and opens no panel.
     assert.match(
       screen("#/review?panel=set-aside", { value: QUEUE }, { value: PROPOSAL }),
@@ -312,7 +339,7 @@ describe("the review of the tests the agents wrote", () => {
     const shown = screen("#/review?panel=correct", { value: queue }, { value: correcting }, CONTROLS);
     // A test in correction stays among the new tests, without gestures nor panel, and leads to the session that corrects it.
     assert.match(textOf(shown), / · En correction /);
-    assert.match(textOf(shown), / Écrit par l’agent En correction joué ✔ relu ✔ .* Correction demandée : « Use Max\. » Suivre la correction Pourquoi/);
+    assert.match(textOf(shown), / quote-expiry En correction A quote expires .* Correction demandée : « Use Max\. » Suivre la correction Intention/);
     assert.ok(linksOf(shown).includes("#/agent/sessions/s1"));
     assert.doesNotMatch(textOf(shown), /Valider|Consigne/);
     // Back in review, it keeps what was asked.

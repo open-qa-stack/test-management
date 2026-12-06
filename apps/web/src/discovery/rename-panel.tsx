@@ -7,7 +7,7 @@ import type { DomainChanging } from "./discovery-screen.tsx";
 /** The identifier of the form of the panel. */
 const FORM = "domain-rename";
 
-/** The name of a domain, changed in a side panel; the name the cartography gave is told, when it has another. */
+/** The name of a domain, changed in a side panel under its applications and sources; the name the cartography gave is told, when it has another. */
 export function RenamePanel({
   domain,
   close,
@@ -21,21 +21,27 @@ export function RenamePanel({
   readonly onRename: FormEventHandler<HTMLFormElement>;
 }): ReactNode {
   const footer = (
-    <div className="save-bar action-bar">
+    <div className="save-bar">
       <a className="btn ghost" href={close}>
         {t("test.cancel")}
       </a>
       <button type="submit" form={FORM} className="btn primary" disabled={changing.pending}>
-        {t("test.save")}
+        {t("discovery.rename")}
       </button>
     </div>
   );
+  const applications = new Set(domain.sources.flatMap((source) => source.applications));
+  const hint = `${t("discovery.applications", { count: applications.size })} · ${t("discovery.domainSources", { count: domain.sources.length })}`;
   return (
-    <SidePanel id={`${FORM}-title`} title={t("discovery.renameTitle")} close={close} footer={footer}>
+    <SidePanel id={`${FORM}-title`} title={t("discovery.renameTitle")} hint={hint} close={close} footer={footer}>
       <form id={FORM} className="config-field" onSubmit={onRename}>
         <label htmlFor={`${FORM}-label`}>{t("discovery.renameLabel")}</label>
         <input id={`${FORM}-label`} name="label" required maxLength={100} defaultValue={domain.label} />
-        {domain.foundLabel !== undefined && <span className="field-hint">{t("discovery.foundLabel", { label: domain.foundLabel })}</span>}
+        <span className="field-hint">
+          {domain.foundLabel === undefined
+            ? t("discovery.renameKept")
+            : `${t("discovery.foundLabel", { label: domain.foundLabel })} ${t("discovery.renameKept")}`}
+        </span>
         {changing.refusal !== undefined && (
           <p className="field-error" role="alert">
             {changing.refusal}

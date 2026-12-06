@@ -93,8 +93,13 @@ export function ApplicationSheet({ application, rank, route, state, controls }: 
         </div>
       </Card>
       {account !== undefined && (
-        <SidePanel id={PANEL_TITLE} title={t("configuration.application.account", { name: nameOf(account.name, panel!.rank) })} close={close} footer={footer}>
-          <p className="field-hint">{t("configuration.application.accountsHint")}</p>
+        <SidePanel
+          id={PANEL_TITLE}
+          title={t("configuration.application.account", { name: nameOf(account.name, panel!.rank) })}
+          hint={t("configuration.application.accountsHint")}
+          close={close}
+          footer={footer}
+        >
           <AccountFields at={`${at}/authentication/accounts/${panel!.rank}`} account={account} />
           <RemoveButton pointer={`${at}/authentication/accounts/${panel!.rank}`} label={t("configuration.application.removeAccount")} closes />
         </SidePanel>

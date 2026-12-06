@@ -16,20 +16,31 @@ export interface CardProps {
   readonly id?: string;
   /** What it holds, which makes it a region assistive technologies name, when it has no title to name it. */
   readonly label?: string;
+  /** Where it leads, for a card that is a link as a whole, as an application among the others. */
+  readonly href?: string;
   /** Its content. */
   readonly children?: ReactNode;
 }
 
 /**
- * A white surface resting on the sheet, with a header when it has a title, or named by its label when it has none.
+ * A white surface resting on the sheet, with a header when it has a title, or named by its label when it has none; a link
+ * as a whole when it leads somewhere.
  *
  * @param props - The header, the content and how the card stands.
  * @returns The card.
  */
-export function Card({ title, description, actions, padding = "md", emphasis = false, id, label, children }: CardProps): ReactNode {
-  const classes = ["oq-card", `oq-card-${padding}`, emphasis ? "oq-card-emphasis" : ""].filter((part) => part !== "").join(" ");
+export function Card({ title, description, actions, padding = "md", emphasis = false, id, label, href, children }: CardProps): ReactNode {
+  const classes = ["oq-card", `oq-card-${padding}`, emphasis ? "oq-card-emphasis" : "", href === undefined ? "" : "oq-card-link"]
+    .filter((part) => part !== "")
+    .join(" ");
+  const Frame = href === undefined ? "section" : "a";
   return (
-    <section className={classes} {...(id === undefined ? {} : { id })} {...(label === undefined ? {} : { "aria-label": label })}>
+    <Frame
+      className={classes}
+      {...(id === undefined ? {} : { id })}
+      {...(label === undefined ? {} : { "aria-label": label })}
+      {...(href === undefined ? {} : { href })}
+    >
       {title !== undefined && (
         <header className="oq-card-header">
           <div className="oq-card-heading">
@@ -40,7 +51,7 @@ export function Card({ title, description, actions, padding = "md", emphasis = f
         </header>
       )}
       {children}
-    </section>
+    </Frame>
   );
 }
 

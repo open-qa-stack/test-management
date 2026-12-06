@@ -64,7 +64,15 @@
       "ask": "Demander aux agents",
       "screens": "Écrans",
       "none": "Aucun écran ne correspond : Entrée en fait une demande aux agents.",
-      "words": "Un écran, ou une demande aux agents"
+      "words": "Un écran, ou une demande aux agents",
+      "asked": "« {{words}} » comme demande aux agents",
+      "askedNote": "Ouvre une session avec ce texte",
+      "escape": "Échap",
+      "keys": {
+        "search": "rechercher",
+        "ask": "demander aux agents",
+        "close": "fermer"
+      }
     }
   },
   "console": {
@@ -637,13 +645,15 @@
       "visionHint": "les agents voient les captures des écrans",
       "visionTold": "la liste indique que ce modèle lit les images",
       "roles": {
-        "title": "Avancé : un modèle par rôle",
+        "title": "Un modèle par rôle",
         "hint": "Par la même connexion. Un rôle laissé tel quel utilise le modèle ci-dessus.",
         "same": "Même modèle que ci-dessus",
         "cartographer": "Cartographie",
         "designer": "Conception des tests",
-        "reviewer": "Relecture des tests"
-      }
+        "reviewer": "Relecture des tests",
+        "open": "Un modèle par rôle…"
+      },
+      "advancedOpen": "Réglages avancés…"
     },
     "secret": {
       "model_key": "Clé",
@@ -862,7 +872,7 @@
       "save": "Enregistrer",
       "history": "Historique et copies des réglages",
       "secrets": "Les valeurs tapées ici — clé, chaînes de connexion, mots de passe — restent sur l’ordinateur où tourne l’outil, hors du dépôt de tests et de la base. Une variable d’environnement l’emporte : c’est le chemin d’une CI.",
-      "lead": "Les réglages d’Open QA Stack. Les applications testées et les connaissances que lisent les agents ont leurs propres écrans.",
+      "lead": "Les réglages d’Open QA Stack. Les applications et les connaissances ont leurs propres écrans.",
       "addApplication": "Ajouter une application",
       "parts": "Parties des réglages",
       "part": {
@@ -891,6 +901,12 @@
       "cancel": "Annuler",
       "add": "Ajouter une application",
       "title": "Applications",
+      "passedOf": "{{passed}} / {{total}}",
+      "passed_one": "test réussi",
+      "passed_other": "tests réussis",
+      "failed_one": "{{count}} échoué",
+      "failed_other": "{{count}} échoués",
+      "outcomes": "{{passed}} réussis, {{failed}} échoués, {{notRun}} jamais exécutés",
       "lead": "Les applications que testent les agents, chacune avec ses environnements et ses API.",
       "none": "Aucune configuration pour l’instant",
       "noneNote": "Configurez le projet : ses applications se déclarent au démarrage.",
@@ -988,6 +1004,7 @@
     }
   },
   "knowledge": {
+    "open": "Ouvrir",
     "remap": {
       "all": "Tout cartographier à nouveau",
       "one": "Cartographier à nouveau",
@@ -1072,8 +1089,6 @@
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
     "none": "Aucun test pour l’instant",
     "noneNote": "Les tests du dépôt de tests apparaissent ici dès qu’une session de l’agent en a écrit, ou qu’une personne en a ajouté.",
-    "lead_one": "{{count}} test dans le dépôt",
-    "lead_other": "{{count}} tests dans le dépôt",
     "search": "Chercher un titre, un chemin ou un tag",
     "levelFilter": "Niveaux de la pyramide de tests",
     "allLevels": "Tous les niveaux",
@@ -1088,7 +1103,8 @@
     "outcomeFilter": "Dernier résultat",
     "outcomes": {
       "failed": "Échoués",
-      "passed": "Réussis"
+      "passed": "Réussis",
+      "never": "Jamais exécutés"
     },
     "relaunchFailures_one": "Rejouer l’échec",
     "relaunchFailures_other": "Rejouer les {{count}} échecs",
@@ -1102,27 +1118,22 @@
       "web": "Web",
       "api": "API"
     },
-    "lastRun": "dernière exécution le {{day}} à {{hour}}",
-    "lastRunIn": "dernière exécution le {{day}} à {{hour}}, en {{environment}}",
-    "ranOn": "joués le {{day}} à {{hour}}",
-    "ranAt": "{{verdict}} · {{hour}}",
     "failedAt": "Échec à l’étape {{step}}",
-    "compared": "attendu {{expected}}, obtenu {{received}}",
     "relaunchAll": "Tout rejouer",
     "relaunchAllNote": "Relance tous les tests du dépôt.",
     "groupBy": "Grouper par",
     "groupings": {
       "application": "Application",
       "domain": "Domaine",
-      "level": "Niveau"
+      "level": "Niveau",
+      "feature": "Fonctionnalité"
     },
     "without": {
       "application": "Sans application",
       "domain": "Sans domaine",
-      "level": "Sans niveau"
+      "level": "Sans niveau",
+      "feature": "Sans fonctionnalité"
     },
-    "failedOf_one": "{{count}} échec sur {{total}}",
-    "failedOf_other": "{{count}} échecs sur {{total}}",
     "more_one": "Afficher l’autre",
     "more_other": "Afficher les {{count}} autres",
     "pane": {
@@ -1130,13 +1141,34 @@
       "allTests": "Tous les tests",
       "views": "Vues",
       "failing": "Échoués",
-      "passing": "Réussis",
       "preview": "Test choisi",
-      "openTest": "Ouvrir la fiche",
+      "openTest": "Fiche",
       "closePreview": "Fermer le test",
       "whatItChecks": "Ce que vérifie le test",
-      "failedStep": "Échec à cette étape"
-    }
+      "treeView": "Ranger les tests par",
+      "by": {
+        "application": "Applications",
+        "level": "Niveaux"
+      },
+      "never": "Jamais exécutés",
+      "failingSince": "depuis l’exécution du {{day}} à {{hour}}",
+      "filter": "Filtrer",
+      "runFolder": "Exécuter le dossier",
+      "runFolderNote": "Relance les fichiers des tests de la liste.",
+      "replay": "Rejouer",
+      "replayNote": "Relance le fichier de ce test.",
+      "ranOn": "le {{day}} à {{hour}}",
+      "compared": "Attendu : {{expected}}, obtenu : {{received}}",
+      "nonCompliant": "Non conforme : {{message}}",
+      "notPlayed": "Non jouée, l’étape {{step}} a échoué",
+      "failedNoStep": "Le rapport ne dit pas à quelle étape."
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "never_one": "{{count}} jamais exécuté",
+    "never_other": "{{count}} jamais exécutés",
+    "allRun": "tous exécutés",
+    "verdictOn": "{{verdict}} le {{day}} à {{hour}}"
   },
   "review": {
     "title": "À relire",
@@ -1149,42 +1181,35 @@
       "updates": "Mises à jour",
       "set_aside": "Écartés"
     },
-    "domainFilter": "Domaines",
-    "allDomains": "Tous les domaines",
     "status": {
       "in_review": "À relire",
       "validated": "Validé",
       "set_aside": "Écarté",
       "in_correction": "En correction"
     },
-    "visual": "Visuel",
-    "reviewed": "relu ✔",
     "notReviewed": "non relu",
-    "verdicts": {
-      "passed": "joué ✔",
-      "failed": "joué ✗"
-    },
-    "why": "Pourquoi ce test",
-    "byAgents": "IA",
+    "why": "Intention",
     "brief": "Demandé : {{brief}}",
     "sources": "Sources :",
-    "verifies": "Ce que le test vérifie",
-    "remarks": "Avis des relecteurs",
+    "remarks": "Avis de l’agent relecteur",
     "noRemark": "Aucune remarque des agents qui l’ont relu.",
     "notReviewedNote": "Aucun agent ne l’a relu.",
     "about": {
-      "coherence": "Cohérence, {{where}} :",
-      "code": "Code, {{where}} :"
+      "coherence": "Cohérence",
+      "code": "Code"
     },
     "runs_one": "{{count}} essai",
     "runs_other": "{{count}} essais",
     "gestures": {
       "setAside": "Écarter",
-      "correct": "Demander une correction",
-      "validate": "Valider et passer au suivant",
+      "correct": "Faire corriger",
+      "validate": "Valider le test",
       "validating": "Validation…",
       "restore": "Remettre en relecture",
-      "restoring": "Remise en relecture…"
+      "restoring": "Remise en relecture…",
+      "correctRemarks_one": "Faire corriger la remarque",
+      "correctRemarks_other": "Faire corriger les {{count}} remarques",
+      "key": "Touche {{key}}"
     },
     "reasons": {
       "covered": "Écarté : déjà couvert",
@@ -1193,13 +1218,9 @@
       "wrong_level": "Écarté : pas au bon niveau"
     },
     "reading": "Lecture du test…",
-    "progress": "Progression",
-    "position": "{{at}} / {{count}}",
-    "previous": "‹ Précédent",
-    "next": "Suivant ›",
-    "keys": "Suivant : J · précédent : K",
+    "keys": "pour passer d’un test à l’autre",
     "noMatch": "Aucun résultat pour ces filtres",
-    "noMatchNote": "Aucun test de ce domaine dans cette vue.",
+    "noMatchNote": "Aucun test de cette vue ne correspond à ce filtre.",
     "clearFilters": "Effacer les filtres",
     "allReviewed": "Tout est relu",
     "allReviewedNote": "Aucun test n’attend votre décision. Les prochaines propositions arriveront ici à la fin d’une session d’agent.",
@@ -1262,14 +1283,6 @@
       "remember": "Mémoriser comme consigne",
       "rememberHint": "Gardée dans la Mémoire pour la conception des tests de cette application, modifiable ensuite."
     },
-    "byAgent": "Écrit par l’agent",
-    "facts": {
-      "level": "Niveau",
-      "feature": "Fonction",
-      "application": "Application"
-    },
-    "added": "Code ajouté",
-    "sound": "Joué avec succès et relu",
     "update": "Mise à jour proposée",
     "block": "bloc",
     "blockTests_one": "{{count}} test concerné",
@@ -1288,7 +1301,34 @@
     "borrowedWaiting": "à valider d’abord",
     "borrowedValidated": "validé",
     "applications": "Applications traversées",
-    "before": "avant"
+    "before": "avant",
+    "designed_one": "{{count}} test conçu par les agents",
+    "designed_other": "{{count}} tests conçus par les agents",
+    "remarkCount_one": "{{count}} remarque",
+    "remarkCount_other": "{{count}} remarques",
+    "remarkFilter": "Tests par remarques",
+    "remarksFilter": {
+      "all": "Tous",
+      "with": "Avec remarques",
+      "without": "Sans remarque"
+    },
+    "backToList_one": "{{count}} test",
+    "backToList_other": "{{count}} tests",
+    "reviewer": "Agent relecteur",
+    "reviewerInitial": "L",
+    "remarksBy_one": "{{count}} remarque de l’agent relecteur",
+    "remarksBy_other": "{{count}} remarques de l’agent relecteur",
+    "remarkNumber": "Remarque {{number}}",
+    "designVerdict": {
+      "passed": "Réussi à la conception",
+      "failed": "Échoué à la conception"
+    },
+    "designedOn": "conçu le {{date}}",
+    "step": "Étape {{number}}",
+    "expected": "Attendu : {{expected}}",
+    "code": "Code du test",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers"
   },
   "defects": {
     "title": "Anomalies",
@@ -1410,8 +1450,6 @@
     "textEmpty": "Écrivez un texte.",
     "textLong": "Le texte dépasse {{max}} caractères.",
     "titleTaken": "Un autre test de ce fichier porte déjà ce titre.",
-    "code": "Code",
-    "codeShow": "Voir le code du test",
     "codeHint": "Le fichier tel qu’il est dans le dépôt de tests.",
     "codeReading": "Lecture du fichier…",
     "executions": "Exécutions",
@@ -1428,13 +1466,6 @@
     "uncommittedNote": "Jouée avant d’être enregistrée dans le dépôt de tests, comme pendant une conception.",
     "unknown": "Ce test n’est plus dans le dépôt",
     "unknownNote": "Son fichier a été renommé ou supprimé ; ses exécutions passées restent listées ici.",
-    "tree": {
-      "title": "Tests par domaine",
-      "all": "Tous",
-      "failing": "Échoués",
-      "none": "Aucun test n’a échoué à son dernier passage.",
-      "noDomain": "Sans domaine"
-    },
     "todo": {
       "note": "Lisez d’abord le résultat : l’échec peut venir de l’application comme du test. L’agent cherche ensuite la cause, et répare le test quand c’est lui qui est en tort.",
       "ask": "Demander à l’agent…",
@@ -1446,12 +1477,17 @@
     "failure": {
       "label": "Dernier échec",
       "failed": "Échoué",
-      "atStep": "Échoué à l’étape {{step}} sur {{count}}"
+      "atStep": "Échoué à l’étape {{step}} sur {{count}}",
+      "todo": "Que faire ?",
+      "todoHint": "Qualifier, demander à l’agent, signaler"
     },
     "facts": {
       "level": "Niveau",
-      "feature": "Fonction",
-      "applications": "Applications"
+      "feature": "Fonctionnalité",
+      "applications": "Applications",
+      "application": "Application",
+      "domain": "Dossier",
+      "type": "Type"
     },
     "failures": {
       "label": "Tests en échec",
@@ -1463,7 +1499,10 @@
     "role": {
       "block": "Bloc · {{title}}",
       "relay": "Relais de {{from}} vers {{to}}"
-    }
+    },
+    "details": "Détails",
+    "technicalHint": "code, étiquettes, fichier",
+    "seeRun": "Voir le passage"
   },
   "executions": {
     "title": "Exécutions",
@@ -1778,7 +1817,7 @@
     "close": "Fermer"
   },
   "relaunch": {
-    "button": "Relancer ce test",
+    "button": "Exécuter",
     "key": "Touche R",
     "pending": "Envoi…",
     "running": "Relance en cours : installation, puis exécution…",
@@ -1869,6 +1908,8 @@
     }
   },
   "discovery": {
+    "pickedOf": "sur {{total}} · {{labels}}",
+    "pickedNone": "sur {{total}} · cochez ceux à couvrir",
     "title": "Découverte",
     "reading": "Lecture de la cartographie",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
@@ -1884,13 +1925,13 @@
     "sourceCount_one": "{{count}} lue par la cartographie",
     "sourceCount_other": "{{count}} lues par la cartographie",
     "seeSources": "Voir chaque source",
-    "picked_zero": "Aucun domaine choisi sur {{total}}",
-    "picked_one": "1 domaine choisi sur {{total}}",
-    "picked_other": "{{count}} domaines choisis sur {{total}}",
+    "picked_zero": "Aucun domaine choisi",
+    "picked_one": "1 domaine choisi",
+    "picked_other": "{{count}} domaines choisis",
     "rename": "Renommer",
     "renameOne": "Renommer {{label}}",
-    "renameTitle": "Nom du domaine",
-    "renameLabel": "Nom",
+    "renameTitle": "Renommer le domaine",
+    "renameLabel": "Nom du domaine",
     "foundLabel": "La cartographie l’a nommé « {{label}} ».",
     "exclude": "Exclure",
     "excludeOne": "Exclure {{label}}",
@@ -1913,7 +1954,8 @@
     "noMatch": "Aucun domaine ne correspond",
     "noMatchNote": "Cherchez d’autres mots.",
     "more": "Actions du domaine",
-    "moreOne": "Actions du domaine {{label}}"
+    "moreOne": "Actions du domaine {{label}}",
+    "renameKept": "Le nom reste le vôtre : une prochaine cartographie ne le remplace pas."
   },
   "harness": {
     "configurationValid": "La configuration est valide ; la session vise l’environnement {{environment}}.",
@@ -2094,8 +2136,12 @@
     }
   },
   "memory": {
+    "restoreNamed": "Reprendre « {{text}} »",
+    "restore": "Reprendre",
+    "setAsideNamed": "Mettre de côté « {{text}} »",
+    "setAside": "Mettre de côté",
     "title": "Mémoire",
-    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant. Reformulez, changez la portée, mettez de côté sans supprimer.",
+    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant.",
     "reading": "Lecture de la mémoire",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
     "add": "Ajouter une consigne",
@@ -2158,8 +2204,7 @@
     "notedBy": "Noté par un agent · {{date}}",
     "more_one": "Afficher l’autre",
     "more_other": "Afficher les {{count}} autres",
-    "search": "Chercher",
-    "searchHint": "Un mot de la consigne"
+    "search": "Chercher"
   },
   "page": {
     "back": "Retour à {{screen}}"
@@ -2265,10 +2310,14 @@
       "show": "Reprendre",
       "recording": "enregistre"
     },
+    "closed": {
+      "title": "Aucun navigateur ouvert",
+      "note": "Choisissez une application et un environnement, puis « Ouvrir » : la page s’affiche ici, en direct, et vous agissez dessus."
+    },
     "recordings": {
       "title": "Enregistrements",
       "none": "Aucun enregistrement pour l’instant",
-      "noneNote": "Ouvrez un navigateur, puis « Enregistrer » : chaque geste devient une étape avec son code Playwright.",
+      "noneNote": "Ouvrez un navigateur puis « Enregistrer ».",
       "steps_one": "{{count}} étape",
       "steps_other": "{{count}} étapes",
       "show": "Voir les étapes",
@@ -2278,7 +2327,8 @@
         "target": "Application",
         "steps": "Étapes",
         "gestures": "Gestes"
-      }
+      },
+      "hint": "Chaque geste devient une étape avec son code Playwright"
     },
     "recording": {
       "title": "Enregistrement",
@@ -2408,7 +2458,7 @@
   "blocks": {
     "title": "Blocs",
     "lead": "Actions métier réutilisables : les agents cherchent un bloc existant avant d’en écrire un.",
-    "readAt": "Catalogue lu le {{moment}} ; il est relu au démarrage, après chaque exécution et à chaque synchronisation du dépôt.",
+    "readAt": "Catalogue relu le {{moment}} · au démarrage, après chaque exécution et à chaque synchronisation",
     "new": "Nouveau bloc",
     "reading": "Lecture des blocs",
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
@@ -2443,14 +2493,13 @@
     },
     "panel": {
       "id": "Identifiant : {{id}}",
-      "where": "Bloc de {{application}}, une fonction TypeScript de {{path}}, visible comme une étape dans chaque test qui l’utilise.",
       "inputs": "Entrées",
       "noInput": "Aucune, en dehors de la page.",
       "output": "Sortie",
       "noOutput": "Rien : le bloc ne renvoie pas de valeur.",
       "steps_one": "Ce que fait le bloc · {{count}} étape",
       "steps_other": "Ce que fait le bloc · {{count}} étapes",
-      "call": "Appel dans un test",
+      "call": "Appel",
       "code": "Code du bloc",
       "usedBy": "Utilisé par {{tests}} test(s) · {{journeys}} parcours",
       "unused": "Aucun test ni parcours ne l’utilise encore.",
@@ -2460,7 +2509,12 @@
       "requires": "Pré-requis",
       "noRequirement": "Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc.",
       "requirement": "donne {{input}}",
-      "requiresNote": "Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée."
+      "requiresNote": "Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée.",
+      "of": "Bloc de {{application}}",
+      "function": "Fonction",
+      "state": "État",
+      "ask": "Demander à l’agent de le modifier",
+      "request": "Modifie le bloc « {{title}} » ({{name}}, {{path}}) : "
     },
     "review": {
       "view": "À relire",
@@ -2469,8 +2523,23 @@
       "noneNote": "Aucun test en relecture ne crée ni ne modifie de bloc.",
       "new": "proposé par l’agent",
       "update": "modification à relire",
-      "proposal": "Voir « {{title}} »",
+      "proposal": "Dans « {{title}} »",
       "badge": "à relire"
+    },
+    "explained": {
+      "label": "Ce qu’est un bloc",
+      "once": {
+        "title": "Une action métier, une fois",
+        "text": "Un bloc décrit un geste d’une application : ouvrir les demandes de devis passées, se connecter, créer une police."
+      },
+      "first": {
+        "title": "Les agents cherchent d’abord ici",
+        "text": "Avant d’écrire un pas, un agent cherche un bloc existant. Les parcours multi-applications s’assemblent ainsi."
+      },
+      "reviewed": {
+        "title": "Relu comme un test",
+        "text": "Un nouveau bloc passe par À relire. Il est réutilisé dès qu’il est validé."
+      }
     }
   },
   "journey": {

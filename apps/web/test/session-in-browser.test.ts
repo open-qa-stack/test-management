@@ -100,8 +100,8 @@ describe("the shell on a narrow and on a wide screen", () => {
         [SESSION, ".thread .turn-text"],
         [LOOKED, ".look-panel .look"],
         [`${SESSION}?verdicts=off&agent=planner`, ".followed-chip"],
-        ["#/agent/sessions/oqas-gone", ".state"],
-        ["#/nowhere", ".state"],
+        ["#/agent/sessions/oqas-gone", ".oq-empty"],
+        ["#/nowhere", ".oq-empty"],
       ] as const) {
         await page.goto(`http://console.test/${hash}`);
         await page.locator(shown).first().waitFor();

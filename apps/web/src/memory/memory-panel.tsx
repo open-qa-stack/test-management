@@ -1,6 +1,7 @@
 import type { FormEventHandler, ReactNode } from "react";
 import { LESSON_TARGETS, MAX_LESSON, type MemoryItem } from "@open-qa-stack/domain/sessions";
 import { applicationIds, applicationName } from "../applications/application-names.ts";
+import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { SidePanel } from "../ui/side-panel.tsx";
 
@@ -42,7 +43,13 @@ export function MemoryPanel({ item, close, onSubmit, pending, refusal }: MemoryP
     </>
   );
   return (
-    <SidePanel id="memory-panel-title" title={t(item === undefined ? "memory.panel.add" : "memory.panel.adjust")} close={close} footer={footer}>
+    <SidePanel
+      id="memory-panel-title"
+      title={t(item === undefined ? "memory.panel.add" : "memory.panel.adjust")}
+      {...(item === undefined ? {} : { hint: item.filed === undefined ? dateText(item.at) : t("memory.notedBy", { date: dateText(item.at) }) })}
+      close={close}
+      footer={footer}
+    >
       <form id={FORM} className="memory-form" onSubmit={onSubmit}>
         {item !== undefined && <p className="small muted">{t(`memory.types.${item.type}`)}</p>}
         <div className="config-field">

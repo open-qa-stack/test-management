@@ -9,7 +9,7 @@ import { HOME_PATH, type MenuCounts } from "./navigation.ts";
 import { NavigationList } from "./navigation-list.tsx";
 import { NavigationTabs } from "./navigation-tabs.tsx";
 import { isPaletteOpen, paletteWords, withPalette } from "./palette.ts";
-import { PaletteForm } from "./palette-form.tsx";
+import { PaletteForm, PaletteKeys } from "./palette-form.tsx";
 import { PaletteResults } from "./palette-results.tsx";
 import { isShortcutsOpen, withShortcuts } from "./shortcuts-help.ts";
 import { ShortcutsList } from "./shortcuts-list.tsx";
@@ -74,6 +74,9 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
         <b>{name ?? "Open QA Stack"}</b>
         <small className={busy === 0 ? undefined : "busy"}>{agentsText(busy)}</small>
       </span>
+      <span className="side-project-sort">
+        <Icon name="sort" />
+      </span>
     </a>
   );
   const band = unreachable && (
@@ -97,8 +100,19 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
         <span className="top-project">{name}</span>
       </header>
       <aside id="shell-sidebar" className="shell-sidebar">
-        <div className="side-head">
-          {head}
+        <div className="side-head">{head}</div>
+        <a className="side-search" href={withPalette(route, true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+          <Icon name="search" />
+          <span className="nav-label">{t("shell.palette.open")}</span>
+          <Kbd>⌘K</Kbd>
+        </a>
+        <NavigationList route={route} counts={counts} />
+        <div className="side-foot">
+          <a className="side-help" href={withShortcuts(route, true)} aria-haspopup="dialog" aria-keyshortcuts="?" title={t("shortcuts.title")}>
+            <Icon name="help" />
+            <span className="nav-label">{t("shortcuts.title")}</span>
+            <Kbd>?</Kbd>
+          </a>
           {menu !== undefined && (
             <button
               type="button"
@@ -113,30 +127,17 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
             </button>
           )}
         </div>
-        <a className="side-search" href={withPalette(route, true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
-          <Icon name="search" />
-          <span className="nav-label">{t("shell.palette.open")}</span>
-          <Kbd>⌘K</Kbd>
-        </a>
-        <NavigationList route={route} counts={counts} />
-        <div className="side-foot">
-          <a className="side-help" href={withShortcuts(route, true)} aria-haspopup="dialog" aria-keyshortcuts="?" title={t("shortcuts.title")}>
-            <Icon name="help" />
-            <span className="nav-label">{t("shortcuts.title")}</span>
-            <Kbd>?</Kbd>
-          </a>
-        </div>
       </aside>
       <main className="shell-page">{children}</main>
       {route.path.length <= 1 && <NavigationTabs route={route} counts={counts} />}
       {isPaletteOpen(route) && (
-        <SidePanel id="shell-palette" title={t("shell.palette.title")} close={withPalette(route, false)} centred>
-          <PaletteForm words={paletteWords(route)} />
+        <SidePanel id="shell-palette" title={t("shell.palette.title")} close={withPalette(route, false)} footer={<PaletteKeys />} centred>
+          <PaletteForm words={paletteWords(route)} close={withPalette(route, false)} />
           <PaletteResults words={paletteWords(route)} />
         </SidePanel>
       )}
       {isShortcutsOpen(route) && (
-        <SidePanel id="shell-shortcuts" title={t("shortcuts.title")} close={withShortcuts(route, false)}>
+        <SidePanel id="shell-shortcuts" title={t("shortcuts.title")} close={withShortcuts(route, false)} centred>
           <ShortcutsList />
         </SidePanel>
       )}

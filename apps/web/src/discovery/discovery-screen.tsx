@@ -1,4 +1,4 @@
-import { Status } from "@open-qa-stack/ui";
+import { ChoiceCard, Icon, SelectionBar, Status, Tag } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, FormEventHandler, MouseEventHandler, ReactNode } from "react";
 import type { CartographyState, KnowledgeDomain, MappingState } from "@open-qa-stack/domain/sessions";
 import { dateText } from "../i18n/formats.ts";
@@ -7,7 +7,6 @@ import { KnowledgeBaseLine, MAPPING_TONES } from "../knowledge/knowledge-screen.
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { RenamePanel } from "./rename-panel.tsx";
 
@@ -121,11 +120,13 @@ function DomainSources({ domain }: { readonly domain: KnowledgeDomain }): ReactN
   const reach = (applications: readonly string[]) => (applications.length === 0 ? [t("knowledge.project")] : applications);
   const applications = new Set(domain.sources.flatMap((source) => source.applications));
   return (
-    <div className="domain-sources small">
-      <span className="muted">{t("discovery.applications", { count: applications.size })}</span>
-      <details>
-        <summary>{t("discovery.domainSources", { count: domain.sources.length })}</summary>
-        <ul>
+    <>
+      <Tag>{t("discovery.applications", { count: applications.size })}</Tag>
+      <details className="domain-sources">
+        <summary>
+          <Tag>{t("discovery.domainSources", { count: domain.sources.length })}</Tag>
+        </summary>
+        <ul className="small">
           {domain.sources.map((source) => (
             <li key={source.id}>
               <b>{source.id}</b> · {reach(source.applications).join(", ")} — <span className="muted">{source.items.join(", ")}</span>
@@ -133,7 +134,7 @@ function DomainSources({ domain }: { readonly domain: KnowledgeDomain }): ReactN
           ))}
         </ul>
       </details>
-    </div>
+    </>
   );
 }
 
@@ -223,7 +224,20 @@ export function DiscoveryScreen({ project, mapping, domains, unread, chosen, ope
   const shown = shownDomains(domains, search);
   const renamed = domains.find(({ id }) => `rename:${id}` === route.query["panel"]);
   return (
-    <Page crumbs={crumbs} title={title} hint={t("discovery.lead")}>
+    <Page
+      crumbs={crumbs}
+      title={title}
+      hint={t("discovery.lead")}
+      {...(kept.length === 0
+        ? {}
+        : {
+            actions: (
+              <button type="button" className="btn" onClick={controls.chooseAll}>
+                {t(shown.length > 0 && shown.every(({ id }) => chosen.has(id)) ? "discovery.chooseNone" : "discovery.chooseAll")}
+              </button>
+            ),
+          })}
+    >
       {domains.length === 0 ? (
         <EmptyState
           title={t("discovery.noDomain")}
@@ -242,6 +256,13 @@ export function DiscoveryScreen({ project, mapping, domains, unread, chosen, ope
           <form id="discovery-search" role="search" onSubmit={controls.search} />
           <form className="discovery-form" onSubmit={controls.generate}>
             <div className="discovery-toolbar">
+              <span className="discovery-overview">
+                <Icon name="passed" />
+                {mapping.knowledgeBase === undefined
+                  ? t("discovery.overview", { count: kept.length, sources: mapping.sources.length })
+                  : t("discovery.overviewOn", { count: kept.length, sources: mapping.sources.length, date: dateText(mapping.knowledgeBase.producedAt) })}
+                <a href={hrefTo("/knowledge")}>{t("discovery.seeSources")}</a>
+              </span>
               <input
                 type="search"
                 form="discovery-search"
@@ -250,41 +271,26 @@ export function DiscoveryScreen({ project, mapping, domains, unread, chosen, ope
                 aria-label={t("discovery.search")}
                 placeholder={t("discovery.search")}
               />
-              <button type="button" className="chip" onClick={controls.chooseAll}>
-                {t(shown.length > 0 && shown.every(({ id }) => chosen.has(id)) ? "discovery.chooseNone" : "discovery.chooseAll")}
-              </button>
-              <span className="small muted">
-                {mapping.knowledgeBase === undefined
-                  ? t("discovery.overview", { count: kept.length, sources: mapping.sources.length })
-                  : t("discovery.overviewOn", { count: kept.length, sources: mapping.sources.length, date: dateText(mapping.knowledgeBase.producedAt) })}
-                {" · "}
-                <a href={hrefTo("/knowledge")}>{t("discovery.seeSources")}</a>
-              </span>
             </div>
-            <fieldset className="tiles">
+            <fieldset className="discovery-domains">
               <legend className="sr-only">{t("discovery.domains")}</legend>
               {shown.length === 0 && <EmptyState title={t("discovery.noMatch")}>{t("discovery.noMatchNote")}</EmptyState>}
               {shown.map((domain) => (
-                <div key={domain.id} className={chosen.has(domain.id) ? "tile on" : "tile"}>
-                  <label className="tile-pick" htmlFor={`domain-${domain.id}`}>
-                    <span className="tile-head">
-                      <input
-                        id={`domain-${domain.id}`}
-                        type="checkbox"
-                        name="domain"
-                        value={domain.id}
-                        checked={chosen.has(domain.id)}
-                        onChange={controls.toggle}
-                      />
-                      <b>{domain.label}</b>
-                    </span>
-                    <span className="tile-text">{domain.description}</span>
-                  </label>
-                  <div className="domain-foot">
-                    <DomainSources domain={domain} />
-                    <DomainMore domain={domain} route={route} changing={changing} exclude={controls.exclude} />
-                  </div>
-                </div>
+                <ChoiceCard
+                  key={domain.id}
+                  title={domain.label}
+                  description={domain.description}
+                  name="domain"
+                  value={domain.id}
+                  checked={chosen.has(domain.id)}
+                  onChange={controls.toggle}
+                  footer={
+                    <>
+                      <DomainSources domain={domain} />
+                      <DomainMore domain={domain} route={route} changing={changing} exclude={controls.exclude} />
+                    </>
+                  }
+                />
               ))}
             </fieldset>
             {opening.state === "refused" && (
@@ -292,22 +298,26 @@ export function DiscoveryScreen({ project, mapping, domains, unread, chosen, ope
                 {opening.text}
               </p>
             )}
-            <div className="action-bar">
-              <span className="discovery-picked" role="status">
-                <b>{t("discovery.picked", { count: chosen.size, total: kept.length })}</b>
-                {chosen.size > 0 && (
-                  <span className="small muted">
-                    {kept
-                      .filter(({ id }) => chosen.has(id))
-                      .map(({ label }) => label)
-                      .join(", ")}
-                  </span>
-                )}
-              </span>
-              <button type="submit" className="btn primary" disabled={chosen.size === 0 || opening.state === "opening"}>
-                {opening.state === "opening" ? t("discovery.opening") : t("discovery.generate")}
-              </button>
-            </div>
+            <SelectionBar
+              note={
+                chosen.size === 0
+                  ? t("discovery.pickedNone", { total: kept.length })
+                  : t("discovery.pickedOf", {
+                      total: kept.length,
+                      labels: kept
+                        .filter(({ id }) => chosen.has(id))
+                        .map(({ label }) => label)
+                        .join(", "),
+                    })
+              }
+              actions={
+                <button type="submit" className="btn primary" disabled={chosen.size === 0 || opening.state === "opening"}>
+                  {opening.state === "opening" ? t("discovery.opening") : t("discovery.generate")}
+                </button>
+              }
+            >
+              {t("discovery.picked", { count: chosen.size })}
+            </SelectionBar>
           </form>
         </>
       )}

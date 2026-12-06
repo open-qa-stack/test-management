@@ -220,6 +220,9 @@ describe("the scale of the console holds its rules", () => {
       "--radius-sheet",
       "--radius-tile",
       "--radius-badge",
+      "--radius-swatch",
+      "--radius-tree",
+      "--radius-callout",
       "--radius-pill",
     ]);
     const [pill, ...others] = [radii.at(-1)!, ...radii.slice(0, -1)].map((name) => pixels(tokens, name));
@@ -237,7 +240,7 @@ describe("the scale of the console holds its rules", () => {
     const sizes = family(tokens, "--type-");
     assert.deepEqual(
       sizes,
-      ["caption", "meta", "small", "body", "reading", "field", "heading", "title", "display"].map((role) => `--type-${role}`),
+      ["caption", "label", "small", "body-tight", "body", "reading", "field", "subheading", "heading", "title", "display"].map((role) => `--type-${role}`),
     );
     for (const [index, name] of sizes.entries()) {
       const size = pixels(tokens, name);
