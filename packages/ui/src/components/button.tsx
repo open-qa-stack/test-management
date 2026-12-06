@@ -98,25 +98,31 @@ export interface IconButtonProps {
   readonly label: string;
   /** What it does when pressed. */
   readonly onClick?: () => void;
+  /** Where it leads, when it is a link rather than an action. */
+  readonly href?: string;
+  /** Whether the place it leads to opens in a new tab. */
+  readonly newTab?: boolean;
   /** Whether it stands on its own, with the look of a secondary button, rather than quiet in a bar. */
   readonly framed?: boolean;
 }
 
 /**
- * A square button drawn with its icon alone, named for assistive technologies by its label.
+ * A square button drawn with its icon alone, named for assistive technologies by its label. Given an address, it is a
+ * link drawn the same.
  *
- * @param props - The icon, the label, and what it does.
+ * @param props - The icon, the label, and what it does or where it leads.
  * @returns The button.
  */
-export function IconButton({ icon, label, onClick, framed = false }: IconButtonProps): ReactNode {
+export function IconButton({ icon, label, onClick, href, newTab = false, framed = false }: IconButtonProps): ReactNode {
+  const className = framed ? "oq-icon-button oq-icon-button-framed" : "oq-icon-button";
+  if (href !== undefined)
+    return (
+      <a className={className} href={href} aria-label={label} title={label} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}>
+        <Icon name={icon} />
+      </a>
+    );
   return (
-    <button
-      className={framed ? "oq-icon-button oq-icon-button-framed" : "oq-icon-button"}
-      type="button"
-      aria-label={label}
-      title={label}
-      {...(onClick === undefined ? {} : { onClick })}
-    >
+    <button className={className} type="button" aria-label={label} title={label} {...(onClick === undefined ? {} : { onClick })}>
       <Icon name={icon} />
     </button>
   );

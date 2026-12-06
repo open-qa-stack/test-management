@@ -40,6 +40,10 @@ describe("a button", () => {
   it("drawn with its icon alone, is named by its label", () => {
     assert.match(storyHtml("button / IconOnly"), /aria-label="Fermer" title="Fermer"/);
     assert.match(storyHtml("button / IconOnly"), /oq-icon-button oq-icon-button-framed/);
+    assert.match(
+      storyHtml("button / IconOnly"),
+      /<a class="oq-icon-button oq-icon-button-framed" href="#trace" aria-label="Ouvrir dans un onglet" title="Ouvrir dans un onglet" target="_blank" rel="noreferrer">/,
+    );
   });
 });
 
