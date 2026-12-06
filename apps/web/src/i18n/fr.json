@@ -1282,7 +1282,7 @@
   },
   "defects": {
     "title": "Anomalies",
-    "lead": "Les anomalies signalées depuis un test en échec, gardées par l’instance : ce qu’il faut traiter, ce qu’il faut rejouer.",
+    "lead": "Les anomalies signalées depuis un test en échec : ce qu’il faut traiter, ce qu’il faut rejouer.",
     "reading": "Lecture des anomalies",
     "readingNote": "Elles apparaissent dès que l’instance a répondu.",
     "views": "Vues des anomalies",
@@ -1310,13 +1310,11 @@
     },
     "columns": {
       "reference": "Réf.",
-      "title": "Titre",
+      "title": "Titre · test lié",
       "severity": "Sévérité",
       "stage": "État",
-      "test": "Test lié",
       "opened": "Signalée le",
-      "gestures": "Gestes",
-      "campaign": "Campagne touchée"
+      "gestures": "Gestes"
     },
     "empty": {
       "open": "Aucune anomalie ouverte",
@@ -1324,7 +1322,7 @@
       "closed": "Aucune anomalie fermée"
     },
     "emptyNote": {
-      "open": "Une anomalie se signale depuis la fiche d’un test en échec.",
+      "open": "Une anomalie se signale depuis un test en échec, quand l’analyse montre que l’application est en cause.",
       "to_replay": "Une anomalie marquée corrigée attend ici que son test repasse.",
       "closed": "Les anomalies fermées, ou dont le test est repassé depuis leur correction, restent consultables ici."
     },
@@ -1351,7 +1349,10 @@
     "failing_other": "{{count}} tests ont échoué, depuis l’exécution du {{date}}.",
     "seeFailing_one": "Voir le test échoué",
     "seeFailing_other": "Voir les {{count}} tests échoués",
-    "blocks": "empêche de passer"
+    "blocks": "empêche de passer",
+    "emptyFailing_one": "Aucune anomalie ouverte, mais un test a échoué",
+    "emptyFailing_other": "Aucune anomalie ouverte, mais {{count}} tests ont échoué",
+    "since": "Depuis l’exécution du {{date}}."
   },
   "test": {
     "reading": "Lecture du test",

@@ -1282,7 +1282,7 @@
   },
   "defects": {
     "title": "Defects",
-    "lead": "The defects reported from a test that failed, kept by the instance: what to deal with, what to run again.",
+    "lead": "The defects reported from a test that failed: what to deal with, what to replay.",
     "reading": "Reading the defects",
     "readingNote": "They show as soon as the instance answered.",
     "views": "Views of the defects",
@@ -1310,13 +1310,11 @@
     },
     "columns": {
       "reference": "Ref.",
-      "title": "Title",
+      "title": "Title · linked test",
       "severity": "Severity",
       "stage": "State",
-      "test": "Test",
       "opened": "Reported on",
-      "gestures": "Gestures",
-      "campaign": "Campaign affected"
+      "gestures": "Gestures"
     },
     "empty": {
       "open": "No open defect",
@@ -1324,7 +1322,7 @@
       "closed": "No closed defect"
     },
     "emptyNote": {
-      "open": "A defect is reported from the card of a test that failed.",
+      "open": "A defect is reported from a test that failed, when the analysis shows the application is at fault.",
       "to_replay": "A defect marked fixed waits here for its test to pass again.",
       "closed": "The defects closed, or whose test passed since they were fixed, stay to read here."
     },
@@ -1351,7 +1349,10 @@
     "failing_other": "{{count}} tests failed, as of the execution of {{date}}.",
     "seeFailing_one": "See the failed test",
     "seeFailing_other": "See the {{count}} failed tests",
-    "blocks": "keeps it from passing"
+    "blocks": "keeps it from passing",
+    "emptyFailing_one": "No open defect, but a test failed",
+    "emptyFailing_other": "No open defect, but {{count}} tests failed",
+    "since": "Since the execution of {{date}}."
   },
   "test": {
     "reading": "Reading the test",
