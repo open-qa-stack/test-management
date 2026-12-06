@@ -2408,7 +2408,7 @@
   "blocks": {
     "title": "Blocks",
     "lead": "Reusable business actions: the agents look for an existing block before writing one.",
-    "readAt": "Catalogue read on {{moment}}; it is read again at start, after each execution and at each synchronisation of the repository.",
+    "readAt": "Catalogue read again on {{moment}} · at start-up, after each execution and at each synchronisation",
     "new": "New block",
     "reading": "Reading the blocks",
     "readingNote": "They show as soon as the instance answers.",
@@ -2443,14 +2443,13 @@
     },
     "panel": {
       "id": "Identifier: {{id}}",
-      "where": "Block of {{application}}, a TypeScript function of {{path}}, shown as a step in every test that uses it.",
       "inputs": "Inputs",
       "noInput": "None, besides the page.",
       "output": "Output",
       "noOutput": "Nothing: the block returns no value.",
       "steps_one": "What the block does · {{count}} step",
       "steps_other": "What the block does · {{count}} steps",
-      "call": "Call in a test",
+      "call": "Call",
       "code": "Code of the block",
       "usedBy": "Used by {{tests}} test(s) · {{journeys}} journey(s)",
       "unused": "No test nor journey uses it yet.",
@@ -2460,7 +2459,12 @@
       "requires": "Requires",
       "noRequirement": "None: no test or journey gives it the output of another block.",
       "requirement": "gives {{input}}",
-      "requiresNote": "Read in the tests and journeys that call it: a requirement always comes in by an input."
+      "requiresNote": "Read in the tests and journeys that call it: a requirement always comes in by an input.",
+      "of": "Block of {{application}}",
+      "function": "Function",
+      "state": "State",
+      "ask": "Ask the agent to change it",
+      "request": "Change the block “{{title}}” ({{name}}, {{path}}): "
     },
     "review": {
       "view": "To review",
@@ -2469,8 +2473,23 @@
       "noneNote": "No test in review creates or changes a block.",
       "new": "proposed by the agent",
       "update": "change to review",
-      "proposal": "See “{{title}}”",
+      "proposal": "In “{{title}}”",
       "badge": "to review"
+    },
+    "explained": {
+      "label": "What a block is",
+      "once": {
+        "title": "A business action, once",
+        "text": "A block tells a gesture of an application: open the past quote requests, sign in, create a policy."
+      },
+      "first": {
+        "title": "The agents look here first",
+        "text": "Before writing a step, an agent looks for an existing block. Journeys across applications are put together this way."
+      },
+      "reviewed": {
+        "title": "Reviewed as a test is",
+        "text": "A new block goes through To review. It is reused as soon as it is approved."
+      }
     }
   },
   "journey": {

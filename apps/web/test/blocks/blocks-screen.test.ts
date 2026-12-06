@@ -38,7 +38,7 @@ describe("the blocks of the test repository", () => {
     assert.match(textOf(screen("#/blocks", { unread: "L’instance ne répond pas." })), /Lecture des blocs L’instance ne répond pas\.$/);
     assert.match(
       textOf(screen("#/blocks", { value: CATALOG, unread: "L’instance ne répond pas." })),
-      /d’en écrire un\. L’instance ne répond pas\. Catalogue lu le 26 nov\. 2026, .* Tous 3/,
+      /d’en écrire un\. L’instance ne répond pas\. Tous 3 .* Catalogue relu le 26 nov\. 2026, /,
     );
   });
 
@@ -49,16 +49,22 @@ describe("the blocks of the test repository", () => {
     );
   });
 
-  it("list a view per application with how many it holds, and each block with what it takes and gives back, its uses and how it last ended, and when the catalogue was read", () => {
+  it("list a view per application with how many it holds, and each block with what it takes and gives back, its uses and how it last ended, when the catalogue was read, and what a block is", () => {
     const html = screen("#/blocks");
     assert.match(
       textOf(html),
-      /avant d’en écrire un\. Catalogue lu le 26 nov\. 2026, [\d:]+ ; il est relu au démarrage, après chaque exécution et à chaque synchronisation du dépôt\. Tous 3/,
+      /avant d’en écrire un\. Tous 3 customer-self-service 2 policy-management 1 Catalogue relu le 26 nov\. 2026, [\d:]+ · au démarrage, après chaque exécution et à chaque synchronisation Bloc /,
     );
     assert.match(
       textOf(html),
-      /Tous 3 customer-self-service 2 policy-management 1 Bloc Application Entrées → sortie Utilisé par État Request a quote requestQuote customer-self-service \(type\) → string 4 usages Réussi Open a policy openPolicy policy-management \(\) → void 0 usage Échoué Sign in signIn customer-self-service \(email\) → void 1 usage Jamais exécuté/,
+      /Bloc Application Entrées → sortie Utilisé par État Request a quote requestQuote customer-self-service \(type\) → string 4 usages Réussi Open a policy openPolicy policy-management \(\) → void 0 usage Échoué Sign in signIn customer-self-service \(email\) → void 1 usage Jamais exécuté 1 Une action métier, une fois /,
     );
+    // Each block leads to its panel as a whole, from its first cell, on a tile.
+    assert.match(
+      html,
+      /<tr class="oq-table-link"><td><a href="#\/blocks\?file=[^"]+&amp;block=requestQuote"><span class="blocks-name"><span class="oq-icon-tile"/,
+    );
+    assert.match(html, /<ol class="oq-steps oq-steps-cards" aria-label="Ce qu’est un bloc">/);
     assert.match(
       textOf(html),
       /Tenus à l’écart du catalogue apps\/policy-management\/blocks\/policies\.ts › helper — ne renvoie pas son étape, test\.step apps\/policy-management\/blocks\/broken\.ts — ne peut pas être lu$/,
@@ -81,25 +87,32 @@ describe("the blocks of the test repository", () => {
     assert.ok(linksOf(none).includes("#/blocks?app=policy-management"));
   });
 
-  it("open a block in a panel: where it lives, what it does, takes and gives back, its steps, how a test calls it, who uses it, what a change runs again, and its code folded", () => {
+  it("open a block in a panel: where it lives, what it does, takes and gives back, its steps, how a test calls it, who uses it, what a change runs again, its code folded, and the agent asked to change it", () => {
     const html = screen(`#/blocks?app=customer-self-service&q=quote&file=${encodeURIComponent(REQUEST_QUOTE.path)}&block=requestQuote`);
     const text = textOf(html);
-    assert.match(text, /Request a quote Bloc de customer-self-service, une fonction TypeScript de apps\/customer-self-service\/blocks\/quotes\.ts/);
     assert.match(
       text,
-      /Identifiant : 0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10 Fills the form of a quote and sends it\. Entrées type : "car" \| "home" Pré-requis Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc\. Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée\. Sortie string Ce que fait le bloc · 3 étapes Open the form Choose the type Send it Appel dans un test requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string>/,
+      /Request a quote Identifiant : 0b6f4c1e Bloc de customer-self-service apps\/customer-self-service\/blocks\/quotes\.ts Fills the form of a quote and sends it\. Fonction requestQuote Entrées type: "car" \| "home" Pré-requis Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc\. Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée\. Sortie string Appel requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string> État Réussi Ce que fait le bloc · 3 étapes Open the form Choose the type Send it/,
     );
+    assert.match(html, /<p class="small muted" title="0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10">/);
     assert.match(
       text,
       /Utilisé par 3 test\(s\) · 1 parcours .*a\.spec\.ts .*b\.spec\.ts .*c\.spec\.ts voir l’autre journeys\/quote-to-policy\.spec\.ts Modifier ce bloc relance 3 test\(s\) et 1 parcours\. .* Code du bloc export function requestQuote/,
     );
-    assert.match(html, /<details class="config-advanced block-code"><summary>Code du bloc<\/summary><pre class="block-code-lines code mono">/);
+    assert.match(
+      html,
+      /<details class="oq-disclosure"><summary class="oq-disclosure-summary">.*Code du bloc<\/span><\/summary><div class="oq-disclosure-body"><pre class="block-code-lines code mono">/,
+    );
+    const ask = linksOf(html).find((link) => link.startsWith("#/agent?"));
+    assert.match(
+      new URLSearchParams(ask!.split("?")[1]).get("request")!,
+      /^Modifie le bloc « Request a quote » \(requestQuote, apps\/customer-self-service\/blocks\/quotes\.ts\) : $/,
+    );
     assert.match(text, /return test\.step\("Request a quote", async \(\) => type\);/);
     assert.ok(linksOf(html).includes("#/blocks?app=customer-self-service&q=quote"));
     // A journey that uses the block opens its own screen.
     assert.ok(linksOf(html).includes("#/blocks/journey?path=journeys%2Fquote-to-policy.spec.ts"));
-    assert.equal(html.match(/<tr class="on">/g)?.length, 1);
-    assert.match(html, /aria-current="true"/);
+    assert.equal(html.match(/<td><a [^>]*aria-current="true">/g)?.length, 1, "the block opened is marked in the table");
     const unused = textOf(screen(`#/blocks?file=${encodeURIComponent(OPEN_POLICY.path)}&block=openPolicy`));
     assert.match(
       unused,
@@ -128,10 +141,10 @@ describe("the blocks of the test repository", () => {
       }),
     );
     assert.match(
-      html,
-      /<li class="small"><a href="#\/tests\/view\?path=apps%2Fcustomer-self-service%2Ftests%2Fquotes%2Fa\.spec\.ts">Quotes › asks a car quote<\/a><span class="mono muted block-use-path">apps\/customer-self-service\/tests\/quotes\/a\.spec\.ts<\/span><\/li>/,
+      textOf(html),
+      /Utilisé par 3 test\(s\) · 1 parcours Quotes › asks a car quote apps\/customer-self-service\/tests\/quotes\/a\.spec\.ts apps\/customer-self-service\/tests\/quotes\/b\.spec\.ts /,
     );
-    assert.match(html, /<li class="mono small"><a href="[^"]*b\.spec\.ts">apps\/customer-self-service\/tests\/quotes\/b\.spec\.ts<\/a><\/li>/);
+    assert.match(html, /<a class="oq-row oq-row-inset oq-row-link" href="#\/tests\/view\?path=apps%2Fcustomer-self-service%2Ftests%2Fquotes%2Fa\.spec\.ts">/);
   });
 
   it("list in a view of their own the blocks the tests to review create or change, each leading to its test, and mark a block a change waits for", () => {
@@ -160,12 +173,13 @@ describe("the blocks of the test repository", () => {
     const listed = at("#/blocks?view=review");
     assert.match(
       textOf(listed),
-      /À relire 2 Les blocs que des tests encore à relire créent ou modifient .* Pay an order payOrder Voir « Pay » billing proposé par l’agent requestQuote requestQuote Voir « Fix quotes » customer-self-service modification à relire/,
+      /À relire 2 Catalogue relu .* Les blocs que des tests encore à relire créent ou modifient .* Pay an order payOrder Dans « Pay » billing proposé par l’agent requestQuote requestQuote Dans « Fix quotes » customer-self-service modification à relire Tenus/,
     );
     assert.ok(linksOf(listed).includes("#/review?id=t1"));
     assert.ok(linksOf(listed).includes("#/review?view=updates&id=t2"));
     assert.doesNotMatch(listed, /role="search"/);
-    assert.match(listed, /class="chip on" href="#\/blocks\?view=review" aria-current="page"/);
+    assert.match(listed, /<a class="oq-filter" href="#\/blocks\?view=review" aria-current="true">/);
+    assert.doesNotMatch(listed, /Une action métier/, "the review explains no block");
     // A new block shows in the view though the catalogue holds no block yet.
     assert.match(textOf(at("#/blocks?view=review", { items: [], anomalies: [], journeys: [] })), /Tous 0 À relire 2 .* Pay an order/);
     // Without a block to review, the view says so, and the catalogue offers no view of them.
@@ -173,7 +187,7 @@ describe("the blocks of the test repository", () => {
       createElement(BlocksScreen, { project: "lakeside-tests", filter: blocksFilterOf(parseRoute("#/blocks?view=review")), catalog: { value: CATALOG } }),
     );
     assert.match(textOf(none), /Aucun bloc à relire Aucun test en relecture ne crée ni ne modifie de bloc\./);
-    assert.doesNotMatch(textOf(screen("#/blocks")), /À relire/);
+    assert.doesNotMatch(screen("#/blocks"), /view=review/);
   });
 
   it("narrow the blocks with the search form of the person", () => {

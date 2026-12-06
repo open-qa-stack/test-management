@@ -2408,7 +2408,7 @@
   "blocks": {
     "title": "Blocs",
     "lead": "Actions métier réutilisables : les agents cherchent un bloc existant avant d’en écrire un.",
-    "readAt": "Catalogue lu le {{moment}} ; il est relu au démarrage, après chaque exécution et à chaque synchronisation du dépôt.",
+    "readAt": "Catalogue relu le {{moment}} · au démarrage, après chaque exécution et à chaque synchronisation",
     "new": "Nouveau bloc",
     "reading": "Lecture des blocs",
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
@@ -2443,14 +2443,13 @@
     },
     "panel": {
       "id": "Identifiant : {{id}}",
-      "where": "Bloc de {{application}}, une fonction TypeScript de {{path}}, visible comme une étape dans chaque test qui l’utilise.",
       "inputs": "Entrées",
       "noInput": "Aucune, en dehors de la page.",
       "output": "Sortie",
       "noOutput": "Rien : le bloc ne renvoie pas de valeur.",
       "steps_one": "Ce que fait le bloc · {{count}} étape",
       "steps_other": "Ce que fait le bloc · {{count}} étapes",
-      "call": "Appel dans un test",
+      "call": "Appel",
       "code": "Code du bloc",
       "usedBy": "Utilisé par {{tests}} test(s) · {{journeys}} parcours",
       "unused": "Aucun test ni parcours ne l’utilise encore.",
@@ -2460,7 +2459,12 @@
       "requires": "Pré-requis",
       "noRequirement": "Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc.",
       "requirement": "donne {{input}}",
-      "requiresNote": "Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée."
+      "requiresNote": "Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée.",
+      "of": "Bloc de {{application}}",
+      "function": "Fonction",
+      "state": "État",
+      "ask": "Demander à l’agent de le modifier",
+      "request": "Modifie le bloc « {{title}} » ({{name}}, {{path}}) : "
     },
     "review": {
       "view": "À relire",
@@ -2469,8 +2473,23 @@
       "noneNote": "Aucun test en relecture ne crée ni ne modifie de bloc.",
       "new": "proposé par l’agent",
       "update": "modification à relire",
-      "proposal": "Voir « {{title}} »",
+      "proposal": "Dans « {{title}} »",
       "badge": "à relire"
+    },
+    "explained": {
+      "label": "Ce qu’est un bloc",
+      "once": {
+        "title": "Une action métier, une fois",
+        "text": "Un bloc décrit un geste d’une application : ouvrir les demandes de devis passées, se connecter, créer une police."
+      },
+      "first": {
+        "title": "Les agents cherchent d’abord ici",
+        "text": "Avant d’écrire un pas, un agent cherche un bloc existant. Les parcours multi-applications s’assemblent ainsi."
+      },
+      "reviewed": {
+        "title": "Relu comme un test",
+        "text": "Un nouveau bloc passe par À relire. Il est réutilisé dès qu’il est validé."
+      }
     }
   },
   "journey": {
