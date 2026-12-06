@@ -64,7 +64,15 @@
       "ask": "Ask the agents",
       "screens": "Screens",
       "none": "No screen matches: Enter makes it a request to the agents.",
-      "words": "A screen, or a request to the agents"
+      "words": "A screen, or a request to the agents",
+      "asked": "« {{words}} » as a request to the agents",
+      "askedNote": "Opens a session with this text",
+      "escape": "Esc",
+      "keys": {
+        "search": "search",
+        "ask": "ask the agents",
+        "close": "close"
+      }
     }
   },
   "console": {

@@ -127,7 +127,7 @@ describe("the code of the console is covered in full", () => {
         await words.fill("tests");
         await words.press("Enter");
         await page.waitForURL(/find=open&words=tests$/);
-        await page.getByRole("link", { name: /Demander aux agents/ }).waitFor();
+        await page.getByRole("link", { name: /comme demande aux agents/ }).waitFor();
         await page.getByRole("dialog").getByRole("searchbox").press("Enter");
         await page.waitForURL(/#\/agent\?request=tests$/);
       },

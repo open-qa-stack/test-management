@@ -9,7 +9,7 @@ import { HOME_PATH, type MenuCounts } from "./navigation.ts";
 import { NavigationList } from "./navigation-list.tsx";
 import { NavigationTabs } from "./navigation-tabs.tsx";
 import { isPaletteOpen, paletteWords, withPalette } from "./palette.ts";
-import { PaletteForm } from "./palette-form.tsx";
+import { PaletteForm, PaletteKeys } from "./palette-form.tsx";
 import { PaletteResults } from "./palette-results.tsx";
 import { isShortcutsOpen, withShortcuts } from "./shortcuts-help.ts";
 import { ShortcutsList } from "./shortcuts-list.tsx";
@@ -130,8 +130,8 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
       <main className="shell-page">{children}</main>
       {route.path.length <= 1 && <NavigationTabs route={route} counts={counts} />}
       {isPaletteOpen(route) && (
-        <SidePanel id="shell-palette" title={t("shell.palette.title")} close={withPalette(route, false)} centred>
-          <PaletteForm words={paletteWords(route)} />
+        <SidePanel id="shell-palette" title={t("shell.palette.title")} close={withPalette(route, false)} footer={<PaletteKeys />} centred>
+          <PaletteForm words={paletteWords(route)} close={withPalette(route, false)} />
           <PaletteResults words={paletteWords(route)} />
         </SidePanel>
       )}

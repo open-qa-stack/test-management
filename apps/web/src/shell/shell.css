@@ -561,8 +561,16 @@
 }
 
 /* The palette: a field at the top of a dialog at the centre of the page, then what it finds, a row each. */
+.palette-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-3);
+}
+
 .palette-form input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: var(--row);
   padding: 0 var(--space-3);
   border: var(--hairline) solid var(--field-line);
@@ -570,6 +578,79 @@
   background: var(--surface);
   color: var(--text);
   font-size: var(--type-field);
+}
+
+.palette-form > svg,
+.palette-escape,
+.palette-keys {
+  display: none;
+}
+
+/* From a tablet, the palette has no head: its field opens it, bare, between a magnifier and the key that closes it,
+   and its keys stand at its foot. */
+@media (min-width: 720px) {
+  .side-panel.centred:has(.palette-form) .side-panel-head {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .side-panel.centred:has(.palette-form) {
+    top: calc(var(--space-12) * 2.5);
+    width: min(calc(var(--column-narrow) - 2 * var(--space-12) - var(--space-3)), calc(100vw - 2 * var(--gutter)));
+    max-height: calc(100dvh - 3 * var(--space-12));
+  }
+
+  .side-panel.centred:has(.palette-form) .side-panel-body {
+    gap: 0;
+    padding: 0;
+  }
+
+  .palette-form {
+    padding: var(--space-4) var(--space-4-5);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .palette-form > svg,
+  .palette-escape {
+    display: flex;
+    flex: none;
+  }
+
+  .palette-form input {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    font-size: var(--type-field);
+  }
+
+  .palette-escape {
+    text-decoration: none;
+  }
+
+  .palette-results {
+    padding: var(--space-1-5) var(--space-2) var(--space-2);
+  }
+
+  .palette-keys {
+    display: flex;
+    gap: var(--space-4);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: var(--space-2-5) var(--space-4-5);
+    border-top: var(--hairline) solid var(--line);
+    background: var(--sheet);
+    color: var(--text-3);
+    font-size: var(--type-small);
+  }
+
+  .palette-keys > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
 }
 
 .palette-results {
@@ -584,7 +665,7 @@
   gap: var(--space-3);
   min-height: max(var(--tap), var(--row));
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-tile);
   color: var(--text);
   text-decoration: none;
 }
@@ -600,15 +681,15 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--space-8);
-  height: var(--space-8);
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
   border-radius: var(--radius-control);
   background: var(--neutral-soft);
   color: var(--text-2);
 }
 
 .palette-ask .palette-icon {
-  background: var(--primary-soft);
+  background: var(--surface);
   color: var(--primary);
 }
 
@@ -621,6 +702,20 @@
 
 .palette-text b {
   font-weight: var(--weight-medium);
+}
+
+.palette-results .grp {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+}
+
+/* The request to the agents, first once words are written, is the row that Enter takes. */
+.palette-ask {
+  background: var(--primary-soft);
+}
+
+.palette-ask .palette-text b {
+  font-weight: var(--weight-strong);
 }
 
 .palette-none {
