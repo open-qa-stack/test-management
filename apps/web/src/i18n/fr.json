@@ -8,6 +8,11 @@
     "navigation": "Navigation principale",
     "fold": "Replier le menu",
     "unfold": "Déplier le menu",
+    "agents": {
+      "idle": "Agents disponibles",
+      "busy_one": "{{count}} session des agents en cours",
+      "busy_other": "{{count}} sessions des agents en cours"
+    },
     "tabs": "Onglets",
     "more": "Plus",
     "applications_one": "{{count}} application · projet",

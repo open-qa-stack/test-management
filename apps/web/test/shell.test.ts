@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import type { Project } from "@open-qa-stack/domain/sessions";
+import type { Project, Session } from "@open-qa-stack/domain/sessions";
 import { describe, it } from "vitest";
 import { MoreScreen } from "../src/shell/more-screen.tsx";
+import { AgentsMark, busyOf } from "../src/shell/agents-mark.tsx";
 import { Shell, type ShellMenu } from "../src/shell/shell.tsx";
 import { at, linksOf, render, textOf } from "./render.ts";
 import { speaking } from "./i18n/in-language.ts";
@@ -46,10 +47,10 @@ function marked(hash: string): string[] {
 describe("the shell", () => {
   it("frames the page between the bar of a phone and the menu, the tabs of a phone after it", () => {
     const html = shell("#/");
-    assert.match(textOf(html), /^✓ Open QA Stack ✓ Open QA Stack Travail Agent /);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Travail Agent /);
     assert.match(
       html,
-      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><i>✓<\/i><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="brand" href="#\/agent">/,
+      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="brand" href="#\/agent">/,
     );
     assert.match(html, /<\/aside><main class="shell-page"><p>page<\/p><\/main><nav class="tabs" aria-label="Onglets">.*<\/nav><\/div>$/);
   });
@@ -129,7 +130,7 @@ describe("the shell", () => {
     const unfolded = shell("#/", { menu: { folded: false, toggle } });
     assert.match(
       unfolded,
-      /<div class="side-head"><a class="brand" href="#\/agent"><i>✓<\/i><span>Open QA Stack<\/span><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
+      /<div class="side-head"><a class="brand" href="#\/agent"><span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
     );
     const folded = shell("#/", { menu: { folded: true, toggle } });
     assert.match(folded, /^<div class="shell folded">/);
@@ -142,12 +143,12 @@ describe("the shell", () => {
     assert.doesNotMatch(shell("#/", { unreachable: false }), /Hors ligne/);
     const html = shell("#/", { unreachable: true });
     assert.match(html, /^<div class="shell"><div class="env" role="alert">/);
-    assert.match(textOf(html), /^● Hors ligne — l’instance ne répond plus ; la page reprendra seule dès son retour ✓ Open QA Stack/);
+    assert.match(textOf(html), /^● Hors ligne — l’instance ne répond plus ; la page reprendra seule dès son retour Open QA Stack/);
   });
 
   it("names the project in the bar of a phone and over the menu, once the API described it", () => {
     const html = shell("#/", { project: projectWith(2) });
-    assert.match(textOf(html), /^✓ Open QA Stack lakeside-tests ✓ Open QA Stack LA lakeside-tests 2 applications · projet Travail Agent/);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests Open QA Stack LA lakeside-tests 2 applications · projet Travail Agent/);
     assert.match(html, /<span class="top-project">lakeside-tests<\/span>/);
     assert.match(html, /<span class="proj-avatar">LA<\/span>/);
     assert.doesNotMatch(shell("#/"), /class="proj"/);
@@ -156,7 +157,7 @@ describe("the shell", () => {
   it("does not name a project that has no name yet", () => {
     const html = shell("#/", { project: { applications: projectWith(2).applications } });
     assert.doesNotMatch(html, /class="chip mono"|class="proj"|undefined/);
-    assert.match(textOf(html), /^✓ Open QA Stack ✓ Open QA Stack Travail Agent /);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Travail Agent /);
   });
 
   it("counts the applications of the project as French does, in the singular below two", () => {
@@ -167,7 +168,7 @@ describe("the shell", () => {
   it("is written in English when the console speaks it", async () => {
     await inEnglish();
     const text = textOf(shell("#/", { project: projectWith(1), unreachable: true }));
-    assert.match(text, /● Offline — the instance no longer answers; the page picks up by itself once it is back ✓ Open QA Stack lakeside-tests/);
+    assert.match(text, /● Offline — the instance no longer answers; the page picks up by itself once it is back Open QA Stack lakeside-tests/);
     assert.match(text, /lakeside-tests 1 application · project Work Agent Browser Repository Discovery To review Tests Blocks Execution/);
     assert.match(text, /Keyboard shortcuts page Agent To review Tests Executions More$/);
   });
@@ -235,6 +236,55 @@ describe("the screen of the other entries", () => {
     assert.match(
       told({ openDefects: 2 }),
       /^Plus lakeside-tests Travail Navigateur Référentiel Découverte Blocs Exécution Campagnes Anomalies 2 anomalies ouvertes Projet/,
+    );
+  });
+});
+
+/**
+ * A session of the agents, opened at the start of the day.
+ *
+ * @param state - Where its work is.
+ * @param paused - Whether a person paused it.
+ * @returns The session.
+ */
+function sessionIn(state: Session["state"], paused = false): Session {
+  return {
+    id: `${state}-${String(paused)}`,
+    openedAt: "2026-12-05T22:52:02.096Z",
+    lastEventAt: "2026-12-05T23:56:18.481Z",
+    state,
+    ...(paused ? { paused: true } : {}),
+  };
+}
+
+describe("the mark of the console", () => {
+  it("counts the sessions of the agents at work: those running or queued that no person paused, none before they are listed", () => {
+    assert.equal(busyOf(undefined), 0);
+    assert.equal(busyOf([sessionIn("running"), sessionIn("queued"), sessionIn("running", true), sessionIn("completed"), sessionIn("interrupted")]), 2);
+  });
+
+  it("stands alone at rest, its light in the tone of what is done", () => {
+    assert.equal(
+      render(createElement(AgentsMark, { busy: 0 })),
+      '<span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"></path></svg></span><span class="mark-light"></span></span>',
+    );
+  });
+
+  it("stacks a card behind itself for each session at work, three at most, and names how many there are", () => {
+    const one = render(createElement(AgentsMark, { busy: 1 }));
+    assert.match(
+      one,
+      /^<span class="agents-mark busy" role="img" aria-label="1 session des agents en cours"><span class="mark-card"><\/span><span class="mark-face">/,
+    );
+    const five = render(createElement(AgentsMark, { busy: 5 }));
+    assert.match(five, /aria-label="5 sessions des agents en cours"/);
+    assert.equal(five.match(/class="mark-card"/g)?.length, 3);
+  });
+
+  it("tells, in the shell, how many sessions are at work", () => {
+    assert.match(
+      render(createElement(Shell, { route: at("#/"), busy: 2 }, null)),
+      /<a class="brand" href="#\/agent"><span class="agents-mark busy" role="img" aria-label="2 sessions des agents en cours">/,
     );
   });
 });

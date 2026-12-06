@@ -31,6 +31,7 @@ import { MorePage } from "./shell/more-page.tsx";
 import { hrefTo, type Route } from "./routing/route.ts";
 import { t } from "./i18n/i18n.ts";
 import { nameApplications } from "./applications/application-names.ts";
+import { busyOf } from "./shell/agents-mark.tsx";
 import { Shell, type ShellMenu } from "./shell/shell.tsx";
 import type { MenuCounts } from "./shell/navigation.ts";
 import { EmptyState } from "./ui/empty-state.tsx";
@@ -323,11 +324,12 @@ function Screen(props: ConsoleProps): ReactNode {
  * @returns The console.
  */
 export function Console(props: ConsoleProps): ReactNode {
-  const { route, project, unreachable = false, menu, counts } = props;
+  const { route, project, unreachable = false, menu, counts, sessions } = props;
   return (
     <Shell
       route={route}
       unreachable={unreachable}
+      busy={busyOf(sessions)}
       bare={isTrace(route)}
       {...(project === undefined ? {} : { project })}
       {...(menu === undefined ? {} : { menu })}

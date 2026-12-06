@@ -1,13 +1,15 @@
 :root {
-  --sheet: #f6f7fa;
+  /* The warm grey the sheets stand on, the page on a sheet of its own from a tablet, the menu beside it. */
+  --frame: #eeece6;
+  --sheet: #f5f4f1;
   --surface: #fff;
-  --surface-soft: #fafbfc;
-  --line: #e3e6eb;
-  --line-soft: #eef0f3;
-  --field-line: #d6dae1;
-  --text: #1a1d23;
-  --text-2: #4b5563;
-  --text-3: #6b7280;
+  --surface-soft: #fafaf8;
+  --line: #e6e3dc;
+  --line-soft: #efede8;
+  --field-line: #d8d4cb;
+  --text: #1b1a17;
+  --text-2: #47443d;
+  --text-3: #6b675e;
   --primary: #2458d6;
   --primary-soft: #eef2fb;
   --primary-faint: #f4f7fe;
@@ -25,8 +27,8 @@
   --warn-line: #f3dfb8;
   --ai: #6d28d9;
   --ai-soft: #f1ecfd;
-  --neutral: #5b6472;
-  --neutral-soft: #eef0f3;
+  --neutral: #5f5b52;
+  --neutral-soft: #efede8;
 
   /* The colours of the kinds of token of code, a keyword or a string, with which alone a block of code is coloured. */
   --code-foreground: var(--text);
@@ -142,6 +144,8 @@
   --elevation-rest: 0 1px 2px var(--shadow-soft);
   --elevation-raised: 0 4px 16px var(--shadow-deep);
   --halo: 0 0 0 var(--space-1) var(--focus-ring);
+  /* The sheet of the page, lifted off the frame by a hairline and a soft shadow. */
+  --elevation-sheet: 0 0 0 var(--hairline) var(--line), 0 1px 3px var(--shadow-soft), 0 8px 24px -12px var(--shadow-deep);
 
   --font: Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

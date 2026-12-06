@@ -12,13 +12,13 @@ const TOKENS = "src/tokens.css";
 
 /** The reference tokens of the design, by name, with their values: its colours, then its geometry — the scale of its spacing, its radii, its type — as a phone needs it. */
 const REFERENCE_TOKENS = {
-  "--sheet": "#f6f7fa",
+  "--sheet": "#f5f4f1",
   "--surface": "#fff",
-  "--line": "#e3e6eb",
-  "--line-soft": "#eef0f3",
-  "--text": "#1a1d23",
-  "--text-2": "#4b5563",
-  "--text-3": "#6b7280",
+  "--line": "#e6e3dc",
+  "--line-soft": "#efede8",
+  "--text": "#1b1a17",
+  "--text-2": "#47443d",
+  "--text-3": "#6b675e",
   "--primary": "#2458d6",
   "--primary-soft": "#eef2fb",
   "--primary-line": "#c9d6f5",
@@ -30,8 +30,8 @@ const REFERENCE_TOKENS = {
   "--warn-soft": "#fdf0dc",
   "--ai": "#6d28d9",
   "--ai-soft": "#f1ecfd",
-  "--neutral": "#5b6472",
-  "--neutral-soft": "#eef0f3",
+  "--neutral": "#5f5b52",
+  "--neutral-soft": "#efede8",
   "--brand-navy": "#16357f",
   "--brand-violet": "#5b3fd6",
   "--brand-teal": "#0f766e",
@@ -95,8 +95,9 @@ const REFERENCE_TOKENS = {
 /** The colours of the design beyond the reference tokens: hover states, faint backgrounds, borders, the lights of the mark, rings and shadows. */
 const SECONDARY_COLOURS = [
   "#1a44ad",
-  "#fafbfc",
-  "#d6dae1",
+  "#fafaf8",
+  "#eeece6",
+  "#d8d4cb",
   "#f3dfb8",
   "#dfe6f7",
   "#fff5f5",

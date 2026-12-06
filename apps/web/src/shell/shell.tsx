@@ -3,6 +3,7 @@ import type { Project } from "@open-qa-stack/domain/sessions";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
 import { Icon } from "../ui/icon.tsx";
+import { AgentsMark } from "./agents-mark.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { HOME_PATH, type MenuCounts } from "./navigation.ts";
 import { NavigationList } from "./navigation-list.tsx";
@@ -32,12 +33,15 @@ export interface ShellProps {
   readonly bare?: boolean;
   /** What the menu counts beside its entries, once the instance told it. */
   readonly counts?: MenuCounts;
+  /** How many sessions of the agents are at work, which the mark of the console tells; none when not given. */
+  readonly busy?: number;
   /** The page shown in the main area. */
   readonly children?: ReactNode;
 }
 
 /**
- * The frame of every screen: a band when the instance cannot be reached, the navigation and the page. On a phone a bar
+ * The frame of every screen: a band when the instance cannot be reached, the navigation and the page. The mark of the
+ * console, at the head of both, tells whether its agents are at work. On a phone a bar
  * at the top names the project beside the mark of the console, and on a screen of the navigation — not one under it,
  * which leads back to it — tabs at the bottom open the screens a person goes back to all day, and the screen that
  * lists the others. From a tablet the navigation is a menu at the left of the
@@ -48,11 +52,11 @@ export interface ShellProps {
  * @param props - The route, the project and the page to frame.
  * @returns The shell.
  */
-export function Shell({ route, project, unreachable = false, menu, bare = false, counts, children }: ShellProps): ReactNode {
+export function Shell({ route, project, unreachable = false, menu, bare = false, counts, busy = 0, children }: ShellProps): ReactNode {
   const folded = menu?.folded === true;
   const brand = (
     <a className="brand" href={hrefTo(HOME_PATH)}>
-      <i>✓</i>
+      <AgentsMark busy={busy} />
       <span>Open QA Stack</span>
     </a>
   );

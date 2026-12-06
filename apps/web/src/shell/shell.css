@@ -65,20 +65,94 @@
   white-space: nowrap;
 }
 
-/* The mark: a rounded square of deep blue under its lights, and a white tick. */
-.brand i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/*
+ * The mark of the console is a rounded square of deep blue under its lights, with a white tick. A light at its corner
+ * tells whether the agents are at work, and then a card per session stacks behind it, down and to the right, three at most.
+ */
+/* Its light stands a step above it: the mark keeps that step free above itself, so nothing cuts it. */
+.agents-mark {
+  position: relative;
+  margin-top: var(--space-1);
+  flex: none;
+  width: calc(var(--space-6) + 3 * var(--space-1));
+  height: calc(var(--space-6) + 3 * var(--space-1));
+}
+
+.mark-face,
+.mark-card {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: var(--space-6);
   height: var(--space-6);
   border-radius: var(--radius-control);
+  box-shadow: 0 0 0 var(--stroke) var(--surface);
+}
+
+.mark-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background:
     radial-gradient(circle at 95% 8%, var(--mark-violet), transparent 65%), radial-gradient(circle at 12% 98%, var(--mark-teal), transparent 60%),
     radial-gradient(circle at 85% 100%, var(--mark-cyan), transparent 45%), var(--brand-navy);
-  color: var(--on-brand);
-  font-size: var(--type-small);
-  font-style: normal;
+}
+
+.mark-face svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  fill: none;
+  stroke: var(--on-brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Each card stands a step further down and to the right, and paler, than the one in front of it. */
+.mark-card {
+  background: var(--primary-line);
+}
+
+.mark-card:nth-child(1) {
+  transform: translate(var(--space-1), var(--space-1));
+  background: var(--primary-line);
+}
+
+.mark-card:nth-child(2) {
+  transform: translate(calc(2 * var(--space-1)), calc(2 * var(--space-1)));
+  background: var(--primary-tint);
+}
+
+.mark-card:nth-child(3) {
+  transform: translate(calc(3 * var(--space-1)), calc(3 * var(--space-1)));
+  background: var(--primary-soft);
+}
+
+.mark-light {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  left: calc(var(--space-6) - var(--space-2));
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--ok);
+  box-shadow: 0 0 0 var(--stroke) var(--surface);
+}
+
+.agents-mark.busy .mark-light {
+  background: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agents-mark.busy .mark-light {
+    animation: mark-light-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes mark-light-pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 /* In the bar of a phone the mark alone stands for the console, which its name names to a screen reader: the bar keeps the room. */
@@ -472,6 +546,16 @@
     display: none;
   }
 
+  /* The menu and the page stand on the frame, the page on a sheet of its own, lifted off it. */
+  .shell {
+    background: var(--frame);
+  }
+
+  /* On the frame, the mark and its cards stand apart from it by a line of its colour. */
+  .shell-sidebar :is(.mark-face, .mark-card, .mark-light) {
+    box-shadow: 0 0 0 var(--stroke) var(--frame);
+  }
+
   /* The menu stays in sight while a long page scrolls. */
   .shell-sidebar {
     grid-area: 2 / 1;
@@ -481,7 +565,7 @@
     display: flex;
     flex-direction: column;
     height: 100dvh;
-    border-right: var(--hairline) solid var(--line);
+    background: transparent;
   }
 
   .shell-sidebar .nav {
@@ -491,6 +575,9 @@
 
   .shell-page {
     grid-area: 2 / 2;
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+    background: var(--sheet);
+    box-shadow: var(--elevation-sheet);
   }
 
   /*
