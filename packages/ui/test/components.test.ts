@@ -67,6 +67,11 @@ describe("a field", () => {
     assert.match(storyHtml("field / Choice"), /<option value="local" selected="">local<\/option>/);
     assert.match(storyHtml("field / Boxes"), /type="checkbox" name="levels" checked=""/);
     assert.match(storyHtml("field / Cards"), /type="radio" name="autonomy" value="guided" checked=""|name="autonomy" checked="" value="guided"/);
+    assert.match(
+      storyHtml("field / CompactCards"),
+      /<label class="oq-radio-card oq-radio-card-compact"><input type="radio" name="severity" checked="" value="S2"\/>/,
+    );
+    assert.doesNotMatch(storyHtml("field / Cards"), /oq-radio-card-compact/);
   });
 });
 

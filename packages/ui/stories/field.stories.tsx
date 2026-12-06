@@ -90,5 +90,18 @@ export const Cards: StoryObj<typeof RadioCard> = {
   ),
 };
 
+/** A short choice among a row of compact cards, such as a severity. */
+export const CompactCards: StoryObj<typeof RadioCard> = {
+  render: () => (
+    <fieldset style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "var(--space-2)", border: 0, padding: 0, margin: 0 }}>
+      <legend>Sévérité proposée</legend>
+      <RadioCard compact name="severity" value="S1" label="S1" description="bloquante" />
+      <RadioCard compact name="severity" value="S2" label="S2" description="majeure" defaultChecked />
+      <RadioCard compact name="severity" value="S3" label="S3" description="mineure" />
+      <RadioCard compact name="severity" value="S4" label="S4" description="cosmétique" />
+    </fieldset>
+  ),
+};
+
 /** A control that stands without a field, named by its label: the search of a list. */
 export const Search: StoryObj<typeof TextInput> = { render: () => <TextInput type="search" label="Chercher un test" placeholder="Chercher un test" /> };

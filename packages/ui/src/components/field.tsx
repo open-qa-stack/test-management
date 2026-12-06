@@ -205,17 +205,20 @@ export interface RadioCardProps {
   readonly label: ReactNode;
   readonly description?: ReactNode;
   readonly defaultChecked?: boolean;
+  /** Whether it is a short choice among a row of them, such as a severity: its words centred, without the round it is pressed by. */
+  readonly compact?: boolean;
 }
 
 /**
- * One choice of a group, drawn as a card: the choice made is framed in the primary colour.
+ * One choice of a group, drawn as a card: the choice made is framed in the primary colour. A compact one centres its
+ * words and hides its round, which still takes the focus and is framed then.
  *
- * @param props - The group, the value, the label and the description.
+ * @param props - The group, the value, the label, the description and whether it is compact.
  * @returns The card.
  */
-export function RadioCard({ name, value, label, description, defaultChecked = false }: RadioCardProps): ReactNode {
+export function RadioCard({ name, value, label, description, defaultChecked = false, compact = false }: RadioCardProps): ReactNode {
   return (
-    <label className="oq-radio-card">
+    <label className={compact ? "oq-radio-card oq-radio-card-compact" : "oq-radio-card"}>
       <input type="radio" name={name} value={value} defaultChecked={defaultChecked} />
       <span className="oq-check-text">
         <span className="oq-check-label">{label}</span>

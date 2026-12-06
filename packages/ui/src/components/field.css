@@ -120,3 +120,26 @@
 .oq-radio-card:has(input:checked) {
   box-shadow: 0 0 0 var(--stroke) var(--primary);
 }
+
+/* A compact card: its words centred, its round out of sight but still pressed by the keyboard, the card framed when it has the focus. */
+.oq-radio-card-compact {
+  position: relative;
+  justify-content: center;
+  padding: var(--space-2) var(--space-2);
+  text-align: center;
+}
+
+.oq-radio-card-compact input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oq-radio-card-compact .oq-check-text {
+  align-items: center;
+}
+
+.oq-radio-card-compact:has(input:focus-visible) {
+  outline: var(--stroke) solid var(--primary);
+  outline-offset: var(--stroke);
+}
