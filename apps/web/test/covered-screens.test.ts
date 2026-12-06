@@ -1078,7 +1078,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByLabel("Identifiant", { exact: true }).fill("pricing");
         await page.getByLabel("Adresse du contrat").fill("http://127.0.0.1:3001/pricing.json");
         await page.getByLabel("Pour", { exact: true }).selectOption("applications");
-        const dialog = page.getByRole("dialog");
+        const dialog = page.locator("dialog:not(.form-sheet)");
         await page.getByRole("link", { name: /^Modifier Sert à/ }).click();
         await dialog.getByLabel("Application", { exact: true }).selectOption("shop");
         await page.keyboard.press("Escape");

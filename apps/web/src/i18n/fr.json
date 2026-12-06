@@ -1062,7 +1062,8 @@
       }
     },
     "add": "Ajouter une connaissance",
-    "addHint": "choisissez ce que les agents liront",
+    "addHint": "Ce qui aide les agents à comprendre l’application.",
+    "kind": "Type de source",
     "drop": "Retirer la source",
     "dropTitle": "Retirer « {{name}} » ?",
     "dropNote": "Les prochaines sessions ne la lisent plus. Une nouvelle révision de la configuration est enregistrée : la précédente reste dans l’historique.",

@@ -89,7 +89,7 @@ export function ApplicationScreen({ route, state, controls }: ApplicationScreenP
     const rank = view.revision.document.applications.length;
     const application = draft.applications[rank];
     return (
-      <SidePanel id={SHEET_TITLE} className="application-sheet" title={t("configuration.applications.new")} hint={hint} close={close}>
+      <SidePanel id={SHEET_TITLE} className="form-sheet application-sheet" title={t("configuration.applications.new")} hint={hint} close={close}>
         {application !== undefined && (
           <DraftForm state={state} controls={controls.edit}>
             <ApplicationSheet application={application} rank={rank} route={route} state={state} controls={controls.edit} />
@@ -110,7 +110,7 @@ export function ApplicationScreen({ route, state, controls }: ApplicationScreenP
   const application = draft.applications[rank]!;
   const name = applicationTitle(view.revision.document.applications[rank]!, rank);
   return (
-    <SidePanel id={SHEET_TITLE} className="application-sheet" title={name} hint={hint} close={close}>
+    <SidePanel id={SHEET_TITLE} className="form-sheet application-sheet" title={name} hint={hint} close={close}>
       <div className="application-sheet-head">
         <ApplicationMark id={application.id} />
         <span>

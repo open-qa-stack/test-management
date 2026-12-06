@@ -747,9 +747,9 @@
   }
 }
 
-/* The sheet of an application, over the list: its parts read as sections of the sheet, not as cards in it, and what
-   saves it stays at its foot while the person scrolls. */
-.application-sheet .config-form > .card {
+/* A form in a sheet, as an application or a source being added: its parts read as sections of the sheet, not as cards
+   in it, and what saves it stays at its foot while the person scrolls. */
+.form-sheet .config-form > .card {
   overflow: visible;
   border: 0;
   border-radius: 0;
@@ -757,21 +757,21 @@
   box-shadow: none;
 }
 
-.application-sheet .config-form > .card > .hd {
+.form-sheet .config-form > .card > .hd {
   padding: 0 0 var(--space-2);
   border-bottom: 0;
 }
 
-.application-sheet .config-form > .card > .config-body {
+.form-sheet .config-form > .card > .config-body {
   padding: 0;
 }
 
-.application-sheet .config-form > .card .row {
+.form-sheet .config-form > .card .row {
   padding-right: 0;
   padding-left: 0;
 }
 
-.application-sheet .config-form > .save-bar {
+.form-sheet .config-form > .save-bar {
   position: sticky;
   bottom: calc(-1 * var(--space-5));
   margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
@@ -794,4 +794,14 @@
 
 .application-sheet-head > span {
   display: grid;
+}
+
+/* The kinds of source to choose from in the sheet that adds one, two to a row. */
+.form-sheet .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-sheet .tile {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3-5);
 }

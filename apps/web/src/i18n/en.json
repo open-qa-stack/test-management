@@ -1062,7 +1062,8 @@
       }
     },
     "add": "Add knowledge",
-    "addHint": "choose what the agents will read",
+    "addHint": "What helps the agents understand the application.",
+    "kind": "Kind of source",
     "drop": "Remove the source",
     "dropTitle": "Remove “{{name}}”?",
     "dropNote": "The next sessions no longer read it. A new revision of the configuration is saved: the previous one stays in the history.",

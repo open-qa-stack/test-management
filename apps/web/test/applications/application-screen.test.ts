@@ -55,7 +55,7 @@ describe("the page of an application", () => {
       /Comptes de test clerk Modifier Ajouter un compte Tester les comptes Environnements local http:\/\/127\.0\.0\.1:3000 · 1 API Modifier Ajouter un environnement Enregistrée Retirer l’application$/,
     );
     assert.doesNotMatch(html, /data-remove="\/applications\/0"/);
-    assert.match(html, /^<dialog class="side-panel application-sheet" aria-labelledby="application-sheet-title">/);
+    assert.match(html, /^<dialog class="side-panel form-sheet application-sheet" aria-labelledby="application-sheet-title">/);
     assert.doesNotMatch(html, /application-panel-title/, "no panel is open");
     assert.match(html, /<a class="btn ghost application-drop" href="#\/applications\/shop\?drop=application">Retirer l’application<\/a>/);
     assert.match(html, /<label for="config-applications-0-id">Identifiant<\/label>/);

@@ -29,6 +29,7 @@ import { dateText, sizeText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { Card } from "../ui/card.tsx";
+import { SidePanel } from "../ui/side-panel.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page, type Crumb } from "../ui/page.tsx";
 import type { KnowledgeState, Refusal } from "./knowledge-state.ts";
@@ -196,19 +197,29 @@ function MappingCard({ state, controls }: { readonly state: KnowledgeState; read
   );
 }
 
-/** The source the person adds: the kinds to choose from, then the source of the kind chosen, to fill in and save. */
+/** The identifier of the title of the sheet that adds a source, which names it. */
+const ADDER_TITLE = "knowledge-add-title";
+
+/**
+ * The source the person adds, in a sheet over the sources: the kinds to choose from, then the source of the kind
+ * chosen, to fill in and save.
+ */
 function Adder({ route, editing, controls }: { readonly route: Route; readonly editing: ConfigurationState; readonly controls: KnowledgeControls }): ReactNode {
   const rank = inForceCount(editing);
-  if (editing.draft !== undefined && editing.draft.knowledge.length > rank)
-    return <SourceEditor state={editing} controls={controls.edit} rank={rank} route={route} removable />;
+  const chosen = editing.draft !== undefined && editing.draft.knowledge.length > rank;
   return (
-    <Card title={t("knowledge.add")} hint={t("knowledge.addHint")}>
-      <div className="config-body">
-        <EditContext.Provider value={{ change: controls.edit.change, click: controls.edit.click, errors: [], values: {} }}>
-          <AddSourceButtons />
-        </EditContext.Provider>
-      </div>
-    </Card>
+    <SidePanel id={ADDER_TITLE} className="form-sheet" title={t("knowledge.add")} hint={t("knowledge.addHint")} close={hrefTo(KNOWLEDGE)}>
+      {chosen ? (
+        <SourceEditor state={editing} controls={controls.edit} rank={rank} route={route} removable />
+      ) : (
+        <fieldset className="config-group">
+          <legend>{t("knowledge.kind")}</legend>
+          <EditContext.Provider value={{ change: controls.edit.change, click: controls.edit.click, errors: [], values: {} }}>
+            <AddSourceButtons />
+          </EditContext.Provider>
+        </fieldset>
+      )}
+    </SidePanel>
   );
 }
 
@@ -233,7 +244,7 @@ function Overview({ project, route, state, editing, controls }: KnowledgeScreenP
     <Page
       crumbs={[{ label: project }, { label: title }]}
       title={title}
-      {...(adding ? {} : { invite: action })}
+      invite={action}
       {...(state.read && sources.length > 0 ? { hint: t("knowledge.lead") } : {})}
     >
       {adding && <Adder route={route} editing={editing} controls={controls} />}
