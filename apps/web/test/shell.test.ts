@@ -116,7 +116,7 @@ describe("the shell", () => {
     );
     assert.doesNotMatch(closed, /<dialog/);
     const open = shell("#/review?id=a&keys=open");
-    assert.match(open, /<dialog class="side-panel" aria-labelledby="shell-shortcuts">/);
+    assert.match(open, /<dialog class="side-panel centred" aria-labelledby="shell-shortcuts">/);
     assert.match(open, /<a class="side-panel-close" href="#\/review\?id=a"/);
     assert.match(
       textOf(open.slice(open.indexOf("<dialog"))),

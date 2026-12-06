@@ -175,7 +175,10 @@ describe("the discovery of the project", () => {
   it("renames a domain in a panel, which tells the name the cartography gave, and why a name was refused", () => {
     const named = DOMAINS.map((domain) => (domain.id === "orders" ? { ...domain, label: "Ventes", foundLabel: "Commandes" } : domain));
     const html = screen({ domains: named, route: at("#/discovery?panel=rename%3Aorders"), changing: { pending: false, refusal: "Refusé." } });
-    assert.match(textOf(html), /Nom du domaine Nom La cartographie l’a nommé « Commandes »\. Refusé\. Annuler Enregistrer$/);
+    assert.match(
+      textOf(html),
+      /Renommer le domaine 2 applications · 3 sources Nom du domaine La cartographie l’a nommé « Commandes »\. Le nom reste le vôtre : une prochaine cartographie ne le remplace pas\. Refusé\. Annuler Renommer$/,
+    );
     assert.match(html, /name="label" value="Ventes"|value="Ventes"/);
     assert.doesNotMatch(textOf(screen({ route: at("#/discovery?panel=rename%3Aorders") })), /La cartographie l’a nommé/);
   });

@@ -1898,8 +1898,8 @@
     "picked_other": "{{count}} domains picked",
     "rename": "Rename",
     "renameOne": "Rename {{label}}",
-    "renameTitle": "Name of the domain",
-    "renameLabel": "Name",
+    "renameTitle": "Rename the domain",
+    "renameLabel": "Name of the domain",
     "foundLabel": "The cartography named it “{{label}}”.",
     "exclude": "Exclude",
     "excludeOne": "Exclude {{label}}",
@@ -1922,7 +1922,8 @@
     "noMatch": "No domain matches",
     "noMatchNote": "Search other words.",
     "more": "Actions of the domain",
-    "moreOne": "Actions of the domain {{label}}"
+    "moreOne": "Actions of the domain {{label}}",
+    "renameKept": "The name stays yours: a later cartography does not replace it."
   },
   "harness": {
     "configurationValid": "The configuration is valid; the session targets the environment {{environment}}.",

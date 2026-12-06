@@ -137,7 +137,7 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
         </SidePanel>
       )}
       {isShortcutsOpen(route) && (
-        <SidePanel id="shell-shortcuts" title={t("shortcuts.title")} close={withShortcuts(route, false)}>
+        <SidePanel id="shell-shortcuts" title={t("shortcuts.title")} close={withShortcuts(route, false)} centred>
           <ShortcutsList />
         </SidePanel>
       )}

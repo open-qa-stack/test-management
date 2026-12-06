@@ -8,6 +8,8 @@ export interface SidePanelProps {
   readonly id: string;
   /** What the panel is about. */
   readonly title: string;
+  /** What the panel is about, under its title, in a line; none by default. */
+  readonly hint?: ReactNode;
   /** The link that closes it: the page under it, without the panel. */
   readonly close: string;
   /** What the panel holds. */
@@ -34,7 +36,7 @@ const leaveTo =
  * @param props - Its title, the link that closes it, what it holds and its foot.
  * @returns The panel.
  */
-export function SidePanel({ id, title, close, children, footer, centred = false }: SidePanelProps): ReactNode {
+export function SidePanel({ id, title, hint, close, children, footer, centred = false }: SidePanelProps): ReactNode {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (dialog.current?.open === false) {
@@ -46,7 +48,10 @@ export function SidePanel({ id, title, close, children, footer, centred = false 
   return (
     <dialog ref={dialog} className={centred ? "side-panel centred" : "side-panel"} aria-labelledby={id} onCancel={leaveTo(close)}>
       <header className="side-panel-head">
-        <h2 id={id}>{title}</h2>
+        <div className="side-panel-title">
+          <h2 id={id}>{title}</h2>
+          {hint !== undefined && <p className="side-panel-hint">{hint}</p>}
+        </div>
         <a className="side-panel-close" href={close} aria-label={t("panel.close")}>
           <Icon name="close" size={20} />
         </a>

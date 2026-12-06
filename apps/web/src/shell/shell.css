@@ -93,47 +93,67 @@
   white-space: nowrap;
 }
 
-/* The help lists the keys of each shortcut beside what it does, under the part of the console it is for. */
+/* The help lists what each shortcut does beside its keys, under the part of the console it is for: in a dialog at the
+   centre, two columns of groups from a tablet. */
+.shortcuts-group {
+  break-inside: avoid;
+}
+
 .shortcuts-group + .shortcuts-group {
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .shortcuts-group h3 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--type-reading);
+  margin: 0 0 var(--space-1);
+  color: var(--text-3);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-caption);
+  text-transform: uppercase;
 }
 
 .shortcuts {
   display: grid;
-  gap: var(--space-2);
   margin: 0;
 }
 
 .shortcut {
-  display: grid;
-  grid-template-columns: minmax(7rem, auto) 1fr;
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
-  align-items: baseline;
+  min-height: calc(var(--space-6) + var(--space-1-5));
 }
 
 .shortcut dt {
   display: flex;
+  flex: none;
+  order: 1;
   gap: var(--space-1);
 }
 
 .shortcut dd {
+  flex: 1;
+  min-width: 0;
   margin: 0;
 }
 
-.shortcut kbd {
-  min-width: 1.75em;
-  padding: 0 var(--space-1);
-  border: var(--hairline) solid var(--field-line);
-  border-radius: var(--radius-control);
-  background: var(--neutral-soft);
-  font-family: inherit;
-  font-size: var(--type-small);
-  text-align: center;
+@media (min-width: 720px) {
+  .side-panel.centred:has(.shortcuts-group) {
+    top: calc(var(--space-12) * 4);
+    width: min(calc(var(--column-narrow) - 2 * var(--space-12) - var(--space-6)), calc(100vw - 2 * var(--gutter)));
+  }
+
+  .side-panel.centred:has(.shortcuts-group) .side-panel-head {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  }
+
+  .side-panel-body:has(> .shortcuts-group) {
+    display: block;
+    padding: var(--space-5);
+    column-count: 2;
+    column-gap: var(--space-6);
+  }
 }
 
 /* The button that folds the menu, at its foot beside the help: the menu it folds exists only from a tablet. */

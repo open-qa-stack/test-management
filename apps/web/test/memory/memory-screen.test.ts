@@ -119,13 +119,13 @@ describe("the memory of the agents", () => {
     const adjusted = screen("#/memory?view=inactive&panel=l2", { value: MEMORY }, { ...CONTROLS, refusal: "Non." });
     assert.match(
       textOf(adjusted),
-      /Ajuster une leçon Correction Ce que les agents doivent retenir Use the policy of Max Mustermann as reference data\. .* Non\. Annuler Enregistrer$/,
+      /Ajuster une leçon 27 nov\. 2026, 09:00 Correction Ce que les agents doivent retenir Use the policy of Max Mustermann as reference data\. .* Non\. Annuler Enregistrer$/,
     );
     assert.match(adjusted, /<input type="radio" name="target" checked="" value="all"\/>/);
     assert.doesNotMatch(adjusted, /name="active" checked/);
     assert.match(adjusted, /<a class="side-panel-close" href="#\/memory\?view=inactive"/);
     const noted = textOf(screen("#/memory?panel=m1", { value: MEMORY }, CONTROLS));
-    assert.match(noted, /Ajuster une leçon Déduite Ce que les agents doivent retenir The quote screens/);
+    assert.match(noted, /Ajuster une leçon Noté par un agent · 26 nov\. 2026, 08:00 Déduite Ce que les agents doivent retenir The quote screens/);
     assert.doesNotMatch(noted, /Portée|S’applique à/);
     assert.match(screen("#/memory?panel=add", { value: MEMORY }, { ...CONTROLS, pending: true }), /disabled="">Enregistrement…<\/button>/);
     assert.match(screen("#/memory?panel=add"), /<button type="submit" form="memory-panel" class="btn primary" disabled="">/);
