@@ -597,14 +597,14 @@
   height: var(--space-6);
 }
 
-/* The levels of autonomy, a card each, the one chosen in the tone of the brand. */
-.config-autonomy .config-radios {
+/* The levels of autonomy and the ways to reach the model, a card each, side by side from a tablet, the one chosen ringed in the tone of the brand. */
+:is(.config-autonomy, .config-model) .config-radios {
   display: grid;
   gap: var(--space-2);
 }
 
 @media (min-width: 720px) {
-  .config-autonomy .config-radios {
+  :is(.config-autonomy, .config-model) .config-radios {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -617,19 +617,19 @@
   clip-path: inset(50%);
 }
 
-.config-autonomy .config-radios .check {
+:is(.config-autonomy, .config-model) .config-radios .check {
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
   border: var(--hairline) solid var(--line);
   border-radius: var(--radius-control);
 }
 
-.config-autonomy .config-radios .check:has(input:checked) {
+:is(.config-autonomy, .config-model) .config-radios .check:has(input:checked) {
   border-color: var(--primary);
   box-shadow: 0 0 0 var(--hairline) var(--primary);
 }
 
-.config-autonomy .config-radios .check input {
+:is(.config-autonomy, .config-model) .config-radios .check input {
   width: var(--space-3-5);
   height: var(--space-3-5);
   margin-top: var(--stroke);
@@ -638,6 +638,53 @@
 
 .config-autonomy .config-radios .check-text > :first-child {
   font-weight: var(--weight-strong);
+}
+
+.config-model .config-radios {
+  max-width: none;
+}
+
+.config-model .config-radios legend {
+  margin-bottom: var(--space-2);
+}
+
+.config-model .config-radios .check {
+  align-items: center;
+}
+
+.config-model .config-radios .check input {
+  margin-top: 0;
+}
+
+/* The model and its key side by side from a tablet, each with its hint. */
+.config-pair {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 720px) {
+  .config-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* What a button of the card of the model opens: a model for each role, or what an expert tunes. */
+.config-fold {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.config-fold h4 {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+}
+
+.config-fold p {
+  margin: 0;
 }
 
 /* Where the key of the model comes from, in a soft box under its fields. */
@@ -694,5 +741,8 @@
 @media (min-width: 720px) {
   .config-grid .config-actions .btn {
     flex: none;
+    min-width: 0;
+    min-height: max(var(--tap), var(--control));
+    font-weight: var(--weight-medium);
   }
 }

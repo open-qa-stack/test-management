@@ -1211,16 +1211,16 @@ describe("the code of the console is covered in full", () => {
         // The test repository is read again into the instance, which tells what it brought.
         await page.getByRole("button", { name: "Relire le dépôt de tests" }).click();
         await page.getByRole("status").filter({ hasText: "Dépôt de tests relu" }).waitFor();
-        // The settings of an expert are folded: those of the model, then those of the autonomy.
-        await page
-          .locator("details", { has: page.getByLabel("Attente d’une réponse, en secondes") })
-          .locator("summary")
-          .click();
+        // The settings of an expert open under the buttons of the card of the model: a model for each role, then what an expert tunes.
+        await page.getByRole("button", { name: "Un modèle par rôle…" }).click();
+        await page.locator("#config-model-roles").waitFor();
+        await page.getByRole("button", { name: "Réglages avancés…" }).click();
         await page.getByLabel("Attente d’une réponse, en secondes").fill("90");
         await page.getByRole("button", { name: "Tester la connexion" }).last().click();
         await page.getByRole("status").filter({ hasText: "Choisissez un modèle dans la liste" }).waitFor();
-        await page.getByLabel("Connexion au modèle").selectOption("Autre serveur (adresse à saisir)");
-        await page.getByLabel("Connexion au modèle").selectOption("Compte GitHub de cette machine (Copilot)");
+        await page.getByLabel("Autre serveur (adresse à saisir)").check();
+        await page.getByLabel("Compte GitHub de cette machine (Copilot)").check();
+        await page.getByRole("button", { name: "Réglages avancés…" }).click();
         await page.getByLabel(/^Autonome/).check();
         await page.getByLabel("Entre applications").check();
         await page.getByRole("button", { name: "Annuler les modifications" }).click();

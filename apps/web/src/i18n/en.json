@@ -635,13 +635,15 @@
       "visionHint": "the agents see the screenshots",
       "visionTold": "the list says this model reads images",
       "roles": {
-        "title": "Advanced: a model for each role",
+        "title": "A model per role",
         "hint": "Through the same connection. A role left as it is uses the model above.",
         "same": "Same model as above",
         "cartographer": "Cartography",
         "designer": "Design of the tests",
-        "reviewer": "Review of the tests"
-      }
+        "reviewer": "Review of the tests",
+        "open": "A model per role…"
+      },
+      "advancedOpen": "Advanced settings…"
     },
     "secret": {
       "model_key": "Key",

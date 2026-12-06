@@ -61,20 +61,8 @@ describe("the screen of the configuration", () => {
 
   it("gives every field a label, its value from the draft, and the defaults where the draft leaves a key out", () => {
     const html = screen(stateAfter([]));
-    assert.ok(
-      bears(
-        html,
-        "/model/requestTimeoutSeconds",
-        'type="number"',
-        'data-kind="number"',
-        'value=""',
-        'min="1"',
-        'step="1"',
-        'inputMode="numeric"',
-        'placeholder="120"',
-      ),
-    );
-    assert.ok(bears(html, "/model/capabilities", 'data-kind="member"', 'checked=""', 'data-member="vision"', 'data-defaults=""'));
+    // What an expert tunes of the model waits under its button: the card of the model tells it.
+    assert.doesNotMatch(html, /model\/requestTimeoutSeconds|model\/capabilities/);
     assert.match(
       html,
       /<legend>Niveau<\/legend><label class="check"><input type="radio" id="config-autonomy-level-bounded" data-kind="level" name="\/autonomy\/level" checked="" value="bounded"\/><span class="check-text"><span>Encadré \(recommandé\)<\/span><span class="field-hint">Dix minutes par tâche, deux heures au plus par session<\/span>/,
@@ -145,7 +133,10 @@ describe("the screen of the configuration", () => {
       draft: state.draft!,
       errors: [{ kind: "structure", path: "/model/mode", rule: "unknown-variant", message: "…" }],
     });
-    assert.ok(bears(screen({ ...choice, tried: true }), "/model/mode", "select", 'aria-invalid="true"', 'aria-describedby="config-model-mode-errors"'));
+    assert.match(
+      screen({ ...choice, tried: true }),
+      /<fieldset class="config-radios" aria-describedby="config-model-mode-errors"><legend>Connexion au modèle<\/legend>/,
+    );
   });
 
   it("tells beside the history how the file stands to the revision in force, with what writes or takes it, and that a change was saved", () => {
