@@ -1176,6 +1176,10 @@ describe("the cleanup of a test that writes", () => {
     };
     const cleanups = new CleanupTrials(new Map([["ledger-db", database]]), new Journal(), () => new Date(NOW));
     const proposals = new TestProposals({ ...rules(passing), cleanups }, new Journal(), { scenarios: [planned] });
+    const NONE_OPEN = { error: "No scenario is open: a cleanup is tried for the test of the scenario being written." };
+    // Before its session begins, no scenario is open.
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
+    assert.ok("error" in ((await proposals.tool().execute({ cleanup: true })) as object));
     proposals.begin(BLIND);
     assert.equal(proposals.cleanupTool()?.name, "try_cleanup");
     assert.ok("cleanup" in (proposals.tool().parameters as { properties: object }).properties);
@@ -1189,6 +1193,8 @@ describe("the cleanup of a test that writes", () => {
       proposals.accepted.map((test) => test.cleanup),
       [{ source: "ledger-db", statements: [trial.statements[0]!.sql], trial, at: NOW }],
     );
+    // Once its scenario is closed, none is.
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
   });
 
   it("is neither offered nor kept when no database may be cleaned, or when the agent does not ask for it", async () => {
