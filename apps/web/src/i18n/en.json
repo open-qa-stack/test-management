@@ -2263,10 +2263,14 @@
       "show": "Resume",
       "recording": "recording"
     },
+    "closed": {
+      "title": "No browser open",
+      "note": "Pick an application and an environment, then « Open »: the page shows here, live, and you act on it."
+    },
     "recordings": {
       "title": "Recordings",
       "none": "No recording yet",
-      "noneNote": "Open a browser, then “Record”: each gesture becomes a step with its Playwright code.",
+      "noneNote": "Open a browser, then « Record ».",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
       "show": "See the steps",
@@ -2276,7 +2280,8 @@
         "target": "Application",
         "steps": "Steps",
         "gestures": "Gestures"
-      }
+      },
+      "hint": "Each gesture becomes a step with its Playwright code"
     },
     "recording": {
       "title": "Recording",

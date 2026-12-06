@@ -2263,10 +2263,14 @@
       "show": "Reprendre",
       "recording": "enregistre"
     },
+    "closed": {
+      "title": "Aucun navigateur ouvert",
+      "note": "Choisissez une application et un environnement, puis « Ouvrir » : la page s’affiche ici, en direct, et vous agissez dessus."
+    },
     "recordings": {
       "title": "Enregistrements",
       "none": "Aucun enregistrement pour l’instant",
-      "noneNote": "Ouvrez un navigateur, puis « Enregistrer » : chaque geste devient une étape avec son code Playwright.",
+      "noneNote": "Ouvrez un navigateur puis « Enregistrer ».",
       "steps_one": "{{count}} étape",
       "steps_other": "{{count}} étapes",
       "show": "Voir les étapes",
@@ -2276,7 +2280,8 @@
         "target": "Application",
         "steps": "Étapes",
         "gestures": "Gestes"
-      }
+      },
+      "hint": "Chaque geste devient une étape avec son code Playwright"
     },
     "recording": {
       "title": "Enregistrement",

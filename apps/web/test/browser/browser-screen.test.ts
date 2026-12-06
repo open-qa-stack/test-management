@@ -70,9 +70,10 @@ describe("the screen of the browsers", () => {
     const html = home({ controls: { open: () => assert.fail("nothing is opened"), refusal: "The page did not load." } });
     assert.match(
       textOf(html),
-      /Ouvrir un navigateur · Sur l’interface d’une application, dans un de ses environnements\. Application et environnement Shop · local Shop · staging Ouvrir The page did not load\./,
+      /Ouvrir un navigateur Sur l’interface d’une application, dans un de ses environnements\. Application et environnement Shop local Shop staging Ouvrir The page did not load\. .* Aucun navigateur ouvert Choisissez une application/,
     );
-    assert.match(html, /<option value="shop\nlocal">/);
+    assert.match(html, /<input type="radio" name="target" checked="" value="shop\nlocal"\/>/);
+    assert.match(html, /<input type="radio" name="target" value="shop\nstaging"\/>/);
     assert.match(textOf(home({ controls: { open: () => undefined, pending: true } })), /Ouverture…/);
     assert.match(home(), /<button type="submit" class="btn primary" disabled="">/);
   });
@@ -89,10 +90,19 @@ describe("the screen of the browsers", () => {
       recordings: { value: [SUMMARY] },
     });
     assert.match(textOf(html), /Navigateurs ouverts shop · local Quotes — ouvert .* enregistre Reprendre shop · local http:\/\/x\/ — ouvert .* Reprendre/);
-    assert.match(textOf(html), /Enregistrements Enregistré le Application Étapes .* shop · local 2 étapes Voir les étapes Ouvrir la trace$/);
-    assert.deepEqual(linksOf(html).slice(0, 2), ["#/browser?id=b-1", "#/browser?id=b-2"]);
+    assert.match(
+      textOf(html),
+      /Enregistrements · Chaque geste devient une étape avec son code Playwright Enregistré le Application Étapes .* shop · local 2 étapes Voir les étapes Ouvrir la trace Navigateurs ouverts/,
+    );
+    assert.deepEqual(
+      linksOf(html).filter((link) => link.includes("?id=")),
+      ["#/browser?id=b-1", "#/browser?id=b-2"],
+    );
     assert.ok(linksOf(html).includes("#/browser?recording=r-1"));
-    assert.match(textOf(home()), /Enregistrements Aucun enregistrement pour l’instant — Ouvrez un navigateur/);
+    assert.match(
+      textOf(home()),
+      /Enregistrements Chaque geste devient une étape avec son code Playwright Aucun enregistrement pour l’instant Ouvrez un navigateur puis « Enregistrer »\./,
+    );
   });
 });
 
