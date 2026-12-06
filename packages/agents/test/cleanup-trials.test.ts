@@ -1,149 +1,171 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { CleanupStatement, CleanupTrial, TableCounts } from "@open-qa-stack/tools";
+import type { Activity, CleanupStatement, CleanupTrial, TableEffect } from "@open-qa-stack/tools";
 import { Journal } from "../src/common/journal.ts";
 import { CleanupTrials, type CleanupDatabase } from "../src/designer/cleanup-trials.ts";
 
 const NOW = "2026-12-06T10:00:00.000Z";
-/** The counts of the shop before the test ran. */
-const BEFORE: TableCounts = new Map([
-  ["public.customers", 3],
-  ["public.orders", 5],
-]);
+const SQL = "DELETE FROM orders WHERE reference = 'Oqas'";
+const ADA = { source: "shop-db", statements: [SQL] };
 
-/** A database whose trials say what `trial` gives, and remember what they were asked. */
-function shop(trial: (statements: readonly CleanupStatement[]) => CleanupTrial, census: () => Promise<TableCounts> = async () => BEFORE) {
-  const asked: { statements: readonly CleanupStatement[]; baseline: TableCounts | undefined }[] = [];
-  let counted = 0;
+/** The activity of the shop: the orders and the customers, with their counters. */
+const activity = (orders: Partial<TableEffect>, customers: Partial<TableEffect> = {}): Activity =>
+  new Map([
+    ["public.customers", { inserted: 10, updated: 0, deleted: 0, ...customers }],
+    ["public.orders", { inserted: 20, updated: 0, deleted: 0, ...orders }],
+  ]);
+
+/** A trial whose statement touched `rows` rows and did `effects` to the tables. */
+const trialOf = (rows: number, effects: TableEffect[]): CleanupTrial => ({
+  statements: [{ sql: SQL, kind: "delete", table: "public.orders", rows, shown: [] }],
+  effects,
+});
+const removed = (deleted: number): TableEffect => ({ table: "public.orders", inserted: 0, updated: 0, deleted });
+
+/** A database whose activity gives each reading in turn, and whose trials give each trial in turn; what it was asked is remembered. */
+function shop(readings: readonly (Activity | Error)[], trials: readonly (CleanupTrial | Error)[]) {
+  const asked: (readonly CleanupStatement[])[] = [];
+  let read = 0;
+  let tried = 0;
   const database: CleanupDatabase = {
-    census: async () => {
-      counted += 1;
-      return census();
+    activity: async () => {
+      const reading = readings[read++]!;
+      if (reading instanceof Error) throw reading;
+      return reading;
     },
-    trial: async (statements, baseline) => {
-      asked.push({ statements, baseline });
-      return trial(statements);
+    trial: async (statements) => {
+      asked.push(statements);
+      const trial = trials[tried++]!;
+      if (trial instanceof Error) throw trial;
+      return trial;
     },
   };
-  return { database, asked, counted: () => counted };
+  return { database, asked, reads: () => read };
 }
 
-/** A trial whose one delete took the customer the test created, and her order by cascade. */
-const deleted = (drift: CleanupTrial["drift"]): CleanupTrial => ({
-  statements: [
-    { sql: "DELETE FROM customers WHERE name = 'Oqas Ada'", kind: "delete", table: "public.customers", rows: 1, shown: [{ id: "7", name: "Oqas Ada" }] },
-  ],
-  tables: [
-    { table: "public.customers", before: 4, after: 3 },
-    { table: "public.orders", before: 6, after: 5 },
-  ],
-  ...(drift === undefined ? {} : { drift }),
-});
-
 const trials = (database: CleanupDatabase, journal = new Journal()) => new CleanupTrials(new Map([["shop-db", database]]), journal, () => new Date(NOW));
-const tried = (cleanups: CleanupTrials, args: unknown, open: string | null = "create-customer") => cleanups.tool(() => open ?? undefined).execute(args);
-const ADA = { source: "shop-db", statements: ["DELETE FROM customers WHERE name = 'Oqas Ada'"] };
+const tried = (cleanups: CleanupTrials, args: unknown, open: string | null = "place-order") => cleanups.tool(() => open ?? undefined).execute(args);
 
 describe("the trials of a cleanup", () => {
   it("are offered only when a database may be cleaned", () => {
     assert.equal(new CleanupTrials(new Map(), new Journal(), () => new Date(NOW)).offered, false);
-    assert.equal(trials(shop(() => deleted([])).database).offered, true);
+    assert.equal(trials(shop([], []).database).offered, true);
   });
 
-  it("count the rows once before the first run of a scenario, and compare each trial with them", async () => {
-    const { database, asked, counted } = shop(() => deleted([]));
+  it("read the activity once before the first run, and keep a cleanup that removes what the test added", async () => {
+    const { database, asked, reads } = shop([activity({}), activity({ inserted: 22 })], [trialOf(2, [removed(2)])]);
     const journal = new Journal();
     const cleanups = trials(database, journal);
-    await cleanups.before("create-customer");
-    await cleanups.before("create-customer");
-    assert.equal(counted(), 1);
+    await cleanups.before("place-order");
+    await cleanups.before("place-order");
+    assert.equal(reads(), 1);
     assert.equal(
       await tried(cleanups, ADA),
       [
         "Tried on shop-db, then rolled back: nothing was kept.",
-        'Statement 1, delete on public.customers: 1 row, such as [{"id":"7","name":"Oqas Ada"}].',
-        "Rows of each table whose count changed, before → after: public.customers: 4 → 3, public.orders: 6 → 5.",
-        "Every table holds the rows it held before the first run of the test.",
-        "Check that these are only the rows the test created, cascades included. If they are, call propose_test with cleanup: true. If not, correct the WHERE and try again.",
+        "Statement 1, delete on public.orders: 2 rows.",
+        "What it did to each table, cascades included: public.orders: 2 deleted.",
+        "What the test wrote since before its first run: public.orders: 2 inserted.",
+        "Check that these are only the rows the test created. If they are, call propose_test with cleanup: true. If not, correct the WHERE and try again.",
       ].join("\n"),
     );
-    assert.deepEqual(asked[0], { statements: [{ sql: ADA.statements[0], kind: "delete", table: "public.customers" }], baseline: BEFORE });
-    assert.deepEqual(cleanups.last("create-customer"), { source: "shop-db", statements: ADA.statements, trial: deleted([]), at: NOW });
+    assert.deepEqual(asked, [[{ sql: SQL, kind: "delete", table: "public.orders" }]]);
+    assert.deepEqual(cleanups.last("place-order"), { source: "shop-db", statements: [SQL], trial: trialOf(2, [removed(2)]), at: NOW });
     assert.deepEqual(
       journal.entries().map(({ level, message }) => [level, message]),
-      [["info", "The agent tried a cleanup of shop-db for the scenario create-customer: public.customers: 4 → 3, public.orders: 6 → 5."]],
+      [["info", "The agent tried a cleanup of shop-db for the scenario place-order: public.orders: 2 deleted."]],
     );
   });
 
-  it("keep no trial that does not put every table back, and say which", async () => {
-    const cleanups = trials(shop(() => deleted([{ table: "public.customers", before: 3, after: 2 }])).database);
-    await cleanups.before("create-customer");
-    const told = String(await tried(cleanups, ADA));
-    assert.match(
-      told,
-      /\nTables that do not hold the rows they held before the first run of the test, before the run → after the cleanup: public\.customers: 3 → 2\. Fewer rows: the cleanup takes rows the test did not create\. More rows: it leaves some the test created\.\nCorrect the statements and try again: a cleanup is kept only when it puts every table back\.$/,
+  it("take off what the trials before did, which the counters count though they were rolled back", async () => {
+    // The first trial removed 3 orders; the counters then count 3 deletions more.
+    const { database } = shop(
+      [activity({}), activity({ inserted: 22 }), activity({ inserted: 22, deleted: 3 })],
+      [trialOf(3, [removed(3)]), trialOf(2, [removed(2)])],
     );
-    assert.equal(cleanups.last("create-customer"), undefined);
-  });
-
-  it("keep a trial that touched rows when the rows could not be counted before, and say so", async () => {
-    const journal = new Journal();
-    const cleanups = trials(
-      shop(
-        () => deleted(undefined),
-        async () => {
-          throw new Error("The database failed: ECONNREFUSED.");
-        },
-      ).database,
-      journal,
-    );
-    await cleanups.before("create-customer");
+    const cleanups = trials(database);
+    await cleanups.before("place-order");
     assert.match(
       String(await tried(cleanups, ADA)),
-      /\nThe rows could not be counted before the test ran: nothing tells whether the cleanup puts the database back\.\nCheck that/,
+      /\npublic\.orders: the cleanup removes 3 rows, and the test added 2: it takes rows the test did not create\.\n/,
     );
-    assert.notEqual(cleanups.last("create-customer"), undefined);
-    assert.deepEqual(
-      journal.entries()[0]?.message,
-      "The rows of shop-db could not be counted before the scenario create-customer ran: The database failed: ECONNREFUSED.",
-    );
+    assert.equal(cleanups.last("place-order"), undefined);
+    assert.match(String(await tried(cleanups, ADA)), /\nWhat the test wrote since before its first run: public\.orders: 2 inserted\.\nCheck that/);
+    assert.notEqual(cleanups.last("place-order"), undefined);
   });
 
-  it("keep an update that puts back what the test changed, which changes no count", async () => {
-    const journal = new Journal();
-    const update = {
-      sql: "UPDATE customers SET city = 'Zurich' WHERE id = 7",
-      kind: "update" as const,
-      table: "public.customers",
-      rows: 1,
-      shown: [{ id: "7" }],
-    };
-    const cleanups = trials(shop(() => ({ statements: [update], tables: [], drift: [] })).database, journal);
-    assert.match(String(await tried(cleanups, { source: "shop-db", statements: [update.sql] })), /\nNo table lost or gained rows\.\n/);
-    assert.deepEqual(journal.entries()[0]?.message, "The agent tried a cleanup of shop-db for the scenario create-customer: no count changed.");
-  });
-
-  it("keep no trial that touched no row", async () => {
-    const cleanups = trials(shop(() => ({ statements: [{ ...deleted([]).statements[0]!, rows: 0, shown: [] }], tables: [], drift: [] })).database);
+  it("keep no cleanup that leaves rows the test created, or changes rows it did not, and say which", async () => {
+    const cascade: TableEffect = { table: "public.customers", inserted: 0, updated: 2, deleted: 0 };
+    const { database } = shop([activity({}), activity({ inserted: 22 }, { updated: 1 })], [trialOf(1, [cascade, removed(1)])]);
+    const cleanups = trials(database);
+    await cleanups.before("place-order");
     const told = String(await tried(cleanups, ADA));
+    assert.match(told, /\nWhat it did to each table, cascades included: public\.customers: 2 updated, public\.orders: 1 deleted\.\n/);
+    assert.match(told, /\npublic\.customers: the cleanup updates 2 rows, and the test changed 1: it changes rows the test did not\.\n/);
+    assert.match(told, /\npublic\.orders: the test added 2 rows, and the cleanup removes 1: it leaves rows the test created\.\n/);
     assert.match(
       told,
-      /: 0 rows\.\nNo table lost or gained rows\.\n.*\nNo statement touched a row: run the test first, then keep each WHERE to what it created\.$/,
+      /\nCorrect the statements and try again: a cleanup is kept only when it removes what the test created, and nothing else\. If something else wrote/,
     );
-    assert.equal(cleanups.last("create-customer"), undefined);
+    assert.equal(cleanups.last("place-order"), undefined);
+  });
+
+  it("tell a table the test wrote that the cleanup leaves, and one it did not write that the cleanup takes from", async () => {
+    // The notes are a table the counters did not know before the test ran.
+    const after = new Map([...activity({ inserted: 22 }), ["public.notes", { inserted: 1, updated: 0, deleted: 0 }]]);
+    const trial: CleanupTrial = {
+      statements: [{ sql: SQL, kind: "delete", table: "public.orders", rows: 2, shown: [{ id: "41" }, { id: "42" }] }],
+      effects: [{ table: "public.customers", inserted: 0, updated: 0, deleted: 1 }, removed(2)],
+    };
+    const cleanups = trials(shop([activity({}), after], [trial]).database);
+    await cleanups.before("place-order");
+    const told = String(await tried(cleanups, ADA));
+    assert.match(told, /\nStatement 1, delete on public\.orders: 2 rows, such as \[\{"id":"41"\},\{"id":"42"\}\]\.\n/);
+    assert.match(
+      told,
+      /\npublic\.customers: the cleanup removes 1 rows, and the test added 0: it takes rows the test did not create\.\npublic\.notes: the test added 1 rows, and the cleanup removes 0: it leaves rows the test created\.\n/,
+    );
+  });
+
+  it("keep a cleanup that touched rows when the activity could not be read before, and say so", async () => {
+    const journal = new Journal();
+    const { database } = shop([new Error("The database failed: ECONNREFUSED.")], [trialOf(1, [removed(1)])]);
+    const cleanups = trials(database, journal);
+    await cleanups.before("place-order");
+    assert.match(
+      String(await tried(cleanups, ADA)),
+      /\nWhat the test wrote could not be read before it ran: nothing tells whether the cleanup removes only what it created\.\nCheck that/,
+    );
+    assert.notEqual(cleanups.last("place-order"), undefined);
+    assert.equal(
+      journal.entries()[0]?.message,
+      "The activity of shop-db could not be read before the scenario place-order ran: The database failed: ECONNREFUSED.",
+    );
+  });
+
+  it("keep no cleanup that touched no row", async () => {
+    const { database } = shop([activity({}), activity({})], [trialOf(0, [])]);
+    const cleanups = trials(database);
+    await cleanups.before("place-order");
+    assert.match(
+      String(await tried(cleanups, ADA)),
+      /: 0 rows\.\nNo table changed\.\nWhat the test wrote since before its first run: nothing\.\nNo statement touched a row: run the test first, then keep each WHERE to what it created\.$/,
+    );
+    assert.equal(cleanups.last("place-order"), undefined);
   });
 
   it("are refused with no scenario open, on another database, or with a statement refused, and say what the database answered", async () => {
-    const { database, asked } = shop(() => {
-      throw new Error("The database failed: 55P03.");
-    });
+    const { database, asked } = shop([activity({}), new Error("The database failed: 57P01.")], [new Error("The database failed: 55P03.")]);
     const cleanups = trials(database);
     assert.deepEqual(await tried(cleanups, ADA, null), { error: "No scenario is open: a cleanup is tried for the test of the scenario being written." });
     assert.deepEqual(await tried(cleanups, { ...ADA, source: "billing" }), { error: "The database billing may not be cleaned: give one of shop-db." });
-    assert.deepEqual(await tried(cleanups, { source: "shop-db", statements: ["DELETE FROM customers WHERE id = 7", "TRUNCATE customers"] }), {
+    assert.deepEqual(await tried(cleanups, { source: "shop-db", statements: ["DELETE FROM orders WHERE id = 7", "TRUNCATE orders"] }), {
       error: "Statement 2: A statement of a cleanup is one DELETE FROM or UPDATE of one table.",
     });
     assert.equal(asked.length, 0);
+    // Without a reading before, the trial alone fails; with one, reading again fails first.
     assert.deepEqual(await tried(cleanups, ADA), { error: "The database failed: 55P03. Nothing was kept." });
+    await cleanups.before("place-order");
+    assert.deepEqual(await tried(cleanups, ADA), { error: "The database failed: 57P01. Nothing was kept." });
   });
 });

@@ -11,8 +11,7 @@ const PLANNED = [{ body: toolCalls(MODEL, [OPEN]) }, { body: toolCalls(MODEL, [W
 const DELETE = "DELETE FROM orders WHERE reference = 'place-order'";
 const TRIAL: CleanupTrial = {
   statements: [{ sql: DELETE, kind: "delete", table: "public.orders", rows: 1, shown: [] }],
-  tables: [{ table: "public.orders", before: 4, after: 3 }],
-  drift: [],
+  effects: [{ table: "public.orders", inserted: 0, updated: 0, deleted: 1 }],
 };
 
 /** The names of the tools each request of the sessions offered. */
@@ -22,7 +21,12 @@ const offered = (server: ScriptedServer) =>
 describe("the cleanup of the database of a test that writes", () => {
   it("is tried on the database the configuration lets the agents clean, and kept with the test", async () => {
     const reached: string[] = [];
-    const database: CleanupDatabase = { census: async () => new Map([["public.orders", 3]]), trial: async () => TRIAL };
+    let read = 0;
+    // The test placed an order after the first reading.
+    const database: CleanupDatabase = {
+      activity: async () => new Map([["public.orders", { inserted: (read += 1) === 1 ? 3 : 4, updated: 0, deleted: 0 }]]),
+      trial: async () => TRIAL,
+    };
     const turns = [
       [run(spec("place-order"), "r")],
       [{ id: "t", name: "try_cleanup", arguments: { source: "shop-db", statements: [DELETE] } }],
@@ -53,7 +57,7 @@ describe("the cleanup of the database of a test that writes", () => {
     });
     assert.match(
       messages(outcome),
-      /The rows of shop-db could not be counted before the scenario place-order ran: Environment variable SHOP_DB_URL is not set\./,
+      /The activity of shop-db could not be read before the scenario place-order ran: Environment variable SHOP_DB_URL is not set\./,
     );
   });
 });

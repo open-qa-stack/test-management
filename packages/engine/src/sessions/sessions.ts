@@ -201,8 +201,6 @@ export class Sessions {
         openRuntime,
         ...(runner === undefined ? {} : { runner }),
         ...(this.#host.blockCatalog === undefined ? {} : { catalogs: this.#host.blockCatalog }),
-        reviews: this.#host.reviewCatalog,
-        cleanupBase: this.#host.cleanupBase,
       },
       request,
     );

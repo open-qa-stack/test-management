@@ -17,7 +17,6 @@ export { KnowledgeSources } from "./knowledge/knowledge-sources.ts";
 export { AgentPrompts } from "./agents/agent-prompts.ts";
 export { CharterRules } from "./charter/charter-rules.ts";
 export { PastRuns } from "./executions/past-runs.ts";
-export type { CleanupBase } from "./executions/launch-cleanups.ts";
 export { KnowledgeDocuments } from "./documents/knowledge-documents.ts";
 export { RepositoryBlocks, type RepositoryBlocksOptions } from "./blocks/repository-blocks.ts";
 export { JourneyReadings, type JourneyReadingsOptions } from "./blocks/journey-readings.ts";

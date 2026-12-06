@@ -1163,15 +1163,15 @@ describe("the cleanup of a test that writes", () => {
   };
   const trial: CleanupTrial = {
     statements: [{ sql: "DELETE FROM ledger WHERE note = 'Oqas'", kind: "delete", table: "public.ledger", rows: 1, shown: [] }],
-    tables: [{ table: "public.ledger", before: 3, after: 2 }],
-    drift: [],
+    effects: [{ table: "public.ledger", inserted: 0, updated: 0, deleted: 1 }],
   };
 
   it("is counted for before the first run, refused until a trial put the database back, then kept with the test", async () => {
     const planned = { ...scenario("ledger", []), effect: "write" as const };
     let counted = 0;
     const database = {
-      census: async () => ((counted += 1), new Map([["public.ledger", 2]])),
+      // The test added a row to the ledger after the first reading.
+      activity: async () => ((counted += 1), new Map([["public.ledger", { inserted: counted === 1 ? 2 : 3, updated: 0, deleted: 0 }]])),
       trial: async () => trial,
     };
     const cleanups = new CleanupTrials(new Map([["ledger-db", database]]), new Journal(), () => new Date(NOW));
@@ -1186,7 +1186,7 @@ describe("the cleanup of a test that writes", () => {
     await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
     assert.equal(counted, 1);
     const refused = (await proposals.tool().execute({ cleanup: true })) as { error: string };
-    assert.match(refused.error, /^Refused \(PROPOSE-CLEANUP\): scenario open-ledger tried no cleanup that touched a row and put every table back\./);
+    assert.match(refused.error, /^Refused \(PROPOSE-CLEANUP\): scenario open-ledger tried no cleanup that touched a row and undid what its test wrote\./);
     await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] });
     await proposals.tool().execute({ cleanup: true });
     assert.deepEqual(
@@ -1203,7 +1203,7 @@ describe("the cleanup of a test that writes", () => {
     assert.equal(bare.cleanupTool(), undefined);
     assert.ok(!("cleanup" in (bare.tool().parameters as { properties: object }).properties));
     const cleanups = new CleanupTrials(
-      new Map([["ledger-db", { census: async () => new Map(), trial: async () => trial }]]),
+      new Map([["ledger-db", { activity: async () => new Map(), trial: async () => trial }]]),
       new Journal(),
       () => new Date(NOW),
     );
