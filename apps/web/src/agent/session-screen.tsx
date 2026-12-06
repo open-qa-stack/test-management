@@ -1,13 +1,15 @@
-import { Status } from "@open-qa-stack/ui";
+import { Button, OutcomeBadge, Status, Toggles } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { turnsOf, type Speaker } from "@open-qa-stack/domain/sessions";
-import { dayText, hourText } from "../i18n/formats.ts";
+import { dayText, durationText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
+import { statusCount } from "../i18n/vocabulary.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { AGENTS, identityOf } from "./agents.ts";
 import { Composer } from "./composer.tsx";
+import { FailureCall } from "./failure-call.tsx";
 import type { LiveSession } from "./live-session.ts";
 import { LookPanel } from "./look-panel.tsx";
 import { openedLookOf, withoutLook } from "./opened-look.ts";
@@ -79,9 +81,9 @@ function Actions({ route, live }: { readonly route: Route; readonly live: LiveSe
     );
   return (
     <>
-      <button type="button" className="btn" onClick={live.controls.restart} disabled={live.script.steps.length === 0}>
-        <Icon name="restart" /> {t("session.replay")}
-      </button>
+      <Button icon="restart" onClick={live.controls.restart} disabled={live.script.steps.length === 0}>
+        {t("session.replay")}
+      </Button>
       {live.session.state === "interrupted" && (
         <button type="button" className="btn primary" onClick={live.controls.pickUp} disabled={live.saying.state === "sending"}>
           {t("session.pickUp")}
@@ -144,22 +146,32 @@ function ConversationHead({
   return (
     <div className="conversation-head">
       <h2>{t("session.conversation")}</h2>
-      <div className="conversation-view" role="group" aria-label={t("session.showAlso")}>
-        <span className="conversation-also" aria-hidden="true">
-          {t("session.showAlso")}
-        </span>
-        {(["verdicts", "actions"] as const).map((part) => (
-          <a key={part} className={view[part] ? "chip on" : "chip"} href={toggle(part)} role="switch" aria-checked={view[part]}>
-            <Icon name={view[part] ? "check" : "plus"} />
-            {t(`session.show.${part}`)}
-          </a>
-        ))}
-        <a className="btn sm" href={hrefTo(path, { ...kept, ...queryOf(view), ...(allOpen ? {} : { open: "all" }) })}>
-          {t(allOpen ? "session.foldAll" : "session.unfoldAll")}
-        </a>
-      </div>
+      <span className="conversation-also" aria-hidden="true">
+        {t("session.showAlso")}
+      </span>
+      <Toggles
+        label={t("session.showAlso")}
+        items={(["verdicts", "actions"] as const).map((part) => ({ label: t(`session.show.${part}`), href: toggle(part), on: view[part] }))}
+      />
+      <Button size="sm" href={hrefTo(path, { ...kept, ...queryOf(view), ...(allOpen ? {} : { open: "all" }) })}>
+        {t(allOpen ? "session.foldAll" : "session.unfoldAll")}
+      </Button>
     </div>
   );
+}
+
+/**
+ * The state of a session, at the head of its meta line: how long it has gone on while it goes on, its failures once
+ * it ended with some, its state otherwise.
+ */
+function StateMark({ live }: { readonly live: LiveSession }): ReactNode {
+  const { session } = live;
+  const state = stateOf(session);
+  if (session.state === "running")
+    return <span className="session-live">{`${state.label} · ${durationText(Date.parse(session.lastEventAt) - Date.parse(session.openedAt))}`}</span>;
+  const failed = session.result?.tests.filter(({ verdict }) => verdict === "failed").length ?? 0;
+  if (failed > 0) return <OutcomeBadge outcome="failed">{statusCount("failed", failed)}</OutcomeBadge>;
+  return <Status tone={state.tone}>{state.label}</Status>;
 }
 
 /**
@@ -185,16 +197,16 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
   const ending = endingOf(live);
   const { phases } = conversationOf(turnsOf(frame.shown), ending);
   const title = t("session.title", { day: dayText(session.openedAt), hour: hourText(session.openedAt) });
-  const state = stateOf(session);
   return (
     <Page
       crumbs={[{ label: project }, { label: t("console.titles.entry"), href: hrefTo("/agent") }, { label: title }]}
-      title={
-        <>
-          {title} <Status tone={state.tone}>{state.label}</Status>
-        </>
+      title={title}
+      hint={
+        <span className="session-meta">
+          <StateMark live={live} />
+          {session.request !== undefined && <span className="session-request">{session.request}</span>}
+        </span>
       }
-      hint={session.request === undefined ? undefined : <span className="session-request">{session.request}</span>}
       actions={<Actions route={route} live={live} />}
     >
       <div className="session">
@@ -203,6 +215,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
         )}
         {!playback.following && <ReplayBar live={live} />}
         <SessionSummary live={live} phases={phases} />
+        {script.stage === "ended" && <FailureCall session={session} />}
         <ConversationHead path={path} view={view} kept={kept} allOpen={allOpen} />
         {followed !== undefined && (
           <a

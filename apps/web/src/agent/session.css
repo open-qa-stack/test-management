@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: var(--gap-turn);
   width: 100%;
-  max-width: var(--column);
+  max-width: var(--column-thread);
   min-width: 0;
 }
 
@@ -170,31 +170,46 @@
   margin-top: var(--gap-pass);
 }
 
-/* What was asked, under the title: two lines at most, the rest in its bubble at the head of the conversation. */
+/* The line under the title: the state of the session, then what was asked, on one line its bubble opens whole. */
+.session-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+/* A phone keeps to the state: the request opens the conversation. */
 .session-request {
-  display: -webkit-box;
+  display: none;
+  min-width: 0;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A session that goes on says it in the primary colour, led by a dot, with how long it has gone on. */
+.session-live {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--primary);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.session-live::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: currentColor;
 }
 
 /*
- * The summary of a session: a card whose facts sit side by side, two by two on a phone, over the line of the state
- * of its phases; a banner opens it when the session stopped without ending or lost its stream.
+ * The summary of a session, a card: its figures side by side, two by two on a phone, over the line of the state of
+ * its phases; a banner opens it when the session stopped without ending or lost its stream.
  */
-.summary {
-  overflow: hidden;
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--elevation-rest);
-}
-
-.summary.live {
-  border-color: var(--primary-line);
-}
-
 .summary-banner {
   display: flex;
   gap: var(--space-3);
@@ -235,66 +250,34 @@
 .summary-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
+  gap: var(--space-4) 0;
+  padding: var(--space-5) var(--space-5) 0;
 }
 
-.summary-fact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3) var(--pad);
-  border-bottom: var(--hairline) solid var(--line-soft);
+/* On a phone, a figure that opens a row of two stands on the edge of the card. */
+.summary-facts > .oq-stat-flush:nth-child(odd) {
+  padding-left: var(--hairline);
+  border-left: 0;
 }
 
-.summary-fact:nth-child(odd) {
-  border-right: var(--hairline) solid var(--line-soft);
-}
-
-.summary-fact dt {
-  color: var(--text-3);
-  font-size: var(--type-small);
-  line-height: var(--leading-small);
-}
-
-.summary-fact dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-  min-width: 0;
-  margin: 0;
-}
-
-.summary-value {
-  min-width: 0;
-  font-size: var(--type-title);
-  font-weight: var(--weight-strong);
-  line-height: var(--leading-title);
-}
-
-.summary-detail {
-  color: var(--text-2);
-  font-size: var(--type-small);
-  line-height: var(--leading-small);
-}
-
+/* The branch of the tests, set as code, which the button beside it copies. */
 .summary-branch {
-  display: block;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-1-5);
   font-size: var(--type-small);
   font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  line-height: var(--leading-small);
+}
+
+.summary-branch code {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.summary-fact dd:has(.summary-branch) {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.summary-fact .copy-button {
-  flex: none;
 }
 
 .copy-state.failed {
@@ -303,14 +286,16 @@
   font-size: var(--type-small);
 }
 
-/* The line of the state of the phases: each with its mark, on as many lines as it takes. */
+/* The line of the state of the phases, under a hairline: each with its mark, on as many lines as it takes. */
 .phase-line {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: var(--space-3) var(--pad);
+  margin: var(--space-4) var(--space-5) var(--space-5);
+  padding: var(--space-3) 0 0;
+  border-top: var(--hairline) solid var(--line-soft);
   list-style: none;
+  color: var(--text-2);
   font-size: var(--type-small);
   line-height: var(--leading-small);
 }
@@ -318,7 +303,7 @@
 .phase-line li {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
 }
 
 .phase-line .current {
@@ -331,28 +316,49 @@
   font-weight: var(--weight-medium);
 }
 
-/* The mark of the state of a phase: a tick in a soft circle once it is done, a pause once it stopped without ending. */
+/* The mark of the state of a phase: a tick, a ticked circle at the head of its row, a pause once it stopped without ending. */
 .phase-mark {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-pill);
-  background: var(--ok-soft);
   color: var(--ok);
 }
 
 .phase-mark.interrupted {
-  background: var(--warn-soft);
   color: var(--warn);
 }
 
-.phase-line .phase-mark {
-  width: auto;
-  height: auto;
-  background: none;
+/*
+ * What a session that ended with failures calls for: the mark that tells failures, what failed in a sentence, and the
+ * ways to the tests, the review first.
+ */
+.failure-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.failure-call-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-3);
+}
+
+.failure-call-text b {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.failure-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* The head of the conversation: its title, then what it shows besides what is said and the way to open every phase. */
@@ -360,45 +366,44 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  padding-top: var(--space-1-5);
 }
 
 .conversation-head h2 {
+  flex: 1 1 auto;
   margin: 0;
-  font-size: var(--type-heading);
-  line-height: var(--leading-heading);
+  font-size: var(--type-reading);
+  line-height: var(--leading-reading);
 }
 
-.conversation-view {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
+/* A phone keeps to the switches, which name what they show. */
 .conversation-also {
+  display: none;
   color: var(--text-3);
   font-size: var(--type-small);
 }
 
-.conversation-view .chip,
-.conversation-view .btn {
-  min-height: var(--tap);
+.conversation-head .oq-button-sm {
+  min-height: max(var(--tap), var(--control-sm));
 }
 
-/* The phases stand apart from what opened the session. */
-.thread > :not(.phase) + .phase {
+/* The phases stand apart from what opened the session, in a card whose rows run to its sides but for an inset. */
+.thread > :not(.phase) + .oq-card {
   margin-top: var(--gap-row);
 }
 
-/* A phase of the session: a line of the thread, set apart from the one before by a hairline, which unfolds on its turns. */
-.phase {
-  border-top: var(--hairline) solid var(--line);
+.phases {
+  padding: 0 var(--space-4);
 }
 
-.phase.current > summary .phase-what b {
-  color: var(--text);
+/* A phase of the session: a row of the card, set apart from the one before by a hairline, which unfolds on its turns. */
+.phase + .phase {
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.phase.current > summary .phase-title {
+  color: var(--primary);
 }
 
 .phase.interrupted > summary {
@@ -407,9 +412,9 @@
 
 .phase > summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2);
   min-height: var(--row);
   padding: var(--space-3) 0;
   cursor: pointer;
@@ -420,34 +425,39 @@
   display: none;
 }
 
-.phase > summary:hover {
-  background: var(--surface-soft);
-}
-
+/* The title of a phase, then what came of it on the rest of the line. */
 .phase-what {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
 
-.phase-result {
-  color: var(--text-2);
+.phase-title {
+  flex: none;
+  font-weight: var(--weight-strong);
 }
 
-.phase-at {
-  grid-column: 2;
+.phase-result {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-3);
   font-size: var(--type-small);
   line-height: var(--leading-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-at {
+  color: var(--text-3);
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .phase > summary > svg {
-  grid-column: 3;
-  grid-row: 1;
-  color: var(--text-3);
+  color: var(--field-line);
   transform: rotate(-90deg);
 }
 
@@ -455,11 +465,12 @@
   transform: none;
 }
 
+/* The turns of a phase start under its title, past its mark. */
 .phase-turns {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--space-2) 0 var(--space-6) var(--space-6);
+  padding: var(--space-1-5) 0 var(--space-5);
 }
 
 /* The end of the session, which the console keeps in view while a run writes: under the composer when there is one, so that the thread ends over it. */
@@ -496,7 +507,7 @@
   flex-direction: column;
   gap: var(--gap-line);
   margin-top: auto;
-  padding: var(--space-2) 0 max(var(--space-3), env(safe-area-inset-bottom));
+  padding: var(--space-3) 0 max(var(--space-5), env(safe-area-inset-bottom));
   background: var(--sheet);
 }
 
@@ -505,34 +516,25 @@
   margin-top: calc(-1 * (var(--gap-turn) + var(--hairline)));
 }
 
-/* The frame of the message: a panel raised over the thread, whose button takes the radius its padding leaves. */
+/* The frame of the message: a sheet raised over the thread, its field over the bar of the keys and of the button that sends. */
 .composer-field {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding: var(--inset-panel);
-  border: var(--hairline) solid var(--field-line);
-  border-radius: var(--radius-panel);
+  flex-direction: column;
+  border-radius: var(--radius-sheet);
   background: var(--surface);
-  box-shadow: var(--elevation-raised);
+  box-shadow: var(--elevation-sheet);
 }
 
 /* The frame shows the focus of its field, which has no outline of its own. */
 .composer-field:focus-within {
-  border-color: var(--primary);
-  box-shadow: var(--halo);
+  box-shadow: var(--elevation-sheet), var(--halo);
 }
 
-/*
- * At 16 px a phone does not zoom on the field when it takes the focus. One line stands as high as the button
- * beside it, its text on the middle of that button; where a browser can, the field grows with what is written.
- */
+/* At 16 px a phone does not zoom on the field when it takes the focus; where a browser can, the field grows with what is written. */
 .composer textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control);
+  min-height: calc(var(--leading-reading) + var(--space-4) + var(--space-1-5));
   max-height: calc(8 * var(--leading-reading));
-  padding: calc((var(--control) - var(--leading-reading)) / 2) var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-1-5);
   border: 0;
   outline: 0;
   background: transparent;
@@ -548,6 +550,20 @@
   opacity: 1;
 }
 
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1-5);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+/* The keys that send, which a phone has none of. */
+.composer-keys {
+  display: none;
+  gap: var(--space-1);
+}
+
 .composer-refused {
   margin: 0;
   padding: 0 var(--pad);
@@ -559,13 +575,13 @@
 /* What the person asked: a bubble at the right, as in a conversation, which keeps the lines the person wrote. */
 .request {
   align-self: flex-end;
-  max-width: min(88%, var(--measure));
-  padding: var(--space-3) var(--pad);
-  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-inner) var(--radius-panel);
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sheet) var(--radius-sheet) var(--radius-inner) var(--radius-sheet);
   background: var(--text);
   color: var(--on-brand);
-  font-size: var(--type-reading);
-  line-height: var(--leading-reading);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -604,7 +620,8 @@
   overflow-wrap: anywhere;
 }
 
-/* What the person said since, and under it where that message is, under the text of the bubble. */
+/* What the person asked, and said since, each with who said it and when, or where that message is, under the bubble. */
+.asked,
 .sent {
   display: flex;
   flex-direction: column;
@@ -613,10 +630,9 @@
 }
 
 .sent-status {
-  padding-right: var(--pad);
   color: var(--text-3);
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
 }
 
 /*
@@ -626,8 +642,14 @@
 .turn {
   display: grid;
   grid-template-columns: var(--picture) minmax(0, 1fr);
-  gap: var(--gap-row) var(--space-3);
+  gap: var(--gap-line) var(--space-3);
   align-items: start;
+}
+
+/* The picture of an agent stands on the line of its name. */
+.turn > .oq-monogram {
+  justify-self: center;
+  margin-top: var(--hairline);
 }
 
 .turn-body {
@@ -638,14 +660,18 @@
   grid-column: 2;
 }
 
-/* The time of a turn ends where the times of the cards and of the actions do. */
+/* The name of the agent, then the time of its turn beside it. */
 .turn-body > .turn-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   min-width: 0;
-  min-height: var(--picture);
-  padding-right: var(--pad);
+}
+
+.turn-head .turn-at {
+  margin-left: 0;
+  font-family: var(--font);
+  font-size: var(--type-meta);
 }
 
 /*
@@ -657,8 +683,8 @@
   display: inline-flex;
   align-items: center;
   min-width: var(--tap);
-  min-height: max(var(--picture), var(--tap));
-  margin-block: calc((var(--picture) - max(var(--picture), var(--tap))) / 2);
+  min-height: max(var(--leading-body), var(--tap));
+  margin-block: calc((var(--leading-body) - max(var(--leading-body), var(--tap))) / 2);
   border-radius: var(--radius-inner);
   color: var(--text);
   font-weight: var(--weight-strong);
@@ -692,7 +718,6 @@
 }
 
 /* What is read at length keeps to a line the eye follows back without losing its place. */
-.turn-text,
 .thinking-text,
 .verdict-text,
 .brief-text {
@@ -710,8 +735,7 @@
 
 .turn-text {
   margin: 0;
-  font-size: var(--type-reading);
-  line-height: var(--leading-reading);
+  color: var(--text-2);
   white-space: pre-wrap;
 }
 
@@ -1755,31 +1779,27 @@ html:has(.look-panel) {
 }
 
 @media (min-width: 720px) {
+  .composer-keys {
+    display: inline-flex;
+  }
+
+  .summary-facts > .oq-stat-flush:nth-child(odd):not(:first-child) {
+    padding-left: var(--space-4);
+    border-left: var(--hairline) solid var(--line-soft);
+  }
+
+  /* The figures stand in one row, the branch the widest, the tests wider than the duration and the work. */
   .summary-facts {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    grid-auto-flow: column;
+    grid-template-columns: 1.2fr 1fr 1fr 1.3fr;
   }
 
-  .summary-fact,
-  .summary-fact:nth-child(odd) {
-    border-right: var(--hairline) solid var(--line-soft);
+  .phase-turns {
+    padding-left: var(--space-6);
   }
 
-  .summary-fact:last-child {
-    border-right: 0;
-  }
-
-  .phase > summary {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-  }
-
-  .phase-at {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .phase > summary > svg {
-    grid-column: 4;
+  .session-request,
+  .conversation-also {
+    display: revert;
   }
 
   .session-bar {
@@ -1803,10 +1823,6 @@ html:has(.look-panel) {
 
   .playback-progress ~ .btn {
     margin-left: 0;
-  }
-
-  .turn-head .turn-role {
-    display: block;
   }
 
   .result-card {

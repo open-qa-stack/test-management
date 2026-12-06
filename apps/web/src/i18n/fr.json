@@ -197,7 +197,7 @@
     "holdAgents": "Mettre les agents en pause",
     "releaseAgents": "Laisser reprendre les agents",
     "reconnecting": "connexion au flux interrompue, nouvelle tentative…",
-    "replay": "Rejouer",
+    "replay": "Rejouer pas à pas",
     "pause": "Pause",
     "resume": "Reprendre",
     "nextVerdict": "Aller au prochain verdict",
@@ -207,7 +207,7 @@
     "backToLive": "Revenir au direct",
     "showAll": "Tout afficher",
     "unfollow": "Ne plus suivre {{name}}",
-    "title": "Session du {{day}}, {{hour}}",
+    "title": "Session du {{day}} à {{hour}}",
     "pickUp": "Reprendre la session",
     "pickUpText": "Reprends là où la session s’est arrêtée.",
     "conversation": "Conversation",
@@ -217,7 +217,16 @@
       "actions": "Actions"
     },
     "unfoldAll": "Tout déplier",
-    "foldAll": "Tout replier"
+    "foldAll": "Tout replier",
+    "failures": {
+      "title_one": "{{count}} test échoue au premier passage",
+      "title_other": "{{count}} tests échouent au premier passage",
+      "note": "Le bilan, au bas de la conversation, dit pourquoi chacun a échoué.",
+      "see": "Voir les tests échoués",
+      "review_one": "Relire le test",
+      "review_other": "Relire les {{count}} tests"
+    },
+    "you": "Vous · {{at}}"
   },
   "speakers": {
     "user": {
@@ -299,7 +308,8 @@
     "toolFailed": "Une action de l’agent n’a pas abouti",
     "summary": "Bilan",
     "otherCount_one": "{{count}} sans verdict",
-    "otherCount_other": "{{count}} sans verdict"
+    "otherCount_other": "{{count}} sans verdict",
+    "phases": "Phases de la session"
   },
   "count": {
     "sources_one": "{{count}} source",
@@ -2156,7 +2166,7 @@
   },
   "summary": {
     "label": "Bilan de la session",
-    "tests": "Tests clos par le harnais",
+    "tests": "Tests clos",
     "duration": "Durée",
     "work": "Travail des agents",
     "branch": "Branche du dépôt de tests",
@@ -2169,7 +2179,11 @@
     "planned_one": "sur {{count}} planifié",
     "planned_other": "sur {{count}} planifiés",
     "level": "Niveau",
-    "rank": "{{rank}} sur {{count}}"
+    "rank": "{{rank}} sur {{count}}",
+    "actionsWord_one": "action",
+    "actionsWord_other": "actions",
+    "workNote_one": "action · {{requests}} requêtes au modèle",
+    "workNote_other": "actions · {{requests}} requêtes au modèle"
   },
   "phases": {
     "label": "État des phases",

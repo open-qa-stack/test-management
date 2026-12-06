@@ -62,10 +62,10 @@ describe("the console in English", () => {
   it("tells a session that ended: its summary, its conversation, its plan, its verdicts and its composer", async () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?actions=on"), live: liveOf(COMPLETED), project: "p" }));
-    assert.match(text, /^Agent p \/ Agent \/ Session of Nov 15, 2:44 PM Session of Nov 15, 2:44 PM Passed Replay /);
+    assert.match(text, /^Agent p \/ Agent \/ Session of Nov 15 at 2:44 PM Session of Nov 15 at 2:44 PM Replay step by step Passed /);
     assert.match(
       text,
-      /Tests the harness closed 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions 50 requests to the model Branch of the test repository \S+ /,
+      /Closed tests 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions · 50 requests to the model Branch of the test repository \S+ /,
     );
     assert.match(text, /Conversation Also show Verdicts Actions Unfold all /);
     assert.match(text, /Your request: .* Harness hands over to Planner /);
@@ -75,13 +75,13 @@ describe("the console in English", () => {
     assert.match(text, /Harness automatic check refused PLAN-ELEMENT .* Read more Page at that moment /);
     assert.match(text, /Verdict of the run: 1 test 1 passed Passed Rechercher un client par son nom Every attempt passed\./);
     assert.match(text, /Writing a test search Writer writes and runs the Playwright tests /);
-    assert.match(text, /Tell the agents what to do next: correct a test, add a scenario… Continue$/);
+    assert.match(text, /Tell the agents what to do next: correct a test, add a scenario… ⌘ ↵$/);
   });
 
   it("asks before it stops a session that goes on", async () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?stop=ask"), live: liveOf(RUNNING), project: "p" }));
-    assert.match(text, /Live Watch the browser Pause the agents Stop the session .*Stop this session\? Its agents stop as soon as they hand over/);
+    assert.match(text, /Watch the browser Pause the agents Stop the session Live · .*Stop this session\? Its agents stop as soon as they hand over/);
     assert.match(text, /Cancel Stop the session Writer is working · /);
   });
 
