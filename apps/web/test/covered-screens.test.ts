@@ -429,7 +429,7 @@ describe("the code of the console is covered in full", () => {
       await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
       assert.equal(await overflowOf(page), 0);
       assert.deepEqual(await tooSmallOf(page), []);
-      await page.getByRole("link", { name: "2 tests" }).click();
+      await page.getByRole("link", { name: "2 tests", exact: true }).click();
       await page.getByRole("link", { name: /A quote expires after thirty days/ }).waitFor();
       assert.equal(await overflowOf(page), 0);
       assert.deepEqual(await tooSmallOf(page), []);
