@@ -47,15 +47,119 @@
   color: var(--ko);
 }
 
-.campaign-row,
 .campaign-result {
   min-height: var(--tap);
 }
 
-.campaign-row-side {
+/* The campaigns, as a table that reads as cards on a phone, as one from a desktop. */
+.campaigns-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.campaigns-table thead {
+  display: none;
+}
+
+.campaigns-table tr {
   display: grid;
-  justify-items: end;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1-5) var(--space-3);
+  padding: var(--space-3-5) var(--space-5);
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.campaigns-table tbody tr:first-child {
+  border-top: 0;
+}
+
+.campaigns-table td:first-child,
+.campaigns-table td:nth-child(5) {
+  grid-column: 1 / -1;
+}
+
+.campaign-row-environment,
+.campaign-row-tests {
+  display: none;
+}
+
+.campaign-row-name {
+  display: block;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.campaign-row-name:hover {
+  color: var(--primary);
+}
+
+.campaign-row-when,
+.campaign-row-note {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.campaign-row-verdict {
+  text-align: right;
+}
+
+.campaign-row-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.campaign-row-progress .campaign-bar {
+  width: 100%;
+  height: var(--space-1-5);
+}
+
+@media (min-width: 960px) {
+  .campaigns-table thead {
+    display: table-header-group;
+  }
+
+  .campaigns-table tr {
+    display: table-row;
+  }
+
+  .campaign-row-environment,
+  .campaign-row-tests {
+    display: table-cell;
+  }
+
+  .campaigns-table th,
+  .campaigns-table td {
+    padding: var(--space-3-5) var(--space-2-5);
+    border-top: var(--hairline) solid var(--line-soft);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .campaigns-table th {
+    padding-block: var(--space-4) var(--space-2-5);
+    border-top: 0;
+    color: var(--text-3);
+    font-size: var(--type-small);
+    font-weight: var(--weight-regular);
+  }
+
+  .campaigns-table th:first-child,
+  .campaigns-table td:first-child {
+    padding-left: var(--space-5);
+  }
+
+  .campaigns-table th:last-child,
+  .campaigns-table td:last-child {
+    padding-right: var(--space-5);
+    text-align: right;
+  }
+
+  .campaigns-table td:nth-child(5) {
+    width: var(--column-progress);
+  }
 }
 
 .campaign-facts {
@@ -117,14 +221,6 @@
 
 .verdict-part.not_run {
   background: transparent;
-}
-
-.campaign-row-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
 }
 
 .campaign-progress {
@@ -321,13 +417,6 @@
   padding: var(--space-4) var(--inset);
 }
 
-.campaign-row-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1);
-}
-
 /* What keeps a campaign from passing: the summary under its head, then each failure with its qualification at its right. */
 .campaign-blockers-summary {
   margin: 0;
@@ -388,4 +477,15 @@
   margin: 0;
   color: var(--text-3);
   font-size: var(--type-small);
+}
+
+/* What came of the last launch of a schedule, at the right of its row, in the tone of a failure when one failed. */
+.schedule-last {
+  font-size: var(--type-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.schedule-last:hover {
+  text-decoration: underline;
 }

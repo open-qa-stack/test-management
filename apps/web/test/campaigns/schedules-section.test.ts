@@ -66,13 +66,10 @@ describe("the scheduled launches", () => {
       },
     });
     const text = textOf(html);
+    assert.match(text, /Nuit Tous les jours à 03:12 · Tests sur local · Prochain lancement : .* Dernière : 1 échec sur 3 → Mettre en pause Lundi/);
     assert.match(
       text,
-      /Nuit Tous les jours à 03:12 · Tests sur local · Prochain lancement : .* · Dernière exécution : 1 échec sur 3 tests → Mettre en pause Lundi/,
-    );
-    assert.match(
-      text,
-      /Lundi Le lundi à 05:00 · Campagne Recette 4\.2 · En pause · Rien lancé le .*: A session runs its tests\. · Dernière exécution : 0 échec sur 2 tests → Reprendre/,
+      /Lundi Le lundi à 05:00 · Campagne Recette 4\.2 · En pause · Rien lancé le .*: A session runs its tests\. Dernière : 0 échec sur 2 → Reprendre/,
     );
     assert.match(text, /Tout Tous les jours à 03:12 · Campagne supprimée · /);
     assert.match(text, /Sans environnement Tous les jours à 03:12 · Tous les tests · /);

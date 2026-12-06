@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import type { CampaignDetails, CampaignList } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../../src/api/polled-state.ts";
 import { campaignHref, declaredEnvironments } from "../../src/campaigns/campaigns-paths.ts";
-import { CampaignsScreen, type PlanningState } from "../../src/campaigns/campaigns-screen.tsx";
+import { CampaignsScreen, isCampaignStatus, type PlanningState } from "../../src/campaigns/campaigns-screen.tsx";
 import { linksOf, render, textOf } from "../render.ts";
 import { OVERVIEWS } from "./campaigns-fixture.ts";
 
@@ -25,13 +25,18 @@ describe("the screen of the campaigns", () => {
     const html = screen({ value: { items: OVERVIEWS } });
     assert.match(
       textOf(html),
-      /^Campagnes Planifier une campagne Les tests que vous choisissez, figés, et ce qu’a donné chacun à chaque lancement\. Tout le dépôt/,
+      /^Campagnes Planifier une campagne Les tests que vous choisissez, figés, et ce qu’a donné chacun à chaque lancement\. En cours 1 Planifiées 1 Campagne État Environnement Tests Avancement Verdict Tout le dépôt créée le 20 nov\.(?: 2026)? Planifiée local 0 test 3 tests choisis Recette 4\.2 créée le 20 nov\.(?: 2026)? En cours local 2 tests 1 \/ 2 joués 1 échec$/,
     );
-    assert.match(textOf(html), /Tout le dépôt local 3 tests choisis Planifiée .* Recette 4\.2 local 1 \/ 2 joués · 1 échoué En cours/);
     // Once a campaign exists, the head of the page leads to the form, which waits in its panel.
-    assert.deepEqual(linksOf(html), ["#/campaigns?panel=plan", campaignHref("c2"), campaignHref("c1")]);
+    assert.deepEqual(linksOf(html), [
+      "#/campaigns?panel=plan",
+      "#/campaigns?status=in_progress",
+      "#/campaigns?status=planned",
+      campaignHref("c2"),
+      campaignHref("c1"),
+    ]);
     assert.doesNotMatch(html, /<form|<dialog/);
-    assert.match(textOf(html), /Planifiée \d+ nov\. .* En cours Échoué/);
+    assert.match(html, /<span class="oq-text-ko">1 échec<\/span>/);
     assert.equal(campaignHref("c1"), "#/campaigns/view?id=c1");
   });
 
@@ -66,10 +71,40 @@ describe("the screen of the campaigns", () => {
     const told = (details: CampaignDetails) => textOf(screen({ value: { items: [{ ...OVERVIEWS[1]!, ...details }] } }));
     assert.match(
       told({ targetVersion: "4.2", startsOn: "2026-12-01", endsOn: "2026-12-05", owner: "QA" }),
-      / local · 4\.2 · du 1 déc\. 2026 au 5 déc\. 2026 · QA 1 \/ 2/,
+      / Recette 4\.2 du 1 au 5 déc\.(?: 2026)? · QA En cours local · 4\.2 2 tests /,
     );
-    assert.match(told({ startsOn: "2026-12-01" }), / local · à partir du 1 déc\. 2026 1 \/ 2/);
-    assert.match(told({ endsOn: "2026-12-05" }), / local · jusqu’au 5 déc\. 2026 1 \/ 2/);
+    assert.match(told({ startsOn: "2026-11-28", endsOn: "2026-12-05" }), / du 28 nov\.(?: 2026)? au 5 déc\.(?: 2026)? En cours /);
+    assert.match(told({ startsOn: "2026-12-01" }), / Recette 4\.2 à partir du 1 déc\.(?: 2026)? En cours /);
+    assert.match(told({ endsOn: "2026-12-05" }), / Recette 4\.2 jusqu’au 5 déc\.(?: 2026)? En cours /);
+  });
+
+  it("narrows the table to the state the address asks, says how far each went, what came of it, and when it was closed", () => {
+    const closed = {
+      ...OVERVIEWS[1]!,
+      id: "c3",
+      status: "closed" as const,
+      closedAt: "2026-11-29T10:00:00.000Z",
+      counts: { passed: 2, failed: 0, flaky: 0, skipped: 0, not_run: 0 },
+    };
+    const table = (status?: "closed") =>
+      textOf(
+        render(
+          createElement(CampaignsScreen, {
+            project: "lakeside-tests",
+            state: { value: { items: [...OVERVIEWS, closed] } },
+            environments: [],
+            planning: { pending: false },
+            onPlan: () => undefined,
+            status,
+          }),
+        ),
+      );
+    assert.match(table(), / Recette 4\.2 clôturée le 29 nov\.(?: 2026)? Clôturée local 2 tests Tout passe$/);
+    assert.match(table(), / Tout le dépôt créée le 20 nov\.(?: 2026)? Planifiée local 0 test 3 tests choisis /);
+    assert.match(table("closed"), /Verdict Recette 4\.2 clôturée le 29 nov\.(?: 2026)? Clôturée local 2 tests Tout passe$/);
+    assert.ok(isCampaignStatus("closed"));
+    assert.ok(!isCampaignStatus("done"));
+    assert.ok(!isCampaignStatus(undefined));
   });
 
   it("plans a campaign from a name and an environment the configuration declares, its tests chosen next", () => {

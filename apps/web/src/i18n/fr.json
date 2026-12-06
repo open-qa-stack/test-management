@@ -1686,6 +1686,25 @@
     "empty": {
       "title": "Aucune campagne pour l’instant",
       "note": "Une campagne rassemble les tests que vous choisissez, figés quand elle est prête. Elle garde le résultat de chacun à chaque lancement."
+    },
+    "closedOn": "clôturée le {{day}}",
+    "createdOn": "créée le {{day}}",
+    "toChoose": "Tests à choisir",
+    "passes": "Tout passe",
+    "filter": "Campagnes à montrer",
+    "views": {
+      "in_progress": "En cours",
+      "ready": "Prêtes",
+      "planned": "Planifiées",
+      "closed": "Clôturées"
+    },
+    "columns": {
+      "name": "Campagne",
+      "status": "État",
+      "environment": "Environnement",
+      "tests": "Tests",
+      "progress": "Avancement",
+      "verdict": "Verdict"
     }
   },
   "schedules": {
@@ -1702,8 +1721,8 @@
     "next": "Prochain lancement : {{date}}",
     "paused": "En pause",
     "refused": "Rien lancé le {{date}} : {{refusal}}",
-    "lastExecution_one": "Dernière exécution : {{count}} échec sur {{total}} tests →",
-    "lastExecution_other": "Dernière exécution : {{count}} échecs sur {{total}} tests →",
+    "lastExecution_one": "Dernière : {{count}} échec sur {{total}} →",
+    "lastExecution_other": "Dernière : {{count}} échecs sur {{total}} →",
     "pause": "Mettre en pause",
     "resume": "Reprendre",
     "remove": "Supprimer",

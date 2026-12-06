@@ -5,6 +5,7 @@ import type { Opening } from "./agent/console-state.ts";
 import type { LiveSession } from "./agent/live-session.ts";
 import { SessionScreen } from "./agent/session-screen.tsx";
 import { CampaignPage } from "./campaigns/campaign-page.tsx";
+import { isCampaignStatus } from "./campaigns/campaigns-screen.tsx";
 import { CampaignsPage } from "./campaigns/campaigns-page.tsx";
 import { ApplicationsPage } from "./applications/applications-page.tsx";
 import { ConfigurationPage } from "./configuration/configuration-page.tsx";
@@ -261,7 +262,13 @@ function Screen(props: ConsoleProps): ReactNode {
     case "test":
       return <TestPage key={shown.path} project={name} path={shown.path} route={route} />;
     case "campaigns":
-      return <CampaignsPage project={name} panel={route.query["panel"] === "plan" || route.query["panel"] === "schedule" ? route.query["panel"] : undefined} />;
+      return (
+        <CampaignsPage
+          project={name}
+          panel={route.query["panel"] === "plan" || route.query["panel"] === "schedule" ? route.query["panel"] : undefined}
+          status={isCampaignStatus(route.query["status"]) ? route.query["status"] : undefined}
+        />
+      );
     case "campaign":
       return <CampaignPage key={shown.id} project={name} id={shown.id} />;
     case "executions":

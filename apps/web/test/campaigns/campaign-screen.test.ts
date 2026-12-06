@@ -51,7 +51,7 @@ describe("the screen of a campaign", () => {
     const told = { ...RUNNING, objective: "Livrer", targetVersion: "4.2", endsOn: "2026-12-05", owner: "QA" };
     assert.match(
       textOf(screen({ value: { ...PROGRESS, campaign: told } })),
-      /Environnement local · 4\.2 Objectif Livrer Fenêtre jusqu’au 5 déc\. 2026 Responsable QA Planifiée le/,
+      /Environnement local · 4\.2 Objectif Livrer Fenêtre jusqu’au 5 déc\.(?: 2026)? Responsable QA Planifiée le/,
     );
   });
 

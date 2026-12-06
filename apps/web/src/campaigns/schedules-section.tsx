@@ -73,16 +73,15 @@ function ScheduleRow({
           {last?.refusal !== undefined && (
             <span className="campaign-refusal"> · {t("schedules.refused", { date: dateText(last.at), refusal: last.refusal })}</span>
           )}
-          {lastExecution !== undefined && (
-            <>
-              {" · "}
-              <a href={executionHref(lastExecution.id)}>{t("schedules.lastExecution", { count: lastExecution.failed, total: lastExecution.total })}</a>
-            </>
-          )}
         </>
       }
       trailing={
         <>
+          {lastExecution !== undefined && (
+            <a className={lastExecution.failed > 0 ? "schedule-last oq-text-ko" : "schedule-last"} href={executionHref(lastExecution.id)}>
+              {t("schedules.lastExecution", { count: lastExecution.failed, total: lastExecution.total })}
+            </a>
+          )}
           <Button size="sm" onClick={() => onGesture(id, active ? "pause" : "resume")}>
             {active ? t("schedules.pause") : t("schedules.resume")}
           </Button>

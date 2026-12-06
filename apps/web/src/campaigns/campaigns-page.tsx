@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { CAMPAIGN_DETAILS } from "@open-qa-stack/domain/sessions";
+import { CAMPAIGN_DETAILS, type CampaignStatus } from "@open-qa-stack/domain/sessions";
 import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
@@ -7,8 +7,16 @@ import { campaignHref, declaredEnvironments } from "./campaigns-paths.ts";
 import { CampaignsScreen, type PlanningState } from "./campaigns-screen.tsx";
 import { SchedulesPage } from "./schedules-page.tsx";
 
-/** The campaigns of the instance, read again at the pace of the console, with the panels that plan a campaign and schedule a launch, as the address asks. */
-export function CampaignsPage({ project, panel }: { readonly project: string; readonly panel?: "plan" | "schedule" | undefined }): ReactNode {
+/** The campaigns of the instance, read again at the pace of the console, narrowed to a state and with the panels that plan a campaign and schedule a launch, as the address asks. */
+export function CampaignsPage({
+  project,
+  panel,
+  status,
+}: {
+  readonly project: string;
+  readonly panel?: "plan" | "schedule" | undefined;
+  readonly status?: CampaignStatus | undefined;
+}): ReactNode {
   const state = usePolled(() => api.campaigns(), "campaigns");
   const [environments, setEnvironments] = useState<readonly string[]>([]);
   const [tests, setTests] = useState<number>();
@@ -36,7 +44,16 @@ export function CampaignsPage({ project, panel }: { readonly project: string; re
     );
   };
   return (
-    <CampaignsScreen project={project} state={state} environments={environments} tests={tests} planning={planning} onPlan={onPlan} planOpen={panel === "plan"}>
+    <CampaignsScreen
+      project={project}
+      state={state}
+      environments={environments}
+      tests={tests}
+      planning={planning}
+      onPlan={onPlan}
+      planOpen={panel === "plan"}
+      status={status}
+    >
       <SchedulesPage campaigns={state.value?.items ?? []} environments={environments} tests={tests} formOpen={panel === "schedule"} />
     </CampaignsScreen>
   );

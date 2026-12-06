@@ -1686,6 +1686,25 @@
     "empty": {
       "title": "No campaign yet",
       "note": "A campaign gathers the tests you choose, fixed once it is ready. It keeps the result of each at each launch."
+    },
+    "closedOn": "closed on {{day}}",
+    "createdOn": "created on {{day}}",
+    "toChoose": "Tests to choose",
+    "passes": "All pass",
+    "filter": "Campaigns to show",
+    "views": {
+      "in_progress": "In progress",
+      "ready": "Ready",
+      "planned": "Planned",
+      "closed": "Closed"
+    },
+    "columns": {
+      "name": "Campaign",
+      "status": "State",
+      "environment": "Environment",
+      "tests": "Tests",
+      "progress": "Progress",
+      "verdict": "Verdict"
     }
   },
   "schedules": {
@@ -1702,8 +1721,8 @@
     "next": "Next launch: {{date}}",
     "paused": "Paused",
     "refused": "Launched nothing on {{date}}: {{refusal}}",
-    "lastExecution_one": "Latest execution: {{count}} failure out of {{total}} tests →",
-    "lastExecution_other": "Latest execution: {{count}} failures out of {{total}} tests →",
+    "lastExecution_one": "Last: {{count}} failure out of {{total}} →",
+    "lastExecution_other": "Last: {{count}} failures out of {{total}} →",
     "pause": "Pause",
     "resume": "Resume",
     "remove": "Remove",

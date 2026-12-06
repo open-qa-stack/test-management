@@ -72,10 +72,13 @@ export function dayText(iso: string): string {
  * Writes a day of the calendar for the person, the same wherever they are.
  *
  * @param day - The day, in ISO 8601, such as `2026-12-01`.
- * @returns It with its month abbreviated and its year, such as `1 déc. 2026`.
+ * @param now - The moment of writing, whose year goes without saying; the moment of the call by default.
+ * @returns It with its month abbreviated, and its year when it is not that of the moment of writing, such as `1 déc.` or `1 déc. 2025`.
  */
-export function calendarText(day: string): string {
-  return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
+export function calendarText(day: string, now: Date = new Date()): string {
+  const date = new Date(day);
+  const year = date.getUTCFullYear() === now.getFullYear() ? {} : { year: "numeric" as const };
+  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", timeZone: "UTC", ...year }).format(date);
 }
 
 /**
