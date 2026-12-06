@@ -33,6 +33,16 @@ function resultOf(phase: PhaseView, sources: number, tally: string | undefined):
   return phase.family === "summary" ? tally : undefined;
 }
 
+/** A time to the minute, as a line of the thread tells it: `23:52` for `23:52:08`. */
+function minuteOf(at: string): string {
+  return /^\d{2}:\d{2}:\d{2}$/.test(at) ? at.slice(0, 5) : at;
+}
+
+/** When a phase ran, to the minute: one time for a phase of one step, its start and its end otherwise. */
+function spanOf(phase: PhaseView): string {
+  return phase.from === phase.to ? minuteOf(phase.from) : `${minuteOf(phase.from)} → ${minuteOf(phase.to)}`;
+}
+
 /** What a row of a phase needs. */
 export interface PhaseRowProps {
   readonly phase: PhaseView;
@@ -73,7 +83,7 @@ export function PhaseRow({ phase, sources, tally, allOpen, forced, unfolded, onU
           <b className="phase-title">{phaseTitle(phase)}</b>
           {result !== "" && <span className="phase-result">{result}</span>}
         </span>
-        <span className="phase-at">{phase.from === phase.to ? phase.from : `${phase.from} → ${phase.to}`}</span>
+        <span className="phase-at">{spanOf(phase)}</span>
         <Icon name="chevron" />
       </summary>
       <div className="phase-turns">{children}</div>

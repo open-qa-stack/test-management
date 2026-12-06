@@ -35,7 +35,7 @@ import { RefusalGroup } from "./refusal-group.tsx";
 import { stretchesOf, type WorkStretch } from "./work-stretches.ts";
 import { iconOf } from "./tool-icon.ts";
 import { PhaseRow } from "./phase-row.tsx";
-import { conversationOf, type SessionEnding } from "./session-phases.ts";
+import { conversationOf, rowsOf, type SessionEnding } from "./session-phases.ts";
 
 /** What the thread of a session needs. */
 export interface ThreadProps {
@@ -579,7 +579,7 @@ export function Thread(props: ThreadProps): ReactNode {
       {phases.length > 0 && (
         <Card padding="none" label={t("thread.phases")}>
           <div className="phases">
-            {phases.map((phase) => (
+            {rowsOf(phases).map((phase) => (
               <PhaseRow
                 key={phase.key}
                 phase={phase}

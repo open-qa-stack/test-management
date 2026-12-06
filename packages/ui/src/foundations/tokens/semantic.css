@@ -170,6 +170,8 @@
   --column: 848px;
   /* The column of the thread of a session, under its summary. */
   --column-thread: 904px;
+  /* The column of the thread of a session while its agents work, alone and centred on the page. */
+  --column-live: 780px;
   /* The narrower column of a page that asks one thing, as the entry of the agent. */
   --column-narrow: 760px;
   --drawer: clamp(420px, 38vw, 560px);

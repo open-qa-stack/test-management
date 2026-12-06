@@ -15,6 +15,12 @@
   min-width: 0;
 }
 
+/* While its agents work, the thread reads alone, in a narrower column centred on the page. */
+.session-working {
+  max-width: var(--column-live);
+  margin-inline: auto;
+}
+
 /*
  * The bar of a session: its state and its facts, or the controls of its replay. A panel, whose buttons take the
  * radius its padding leaves; what it reads as text is set in as the text of a card is.

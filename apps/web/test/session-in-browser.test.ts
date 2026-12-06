@@ -180,7 +180,7 @@ describe("what an agent had before its eyes", () => {
   /** The eye of the action that opened the page of the application. */
   const EYE = "A: A ouvert / dans customer-management — voir la page consultée";
 
-  it("is closed by default: a session is its thread alone, in one column that starts where the title of the page does", async () => {
+  it("is closed by default: a session whose agents work is its thread alone, in one column centred under the title, which fills a phone", async () => {
     for (const width of [390, 1440]) {
       const page = await app().open(width, SESSION, new PlayedInstance().api);
       try {
@@ -190,12 +190,19 @@ describe("what an agent had before its eyes", () => {
         const thread = await page.locator(".thread").boundingBox();
         const title = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(thread !== null && title !== null);
-        assert.ok(thread.width <= 904, `${width}: a column of ${thread.width} px`);
+        assert.ok(thread.width <= 780, `${width}: a column of ${thread.width} px`);
         const edges = await page
           .locator('[aria-label="Bilan de la session"], .conversation-head, .composer')
           .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
-        assert.deepEqual(edges, [title.x, title.x, title.x], `${width}: one left edge`);
-        assert.equal(thread.x, title.x, `${width}: the thread starts where the title does`);
+        assert.deepEqual(edges, [thread.x, thread.x, thread.x], `${width}: one left edge`);
+        const [left, right] = await page.locator(".session").evaluate((column) => {
+          const outer = column.parentElement!.getBoundingClientRect();
+          const style = getComputedStyle(column.parentElement!);
+          const inner = column.getBoundingClientRect();
+          return [inner.left - outer.left - parseFloat(style.paddingLeft), outer.right - parseFloat(style.paddingRight) - inner.right];
+        });
+        assert.ok(Math.abs(left! - right!) <= 1, `${width}: centred, ${left} px then ${right} px`);
+        if (width === 390) assert.equal(thread.x, title.x, "390: the thread starts where the title does");
         assert.equal(await overflowOf(page), 0, `${width}`);
       } finally {
         await page.close();
@@ -322,21 +329,22 @@ describe("what an agent had before its eyes", () => {
 
 describe("the thread of a session", () => {
   it("follows an agent from its name in the thread, which then shows that agent alone, until its chip is pressed", async () => {
-    const page = await app().open(390, SESSION, new PlayedInstance().api);
+    // The planner only reasons, which the conversation tells among the actions.
+    const page = await app().open(390, `${SESSION}?actions=on`, new PlayedInstance().api);
     try {
       const thread = page.getByRole("region", { name: "Fil de la session" });
       await thread.getByText("I write the test now.").waitFor();
       await thread.getByRole("link", { name: "Planificateur : ne voir que cet agent" }).click();
       const chip = page.getByRole("link", { name: "Ne plus suivre Planificateur" });
       await chip.waitFor();
-      assert.equal(new URL(page.url()).hash, `${SESSION}?agent=planner`);
+      assert.equal(new URL(page.url()).hash, `${SESSION}?actions=on&agent=planner`);
       assert.deepEqual(await thread.locator(".turn-agent").allInnerTexts(), ["Planificateur"]);
       assert.equal(await thread.getByText("I write the test now.").count(), 0);
       assert.equal(await thread.getByRole("link", { name: "Planificateur : voir tous les agents" }).count(), 1);
       assert.deepEqual(await tooSmallOf(page), []);
       await chip.click();
       await thread.getByText("I write the test now.").waitFor();
-      assert.equal(new URL(page.url()).hash, SESSION);
+      assert.equal(new URL(page.url()).hash, `${SESSION}?actions=on`);
       assert.deepEqual(await thread.locator(".turn-agent").allInnerTexts(), ["Planificateur", "Rédacteur"]);
     } finally {
       await page.close();
