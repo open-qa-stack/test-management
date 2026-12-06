@@ -691,8 +691,12 @@ describe("criterion 12 — the base of the test repository", () => {
         { name: "desk-journeys", testDir: "journeys/desk", use: { baseURL: "http://desk.test" } },
         { name: "desk-api", testDir: "tests/desk/tests/api", use: { baseURL: "http://seen-from-the-container:3030/api/", extraHTTPHeaders: {} } },
       ]);
+      // A journey reads the address of each other application it goes through, given or taken from oqas.json.
+      assert.equal(process.env[baseUrlVariable("shop")], "http://shop.test");
+      assert.equal(process.env[baseUrlVariable("back-office")], "http://seen-from-the-container:3020");
     } finally {
       delete process.env["OQAS_ENVIRONMENT"];
+      for (const id of ["shop", "ledger", "desk"]) delete process.env[baseUrlVariable(id)];
       delete process.env[baseUrlVariable("back-office")];
       delete process.env[apiUrlVariable("desk")];
       delete process.env["LEDGER_KEY"];

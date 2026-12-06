@@ -71,6 +71,8 @@ export default defineConfig({
     // A test of the screens that prepares its data through the API reads its address here, wherever it runs.
     if (api !== undefined) process.env[variable("OQAS_API_URL", application.id)] = api;
     const baseURL = process.env[variable("OQAS_BASE_URL", application.id)] ?? baseOf(env);
+    // A journey opens each other application it goes through on its base address, read here when the tests run by hand.
+    if (baseURL !== undefined) process.env[variable("OQAS_BASE_URL", application.id)] = baseURL;
     return [
       { name: application.id, testDir, testIgnore: join(testDir, "api", "**"), use: { baseURL } },
       // The journeys that start in the application: its page is theirs, and each other application they go through has a tab of its own.
