@@ -26,6 +26,16 @@ export interface CountedTable {
   readonly after: number;
 }
 
+/** What a cleanup did when it ran for real: kept only when every table is back to the counts it was compared with. */
+export interface AppliedCleanup {
+  /** Whether it was committed; rolled back when not. */
+  readonly committed: boolean;
+  /** How many rows each statement deleted or updated, in order. */
+  readonly rows: readonly number[];
+  /** Each table that did not hold the rows of the baseline once the statements ran: empty when committed. */
+  readonly drift: readonly CountedTable[];
+}
+
 /** How many rows each table of a database holds, by `schema.table`. */
 export type TableCounts = ReadonlyMap<string, number>;
 
@@ -106,26 +116,51 @@ export class CleanupTransaction {
       }
       const after = await counts(connection, watched);
       const tables = watched.map((table, k) => ({ table, before: before[k]!, after: after[k]! })).filter((counted) => counted.before !== counted.after);
-      if (baseline === undefined) return { statements: tried, tables };
-      const compared = [...baseline.keys()];
-      const now = await counts(connection, compared);
-      const drift = compared.map((table, k) => ({ table, before: baseline.get(table)!, after: now[k]! })).filter((counted) => counted.before !== counted.after);
-      return { statements: tried, tables, drift };
+      return baseline === undefined ? { statements: tried, tables } : { statements: tried, tables, drift: await drifted(connection, baseline) };
+    });
+  }
+
+  /**
+   * Runs the statements for real, then keeps what they did only when every table holds the rows of the baseline.
+   *
+   * @remarks
+   * The statements and the counts run in one transaction: it is committed when no table drifted from the baseline,
+   * such as rows another run wrote meanwhile or rows the cleanup should not have touched, and rolled back otherwise.
+   *
+   * @param statements - The statements, read by `cleanupStatement`, in order.
+   * @param baseline - The counts of every table before the tests ran.
+   * @returns What they did, and whether it was kept.
+   * @throws Error when the database cannot be reached or refuses a statement, which it says; nothing is kept then.
+   */
+  public async apply(statements: readonly CleanupStatement[], baseline: TableCounts): Promise<AppliedCleanup> {
+    return this.transaction("BEGIN", async (connection) => {
+      const rows: number[] = [];
+      for (const statement of statements) rows.push((await connection.query(`${statement.sql} RETURNING 1`)).rows.length);
+      const drift = await drifted(connection, baseline);
+      return { value: { committed: drift.length === 0, rows, drift }, commit: drift.length === 0 };
     });
   }
 
   /** Runs some work in a transaction it opens with `begin`, then rolls back, whatever the work did. */
   private async rolledBack<T>(begin: string, work: (connection: PgConnection) => Promise<T>): Promise<T> {
+    return this.transaction(begin, async (connection) => ({ value: await work(connection), commit: false }));
+  }
+
+  /** Runs some work in a transaction it opens with `begin`, then commits when the work says so, and rolls back otherwise or when it fails. */
+  private async transaction<T>(begin: string, work: (connection: PgConnection) => Promise<{ value: T; commit: boolean }>): Promise<T> {
     const connection = this.connect(this.connectionString());
     try {
       await connection.connect();
       await connection.query(begin);
+      let ended = "ROLLBACK";
       try {
         await connection.query(`SET LOCAL statement_timeout = ${DATABASE_TIMEOUT_MS}`);
         await connection.query(`SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`);
-        return await work(connection);
+        const { value, commit } = await work(connection);
+        if (commit) ended = "COMMIT";
+        return value;
       } finally {
-        await connection.query("ROLLBACK");
+        await connection.query(ended);
       }
     } catch (failure) {
       throw new Error(`The database failed: ${describe(failure)}.`, { cause: failure });
@@ -146,6 +181,13 @@ async function referencing(connection: PgConnection, written: readonly string[])
   const tables = [...new Set(written)];
   for (let k = 0; k < tables.length; k++) for (const table of referencedBy.get(tables[k]!) ?? []) if (!tables.includes(table)) tables.push(table);
   return tables;
+}
+
+/** Each table of the baseline that does not hold as many rows now, `before` being the baseline. */
+async function drifted(connection: PgConnection, baseline: TableCounts): Promise<CountedTable[]> {
+  const compared = [...baseline.keys()];
+  const now = await counts(connection, compared);
+  return compared.map((table, k) => ({ table, before: baseline.get(table)!, after: now[k]! })).filter((counted) => counted.before !== counted.after);
 }
 
 /** How many rows each table holds. */

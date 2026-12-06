@@ -15,6 +15,7 @@ import {
   type LaunchProgress,
   type LaunchRequest,
   type ResolvedConfig,
+  type ReviewCatalogStorePort,
   type TestLaunch,
 } from "@open-qa-stack/domain";
 import { PinnedRun } from "@open-qa-stack/harness";
@@ -22,6 +23,7 @@ import type { Configuration } from "../configuration/configuration.ts";
 import type { OpenRuntime } from "../ports/open-runtime.ts";
 import { ExecutionRecorder } from "../sessions/execution-recorder.ts";
 import { analyseFailures } from "./failure-analysis.ts";
+import { LaunchCleanups, type CleanupBase } from "./launch-cleanups.ts";
 
 /** How many times a launch runs again a test that failed: one that passes on a retry is flaky, not failed. */
 export const LAUNCH_RETRIES = 1;
@@ -46,6 +48,10 @@ export interface LaunchHost {
   readonly now: () => Date;
   /** Where the catalogue of the blocks is kept, read again once the execution is; none for a host that keeps none. */
   readonly catalogs?: BlockCatalogStorePort;
+  /** Where the tests the designs wrote are kept, with the cleanups that run after them; `undefined` for a host that keeps none. */
+  readonly reviews: ReviewCatalogStorePort | undefined;
+  /** Reaches a database the cleanups run in; PostgreSQL itself when `undefined`. */
+  readonly cleanupBase?: ((connectionString: () => string) => CleanupBase) | undefined;
 }
 
 /** Where the execution of a launch comes from: the schedule that launched it, else the campaign it is for, else a person. */
@@ -143,6 +149,8 @@ export class LaunchRun {
       // A launch of every test names none: what stops the preparation is told before the run, which would say it of no test.
       const prepared = await pinned.prepare();
       if (!prepared.ok) return ended({ failure: prepared.reason });
+      // The rows of the databases the tests clean are counted before they run, so that a cleanup is kept only when it puts them back.
+      const cleanups = await LaunchCleanups.prepare({ config: this.#config, env, reviews: this.#host.reviews, reach: this.#host.cleanupBase });
       const { result } = await pinned.run();
       if (result.report === undefined) return ended({ failure: result.tests[0]?.reason ?? "The runner wrote no report." });
       const execution = await new ExecutionRecorder({ repository, configuration, store, now, ...(catalogs === undefined ? {} : { catalogs }) }).record(
@@ -156,9 +164,10 @@ export class LaunchRun {
       );
       // The run read the report it wrote: the recorder reads it as well.
       const kept = (await store.get(execution!.id))!;
+      const cleaned = await cleanups.after(kept.results.map((tested) => tested.path));
       // The execution is kept: an analysis that fails leaves its tests without a reading, and the launch as it ended.
       await analyseFailures({ repository, store, openRuntime: this.#host.openRuntime }, this.#config, kept).catch(() => undefined);
-      return ended({ execution: execution!.id });
+      return ended({ execution: execution!.id, ...cleaned });
     } catch (error) {
       return ended({ failure: error instanceof Error ? error.message : String(error) });
     }

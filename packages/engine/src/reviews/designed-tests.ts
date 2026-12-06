@@ -174,6 +174,7 @@ function proposalOf({ id, state, test, scenario, files, support, before }: Read)
     ...(scenario.applications === undefined ? {} : { applications: scenario.applications }),
     ...(test.createdBlocks === undefined ? {} : { newBlocks: test.createdBlocks }),
     ...(test.blocks === undefined ? {} : { reusedBlocks: test.blocks }),
+    ...(test.cleanup === undefined ? {} : { cleanup: { source: test.cleanup.source, statements: test.cleanup.statements, at: test.cleanup.at } }),
     base: state.base,
     support,
   };
