@@ -746,3 +746,52 @@
     font-weight: var(--weight-medium);
   }
 }
+
+/* The sheet of an application, over the list: its parts read as sections of the sheet, not as cards in it, and what
+   saves it stays at its foot while the person scrolls. */
+.application-sheet .config-form > .card {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.application-sheet .config-form > .card > .hd {
+  padding: 0 0 var(--space-2);
+  border-bottom: 0;
+}
+
+.application-sheet .config-form > .card > .config-body {
+  padding: 0;
+}
+
+.application-sheet .config-form > .card .row {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.application-sheet .config-form > .save-bar {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-3-5) var(--space-5);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--surface);
+  justify-content: flex-end;
+}
+
+.application-drop {
+  align-self: flex-start;
+}
+
+/* The application at the head of its sheet: its mark, its name over what it exposes. */
+.application-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.application-sheet-head > span {
+  display: grid;
+}

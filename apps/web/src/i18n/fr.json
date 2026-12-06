@@ -907,7 +907,8 @@
         "sources": "Connaissances",
         "accounts": "Comptes de test",
         "none": "Aucun"
-      }
+      },
+      "sheetHint": "Ce que les agents savent de l’application"
     },
     "places": {
       "whole": "La configuration",

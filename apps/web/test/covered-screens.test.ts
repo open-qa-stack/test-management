@@ -429,7 +429,7 @@ describe("the code of the console is covered in full", () => {
       await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
       assert.equal(await overflowOf(page), 0);
       assert.deepEqual(await tooSmallOf(page), []);
-      await page.getByRole("link", { name: "2 tests" }).click();
+      await page.getByRole("link", { name: "2 tests", exact: true }).click();
       await page.getByRole("link", { name: /A quote expires after thirty days/ }).waitFor();
       assert.equal(await overflowOf(page), 0);
       assert.deepEqual(await tooSmallOf(page), []);
@@ -1132,7 +1132,7 @@ describe("the code of the console is covered in full", () => {
     for (const width of [390, 1440]) {
       const page = await app().open(width, "#/applications/shop?panel=environment%3A0", new ConfiguredInstance().api);
       try {
-        const dialog = page.getByRole("dialog");
+        const dialog = page.getByRole("dialog", { name: "Environnement local" });
         await dialog.getByLabel("Adresse de l’interface").fill("http://127.0.0.1:1/");
         await dialog.getByRole("button", { name: "Tester http://127.0.0.1:1/" }).click();
         await dialog.getByRole("status").filter({ hasText: "La connexion est refusée" }).waitFor();
@@ -1168,19 +1168,26 @@ describe("the code of the console is covered in full", () => {
     const [screen, panel, panels, accountsTest] = await app().measure(
       ["src/applications/applications-page.tsx", "src/ui/side-panel.tsx", "src/configuration/use-panel-controls.ts", "src/configuration/accounts-test.tsx"],
       async (page) => {
+        // A panel of an application opened with its sheet comes above it, and Escape closes the panel alone.
+        await page.goto("http://console.test/#/applications");
+        await page.getByRole("link", { name: "Ajouter une application" }).waitFor();
+        await page.goto("http://console.test/#/applications/shop?panel=environment%3A0");
+        await page.getByRole("dialog", { name: "Environnement local" }).getByLabel("Nom", { exact: true }).click();
+        await page.keyboard.press("Escape");
+        await page.waitForURL(/#\/applications\/shop$/);
+        await page.getByRole("dialog", { name: "Shop" }).waitFor();
         // The accounts of an application are tested at once: their variables, and the address of each environment.
-        await page.goto("http://console.test/#/applications/shop");
         await page.getByRole("button", { name: "Tester les comptes" }).click();
         await page.getByRole("status").filter({ hasText: "clerk identifiant manquant, mot de passe manquant" }).waitFor();
         await page.getByRole("status").filter({ hasText: "local Répond (200)." }).waitFor();
         await page.goto("http://console.test/#/applications");
-        // An application is added on a page of its own and saved alone, followed under the identifier it is saved with, then removed.
+        // An application is added in a sheet of its own and saved alone, followed under the identifier it is saved with, then removed.
         await page.getByRole("link", { name: "Ajouter une application" }).click();
         // The identifier of an application added follows its name.
         await page.getByLabel("Nom", { exact: true }).first().fill("Back office");
         await page.getByLabel("Ce qu’elle expose").selectOption("web");
         // An environment is added in a panel, which its removal closes; Escape closes the panel of another.
-        const dialog = page.getByRole("dialog");
+        const dialog = page.locator("dialog:not(.application-sheet)");
         await page.getByRole("button", { name: "Ajouter un environnement" }).click();
         await page.waitForURL(/#\/applications\?add=application&panel=environment%3A1$/);
         await dialog.getByRole("button", { name: "Retirer cet environnement" }).click();

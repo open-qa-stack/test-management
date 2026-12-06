@@ -98,8 +98,12 @@ describe("the applications of the project", () => {
     assert.deepEqual(Object.fromEntries(outcomes), { shop: { passed: 1, failed: 1, notRun: 1 }, stock: { passed: 1, failed: 1, notRun: 0 } });
   });
 
-  it("shows the page of an application, and the application the person adds", () => {
-    assert.match(textOf(screen("#/applications/shop")), /^Applications shop-tests \/ Applications \/ Shop Shop Retirer l’application/);
-    assert.match(textOf(screen("#/applications?add=application")), /^Applications shop-tests \/ Applications \/ Nouvelle application Nouvelle application$/);
+  it("shows an application, and the application the person adds, in a sheet over the list", () => {
+    assert.match(
+      textOf(screen("#/applications/shop")),
+      /^Applications Les applications .* Comptes de test 1 Shop Ce que les agents savent de l’application Shop /,
+    );
+    assert.match(textOf(screen("#/applications?add=application")), / Nouvelle application Ce que les agents savent de l’application$/);
+    assert.doesNotMatch(screen("#/applications"), /<dialog/, "the list alone opens no sheet");
   });
 });

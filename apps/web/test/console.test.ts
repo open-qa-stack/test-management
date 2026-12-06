@@ -291,7 +291,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/applications/shop") }), "Applications · Open QA Stack");
     assert.match(
       pageOf(consoleAt("#/applications/shop", { project: PROJECT, onConfigured: () => undefined })),
-      /^Applications lakeside-tests \/ Applications \/ shop shop Lecture/,
+      /^Applications Lecture de la configuration .* shop Ce que les agents savent de l’application Lecture/,
     );
     assert.match(pageOf(consoleAt("#/applications/shop/more")), /Page introuvable/);
     // Told what reads the project again once a change is saved, the screen shows the same until one is.

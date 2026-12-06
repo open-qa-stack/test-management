@@ -8,6 +8,8 @@ export interface SidePanelProps {
   readonly id: string;
   /** What the panel is about. */
   readonly title: string;
+  /** A class of its own, for a panel laid out apart, as the sheet of an application; none by default. */
+  readonly className?: string;
   /** What the panel is about, under its title, in a line; none by default. */
   readonly hint?: ReactNode;
   /** The link that closes it: the page under it, without the panel. */
@@ -25,7 +27,8 @@ const leaveTo =
   (close: string) =>
   (event: SyntheticEvent<HTMLDialogElement>): void => {
     event.preventDefault();
-    window.location.hash = close;
+    // React hands the cancel of a panel opened inside another to the outer one too: only the panel cancelled leaves.
+    if (event.target === event.currentTarget) window.location.hash = close;
   };
 
 /**
@@ -36,17 +39,27 @@ const leaveTo =
  * @param props - Its title, the link that closes it, what it holds and its foot.
  * @returns The panel.
  */
-export function SidePanel({ id, title, hint, close, children, footer, centred = false }: SidePanelProps): ReactNode {
+export function SidePanel({ id, title, className, hint, close, children, footer, centred = false }: SidePanelProps): ReactNode {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (dialog.current?.open === false) {
       dialog.current.showModal();
+      // A panel opened at once inside this one opened first: shown again, it comes back above.
+      for (const inner of dialog.current.querySelectorAll<HTMLDialogElement>("dialog[open]")) {
+        inner.close();
+        inner.showModal();
+      }
       // A panel whose field is meant to be typed in at once, as the palette is, gives it the focus the dialog took.
       dialog.current.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
   }, []);
   return (
-    <dialog ref={dialog} className={centred ? "side-panel centred" : "side-panel"} aria-labelledby={id} onCancel={leaveTo(close)}>
+    <dialog
+      ref={dialog}
+      className={["side-panel", centred ? "centred" : undefined, className].filter((name) => name !== undefined).join(" ")}
+      aria-labelledby={id}
+      onCancel={leaveTo(close)}
+    >
       <header className="side-panel-head">
         <div className="side-panel-title">
           <h2 id={id}>{title}</h2>

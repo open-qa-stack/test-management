@@ -907,7 +907,8 @@
         "sources": "Knowledge",
         "accounts": "Test accounts",
         "none": "None"
-      }
+      },
+      "sheetHint": "What the agents know of the application"
     },
     "places": {
       "whole": "The configuration",
