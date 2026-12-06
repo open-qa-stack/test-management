@@ -118,6 +118,7 @@ export default defineConfig({
         "**/src/configuration/use-configuration-editor.ts",
         "**/src/configuration/use-item-pages.ts",
         "**/src/configuration/use-panel-controls.ts",
+        "**/src/configuration/use-model-fold.ts",
         "**/src/applications/applications-page.tsx",
         "**/src/configuration/accounts-test.tsx",
         "**/src/ui/side-panel.tsx",

@@ -246,6 +246,13 @@ describe("the console", () => {
   it("shows the campaigns and one campaign at their addresses, which read them from the instance", () => {
     assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes Planifier une campagne .* Lecture des campagnes/);
     assert.equal(documentTitleOf({ route: at("#/campaigns") }), "Campagnes · Open QA Stack");
+    // The address opens the panel that plans a campaign or the one that schedules a launch, and narrows to a state it knows.
+    const plan = consoleAt("#/campaigns?panel=plan&status=ready", { project: PROJECT });
+    const schedule = consoleAt("#/campaigns?panel=schedule&status=elsewhere", { project: PROJECT });
+    assert.match(pageOf(plan), /Planifier une campagne Elle reste modifiable jusqu’à ce que ses tests soient figés\./);
+    assert.doesNotMatch(pageOf(plan), /Nom du lancement/);
+    assert.match(pageOf(schedule), /Planifier un lancement Des tests qui se lancent seuls, .* Nom du lancement/);
+    assert.equal(pageOf(schedule), pageOf(consoleAt("#/campaigns?panel=schedule", { project: PROJECT })), "a state it does not know narrows nothing");
     assert.equal(
       pageOf(consoleAt("#/campaigns/view?id=c1", { project: PROJECT })),
       "Campagnes lakeside-tests / Campagnes / c1 c1 Lecture de la campagne Elle apparaît dès que l’instance a répondu.",

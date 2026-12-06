@@ -2644,7 +2644,6 @@
     },
     "ask": "Demander à l’agent",
     "askRequest": "À propos du parcours {{path}} : ",
-    "fromBlock": "bloc {{number}}",
     "state": {
       "passed": "réussi",
       "failed": "échoué",

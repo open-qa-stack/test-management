@@ -1,4 +1,4 @@
-import { Fragment, useContext, useState, type MouseEventHandler, type ReactNode } from "react";
+import { Fragment, useContext, type MouseEventHandler, type ReactNode } from "react";
 import { MODEL_ROLES, MODEL_PROVIDERS, type Model, type ModelChoice, type ModelConnectionCheck } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { Card } from "../ui/card.tsx";
@@ -6,6 +6,7 @@ import { EditContext } from "./configuration-edit.ts";
 import { CheckField, ChoiceField, InputField, RadioField, SecretField } from "./configuration-fields.tsx";
 import type { ConnectionTest } from "./configuration-state.ts";
 import { connectionOf, GITHUB_CHOICE, modelChoices, OTHER_CHOICE, sameReach } from "./model-connection.ts";
+import { useModelFold } from "./use-model-fold.ts";
 
 /** The ways to reach the model, in the order of the list: the GitHub account of the machine, the providers, another server. */
 function connections(): readonly { readonly value: string; readonly label: string }[] {
@@ -48,13 +49,11 @@ const FOLDS: Readonly<Record<ModelFold, readonly string[]>> = {
 export function ModelCard({ model, connection, onTest, fold }: ModelCardProps): ReactNode {
   const { errors } = useContext(EditContext);
   const wrong = (which: ModelFold): boolean => errors.some(({ path }) => FOLDS[which].some((pointer) => path === pointer || path.startsWith(`${pointer}/`)));
-  const [shown, show] = useState<ModelFold | undefined>(fold);
-  const open = shown ?? (wrong("roles") ? "roles" : wrong("advanced") ? "advanced" : undefined);
+  const [open, toggle] = useModelFold(fold, wrong("roles") ? "roles" : wrong("advanced") ? "advanced" : undefined);
   const choice = connectionOf(model);
   const test = connection !== undefined && sameReach(connection.model, model) ? connection : undefined;
   const models = modelChoices(test?.check, model.model);
   const chosen = models?.find(({ id }) => id === model.model);
-  const toggle = (which: ModelFold) => (): void => show(open === which ? undefined : which);
   return (
     <Card id="config-model" className="config-model" title={t("configuration.model.title")} hint={t("configuration.model.hint")}>
       <div className="config-body config-fields">

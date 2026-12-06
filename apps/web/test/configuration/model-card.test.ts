@@ -3,6 +3,7 @@ import { MODEL_PROVIDERS, type Model, type ModelConnectionCheck } from "@open-qa
 import { createElement } from "react";
 import { describe, it } from "vitest";
 import type { ConnectionTest } from "../../src/configuration/configuration-state.ts";
+import { EditContext, NO_EDIT } from "../../src/configuration/configuration-edit.ts";
 import { ModelCard, type ModelFold } from "../../src/configuration/model-card.tsx";
 import { render, textOf } from "../render.ts";
 
@@ -29,6 +30,21 @@ describe("the card of the model", () => {
       textOf(html),
     );
     assert.doesNotMatch(html, /config-model-apiKeyEnv|config-model-baseUrl|requestTimeoutSeconds/);
+  });
+
+  it("opens the fold an error of the draft is under, the roles before what an expert tunes, so that no error stays hidden", () => {
+    const wrong = (...paths: readonly string[]): string =>
+      render(
+        createElement(
+          EditContext.Provider,
+          { value: { ...NO_EDIT, errors: paths.map((path) => ({ kind: "structure", path, rule: "empty-value", message: "Empty." }) as const) } },
+          createElement(ModelCard, { model: OPENAI, onTest: IGNORED }),
+        ),
+      );
+    assert.match(wrong("/model/roles/designer/model"), /aria-expanded="true" aria-controls="config-model-roles"/);
+    assert.match(wrong("/model/apiKeyEnv"), /aria-expanded="true" aria-controls="config-model-advanced"/);
+    assert.match(wrong("/model/roles/designer/model", "/model/apiKeyEnv"), /aria-expanded="true" aria-controls="config-model-roles"/);
+    assert.doesNotMatch(wrong("/model/model"), /aria-expanded="true"/);
   });
 
   it("asks a provider for the variable of its key only, and another server for its address too", () => {

@@ -128,6 +128,15 @@ describe("the memory of the agents", () => {
     assert.match(noted, /Ajuster une leçon Noté par un agent · 26 nov\.(?: 2026)? à 08:00 Déduite Ce que les agents doivent retenir The quote screens/);
     assert.doesNotMatch(noted, /Portée|S’applique à/);
     assert.match(screen("#/memory?panel=add", { value: MEMORY }, { ...CONTROLS, pending: true }), /disabled="">Enregistrement…<\/button>/);
+    // A refusal with no panel open, as that of an activity switched from the list, is told over the list.
+    assert.match(
+      screen("#/memory", { value: MEMORY }, { ...CONTROLS, refusal: "Non." }),
+      /<p class="memory-refusal small" role="alert">Non\.<\/p><div class="memory-filters">/,
+    );
+    assert.doesNotMatch(
+      screen("#/memory?panel=add", { value: MEMORY }, { ...CONTROLS, refusal: "Non." }),
+      /role="alert">Non\.<\/p><div class="memory-filters">/,
+    );
     assert.match(screen("#/memory?panel=add"), /<button type="submit" form="memory-panel" class="btn primary" disabled="">/);
     assert.doesNotMatch(screen("#/memory?panel=nowhere"), /<dialog/);
     nameApplications([]);

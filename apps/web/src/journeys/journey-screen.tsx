@@ -52,9 +52,8 @@ function Passage({ passage }: { readonly passage: LinkPassage | undefined }): Re
   );
 }
 
-/** Where the value of an input comes from: a block before, an object of the data, or a value written in place. */
+/** Where the value of an input no block gives comes from: an object of the data, or a value written in place. */
 function sourceText(source: InputSource): string {
-  if ("block" in source) return t("journey.fromBlock", { number: source.block });
   return "data" in source ? source.data : source.value;
 }
 

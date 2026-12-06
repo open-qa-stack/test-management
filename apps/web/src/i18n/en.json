@@ -2644,7 +2644,6 @@
     },
     "ask": "Ask the agent",
     "askRequest": "About the journey {{path}}: ",
-    "fromBlock": "block {{number}}",
     "state": {
       "passed": "passed",
       "failed": "failed",

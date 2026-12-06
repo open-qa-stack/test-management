@@ -1291,8 +1291,8 @@ describe("the code of the console is covered in full", () => {
 
   it("runs every line of the screen of the configuration when it is used in the browser", async () => {
     const instance = new ConfiguredInstance();
-    const [screen, editor] = await app().measure(
-      ["src/configuration/configuration-page.tsx", "src/configuration/use-configuration-editor.ts"],
+    const [screen, editor, fold] = await app().measure(
+      ["src/configuration/configuration-page.tsx", "src/configuration/use-configuration-editor.ts", "src/configuration/use-model-fold.ts"],
       async (page) => {
         await page.goto("http://console.test/#/configuration");
         await page.getByRole("navigation", { name: "Parties des réglages" }).waitFor();
@@ -1400,5 +1400,6 @@ describe("the code of the console is covered in full", () => {
     assert.ok(screen!.lines.length > 10, "the screen is in the build");
     assert.deepEqual(screen!.uncovered, []);
     assert.deepEqual(editor!.uncovered, []);
+    assert.deepEqual(fold!.uncovered, []);
   });
 });
