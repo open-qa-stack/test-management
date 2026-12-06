@@ -385,6 +385,7 @@ export interface Setup {
   /** Whether the agents may clean the database of the shop, and how it is reached, when not by PostgreSQL itself. */
   readonly cleanup?: boolean;
   readonly cleanupDatabase?: DesignerOptions["cleanupDatabase"];
+  readonly installPackages?: DesignerOptions["installPackages"];
 }
 
 export interface Run {
@@ -470,6 +471,7 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...(setup.observe === undefined ? {} : { observe: setup.observe }),
       ...(setup.inbox === undefined ? {} : { inbox: setup.inbox }),
       ...(setup.cleanupDatabase === undefined ? {} : { cleanupDatabase: setup.cleanupDatabase }),
+      ...(setup.installPackages === undefined ? {} : { installPackages: setup.installPackages }),
       ...setup.batch,
     });
     return { outcome: await designer.run(), root, server, before };

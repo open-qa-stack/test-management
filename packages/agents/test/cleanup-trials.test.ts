@@ -43,7 +43,8 @@ function shop(readings: readonly (Activity | Error)[], trials: readonly (Cleanup
   return { database, asked, reads: () => read };
 }
 
-const trials = (database: CleanupDatabase, journal = new Journal()) => new CleanupTrials(new Map([["shop-db", database]]), journal, () => new Date(NOW));
+const trials = (database: CleanupDatabase, journal = new Journal()) =>
+  new CleanupTrials(new Map([["shop-db", { database, variable: "SHOP_DB_URL" }]]), journal, () => new Date(NOW));
 const tried = (cleanups: CleanupTrials, args: unknown, open: string | null = "place-order") => cleanups.tool(() => open ?? undefined).execute(args);
 
 describe("the trials of a cleanup", () => {
@@ -66,11 +67,11 @@ describe("the trials of a cleanup", () => {
         "Statement 1, delete on public.orders: 2 rows.",
         "What it did to each table, cascades included: public.orders: 2 deleted.",
         "What the test wrote since before its first run: public.orders: 2 inserted.",
-        "Check that these are only the rows the test created. If they are, call propose_test with cleanup: true. If not, correct the WHERE and try again.",
+        "Check that these are only the rows the test created. If they are, call propose_test with cleanup: true: the harness then gives the post-script the test runs these statements with at its end. If not, correct the WHERE and try again.",
       ].join("\n"),
     );
     assert.deepEqual(asked, [[{ sql: SQL, kind: "delete", table: "public.orders" }]]);
-    assert.deepEqual(cleanups.last("place-order"), { source: "shop-db", statements: [SQL], trial: trialOf(2, [removed(2)]), at: NOW });
+    assert.deepEqual(cleanups.last("place-order"), { source: "shop-db", variable: "SHOP_DB_URL", statements: [SQL], trial: trialOf(2, [removed(2)]), at: NOW });
     assert.deepEqual(
       journal.entries().map(({ level, message }) => [level, message]),
       [["info", "The agent tried a cleanup of shop-db for the scenario place-order: public.orders: 2 deleted."]],

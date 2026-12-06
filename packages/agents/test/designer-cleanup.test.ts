@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "vitest";
+import { DATABASE_CLEANUP, DATABASE_CLEANUP_FILE, DATABASE_CLEANUP_PACKAGES } from "@open-qa-stack/domain";
 import { answer, toolCalls, type ScriptedServer } from "@open-qa-stack/testing";
 import type { CleanupTrial } from "@open-qa-stack/tools";
 import type { CleanupDatabase } from "../src/designer/cleanup-trials.ts";
@@ -19,8 +22,16 @@ const offered = (server: ScriptedServer) =>
   server.requests.map((request) => (request.body as { tools?: { function: { name: string } }[] }).tools?.map((tool) => tool.function.name) ?? []);
 
 describe("the cleanup of the database of a test that writes", () => {
-  it("is tried on the database the configuration lets the agents clean, and kept with the test", async () => {
+  it("is tried on the database the configuration lets the agents clean, then run by the test at its end and kept with it", async () => {
     const reached: string[] = [];
+    const installed: (readonly string[])[] = [];
+    // The test runs the cleanup kept at its end, as the harness gives it.
+    const post = [
+      'import { cleanDatabase } from "../../../../database-cleanup.ts";',
+      "test.afterAll(async () => {",
+      `  await cleanDatabase("SHOP_DB_URL", [{ sql: ${JSON.stringify(DELETE)}, rows: 1 }]);`,
+      "});",
+    ].join("\n");
     let read = 0;
     // The test placed an order after the first reading.
     const database: CleanupDatabase = {
@@ -30,12 +41,15 @@ describe("the cleanup of the database of a test that writes", () => {
     const turns = [
       [run(spec("place-order"), "r")],
       [{ id: "t", name: "try_cleanup", arguments: { source: "shop-db", statements: [DELETE] } }],
+      [{ id: "p", name: "propose_test", arguments: { cleanup: true } }],
+      [run(`${spec("place-order")}${post}\n`, "s")],
       [{ id: "c", name: "propose_test", arguments: { cleanup: true } }],
       DONE,
     ];
-    const { outcome, server } = await design([...PLANNED, ...replies(turns)], {
+    const { outcome, server, root } = await design([...PLANNED, ...replies(turns)], {
       plan: false,
       cleanup: true,
+      installPackages: async (packages) => void installed.push(packages),
       cleanupDatabase: (connectionString) => {
         reached.push(connectionString());
         return database;
@@ -46,6 +60,9 @@ describe("the cleanup of the database of a test that writes", () => {
     const [kept] = stateOf(outcome).tests;
     assert.deepEqual(kept?.cleanup?.statements, [DELETE]);
     assert.deepEqual(kept?.cleanup?.trial, TRIAL);
+    assert.equal(kept?.cleanup?.variable, "SHOP_DB_URL");
+    assert.deepEqual(installed, [DATABASE_CLEANUP_PACKAGES]);
+    assert.equal(readFileSync(join(root, DATABASE_CLEANUP_FILE), "utf8"), DATABASE_CLEANUP);
   });
 
   it("is not compared with the database when its address is not set, and the journal says why", async () => {

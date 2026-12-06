@@ -138,7 +138,7 @@ export type OpenApiKnowledge = KnowledgeBase & { type: "openapi" } & ({ url: str
 export interface PostgresqlKnowledge extends KnowledgeBase {
   type: "postgresql";
   connectionStringEnv: string;
-  /** What the agents may write in it: nothing by default; with `cleanup`, the SQL that removes what a test created, once a person approved it. */
+  /** What the agents may write in it: nothing by default; with `cleanup`, the SQL that removes what a test created, which the harness checks in a transaction rolled back before the test runs it at its end. */
   writes?: "none" | "cleanup";
 }
 

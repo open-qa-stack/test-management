@@ -129,8 +129,8 @@ export interface DesignedTest {
   /** The blocks its design created for it, written with it in the blocks folder of their application, each with why. */
   readonly createdBlocks?: readonly CreatedBlock[];
   /**
-   * The SQL its agent proposed to remove what the test creates, with what it did in a transaction rolled back: it runs
-   * for real only once a person approved it.
+   * The SQL its agent tried to remove what the test creates, with what it did in a transaction rolled back: the test
+   * runs it at its end.
    */
   readonly cleanup?: ProposedCleanup;
   /** The code of the check the harness closed its scenario on, when it did: the gate that refused it five times, `TEST-STOP` when none of its runs gave a verdict, `SESSION-END` when its session ended first. */
@@ -141,6 +141,8 @@ export interface DesignedTest {
 export interface ProposedCleanup {
   /** The database, by the identifier of its knowledge source. */
   readonly source: string;
+  /** The variable that holds its connection string, which the test reads to run the cleanup. */
+  readonly variable: string;
   /** The statements, in order: each a DELETE or an UPDATE kept to rows by a WHERE. */
   readonly statements: readonly string[];
   /** What they did when tried in a transaction rolled back. */

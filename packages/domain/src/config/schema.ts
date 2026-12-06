@@ -313,7 +313,7 @@ export const configSchema = {
             writes: {
               enum: ["none", "cleanup"],
               description:
-                "What the agents may write in the database: nothing (the default), or cleanup: the agent that writes a test may propose the SQL that removes what its test created, which it tries in a transaction rolled back; the SQL runs for real only once a person approved it.",
+                "What the agents may write in the database: nothing (the default), or cleanup: as a last resort, the agent that writes a test may try, in a transaction rolled back, the SQL that removes what its test created; once the harness checked it undoes only what the test wrote, the test runs it at its end.",
             },
           },
         },
