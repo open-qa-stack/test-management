@@ -14,8 +14,12 @@ export const CHARTER_CONTROLS: readonly CharterControl[] = Object.freeze([
   },
   {
     rule: "PW-LOC-02",
-    lint: [{ name: "playwright/no-raw-locators" }, { name: "playwright/no-element-handle" }, { name: "playwright/no-nth-methods" }],
-    note: "Flags CSS and XPath locators, element handles, and first, last and nth.",
+    lint: [
+      { name: "playwright/no-raw-locators", options: [{ allowed: ["body"] }] },
+      { name: "playwright/no-element-handle" },
+      { name: "playwright/no-nth-methods" },
+    ],
+    note: "Flags CSS and XPath locators but the whole page, body, that a visual test compares; element handles; and first, last and nth.",
   },
   {
     rule: "PW-ASSERT-01",
