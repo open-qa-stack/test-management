@@ -1,31 +1,24 @@
 import type { ReactNode } from "react";
-import { Icon } from "../ui/icon.tsx";
 import { identityOf } from "./agents.ts";
 import type { Speaker } from "@open-qa-stack/domain/sessions";
 
 /** What the mark of a speaker needs. */
 export interface SpeakerMarkProps {
   readonly speaker: Speaker;
-  /** Whether the speaker is speaking or acting now, which makes the mark pulse. */
+  /** Whether the speaker is speaking or acting now, which lights the corner of the mark. */
   readonly active?: boolean;
   /** Its size: `sm` in a line of text, `md` at the head of a turn, `lg` where the agents are introduced. */
   readonly size?: "sm" | "md" | "lg";
 }
 
-/** The size of the icon of a mark, in pixels. */
-const ICONS = { sm: 12, md: 16, lg: 24 } as const;
-
 /**
- * The mark of who speaks: its icon, on the colour of its family, as the picture of a member of a team.
+ * The picture of who speaks: the shape of the mark, in the muted hue of its family, with the initial of its name; an
+ * agent at work lights its corner. The initial is drawn by the sheet, so that the text of the thread is its words alone. None of the hues is the blue of the mark nor the colour of a state.
  *
  * @param props - The speaker, its size, and whether it is active.
- * @returns The mark.
+ * @returns The mark, which the name beside it names to a screen reader.
  */
 export function SpeakerMark({ speaker, active = false, size = "md" }: SpeakerMarkProps): ReactNode {
-  const { icon, tone } = identityOf(speaker);
-  return (
-    <span className={`speaker-mark ${size} tone-${tone}${active ? " active" : ""}`} aria-hidden="true">
-      <Icon name={icon} size={ICONS[size]} />
-    </span>
-  );
+  const { name, family } = identityOf(speaker);
+  return <span className={`speaker-mark ${size} family-${family}${active ? " active" : ""}`} data-initial={name.charAt(0).toUpperCase()} aria-hidden="true" />;
 }

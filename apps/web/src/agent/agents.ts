@@ -1,29 +1,33 @@
 import type { Speaker } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
-import type { IconName } from "../ui/icon.tsx";
 
-/** How the console shows who speaks: a name, a role, an icon and a colour family. */
+/**
+ * The family of a speaker, which gives its picture its hue: the agents that receive and map, the one that plans, the
+ * one that writes, those that review, the harness, and the person.
+ */
+export type Family = "intake" | "planner" | "writer" | "reviewer" | "harness" | "person";
+
+/** How the console shows who speaks: a name, a role, and the family its picture takes its hue from. */
 export interface Identity {
   /** The name shown beside what it says. */
   readonly name: string;
   /** What it is there for, in a few words. */
   readonly role: string;
-  readonly icon: IconName;
-  /** The colour family of its mark. */
-  readonly tone: "primary" | "ai" | "ok" | "warn" | "neutral";
+  /** The family its picture takes its hue from. */
+  readonly family: Family;
 }
 
-/** The icon and the colour family of everyone a session shows. */
-const MARKS: Readonly<Record<Speaker, Pick<Identity, "icon" | "tone">>> = {
-  user: { icon: "home", tone: "primary" },
-  receptionist: { icon: "agent", tone: "ai" },
-  cartographer: { icon: "discovery", tone: "ai" },
-  planner: { icon: "layers", tone: "ai" },
-  writer: { icon: "pen", tone: "primary" },
-  plan_reviewer: { icon: "copy", tone: "warn" },
-  coherence_reviewer: { icon: "eye", tone: "ok" },
-  code_reviewer: { icon: "code", tone: "ok" },
-  harness: { icon: "shield", tone: "neutral" },
+/** The family of everyone a session shows. */
+const FAMILIES: Readonly<Record<Speaker, Family>> = {
+  user: "person",
+  receptionist: "intake",
+  cartographer: "intake",
+  planner: "planner",
+  writer: "writer",
+  plan_reviewer: "reviewer",
+  coherence_reviewer: "reviewer",
+  code_reviewer: "reviewer",
+  harness: "harness",
 };
 
 /**
@@ -33,7 +37,7 @@ const MARKS: Readonly<Record<Speaker, Pick<Identity, "icon" | "tone">>> = {
  * @returns Its identity, its name and its role in the language of the console.
  */
 export function identityOf(speaker: Speaker): Identity {
-  return { name: t(`speakers.${speaker}.name`), role: t(`speakers.${speaker}.role`), ...MARKS[speaker] };
+  return { name: t(`speakers.${speaker}.name`), role: t(`speakers.${speaker}.role`), family: FAMILIES[speaker] };
 }
 
 /** Everyone but the person, in the order they come into a session. */

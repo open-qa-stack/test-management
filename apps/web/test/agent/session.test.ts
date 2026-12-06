@@ -252,22 +252,25 @@ function pressed(changes: Partial<Playback> = {}, query = ""): string[] {
 }
 
 describe("the mark of a speaker", () => {
-  it("carries the icon and the tone of who speaks, as a picture assistive technology skips, and pulses while it is active", () => {
+  it("carries the initial of who speaks on the hue of its family, as a picture assistive technology skips, and lights its corner while it is active", () => {
     assert.match(
       render(createElement(SpeakerMark, { speaker: "harness" })),
-      /^<span class="speaker-mark md tone-neutral" aria-hidden="true"><svg width="16" height="16" /,
+      /^<span class="speaker-mark md family-harness" data-initial="H" aria-hidden="true"><\/span>$/,
     );
-    assert.match(render(createElement(SpeakerMark, { speaker: "planner", active: true })), /^<span class="speaker-mark md tone-ai active" aria-hidden="true">/);
+    assert.match(
+      render(createElement(SpeakerMark, { speaker: "planner", active: true })),
+      /^<span class="speaker-mark md family-(?:intake|planner) active" data-initial="[A-Z]" aria-hidden="true">/,
+    );
   });
 
   it("is small in a line of text and large where the agents are introduced", () => {
     assert.match(
       render(createElement(SpeakerMark, { speaker: "writer", size: "sm" })),
-      /^<span class="speaker-mark sm tone-primary" aria-hidden="true"><svg width="12" /,
+      /^<span class="speaker-mark sm family-writer" data-initial="R" aria-hidden="true"><\/span>$/,
     );
     assert.match(
       render(createElement(SpeakerMark, { speaker: "writer", size: "lg", active: true })),
-      /^<span class="speaker-mark lg tone-primary active" aria-hidden="true"><svg width="24" /,
+      /^<span class="speaker-mark lg family-writer active" data-initial="R" aria-hidden="true"><\/span>$/,
     );
   });
 });
@@ -364,7 +367,7 @@ describe("the thread of a session", () => {
     assert.match(text, /Rédacteur écrit et joue les tests Playwright 14:44:19 I write the test now\. A joué le test$/);
     assert.match(
       html,
-      /<article class="turn"><span class="speaker-mark md tone-ai" aria-hidden="true">.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
+      /<article class="turn"><span class="speaker-mark md family-(?:intake|planner)" data-initial="[A-Z]" aria-hidden="true">.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
     );
   });
 
@@ -411,11 +414,11 @@ describe("the thread of a session", () => {
     };
     assert.match(
       drawn(RUNNING, () => undefined),
-      /<button type="submit" class="btn sm">spec<\/button>/,
+      /<button type="submit" class="btn sm primary">spec<\/button>/,
     );
     assert.doesNotMatch(
       drawn(INTERRUPTED, () => undefined),
-      /<button type="submit" class="btn sm">spec/,
+      /<button type="submit" class="btn sm primary">spec/,
     );
     assert.match(textOf(drawn(RUNNING)), /Spec or screen\? spec · screen/);
   });
@@ -441,9 +444,12 @@ describe("the thread of a session", () => {
   });
 
   it("makes the picture of an agent pulse while one of its steps is going", () => {
-    assert.match(thread(), /<article class="turn"><span class="speaker-mark md tone-primary active" aria-hidden="true">/);
-    assert.match(thread(replayAt(REASONING, 2)), /<article class="turn"><span class="speaker-mark md tone-ai active" aria-hidden="true">/);
-    assert.doesNotMatch(thread(liveOf(COMPLETED)), /<article class="turn"><span class="speaker-mark md tone-[a-z]+ active"/);
+    assert.match(thread(), /<article class="turn"><span class="speaker-mark md family-writer active" data-initial="[A-Z]" aria-hidden="true">/);
+    assert.match(
+      thread(replayAt(REASONING, 2)),
+      /<article class="turn"><span class="speaker-mark md family-(?:intake|planner) active" data-initial="[A-Z]" aria-hidden="true">/,
+    );
+    assert.doesNotMatch(thread(liveOf(COMPLETED)), /<article class="turn"><span class="speaker-mark md family-[a-z]+ active"/);
   });
 
   it("writes what an agent says as a paragraph, with a caret while it is written", () => {
@@ -596,7 +602,7 @@ describe("the thread of a session", () => {
     assert.match(textOf(html), /Harnais passe la main à Planificateur 14:44:10 This plan is of the level smoke alone\./);
     assert.match(
       html,
-      /<details class="brief"><summary><span class="speaker-mark sm tone-neutral" aria-hidden="true">.*?<\/span><span><b>Harnais<\/b> passe la main à <b>Planificateur<\/b><\/span><span class="turn-at">14:44:10<\/span><\/summary><p class="brief-text">This plan is of the level smoke alone\.<\/p><\/details>/,
+      /<details class="brief"><summary><span class="speaker-mark sm family-harness" data-initial="H" aria-hidden="true">.*?<\/span><span><b>Harnais<\/b> passe la main à <b>Planificateur<\/b><\/span><span class="turn-at">14:44:10<\/span><\/summary><p class="brief-text">This plan is of the level smoke alone\.<\/p><\/details>/,
     );
     const written = thread(replayAt(BRIEF, 3));
     assert.match(written, /<details class="brief" open=""><summary>/);
@@ -679,10 +685,10 @@ describe("the thread of a session", () => {
       textOf(html),
       /refusé PLAN-ELEMENT Le harnais refuse le plan search 14:44:17 Harnais contrôle automatique refusé PLAN-ELEMENT 14:44:17 Plan · scénario search Le harnais refuse le plan scenario search, expect 1\.1,/,
     );
-    assert.match(html, /<details class="refusals"><summary><span class="speaker-mark sm tone-neutral"[^>]*>.*?<\/span><span class="badge ko">refusé<\/span>/);
+    assert.match(html, /<details class="refusals"><summary><span class="speaker-mark sm family-harness"[^>]*>.*?<\/span><span class="badge ko">refusé<\/span>/);
     assert.match(
       html,
-      /<article class="verdict refused"><header class="verdict-head"><div class="lead"><span class="speaker-mark sm tone-neutral" aria-hidden="true">.*?<\/span><b>Harnais<\/b><span class="badge outline">contrôle automatique<\/span><span class="badge ko">refusé<\/span><span class="verdict-code">PLAN-ELEMENT<\/span><\/div><span class="turn-at">14:44:17<\/span><\/header><p class="verdict-about">Plan · scénario search<\/p><p class="verdict-subject">Le harnais refuse le plan<\/p><p id="verdict-text-9" class="verdict-text/,
+      /<article class="verdict refused"><header class="verdict-head"><div class="lead"><span class="speaker-mark sm family-harness" data-initial="H" aria-hidden="true">.*?<\/span><b>Harnais<\/b><span class="badge outline">contrôle automatique<\/span><span class="badge ko">refusé<\/span><span class="verdict-code">PLAN-ELEMENT<\/span><\/div><span class="turn-at">14:44:17<\/span><\/header><p class="verdict-about">Plan · scénario search<\/p><p class="verdict-subject">Le harnais refuse le plan<\/p><p id="verdict-text-9" class="verdict-text/,
     );
     const accepted = thread(liveWith(REVIEWED));
     assert.match(accepted, /<article class="verdict accepted">.{0,700}<span class="badge ok">accepté<\/span><\/div>.{0,80}<p class="verdict-about">Plan<\/p>/);
@@ -898,7 +904,7 @@ describe("the thread of a session", () => {
     assert.match(text, /non retenu par le harnais 09:00:01 .* Réponse du harnais The arguments do not match\.$/);
     const pending: Step = { kind: "review", from: "code_reviewer", at: "09:00:03", remarks: [], tool: "report_quality", pending: true };
     const going = thread(liveWith([pending], RUNNING));
-    assert.match(going, /<span class="speaker-mark sm tone-ok active"[^>]*>.*<span class="badge neutral">en cours<\/span>/);
+    assert.match(going, /<span class="speaker-mark sm family-reviewer active"[^>]*>.*<span class="badge neutral">en cours<\/span>/);
     assert.doesNotMatch(going, /Réponse du harnais|<ol/);
     assert.match(thread(liveWith([pending])), /<span class="badge ok">aucune remarque<\/span>/);
   });
@@ -1096,12 +1102,12 @@ describe("the thread of a session", () => {
     const html = thread(liveWith(work));
     assert.match(
       html,
-      /^<section class="thread" aria-label="Fil de la session"><div class="thread-item"><details class="stretch"><summary><span class="stretch-marks"><span class="speaker-mark sm tone-ai"/,
+      /^<section class="thread" aria-label="Fil de la session"><div class="thread-item"><details class="stretch"><summary><span class="stretch-marks"><span class="speaker-mark sm family-(?:intake|planner)"/,
     );
     assert.match(textOf(html), /^Planificateur · 2 actions · 1 échec · 1 refus du harnais · 1 note du harnais 500 ms Planificateur /);
     assert.match(thread(liveWith(work), 0), /<details class="stretch" open="">/);
     const harness = thread(liveWith([refused, note("The source was read.", 4)]));
-    assert.match(harness, /<span class="stretch-marks"><span class="speaker-mark sm tone-neutral"/);
+    assert.match(harness, /<span class="stretch-marks"><span class="speaker-mark sm family-harness"/);
     assert.match(textOf(harness), /^1 refus du harnais · 1 note du harnais erreur /);
     const pressed: string[] = [];
     const [stretch] = elementsOf(

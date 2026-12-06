@@ -13,7 +13,6 @@ const SOURCES = join(import.meta.dirname, "..", "src");
 const ALLOWED: Readonly<Record<string, string>> = {
   "ui/badge.tsx": "the tone a badge takes for what comes from an agent",
   "ui/ui.css": "the colours of that badge",
-  "agent/agents.ts": "the agents that map and that plan",
   "agent/verdict-card.tsx": "a verdict an agent that reviews gave",
   "blocks/blocks-screen.tsx": "a block an agent proposed, waiting for a review",
   "campaigns/campaign-blockers.tsx": "the qualification of a failure the analyst read",

@@ -281,9 +281,9 @@
   /* The button that sends the request is round, its words read by a screen reader. */
   .agent-home-send {
     flex: none;
-    width: var(--space-8);
-    min-width: var(--space-8);
-    min-height: var(--space-8);
+    width: max(var(--tap), var(--space-8));
+    min-width: max(var(--tap), var(--space-8));
+    min-height: max(var(--tap), var(--space-8));
     padding: 0;
     border-radius: var(--radius-control);
   }

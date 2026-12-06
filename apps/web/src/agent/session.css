@@ -387,24 +387,22 @@
   min-height: var(--tap);
 }
 
-/* The phases stand apart from what opened the session, and from one another. */
-.thread > * + .phase {
+/* The phases stand apart from what opened the session. */
+.thread > :not(.phase) + .phase {
   margin-top: var(--gap-row);
 }
 
-/* A phase of the session: a card whose line unfolds on its turns; the one that goes on, and the one that stopped, outlined in their tone. */
+/* A phase of the session: a line of the thread, set apart from the one before by a hairline, which unfolds on its turns. */
 .phase {
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  border-top: var(--hairline) solid var(--line);
 }
 
-.phase.current {
-  border-color: var(--primary);
+.phase.current > summary .phase-what b {
+  color: var(--text);
 }
 
-.phase.interrupted {
-  border-color: var(--warn-line);
+.phase.interrupted > summary {
+  color: var(--warn);
 }
 
 .phase > summary {
@@ -412,9 +410,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  min-height: var(--tap);
-  padding: var(--space-3) var(--pad);
-  border-radius: inherit;
+  min-height: var(--row);
+  padding: var(--space-3) 0;
   cursor: pointer;
   list-style: none;
 }
@@ -423,9 +420,7 @@
   display: none;
 }
 
-.phase[open] > summary {
-  border-bottom: var(--hairline) solid var(--line-soft);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+.phase > summary:hover {
   background: var(--surface-soft);
 }
 
@@ -464,7 +459,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--space-4) var(--pad);
+  padding: var(--space-2) 0 var(--space-6) var(--space-6);
 }
 
 /* The end of the session, which the console keeps in view while a run writes: under the composer when there is one, so that the thread ends over it. */
@@ -624,48 +619,72 @@
   line-height: var(--leading-caption);
 }
 
-/* The picture of who speaks: a square in the colour of its family, dark enough for its white icon, rounded by a quarter of its side. */
+/* The picture of who speaks: the shape of the mark, in the muted hue of its family, with the initial of its name. */
 .speaker-mark {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--picture);
   height: var(--picture);
-  border-radius: var(--radius-control);
+  border-radius: 33%;
   color: var(--on-brand);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+}
+
+.speaker-mark::before {
+  content: attr(data-initial);
 }
 
 .speaker-mark.sm {
   width: var(--picture-sm);
   height: var(--picture-sm);
-  border-radius: var(--radius-inner);
+  font-size: var(--type-caption);
 }
 
 .speaker-mark.lg {
   width: var(--space-12);
   height: var(--space-12);
-  border-radius: var(--radius-card);
+  font-size: var(--type-heading);
 }
 
-.speaker-mark.tone-primary {
+.speaker-mark.family-intake {
+  background: linear-gradient(135deg, var(--role-intake), var(--role-intake-light));
+}
+
+.speaker-mark.family-planner {
+  background: linear-gradient(135deg, var(--role-planner), var(--role-planner-light));
+}
+
+.speaker-mark.family-writer {
+  background: linear-gradient(135deg, var(--role-writer), var(--role-writer-light));
+}
+
+.speaker-mark.family-reviewer {
+  background: linear-gradient(135deg, var(--role-reviewer), var(--role-reviewer-light));
+}
+
+.speaker-mark.family-harness {
+  background: var(--neutral);
+}
+
+.speaker-mark.family-person {
+  background: var(--text);
+}
+
+/* An agent at work lights the corner of its picture in the blue of work. */
+.speaker-mark.active::after {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--space-1) / 2);
+  right: calc(-1 * var(--space-1) / 2);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--primary);
-}
-
-.speaker-mark.tone-ai {
-  background: var(--brand-violet);
-}
-
-.speaker-mark.tone-ok {
-  background: var(--brand-teal);
-}
-
-.speaker-mark.tone-warn {
-  background: var(--brand-amber);
-}
-
-.speaker-mark.tone-neutral {
-  background: var(--brand-navy);
+  box-shadow: 0 0 0 var(--stroke) var(--surface);
 }
 
 /*
@@ -1912,7 +1931,7 @@ html:has(.look-panel) {
     animation: spinner-turn 0.8s linear infinite;
   }
 
-  .speaker-mark.active {
+  .speaker-mark.active::after {
     animation: mark-pulse 1.4s ease-in-out infinite;
   }
 
@@ -1948,13 +1967,33 @@ html:has(.look-panel) {
 
 @keyframes mark-pulse {
   50% {
-    box-shadow: 0 0 0 var(--space-1) var(--primary-tint);
+    opacity: 0.35;
   }
 }
 
-/* A question of an agent: what it asks, then its answer, or the answers it proposes as buttons while it waits. */
+/* A question of an agent: what it asks, then its answer, or the answers it proposes as buttons while it waits, framed in the blue of what asks a person to act. */
+.result-card.question.waiting {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 var(--hairline) var(--primary),
+    var(--elevation-raised);
+}
+
+.result-card.question.waiting .turn-at {
+  color: var(--primary);
+  font-weight: var(--weight-medium);
+}
+
+.result-card.question .lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .result-card.question .question-text {
   margin: var(--space-2) var(--space-4);
+  font-size: var(--type-reading);
+  line-height: var(--leading-reading);
 }
 
 .result-card.question .question-choices {
@@ -1968,4 +2007,22 @@ html:has(.look-panel) {
 .result-card.question [role="status"],
 .result-card.question > .small {
   margin: 0 var(--space-4) var(--space-3);
+}
+
+/* From a tablet the button that sends a message is a square of the primary blue, its words read by a screen reader, as on the entry. */
+@media (min-width: 720px) {
+  .composer-field .btn.primary {
+    width: max(var(--tap), var(--space-8));
+    min-width: max(var(--tap), var(--space-8));
+    min-height: max(var(--tap), var(--space-8));
+    padding: 0;
+  }
+
+  .composer-field .btn-label {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
