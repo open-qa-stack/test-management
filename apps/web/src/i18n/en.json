@@ -395,7 +395,8 @@
     "going": {
       "asks": "Write to the agents: clarify, correct, add a scenario",
       "sends": "Send",
-      "placeholder": "Write to the agents: clarify, correct, add a scenario…"
+      "placeholder": "Write to the agents: clarify, correct, add a scenario…",
+      "reads": "They read your messages between two actions"
     },
     "ended": {
       "asks": "Tell the agents what to do next: correct a test, add a scenario…",
@@ -2245,7 +2246,9 @@
       "done": "Done",
       "current": "In progress",
       "interrupted": "Interrupted"
-    }
+    },
+    "preparation": "Preparation",
+    "reformulated": "reworded the request"
   },
   "copy": {
     "copied": "Copied",

@@ -579,7 +579,7 @@ export function Thread(props: ThreadProps): ReactNode {
       {phases.length > 0 && (
         <Card padding="none" label={t("thread.phases")}>
           <div className="phases">
-            {rowsOf(phases).map((phase) => (
+            {rowsOf(phases, ending).map((phase) => (
               <PhaseRow
                 key={phase.key}
                 phase={phase}

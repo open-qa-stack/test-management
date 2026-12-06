@@ -82,7 +82,8 @@ describe("the console in English", () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?stop=ask"), live: liveOf(RUNNING), project: "p" }));
     assert.match(text, /Watch the browser Pause the agents Stop the session Live · .*Stop this session\? Its agents stop as soon as they hand over/);
-    assert.match(text, /Cancel Stop the session Writer is working · /);
+    assert.match(text, /Cancel Stop the session /);
+    assert.match(text, /Writer is working · .* They read your messages between two actions Also show /);
   });
 
   it("lists the sessions under the request that opens one, and names the screens that lead nowhere", async () => {

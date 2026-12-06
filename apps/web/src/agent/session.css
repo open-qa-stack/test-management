@@ -211,17 +211,43 @@
   margin-top: var(--space-1);
 }
 
-/* What the agents do now, in the tone of what goes on. */
+/*
+ * What the agents of a session that goes on do now, at the foot of its thread: a tinted line, in the tone of what
+ * goes on, as the boards show it; a cut stream is told over it.
+ */
+.session-now {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
+}
+
+.session-now .summary-banner {
+  border-bottom-color: var(--warn-line);
+}
+
 .summary-now {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
-  padding: var(--space-3) var(--pad);
-  border-bottom: var(--hairline) solid var(--primary-line);
-  background: var(--primary-faint);
-  font-weight: var(--weight-medium);
+  padding: var(--space-2-5) var(--space-3-5);
+  color: var(--text-2);
   overflow-wrap: anywhere;
+}
+
+.summary-now-what {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.summary-now-facts {
+  color: var(--text-3);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .summary-facts {
@@ -533,6 +559,25 @@
   justify-content: flex-end;
   gap: var(--space-1-5);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+/* Under the field while the agents work: that they read between two actions, then what the conversation shows. */
+.composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--type-label);
+  line-height: var(--leading-label);
+}
+
+.composer-reads {
+  flex: 1 1 auto;
+}
+
+.composer-foot .oq-button-sm {
+  min-height: max(var(--tap), var(--control-sm));
 }
 
 /* The keys that send, which a phone has none of. */

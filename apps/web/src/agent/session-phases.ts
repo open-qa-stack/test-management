@@ -29,6 +29,8 @@ export interface PhaseView {
   /** Whether it holds what the session produced. */
   readonly produced: boolean;
   readonly state: PhaseState;
+  /** The phases it gathers, when it is the preparation of a session whose agents work. */
+  readonly parts?: readonly PhaseView[];
 }
 
 /** The conversation of a session: what opened it, then its phases. */
@@ -103,20 +105,40 @@ export function conversationOf(turns: readonly Turn<ShownStep>[], ending: Sessio
 /** The phases that set a session up, which the thread tells within the phase that follows them. */
 const SETUP: ReadonlySet<PhaseFamily> = new Set(["configuration", "prerequisites"]);
 
+/** The phases that prepare the work of a session, which the thread of a session whose agents work tells as one. */
+const PREPARATION: ReadonlySet<PhaseFamily> = new Set(["configuration", "prerequisites", "reception", "cartography"]);
+
+/**
+ * Gathers the phases that prepare the work of a session into one, which keeps the key and the start of the first, and
+ * the rest of the last.
+ *
+ * @param phases - The phases, in order.
+ * @returns The phases, those that prepare the work at their head gathered.
+ */
+function prepared(phases: readonly PhaseView[]): readonly PhaseView[] {
+  const count = phases.findIndex(({ family }) => !PREPARATION.has(family));
+  const parts = phases.slice(0, count === -1 ? phases.length : count);
+  const [first, last] = [parts[0], parts.at(-1)];
+  if (first === undefined || last === undefined) return phases;
+  return [{ ...last, key: first.key, from: first.from, turns: parts.flatMap(({ turns }) => turns), parts }, ...phases.slice(parts.length)];
+}
+
 /**
  * The phases as the thread lists them: the setup of the session within the phase that follows it, its turns first,
  * and the passes of the plan of one level in a row on one line, so that each line is a step of the work the person
- * recognises.
+ * recognises. While the agents work, all that prepared their work is one line, as their boards show it.
  *
- * @param phases - The phases, in order.
+ * @param all - The phases, in order.
+ * @param ending - Where the session is.
  * @returns The lines of the thread, in order: each keeps the key and the start of its first phase, and the rest of
  * its last; a setup nothing follows yet keeps its own lines.
  */
-export function rowsOf(phases: readonly PhaseView[]): PhaseView[] {
+export function rowsOf(all: readonly PhaseView[], ending: SessionEnding = "ended"): PhaseView[] {
+  const phases = ending === "live" ? prepared(all) : all;
   const rows: PhaseView[] = [];
   let setup: PhaseView[] = [];
   for (const phase of phases) {
-    if (SETUP.has(phase.family)) {
+    if (SETUP.has(phase.family) && phase.parts === undefined) {
       setup.push(phase);
       continue;
     }
@@ -141,13 +163,14 @@ export function rowsOf(phases: readonly PhaseView[]): PhaseView[] {
 
 /**
  * Whether a phase opens by itself: the one the agents work in, the one the session stopped in, the summary, the
- * reception, where what was asked is answered, and the one that holds what the session produced.
+ * reception on a line of its own, where what was asked is answered, and the one that holds what the session produced.
  *
  * @param phase - The phase.
  * @returns Whether it is open until the person folds it.
  */
 export function opensByItself(phase: PhaseView): boolean {
-  return phase.state !== "done" || phase.family === "summary" || phase.family === "reception" || phase.produced;
+  if (phase.state !== "done" || phase.produced) return true;
+  return phase.parts === undefined && (phase.family === "summary" || phase.family === "reception");
 }
 
 /** Phases that follow one another in one family, as the line of the state of a session tells them. */

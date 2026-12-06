@@ -20,14 +20,26 @@ export function PhaseMark({ state, circled = false }: { readonly state: PhaseSta
  * @param phase - The family of the phase, and the title of its pass.
  * @returns Its title.
  */
-export function phaseTitle(phase: { readonly family: PhaseFamily; readonly title: string }): string {
+export function phaseTitle(phase: { readonly family: PhaseFamily; readonly title: string; readonly parts?: readonly PhaseView[] }): string {
+  if (phase.parts !== undefined) return t("phases.preparation");
   return phase.family === "cartography" ? t("phases.cartography") : phase.title;
 }
 
-/** What came of a phase, in a few words: that it goes on or stopped, the sources the cartography read, the tests a plan wrote. */
+/** The name of a part of the preparation, as its line lists it: `cartographie`. */
+function partName(part: PhaseView): string {
+  const title = phaseTitle(part);
+  return title.charAt(0).toLocaleLowerCase() + title.slice(1);
+}
+
+/**
+ * What came of a phase, in a few words: that it goes on or stopped, what the preparation went through, that the
+ * reception reworded the request once its agent spoke, the sources the cartography read, the tests a plan wrote.
+ */
 function resultOf(phase: PhaseView, sources: number, tally: string | undefined): string | undefined {
   if (phase.state === "current") return t("phases.states.current");
   if (phase.state === "interrupted") return t("phases.states.interrupted");
+  if (phase.parts !== undefined) return phase.parts.map(partName).join(", ");
+  if (phase.family === "reception") return phase.turns.some((turn) => turn.kind === "agent") ? t("phases.reformulated") : undefined;
   if (phase.family === "cartography") return t("facts.sourcesRead", { count: sources });
   if (phase.family === "plan") return phase.written === 0 ? t("phases.noTest") : t("phases.written", { count: phase.written });
   return phase.family === "summary" ? tally : undefined;

@@ -395,7 +395,8 @@
     "going": {
       "asks": "Écrivez aux agents : préciser, corriger, ajouter un scénario",
       "sends": "Envoyer",
-      "placeholder": "Écrivez aux agents : préciser, corriger, ajouter un scénario…"
+      "placeholder": "Écrivez aux agents : préciser, corriger, ajouter un scénario…",
+      "reads": "Ils lisent vos messages entre deux actions"
     },
     "ended": {
       "asks": "Dites aux agents quoi faire ensuite : corriger un test, ajouter un scénario…",
@@ -2245,7 +2246,9 @@
       "done": "Terminée",
       "current": "En cours",
       "interrupted": "Interrompue"
-    }
+    },
+    "preparation": "Préparation",
+    "reformulated": "a reformulé la demande"
   },
   "copy": {
     "copied": "Copié",

@@ -191,10 +191,8 @@ describe("what an agent had before its eyes", () => {
         const title = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(thread !== null && title !== null);
         assert.ok(thread.width <= 780, `${width}: a column of ${thread.width} px`);
-        const edges = await page
-          .locator('[aria-label="Bilan de la session"], .conversation-head, .composer')
-          .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
-        assert.deepEqual(edges, [thread.x, thread.x, thread.x], `${width}: one left edge`);
+        const edges = await page.locator('[aria-label="Bilan de la session"], .composer').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
+        assert.deepEqual(edges, [thread.x, thread.x], `${width}: one left edge`);
         const [left, right] = await page.locator(".session").evaluate((column) => {
           const outer = column.parentElement!.getBoundingClientRect();
           const style = getComputedStyle(column.parentElement!);
@@ -421,14 +419,16 @@ describe("the thread of a session", () => {
     }
   });
 
-  it("sets the facts of the summary two by two on a phone, and on one line from a tablet", async () => {
+  it("sets the facts of the summary of an ended session two by two on a phone, and on one line from a tablet", async () => {
     for (const [width, rows] of [
       [360, 2],
       [720, 1],
     ] as const) {
-      const page = await app().open(width, SESSION, new PlayedInstance().api);
+      const instance = new PlayedInstance();
+      instance.complete();
+      const page = await app().open(width, SESSION, instance.api);
       try {
-        await page.getByText("I write the test now.").waitFor();
+        await page.locator(".summary-facts").waitFor();
         const tops = await page.locator(".summary-facts > .oq-stat").evaluateAll((all) => all.map((fact) => fact.getBoundingClientRect().top));
         assert.equal(tops.length, 4);
         assert.equal(new Set(tops).size, rows, `${width}`);

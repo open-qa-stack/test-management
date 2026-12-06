@@ -16,7 +16,7 @@ import { openedLookOf, withoutLook } from "./opened-look.ts";
 import { DEFAULT_VIEW, type ThreadView } from "./playback.ts";
 import { stateOf } from "./session-facts.ts";
 import { conversationOf, type SessionEnding } from "./session-phases.ts";
-import { SessionSummary } from "./session-summary.tsx";
+import { SessionSummary, WorkingLine } from "./session-summary.tsx";
 import { StopConfirmation } from "./stop-confirmation.tsx";
 import { asksToStop, STOP_CONTROL_ID, withoutStop, withStop } from "./stop-request.ts";
 import { asksForScreen, screenHref } from "./screen-request.ts";
@@ -129,23 +129,20 @@ function ReplayBar({ live }: { readonly live: LiveSession }): ReactNode {
   );
 }
 
-/** What the conversation shows besides what is said, two switches, and the way to open every phase or to fold them back. */
-function ConversationHead({
-  path,
-  view,
-  kept,
-  allOpen,
-}: {
+/** What the controls of the view of a conversation need. */
+interface ViewControlsProps {
   readonly path: string;
   readonly view: ThreadView;
   readonly kept: Readonly<Record<string, string>>;
   readonly allOpen: boolean;
-}): ReactNode {
+}
+
+/** What the conversation shows besides what is said, two switches, and the way to open every phase or to fold them back. */
+function ViewControls({ path, view, kept, allOpen }: ViewControlsProps): ReactNode {
   const toggle = (part: keyof ThreadView): string =>
     hrefTo(path, { ...kept, ...queryOf({ ...view, [part]: !view[part] }), ...(allOpen ? { open: "all" } : {}) });
   return (
-    <div className="conversation-head">
-      <h2>{t("session.conversation")}</h2>
+    <>
       <span className="conversation-also" aria-hidden="true">
         {t("session.showAlso")}
       </span>
@@ -156,6 +153,16 @@ function ConversationHead({
       <Button size="sm" href={hrefTo(path, { ...kept, ...queryOf(view), ...(allOpen ? {} : { open: "all" }) })}>
         {t(allOpen ? "session.foldAll" : "session.unfoldAll")}
       </Button>
+    </>
+  );
+}
+
+/** The head of the conversation of a session that ended: its title, then what it shows. */
+function ConversationHead(props: ViewControlsProps): ReactNode {
+  return (
+    <div className="conversation-head">
+      <h2>{t("session.conversation")}</h2>
+      <ViewControls {...props} />
     </div>
   );
 }
@@ -197,6 +204,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
   const ending = endingOf(live);
   const { phases } = conversationOf(turnsOf(frame.shown), ending);
   const title = t("session.title", { day: dayText(session.openedAt), hour: hourText(session.openedAt) });
+  const working = script.stage !== "ended";
   return (
     <Page
       crumbs={[{ label: project }, { label: t("console.titles.entry"), href: hrefTo("/agent") }, { label: title }]}
@@ -209,14 +217,18 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
       }
       actions={<Actions route={route} live={live} />}
     >
-      <div className={script.stage === "ended" ? "session" : "session session-working"}>
-        {asksToStop(route) && script.stage !== "ended" && live.stopping.state !== "asked" && (
+      <div className={working ? "session session-working" : "session"}>
+        {asksToStop(route) && working && live.stopping.state !== "asked" && (
           <StopConfirmation stopping={live.stopping} cancel={withoutStop(route)} onStop={live.controls.stop} />
         )}
         {!playback.following && <ReplayBar live={live} />}
-        <SessionSummary live={live} phases={phases} />
-        {script.stage === "ended" && <FailureCall session={session} />}
-        <ConversationHead path={path} view={view} kept={kept} allOpen={allOpen} />
+        {!working && (
+          <>
+            <SessionSummary live={live} phases={phases} />
+            <FailureCall session={session} />
+            <ConversationHead path={path} view={view} kept={kept} allOpen={allOpen} />
+          </>
+        )}
         {followed !== undefined && (
           <a
             className="chip on followed-chip"
@@ -241,7 +253,14 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
           onSay={live.controls.say}
           {...(followed === undefined ? {} : { followed })}
         />
-        <Composer saying={live.saying} ended={script.stage === "ended"} onSay={live.controls.say} onKey={live.controls.sayOnEnter} />
+        {working && <WorkingLine live={live} phases={phases} />}
+        <Composer
+          saying={live.saying}
+          ended={!working}
+          onSay={live.controls.say}
+          onKey={live.controls.sayOnEnter}
+          {...(working ? { foot: <ViewControls path={path} view={view} kept={kept} allOpen={allOpen} /> } : {})}
+        />
         <div className="session-end" />
         {opened !== undefined && <LookPanel opened={opened} close={withoutLook(route)} />}
         {opened === undefined && asksForScreen(route) && <ScreenPanel id={script.id} close={screenHref(route, false)} />}

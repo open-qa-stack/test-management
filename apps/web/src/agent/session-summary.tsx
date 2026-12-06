@@ -73,57 +73,50 @@ function ClosedTests({ session }: { readonly session: Session }): ReactNode {
 }
 
 /**
- * The summary of a session, at the head of its page: a card of figures side by side, two by two on a phone, over the
- * line of the state of its phases. While it goes on: what its agents do now, how long it has gone on and within which
- * guardrail, the tests the pass under way closed of those its plan holds, its level among those asked, and how many
- * actions the agents did, over a banner while its stream is cut. Once it ended: why, when it stopped without ending,
- * then the tests the harness closed, how long it took, the work of its agents and the branch of its tests.
+ * What the agents of a session that goes on do now, on a tinted line at the foot of its thread, as its boards show it:
+ * who works and on what, then in words the tests the pass under way closed of those its plan holds, its level among
+ * those asked, the actions the agents did, and the guardrail of its run; over a banner while its stream is cut. How
+ * long it has gone on is told at the head of the page, and the state of each phase on its row.
+ *
+ * @param props - The session, and its phases.
+ * @returns The line.
+ */
+export function WorkingLine({ live, phases }: { readonly live: LiveSession; readonly phases: readonly PhaseView[] }): ReactNode {
+  const { guardrailMinutes, tests, level } = liveFacts(live.script, phases);
+  const facts = [
+    tests === undefined ? undefined : `${t("summary.closed")} ${tests.closed} ${t("summary.planned", { count: tests.planned })}`,
+    level === undefined ? undefined : `${t("summary.level")} ${t("summary.rank", { rank: level.rank, count: level.count })} · ${levelName(level.name)}`,
+    `${countText(live.frame.actions)} ${t("summary.actionsWord", { count: live.frame.actions })}`,
+    guardrailMinutes === undefined ? undefined : t("summary.guardrail", { minutes: guardrailMinutes }),
+  ].filter((fact) => fact !== undefined);
+  return (
+    <section className="session-now" aria-label={t("summary.label")}>
+      {live.stream === "reconnecting" && (
+        <p className="summary-banner warn" role="status">
+          <Icon name="warning" />
+          {t("session.reconnecting")}
+        </p>
+      )}
+      <p className="summary-now" role="status">
+        <span className="spinner" aria-hidden="true" />
+        <span className="summary-now-what">{nowText(live)}</span>
+        <span className="summary-now-facts">{facts.join(" · ")}</span>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * The summary of a session that ended, at the head of its page: a card of figures side by side, two by two on a
+ * phone, over the line of the state of its phases: why, when it stopped without ending, then the tests the harness
+ * closed, how long it took, the work of its agents and the branch of its tests.
  *
  * @param props - The session, and its phases.
  * @returns The summary.
  */
 export function SessionSummary({ live, phases }: { readonly live: LiveSession; readonly phases: readonly PhaseView[] }): ReactNode {
-  const { session, frame, script } = live;
+  const { session, frame } = live;
   const { result } = session;
-  if (script.stage !== "ended") {
-    const { guardrailMinutes, tests, level } = liveFacts(script, phases);
-    return (
-      <Card padding="none" label={t("summary.label")}>
-        {live.stream === "reconnecting" && (
-          <p className="summary-banner warn" role="status">
-            <Icon name="warning" />
-            {t("session.reconnecting")}
-          </p>
-        )}
-        <p className="summary-now" role="status">
-          <span className="spinner" aria-hidden="true" />
-          <span>{nowText(live)}</span>
-        </p>
-        <div className="summary-facts">
-          <Stat
-            flush
-            label={t("summary.duration")}
-            value={durationText(Date.parse(session.lastEventAt) - Date.parse(session.openedAt))}
-            {...(guardrailMinutes === undefined ? {} : { note: t("summary.guardrail", { minutes: guardrailMinutes }) })}
-          />
-          <Stat
-            flush
-            label={t("summary.closed")}
-            value={tests?.closed ?? "—"}
-            {...(tests === undefined ? {} : { note: t("summary.planned", { count: tests.planned }) })}
-          />
-          <Stat
-            flush
-            label={t("summary.level")}
-            value={level === undefined ? "—" : t("summary.rank", { rank: level.rank, count: level.count })}
-            {...(level === undefined ? {} : { note: levelName(level.name) })}
-          />
-          <Stat flush label={t("summary.actions")} value={countText(frame.actions)} />
-        </div>
-        <PhaseLine phases={phases} />
-      </Card>
-    );
-  }
   return (
     <Card padding="none" label={t("summary.label")}>
       {session.state === "interrupted" && (
