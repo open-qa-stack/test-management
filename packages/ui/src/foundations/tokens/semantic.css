@@ -162,6 +162,8 @@
   --column-duration: 56px;
   /* The column of how far a campaign went, its bar under its count. */
   --column-progress: 240px;
+  /* The column at the side of a form, which sums up what it does and holds what starts it. */
+  --column-aside: 340px;
   --measure: 64ch;
   --measure-wide: 96ch;
 
