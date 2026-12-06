@@ -62,8 +62,15 @@ export function launchHref(scope: LaunchScope): string {
 }
 
 /** Which tests: the views of the tests of the repository, then their applications, each ticked to keep its tests. */
-function WhichTests({ launcher, scoped }: { readonly launcher: LauncherProps; readonly scoped: readonly RepositoryTest[] }): ReactNode {
-  const listed = launcher.tests.value ?? [];
+function WhichTests({
+  launcher,
+  listed,
+  scoped,
+}: {
+  readonly launcher: LauncherProps;
+  readonly listed: readonly RepositoryTest[];
+  readonly scoped: readonly RepositoryTest[];
+}): ReactNode {
   return (
     <Card padding="lg" title={t("launcher.which")} description={t("launcher.whichNote")}>
       <Filters
@@ -250,7 +257,7 @@ export function LaunchScreen({ project, state, campaigns, launcher }: LaunchScre
               </EmptyState>
             ) : (
               <>
-                <WhichTests launcher={launcher} scoped={scoped} />
+                <WhichTests launcher={launcher} listed={launcher.tests.value} scoped={scoped} />
                 <Where launcher={launcher} chosen={chosen} />
               </>
             )}

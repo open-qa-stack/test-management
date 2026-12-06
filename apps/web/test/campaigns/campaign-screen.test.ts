@@ -97,6 +97,14 @@ describe("the screen of a campaign", () => {
     assert.doesNotMatch(closed, /aria-current="step"/);
   });
 
+  it("tells no day its tests were fixed when the campaign does not keep it, and no test when it holds none", () => {
+    const { readyAt: _kept, ...undated } = RUNNING;
+    const empty = textOf(screen({ value: { campaign: undated, results: [] } }));
+    assert.match(empty, / Aucun test Aucun test n’est choisi pour cette campagne\. /);
+    assert.match(empty, / Planifiée 20 nov\.(?: 2026)? Prête En cours /);
+    assert.match(textOf(screen({ value: { ...PROGRESS, campaign: undated } })), / Tests de la campagne 2 tests /);
+  });
+
   it("offers what the state of the campaign allows: fix its tests, launch them, launch them all again, nothing once closed", () => {
     const planned = screen({ value: { campaign: PLANNED, results: [] } });
     assert.deepEqual(buttons(planned), []);

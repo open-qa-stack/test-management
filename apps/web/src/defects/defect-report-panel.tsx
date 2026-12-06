@@ -79,10 +79,9 @@ export function DefectReportPanel({
         </div>
         <input type="hidden" name="execution" value={latest.id} />
         <Field label={t("defects.report.titleField")}>
-          {({ id, describedBy }) => (
+          {({ id }) => (
             <TextInput
               id={id}
-              {...(describedBy === undefined ? {} : { describedBy })}
               name="title"
               required
               maxLength={MAX_DEFECT_TITLE}
@@ -110,16 +109,7 @@ export function DefectReportPanel({
           </span>
         </fieldset>
         <Field label={t("defects.report.description")}>
-          {({ id, describedBy }) => (
-            <TextArea
-              id={id}
-              {...(describedBy === undefined ? {} : { describedBy })}
-              name="description"
-              rows={8}
-              maxLength={MAX_DEFECT_DESCRIPTION}
-              defaultValue={failureDescription(latest)}
-            />
-          )}
+          {({ id }) => <TextArea id={id} name="description" rows={8} maxLength={MAX_DEFECT_DESCRIPTION} defaultValue={failureDescription(latest)} />}
         </Field>
         {reporting.refusal !== undefined && <Notice tone="ko">{reporting.refusal}</Notice>}
         <p className="defect-report-hint">{t("defects.report.kept")}</p>

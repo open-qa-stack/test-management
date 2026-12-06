@@ -193,7 +193,7 @@ function Journey({
         <EmptyState title={t("test.noStep")} />
       ) : (
         <div className="result-steps">
-          <StepRows view={view} place={place} {...(shown === undefined ? {} : { shown })} />
+          <StepRows view={view} place={place} shown={shown} />
         </div>
       )}
     </Card>

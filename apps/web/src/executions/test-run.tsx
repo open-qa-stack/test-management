@@ -94,7 +94,7 @@ function stepFacts(step: NumberedStep, view: QaView): string {
  * @param props - The test read in steps, where it ran, and the step shown, if any.
  * @returns The rows.
  */
-export function StepRows({ view, place, shown }: { readonly view: QaView; readonly place: Place; readonly shown?: number }): ReactNode {
+export function StepRows({ view, place, shown }: { readonly view: QaView; readonly place: Place; readonly shown?: number | undefined }): ReactNode {
   return numbered(view).map((step) => {
     const failed = step.state === "failed";
     const on = step.number === shown;

@@ -84,6 +84,17 @@ describe("the executions of the tests", () => {
     assert.doesNotMatch(screen(), /oq-category-label/);
   });
 
+  it("says why a test failed by its error alone when the assertion does not tell, and nothing when the failure tells neither", () => {
+    const [latest] = EXECUTIONS;
+    const failedWith = (failure: object | undefined): string => {
+      const result = { path: DETAIL, title: "Policies › Edit a policy", project: "policy-management", verdict: "failed" as const, durationMs: 5300 };
+      return textOf(screen({ value: pageOf([{ ...latest!, results: [failure === undefined ? result : { ...result, failure }] }]) }));
+    };
+    assert.match(failedWith({ message: "Error: timed out" }), / Policies › Edit a policy Error: timed out Voir l’échec /);
+    assert.match(failedWith({}), / Policies › Edit a policy Voir l’échec /);
+    assert.match(failedWith(undefined), / Policies › Edit a policy Voir l’échec /);
+  });
+
   it("says the environment an execution ran against, when it is kept", () => {
     assert.match(
       textOf(screen({ value: pageOf([{ ...EXECUTIONS[0]!, environment: "staging" }]) })),

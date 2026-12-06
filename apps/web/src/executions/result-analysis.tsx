@@ -13,11 +13,10 @@ function confidenceText(confidence: number): string {
  * qualification and its confidence, why, the cause it shares with other tests, and the sources it rests on; or why it
  * read nothing.
  *
- * @param props - The reading of the result; none before the analysis ended.
- * @returns The card; nothing without a reading.
+ * @param props - The reading of the result, once the analysis ended.
+ * @returns The card, or why the analyst read nothing.
  */
-export function ResultAnalysis({ reading }: { readonly reading: ResultReading | undefined }): ReactNode {
-  if (reading === undefined) return null;
+export function ResultAnalysis({ reading }: { readonly reading: ResultReading }): ReactNode {
   if (!isFailureReading(reading)) return <p className="result-analysis-none">{t("reading.unavailable", { reason: reading.unavailable })}</p>;
   return (
     <section className="result-analysis" aria-label={t("reading.label")}>

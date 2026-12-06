@@ -44,7 +44,10 @@ describe("what keeps a campaign from passing", () => {
       createElement(CampaignBlockers, {
         results: [
           failed("search", { reading: reading("flaky_test", "Slow search") }),
-          failed("filter", { reading: reading("flaky_test"), qualifications: [{ qualification: "missing_data", at: "2026-11-30T02:00:00.000Z" }] }),
+          failed("filter", {
+            reading: reading("flaky_test", "No customers"),
+            qualifications: [{ qualification: "missing_data", at: "2026-11-30T02:00:00.000Z" }],
+          }),
           failed("sort", { reading: { unavailable: "No model." } }),
           failed("export"),
           { ...failed("open"), verdict: "passed" },
@@ -54,9 +57,12 @@ describe("what keeps a campaign from passing", () => {
     );
     assert.equal(
       textOf(html),
-      "Bloquants Test fragile search Slow search · lecture de l’agent Données absentes filter Non qualifié sort S2 The search answers 16 items D-3 · à traiter",
+      "Bloquants Test fragile search Slow search · lecture de l’agent Données absentes filter No customers Non qualifié sort S2 The search answers 16 items D-3 · à traiter",
     );
     assert.match(html, /<span class="oq-status oq-tone-warn">S2<\/span>/);
+    // The analyst's reading in the tint of the agents, a person's qualification in plain ink.
+    assert.match(html, /<span class="oq-status oq-tone-ai">Test fragile<\/span>/);
+    assert.match(html, /<span class="oq-status oq-tone-neutral">Données absentes<\/span>/);
     assert.ok(linksOf(html).includes(`#/executions/result?id=e1&path=${encodeURIComponent("apps/shop/tests/search.spec.ts")}`));
   });
 
