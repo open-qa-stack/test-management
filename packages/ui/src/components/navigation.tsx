@@ -60,14 +60,15 @@ export interface FilterSelectProps {
 
 /**
  * A filter that chooses among more values than a row holds, such as an origin or a period: the native list of the
- * browser, drawn as a filter that names its choice and ends on a chevron.
+ * browser, drawn as a filter that names its choice and ends on a chevron. Once it narrows the list, its first choice
+ * left, it is filled with ink as a filter in force.
  *
  * @param props - What it chooses, its choices, the one in force and what choosing does.
  * @returns The filter.
  */
 export function FilterSelect({ label, choices, value, onChange }: FilterSelectProps): ReactNode {
   return (
-    <span className="oq-filter oq-filter-select">
+    <span className={value === choices[0]?.value ? "oq-filter oq-filter-select" : "oq-filter oq-filter-select oq-filter-on"}>
       <select aria-label={label} value={value} onChange={(event) => onChange(event.currentTarget.value)}>
         {choices.map((choice) => (
           <option key={choice.value} value={choice.value}>
@@ -77,6 +78,29 @@ export function FilterSelect({ label, choices, value, onChange }: FilterSelectPr
       </select>
       <Icon name="chevron" size={12} />
     </span>
+  );
+}
+
+/** What a filter that is on or off needs. */
+export interface FilterToggleProps {
+  readonly label: ReactNode;
+  /** Whether it narrows the list now. */
+  readonly pressed: boolean;
+  /** What pressing does, given whether it is to be on. */
+  readonly onChange: (pressed: boolean) => void;
+}
+
+/**
+ * A filter that is on or off, such as keeping only what is chosen: a button pressed or not, filled with ink while on.
+ *
+ * @param props - What it keeps, whether it is on, and what pressing does.
+ * @returns The filter.
+ */
+export function FilterToggle({ label, pressed, onChange }: FilterToggleProps): ReactNode {
+  return (
+    <button type="button" className="oq-filter" aria-pressed={pressed} onClick={() => onChange(!pressed)}>
+      {label}
+    </button>
   );
 }
 

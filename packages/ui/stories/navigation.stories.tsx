@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FilterSelect, Filters, Segmented, Steps, Tabs } from "../src/index.ts";
+import { FilterSelect, Filters, FilterToggle, Segmented, Steps, Tabs } from "../src/index.ts";
 
 const meta = {
   title: "Components/Navigation",
@@ -33,6 +33,25 @@ export const FilterRowWithLists: Story = {
           { value: "design", label: "Session de l’agent" },
         ]}
       />
+    </Filters>
+  ),
+};
+
+/** Lists that narrow, the one that narrows now filled with ink, and a filter on or off that keeps only what is chosen. */
+export const FilterRowNarrowed: Story = {
+  render: (args) => (
+    <Filters {...args}>
+      <FilterSelect
+        label="Domaine"
+        value="quotes"
+        onChange={() => undefined}
+        choices={[
+          { value: "", label: "Domaine : tous" },
+          { value: "quotes", label: "Domaine : insurance-quote-requests" },
+        ]}
+      />
+      <FilterToggle label="Seulement la sélection" pressed={false} onChange={() => undefined} />
+      <FilterToggle label="Seulement les échecs" pressed onChange={() => undefined} />
     </Filters>
   ),
 };

@@ -123,6 +123,13 @@ describe("what leads elsewhere", () => {
     assert.match(row, /<option value="" selected="">Toutes les origines<\/option>/);
   });
 
+  it("inks a list once it narrows, and a filter on or off while it is on", () => {
+    const row = storyHtml("navigation / FilterRowNarrowed");
+    assert.match(row, /<span class="oq-filter oq-filter-select oq-filter-on"><select aria-label="Domaine">/);
+    assert.match(row, /<button type="button" class="oq-filter" aria-pressed="false">Seulement la sélection<\/button>/);
+    assert.match(row, /<button type="button" class="oq-filter" aria-pressed="true">Seulement les échecs<\/button>/);
+  });
+
   it("leads a figure or a row to what it counts", () => {
     assert.match(storyHtml("figures / Linked"), /^<a class="oq-stat oq-stat-link" href="#\/failed" aria-current="true">/);
     assert.match(storyHtml("figures / Plain"), /^<div class="oq-stat">/);
@@ -135,6 +142,13 @@ describe("what leads elsewhere", () => {
     assert.match(embedded, /href="about:blank" target="_blank"/);
     assert.match(embedded, /href="#\/browser\/live" target="_blank"/);
     assert.match(embedded, /<iframe class="oq-embedded-frame" title="Trace Playwright"/);
+  });
+});
+
+describe("facts", () => {
+  it("run down by default, and across when asked, each value under its term", () => {
+    assert.match(storyHtml("rows / FactList"), /<dl class="oq-facts"><div class="oq-fact"><dt>Application<\/dt><dd>Policy Management<\/dd>/);
+    assert.match(storyHtml("rows / FactsAcross"), /<dl class="oq-facts oq-facts-across"><div class="oq-fact"><dt>Environnement<\/dt><dd>local<\/dd>/);
   });
 });
 
