@@ -19,11 +19,34 @@ const screen = (
 describe("the screen of the campaigns", () => {
   it("lists the campaigns, the latest planned first, each with its environment, how far it went, its state, and a link to it", () => {
     const html = screen({ value: { items: OVERVIEWS } });
-    assert.match(textOf(html), /^Campagnes Une campagne est faite des tests que vous choisissez/);
+    assert.match(textOf(html), /^Campagnes Planifier une campagne Une campagne est faite des tests que vous choisissez/);
     assert.match(textOf(html), /Tout le dépôt local 3 tests choisis Planifiée .* Recette 4\.2 local 1 \/ 2 joués · 1 échoué En cours/);
-    assert.deepEqual(linksOf(html), [campaignHref("c2"), campaignHref("c1")]);
+    // Once a campaign exists, the head of the page leads to the form, which waits in its panel.
+    assert.deepEqual(linksOf(html), ["#/campaigns?panel=plan", campaignHref("c2"), campaignHref("c1")]);
+    assert.doesNotMatch(html, /<form|<dialog/);
     assert.match(textOf(html), /Planifiée \d+ nov\. .* En cours Échoué/);
     assert.equal(campaignHref("c1"), "#/campaigns/view?id=c1");
+  });
+
+  it("plans another campaign in a panel the head of the page opens, under the steps of a campaign", () => {
+    const html = render(
+      createElement(CampaignsScreen, {
+        project: "lakeside-tests",
+        state: { value: { items: OVERVIEWS } },
+        environments: ["local"],
+        tests: 4,
+        planning: { pending: false },
+        onPlan: () => undefined,
+        planOpen: true,
+      }),
+    );
+    const panel = html.slice(html.indexOf("<dialog"));
+    assert.match(panel, /^<dialog class="side-panel" aria-labelledby="campaigns-plan">/);
+    assert.match(panel, /<a class="side-panel-close" href="#\/campaigns"/);
+    assert.match(
+      textOf(panel),
+      /^Planifier une campagne 1 Un nom et un environnement .* Parmi les 4 du dépôt\. .* Planifier une campagne Nom Environnement local /,
+    );
   });
 
   it("says the version, the days and who is in charge of a campaign when they were said", () => {

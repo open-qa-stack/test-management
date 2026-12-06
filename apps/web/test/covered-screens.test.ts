@@ -642,6 +642,9 @@ describe("the code of the console is covered in full", () => {
         await page.evaluate(() => (window.location.hash = "#/campaigns"));
         await page.getByRole("link", { name: /Recette 4\.2/ }).waitFor();
         instance.untested = false;
+        // Once a campaign exists, another is planned in a panel the head of the page opens.
+        await page.getByRole("link", { name: "Planifier une campagne" }).click();
+        await page.getByRole("dialog", { name: "Planifier une campagne" }).waitFor();
         await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Recette 4.3");
         await page.getByRole("textbox", { name: "Environnement", exact: true }).fill("local");
         await page.getByText("En dire plus").click();
@@ -683,7 +686,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("Clôturée le").waitFor();
         // Once the configuration is read again, the form offers the environments it declares.
         instance.unconfigured = false;
-        await page.evaluate(() => (window.location.hash = "#/campaigns"));
+        await page.evaluate(() => (window.location.hash = "#/campaigns?panel=plan"));
         await page.locator('.campaign-plan select[name="environment"]').waitFor();
       },
       instance.api,

@@ -7,6 +7,9 @@ import { statusCount } from "../i18n/vocabulary.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
+import { SidePanel } from "../ui/side-panel.tsx";
+import { hrefTo } from "../routing/route.ts";
+import { CAMPAIGNS_PATH } from "./campaigns-paths.ts";
 import { CampaignBar, ranOf } from "./campaign-progress.tsx";
 import { campaignDays, campaignEnvironment } from "./campaign-text.ts";
 import { CampaignStatusBadge } from "./campaign-status.tsx";
@@ -32,6 +35,8 @@ export interface CampaignsScreenProps {
   readonly onPlan: FormEventHandler<HTMLFormElement>;
   /** What the screen shows under the campaigns: the scheduled launches. */
   readonly children?: ReactNode;
+  /** Whether the panel that plans a campaign is open, as its address asks, once a campaign exists. */
+  readonly planOpen?: boolean;
 }
 
 /** What the form that plans a campaign needs, and whether the project has none yet. */
@@ -150,14 +155,32 @@ function PlanSteps({ tests }: Pick<CampaignsScreenProps, "tests">): ReactNode {
   );
 }
 
-/** The campaigns of the project, the latest planned first, beside the form that plans another; the steps of one before the first. */
-export function CampaignsScreen({ project, state, environments, tests, planning, onPlan, children }: CampaignsScreenProps): ReactNode {
+/**
+ * The campaigns of the project, the latest planned first. Before the first, the form that plans one stands beside the
+ * steps of a campaign; once one exists, the head of the page leads to the form, in a panel its address opens.
+ */
+export function CampaignsScreen({ project, state, environments, tests, planning, onPlan, planOpen = false, children }: CampaignsScreenProps): ReactNode {
   const title = t("campaigns.title");
   const list = state.value;
+  const listed = list !== undefined && list.items.length > 0;
+  const form = <PlanForm environments={environments} planning={planning} onPlan={onPlan} first={list?.items.length === 0} />;
   return (
-    <Page crumbs={[{ label: project }, { label: title }]} title={title} hint={t("campaigns.lead")}>
-      <div className="campaigns-layout">
-        <PlanForm environments={environments} planning={planning} onPlan={onPlan} first={list?.items.length === 0} />
+    <Page
+      crumbs={[{ label: project }, { label: title }]}
+      title={title}
+      hint={t("campaigns.lead")}
+      {...(listed
+        ? {
+            actions: (
+              <a className="btn primary" href={hrefTo(CAMPAIGNS_PATH, { panel: "plan" })}>
+                {t("campaigns.plan.title")}
+              </a>
+            ),
+          }
+        : {})}
+    >
+      <div className={listed ? "campaigns-layout listed" : "campaigns-layout"}>
+        {!listed && form}
         {list === undefined ? (
           <EmptyState title={t("campaigns.reading")}>
             <span role="status">{state.unread ?? t("campaigns.readingNote")}</span>
@@ -173,6 +196,12 @@ export function CampaignsScreen({ project, state, environments, tests, planning,
         )}
       </div>
       {children}
+      {listed && planOpen && (
+        <SidePanel id="campaigns-plan" title={t("campaigns.plan.title")} close={hrefTo(CAMPAIGNS_PATH)}>
+          <PlanSteps tests={tests} />
+          {form}
+        </SidePanel>
+      )}
     </Page>
   );
 }

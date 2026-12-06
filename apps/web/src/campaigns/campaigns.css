@@ -9,6 +9,22 @@
     grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
     align-items: start;
   }
+
+  /* Once a campaign exists, the list takes the width: the form waits in its panel. */
+  .campaigns-layout.listed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* In its panel, the form stands on the panel itself, under the steps of a campaign. */
+.side-panel .campaign-plan {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.side-panel .campaign-plan-title {
+  display: none;
 }
 
 .campaign-plan {
