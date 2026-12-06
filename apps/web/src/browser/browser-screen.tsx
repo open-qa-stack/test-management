@@ -37,13 +37,21 @@ export interface BrowserScreenProps {
   readonly controls?: OpeningControls;
 }
 
-/** The form that opens a browser on an application in one of its environments; what to do first when none has a user interface. */
-function Opening({
+/**
+ * The form that opens a browser on an application in one of its environments; what to do first when none has a user
+ * interface. Beside a browser open, it opens another in its place, the one shown chosen.
+ *
+ * @param props - The applications, how a browser is opened, and the one shown, when one is.
+ * @returns The form.
+ */
+export function Opening({
   applications,
   controls,
+  shown,
 }: {
   readonly applications: readonly BrowsableApplication[];
   readonly controls: OpeningControls | undefined;
+  readonly shown?: { readonly application: string; readonly environment: string };
 }): ReactNode {
   if (applications.length === 0)
     return (
@@ -64,7 +72,12 @@ function Opening({
           {applications.flatMap(({ id, name, environments }, rank) =>
             environments.map((environment, index) => (
               <label key={`${id}${SEPARATOR}${environment}`} className="browser-target">
-                <input type="radio" name="target" value={`${id}${SEPARATOR}${environment}`} defaultChecked={rank === 0 && index === 0} />
+                <input
+                  type="radio"
+                  name="target"
+                  value={`${id}${SEPARATOR}${environment}`}
+                  defaultChecked={shown === undefined ? rank === 0 && index === 0 : shown.application === id && shown.environment === environment}
+                />
                 <ApplicationMark id={id} size="sm" />
                 <span className="browser-target-name">{name}</span>
                 <span className="small muted">{environment}</span>
@@ -73,7 +86,7 @@ function Opening({
           )}
         </fieldset>
         <button type="submit" className="btn primary" disabled={controls === undefined || controls.pending === true}>
-          {controls?.pending === true ? t("browser.open.opening") : t("browser.open.submit")}
+          {controls?.pending === true ? t("browser.open.opening") : shown === undefined ? t("browser.open.submit") : t("browser.open.change")}
         </button>
       </form>
       {controls?.refusal !== undefined && (

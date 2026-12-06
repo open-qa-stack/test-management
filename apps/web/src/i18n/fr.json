@@ -2364,6 +2364,7 @@
       "hint": "Sur l’interface d’une application, dans un de ses environnements.",
       "target": "Application et environnement",
       "submit": "Ouvrir",
+      "change": "Changer d’application",
       "opening": "Ouverture…",
       "none": "Aucune application n’a d’interface déclarée",
       "noneNote": "Donnez l’adresse de l’interface d’un environnement dans la fiche de l’application ; un navigateur s’ouvre ensuite dessus.",

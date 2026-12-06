@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Dialog, EmbeddedView, Field, Mark, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
+import { BrowserWindow, Button, Dialog, EmbeddedView, Field, Mark, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
 
 const meta = {
   title: "Components/Overlays",
@@ -107,6 +107,33 @@ export const Embedded: StoryObj<typeof EmbeddedView> = {
       <div style={{ height: "var(--column-narrow)" }}>
         <EmbeddedView title="Trace en grand" src="about:blank" openLabel="Ouvrir" height="fill" />
       </div>
+    </div>
+  ),
+};
+
+/** The page shown live in a browser of the instance: its moves and its address, which the person uses, or reads only. */
+export const Browser: StoryObj<typeof BrowserWindow> = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--space-4)", padding: "var(--space-4)" }}>
+      <BrowserWindow
+        address="http://localhost:3000/quotes"
+        addressLabel="Adresse"
+        onAddress={(event) => event.preventDefault()}
+        moves={{ back: "Précédente", forward: "Suivante", reload: "Recharger" }}
+        onBack={() => undefined}
+        onForward={() => undefined}
+        onReload={() => undefined}
+      >
+        <div style={{ height: "var(--size-12)" }} />
+      </BrowserWindow>
+      <BrowserWindow
+        address="http://localhost:3000/quotes"
+        addressLabel="Adresse"
+        moves={{ back: "Précédente", forward: "Suivante", reload: "Recharger" }}
+        disabled
+      >
+        <div style={{ height: "var(--size-12)" }} />
+      </BrowserWindow>
     </div>
   ),
 };

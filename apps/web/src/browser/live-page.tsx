@@ -6,6 +6,7 @@ import { api } from "../api/instance-api.ts";
 import { hrefTo } from "../routing/route.ts";
 import { AskPanel } from "./ask-panel.tsx";
 import { askHref, browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
+import { Opening } from "./browser-screen.tsx";
 import { ForbiddenPanel } from "./forbidden-panel.tsx";
 import type { ArmedCredential } from "./gesture-capture.ts";
 import { LiveScreen, type Designating, type ReplayState } from "./live-screen.tsx";
@@ -174,6 +175,12 @@ export function LivePage({
     },
     [ask, designating, id, send],
   );
+  // Another application opens in place of the one shown: its browser closes first.
+  const change = (application: string, environment: string): void =>
+    ask(
+      api.closeBrowser(id).then(() => api.openBrowser(application, environment)),
+      (opened) => (window.location.hash = browserHref(opened.id)),
+    );
   const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
   return (
     <LiveScreen
@@ -199,6 +206,9 @@ export function LivePage({
                 <Asking id={id} browser={browser} asked={asked} />
               ) : undefined,
           })}
+      {...(browser === undefined || applications.value === undefined
+        ? {}
+        : { side: <Opening applications={applications.value} controls={{ open: change, pending: pending > 0 }} shown={browser} /> })}
       stage={
         browser === undefined ? null : (
           <LiveView

@@ -1,0 +1,60 @@
+/* The window of a browser set in the page: its moves and its address in a bar, then the page shown. */
+.oq-browser {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2-5);
+  border-bottom: var(--hairline) solid var(--line-soft);
+}
+
+.oq-browser-bar .oq-icon-button {
+  width: var(--control-sm);
+  height: var(--control-sm);
+}
+
+/* The address, in a field drawn as the one of a browser: a lock, then the address. */
+.oq-browser-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-sm);
+  margin: 0 0 0 var(--space-1-5);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-3);
+}
+
+.oq-browser-address input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--type-small);
+  outline: none;
+}
+
+.oq-browser-address:focus-within {
+  box-shadow: 0 0 0 var(--stroke) var(--primary);
+}
+
+.oq-browser-page {
+  position: relative;
+  padding: var(--space-2-5);
+}

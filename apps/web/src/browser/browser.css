@@ -123,27 +123,53 @@
   color: var(--ko);
 }
 
-/* A browser open: its bar, then its page beside the steps recorded, the steps under the page on a narrow screen. */
-.browser-bar {
+/* A browser open: its state and its tools above its window, the steps recorded beside it. */
+.browser-main {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.browser-head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.browser-target-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.browser-tools {
+  display: flex;
+  margin-left: auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.browser-address {
-  display: flex;
-  flex: 1 1 320px;
-  gap: var(--space-2);
+/* The recording starts at a red dot, as on a recorder. */
+.browser-tools > button.oq-button-secondary:first-of-type svg {
+  fill: var(--ko);
+  color: var(--ko);
 }
 
-.browser-address input {
-  flex: 1;
-  min-width: 0;
+.browser-credential {
+  height: var(--control-sm);
+  font-size: var(--type-small);
 }
 
 .browser-state {
-  margin: var(--space-2) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
   color: var(--text-3);
 }
 
@@ -151,28 +177,10 @@
   color: var(--ok);
 }
 
-.browser-state.reconnecting,
-.browser-state.ended {
-  color: var(--warn);
-}
-
-.browser-live {
-  display: grid;
-  gap: var(--space-4);
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .browser-live {
-    grid-template-columns: minmax(0, 1fr) 360px;
-  }
-}
-
 /* The page keeps the proportions of the window the instance opens, scaled to the width of the stage. */
-.browser-stage {
+.browser-main .browser-stage {
   overflow: hidden;
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   background: var(--surface);
 }
 
@@ -201,7 +209,8 @@
 }
 
 .browser-recorded {
-  max-height: 80vh;
+  max-height: 60vh;
+  margin-top: var(--space-3);
   overflow: auto;
 }
 

@@ -1,10 +1,9 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import type { RecordedStep, Replay, SharedBrowser } from "@open-qa-stack/domain/sessions";
+import { BrowserWindow, Button, Card, Status, type StatusTone } from "@open-qa-stack/ui";
 import type { StreamState } from "../api/event-stream.ts";
 import { t } from "../i18n/i18n.ts";
-import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
 import type { ArmedCredential } from "./gesture-capture.ts";
@@ -96,11 +95,16 @@ export interface LiveScreenProps {
   readonly panel?: ReactNode;
   /** The page, shown live. */
   readonly stage: ReactNode;
+  /** What stands above the steps recorded, beside the page: what opens the browser on another application. */
+  readonly side?: ReactNode;
   readonly controls?: LiveControls;
 }
 
-/** The bar of the browser: its moves in the history, its address, the credentials, its recording, and what closes it. */
-function Toolbar({
+/** The tone of where the stream of the page is, or of a gesture under way. */
+const STATE_TONES: Readonly<Record<StreamState, StatusTone>> = { connecting: "neutral", open: "ok", reconnecting: "warn", ended: "warn" };
+
+/** The tools of the browser above its window: the credentials, its recording, what the agents are asked and forbidden. */
+function Tools({
   browser,
   accounts,
   forbidden,
@@ -111,10 +115,6 @@ function Toolbar({
   readonly forbidden: number | undefined;
   readonly controls: LiveControls | undefined;
 }): ReactNode {
-  const go = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    controls?.goto((event.currentTarget.elements.namedItem("address") as HTMLInputElement).value);
-  };
   const arm = (event: ChangeEvent<HTMLSelectElement>): void => {
     const [account = "", field] = event.currentTarget.value.split(SEPARATOR);
     event.currentTarget.value = "";
@@ -122,20 +122,9 @@ function Toolbar({
   };
   const off = controls === undefined;
   return (
-    <div className="browser-bar">
-      {(["back", "forward", "reload"] as const).map((move) => (
-        <button key={move} type="button" className="btn sm" disabled={off} onClick={() => controls?.history(move)}>
-          {t(`browser.live.${move}`)}
-        </button>
-      ))}
-      <form className="browser-address" onSubmit={go}>
-        <input key={browser.page.url} name="address" className="mono" aria-label={t("browser.live.address")} defaultValue={browser.page.url} />
-        <button type="submit" className="btn sm" disabled={off}>
-          {t("browser.live.go")}
-        </button>
-      </form>
+    <div className="browser-tools">
       {accounts.length > 0 && (
-        <select aria-label={t("browser.live.credential")} defaultValue="" disabled={off} onChange={arm}>
+        <select className="browser-credential" aria-label={t("browser.live.credential")} defaultValue="" disabled={off} onChange={arm}>
           <option value="">{t("browser.live.credential")}</option>
           {accounts.flatMap((account) =>
             FIELDS.map((field) => (
@@ -147,37 +136,28 @@ function Toolbar({
         </select>
       )}
       {browser.recording === undefined ? (
-        <button type="button" className="btn sm primary" disabled={off} onClick={() => controls?.record()}>
-          <Icon name="play" />
+        <Button size="sm" icon="record" disabled={off} onClick={() => controls?.record()}>
           {t("browser.live.record")}
-        </button>
+        </Button>
       ) : (
         <>
-          <button type="button" className="btn sm danger" disabled={off} onClick={() => controls?.stop()}>
-            <Icon name="stop" />
+          <Button size="sm" variant="danger" icon="stop" disabled={off} onClick={() => controls?.stop()}>
             {t("browser.live.stop")}
-          </button>
-          <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("expect")}>
-            <Icon name="check" />
+          </Button>
+          <Button size="sm" icon="check" disabled={off} onClick={() => controls?.designate("expect")}>
             {t("browser.live.expect")}
-          </button>
+          </Button>
         </>
       )}
-      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("ask")}>
-        <Icon name="agent" />
+      <Button size="sm" icon="agent" disabled={off} onClick={() => controls?.designate("ask")}>
         {t("browser.live.ask")}
-      </button>
-      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.designate("forbid")}>
-        <Icon name="shield" />
+      </Button>
+      <Button size="sm" icon="shield" disabled={off} onClick={() => controls?.designate("forbid")}>
         {t("browser.live.forbid")}
-      </button>
-      <a className="btn sm" href={forbiddenHref(browser.id)}>
+      </Button>
+      <Button size="sm" variant="ghost" href={forbiddenHref(browser.id)}>
         {forbidden === undefined ? t("browser.live.forbiddenList") : t("browser.live.forbiddenCount", { count: forbidden })}
-      </a>
-      <button type="button" className="btn sm" disabled={off} onClick={() => controls?.close()}>
-        <Icon name="close" />
-        {t("browser.live.close")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -204,6 +184,7 @@ export function LiveScreen({
   replay,
   panel,
   stage,
+  side,
   controls,
 }: LiveScreenProps): ReactNode {
   const title = browser === undefined ? t("browser.title") : `${browser.application} · ${browser.environment}`;
@@ -228,50 +209,91 @@ export function LiveScreen({
       </Page>
     );
   const credential = armed === undefined ? undefined : credentialText(armed);
+  const off = controls === undefined;
+  const go = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    controls?.goto((event.currentTarget.elements.namedItem("address") as HTMLInputElement).value);
+  };
   return (
-    <Page crumbs={crumbs} title={title}>
-      <Toolbar browser={browser} accounts={accounts} forbidden={forbidden} controls={controls} />
-      <p className={`browser-state small ${state}`} role="status">
-        {pending === true ? t("browser.live.pending") : t(`browser.live.state.${state}`)}
-        {designating !== undefined && (
-          <>
-            {" "}
-            <strong>{t(`browser.live.designating.${designating}`)}</strong>{" "}
-            {designating === "ask" && (
-              <button type="button" className="btn sm" onClick={() => controls?.askPage()}>
-                {t("browser.live.wholePage")}
-              </button>
-            )}{" "}
-            <button type="button" className="btn sm" onClick={() => controls?.designate(undefined)}>
-              {t("browser.live.disarm")}
-            </button>
-          </>
-        )}
-        {credential !== undefined && (
-          <>
-            {" "}
-            <strong>{t("browser.live.armed", { what: credential })}</strong>{" "}
-            <button type="button" className="btn sm" onClick={() => controls?.arm(undefined)}>
-              {t("browser.live.disarm")}
-            </button>
-          </>
-        )}
-      </p>
-      {replay !== undefined && <ReplayNote replay={replay} />}
-      {refusal !== undefined && (
-        <p className="browser-refusal small" role="alert">
-          {refusal}
-        </p>
-      )}
-      <div className="browser-live">
-        <div className="browser-stage">{stage}</div>
-        <Card title={t("browser.live.steps")} className="browser-recorded">
-          {steps.length === 0 ? (
-            <p className="muted small">{browser.recording === undefined ? t("browser.live.noStep") : t("browser.live.pending")}</p>
-          ) : (
-            <RecordedSteps steps={steps} />
+    <Page
+      crumbs={crumbs}
+      title={t("browser.title")}
+      hint={t("browser.lead")}
+      actions={
+        <Button disabled={off} onClick={() => controls?.close()}>
+          {t("browser.live.close")}
+        </Button>
+      }
+    >
+      <div className="browser-home">
+        <div className="browser-side">
+          {side}
+          <Card
+            title={t("browser.live.steps")}
+            {...(steps.length > 0 ? {} : { description: browser.recording === undefined ? t("browser.live.noStep") : t("browser.live.pending") })}
+          >
+            {steps.length > 0 && (
+              <div className="browser-recorded">
+                <RecordedSteps steps={steps} />
+              </div>
+            )}
+          </Card>
+        </div>
+        <div className="browser-main">
+          <div className="browser-head">
+            <span className="browser-target-state" role="status">
+              <Status tone={pending === true ? "info" : STATE_TONES[state]}>
+                {pending === true ? t("browser.live.pending") : t(`browser.live.state.${state}`)}
+              </Status>
+              <span className="small muted">{title}</span>
+            </span>
+            <Tools browser={browser} accounts={accounts} forbidden={forbidden} controls={controls} />
+          </div>
+          {(designating !== undefined || credential !== undefined) && (
+            <p className="browser-state small">
+              {designating !== undefined && (
+                <>
+                  <strong>{t(`browser.live.designating.${designating}`)}</strong>{" "}
+                  {designating === "ask" && (
+                    <button type="button" className="btn sm" onClick={() => controls?.askPage()}>
+                      {t("browser.live.wholePage")}
+                    </button>
+                  )}{" "}
+                  <button type="button" className="btn sm" onClick={() => controls?.designate(undefined)}>
+                    {t("browser.live.disarm")}
+                  </button>
+                </>
+              )}
+              {credential !== undefined && (
+                <>
+                  {" "}
+                  <strong>{t("browser.live.armed", { what: credential })}</strong>{" "}
+                  <button type="button" className="btn sm" onClick={() => controls?.arm(undefined)}>
+                    {t("browser.live.disarm")}
+                  </button>
+                </>
+              )}
+            </p>
           )}
-        </Card>
+          {replay !== undefined && <ReplayNote replay={replay} />}
+          {refusal !== undefined && (
+            <p className="browser-refusal small" role="alert">
+              {refusal}
+            </p>
+          )}
+          <BrowserWindow
+            address={browser.page.url}
+            addressLabel={t("browser.live.address")}
+            onAddress={go}
+            moves={{ back: t("browser.live.back"), forward: t("browser.live.forward"), reload: t("browser.live.reload") }}
+            onBack={() => controls?.history("back")}
+            onForward={() => controls?.history("forward")}
+            onReload={() => controls?.history("reload")}
+            disabled={off}
+          >
+            <div className="browser-stage">{stage}</div>
+          </BrowserWindow>
+        </div>
       </div>
       {panel}
     </Page>

@@ -43,6 +43,7 @@ export { Tree, TreeHeading, TreeItem, type TreeItemProps, type TreeProps } from 
 export { CategoryLabel, Count, Kbd, OutcomeBadge, Status, Tag, type CategoryLabelProps, type Outcome, type StatusTone } from "./components/status.tsx";
 
 // Patterns: the arrangements of components that recur from screen to screen.
+export { BrowserWindow, type BrowserMoves, type BrowserWindowProps } from "./patterns/browser-window.tsx";
 export { EmbeddedView, type EmbeddedViewProps } from "./patterns/embedded-view.tsx";
 export { MetaLine, PageHeader, type Crumb, type PageHeaderProps } from "./patterns/page-header.tsx";
 export { EmptyState, Notice, type EmptyStateProps, type NoticeProps } from "./patterns/states.tsx";

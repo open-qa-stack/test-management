@@ -263,6 +263,14 @@ describe("what leads elsewhere", () => {
     assert.match(embedded, /href="#\/browser\/live" target="_blank"/);
     assert.match(embedded, /<iframe class="oq-embedded-frame" title="Trace Playwright"/);
   });
+
+  it("draws the window of a browser with its moves and its address, to use or to read only", () => {
+    const [used, read] = storyHtml("overlays / Browser").split('<section class="oq-browser">').slice(1);
+    assert.match(used!, /aria-label="Précédente"/);
+    assert.match(used!, /<input aria-label="Adresse" name="address" value="http:\/\/localhost:3000\/quotes"\/>/);
+    assert.match(read!, /<button class="oq-icon-button" type="button" disabled="" aria-label="Recharger"/);
+    assert.match(read!, /readOnly="" disabled=""/);
+  });
 });
 
 describe("facts", () => {

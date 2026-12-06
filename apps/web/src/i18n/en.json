@@ -2364,6 +2364,7 @@
       "hint": "On the user interface of an application, in one of its environments.",
       "target": "Application and environment",
       "submit": "Open",
+      "change": "Switch application",
       "opening": "Opening…",
       "none": "No application declares a user interface",
       "noneNote": "Give the address of the user interface of an environment on the sheet of the application; a browser then opens on it.",
