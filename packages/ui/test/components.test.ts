@@ -82,6 +82,18 @@ describe("the mark", () => {
     assert.match(monograms, /aria-label="Customer Core"><span class="oq-monogram-face" data-initials="CC">/);
     assert.match(monograms, /aria-label="Claims  Desk"><span class="oq-monogram-face" data-initials="CD">/);
     assert.match(monograms, /oq-monogram-person/);
+    // The harness is no agent: it wears the neutral grey.
+    assert.match(monograms, /oq-monogram-role-harness/);
+  });
+});
+
+describe("a row of a list", () => {
+  it("ends on a chevron when it leads somewhere, unless told not to, and stands without inset in a list of its own", () => {
+    assert.match(storyHtml("rows / Leading"), /class="oq-row-chevron"/);
+    const flush = storyHtml("rows / Flush");
+    assert.match(flush, /<a class="oq-row oq-row-flush oq-row-link" href="#\/agent\/sessions\/1">/);
+    assert.doesNotMatch(flush, /oq-row-chevron/);
+    assert.doesNotMatch(storyHtml("rows / Static"), /oq-row-flush/);
   });
 });
 

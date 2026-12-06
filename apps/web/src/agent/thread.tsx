@@ -1,10 +1,10 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import { Trans } from "react-i18next/TransWithoutContext";
 import { elapsedText } from "../i18n/formats.ts";
 import { i18n, t } from "../i18n/i18n.ts";
-import { levelName, statusCount, statusName, type Status } from "../i18n/vocabulary.ts";
+import { levelName, statusCount, statusName, type Status as StatusWord } from "../i18n/vocabulary.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Code } from "../ui/code.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -81,7 +81,7 @@ interface Back {
 }
 
 /** The colour family of each verdict of a test the console words; any other reads as it is. */
-const VERDICTS: Readonly<Record<string, readonly ["ok" | "ko" | "warn", Status]>> = {
+const VERDICTS: Readonly<Record<string, readonly ["ok" | "ko" | "warn", StatusWord]>> = {
   passed: ["ok", "passed"],
   failed: ["ko", "failed"],
   blocked: ["warn", "blocked"],
@@ -130,7 +130,7 @@ function RanTests({ step }: { readonly step: ToolStep }): ReactNode {
         const [tone, label] = verdictOf(test.verdict);
         return (
           <li key={index}>
-            <Badge tone={tone}>{label}</Badge>
+            <Status tone={tone}>{label}</Status>
             <span>{test.title}</span>
           </li>
         );
@@ -417,7 +417,7 @@ function Outcome({ step }: { readonly step: OutcomeStep }): ReactNode {
         const [tone, label] = verdictOf(test.verdict);
         return (
           <div key={index} className="result-row">
-            <Badge tone={tone}>{label}</Badge>
+            <Status tone={tone}>{label}</Status>
             <span className="result-title">{test.title}</span>
             {test.note === undefined ? <span className="turn-role">{levelName(test.level)}</span> : <TestNote note={test.note} />}
           </div>

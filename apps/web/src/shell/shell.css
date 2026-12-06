@@ -458,12 +458,12 @@
 
   /* The menu and the page stand on the frame, the page on a sheet of its own, lifted off it. */
   .shell {
-    background: var(--frame);
+    background: var(--sheet);
   }
 
   /* On the frame, the mark and its cards stand apart from it by a line of its colour. */
   .shell-sidebar :is(.oq-mark-face, .oq-mark-card, .oq-mark-light) {
-    box-shadow: 0 0 0 var(--stroke) var(--frame);
+    box-shadow: 0 0 0 var(--stroke) var(--sheet);
   }
 
   /* The menu stays in sight while a long page scrolls. */
@@ -485,9 +485,11 @@
 
   .shell-page {
     grid-area: 2 / 2;
-    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+    margin: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-radius: var(--radius-sheet);
     background: var(--sheet);
     box-shadow: var(--elevation-sheet);
+    overflow: clip;
   }
 
   /*
@@ -559,7 +561,7 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
 }
 
 .palette-results {

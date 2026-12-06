@@ -165,7 +165,11 @@
     },
     "interactive": "Me poser les questions",
     "interactiveHint": "Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place.",
-    "lead": "Ils conçoivent, écrivent et exécutent les tests sur une branche dédiée. Vous gardez la main tout du long."
+    "lead": "Ils conçoivent, écrivent et exécutent les tests sur une branche dédiée. Vous gardez la main tout du long.",
+    "history": "Historique des sessions",
+    "all": "Tout voir",
+    "designed_one": "{{count}} test conçu",
+    "designed_other": "{{count}} tests conçus"
   },
   "session": {
     "screen": {

@@ -12,6 +12,10 @@ export interface ListRowProps {
   readonly trailing?: ReactNode;
   /** Where the row leads; a row that leads somewhere ends with a chevron. */
   readonly href?: string;
+  /** Whether a row that leads somewhere ends on a chevron; yes by default. */
+  readonly chevron?: boolean;
+  /** Whether the row stands in a list of its own rather than in a card: no inset at its sides, a line above each. */
+  readonly flush?: boolean;
 }
 
 /**
@@ -21,7 +25,8 @@ export interface ListRowProps {
  * @param props - The parts of the row and where it leads.
  * @returns The row.
  */
-export function ListRow({ leading, title, description, trailing, href }: ListRowProps): ReactNode {
+export function ListRow({ leading, title, description, trailing, href, chevron = true, flush = false }: ListRowProps): ReactNode {
+  const kind = flush ? "oq-row oq-row-flush" : "oq-row";
   const content = (
     <>
       {leading !== undefined && <span className="oq-row-leading">{leading}</span>}
@@ -32,13 +37,15 @@ export function ListRow({ leading, title, description, trailing, href }: ListRow
       {trailing !== undefined && <span className="oq-row-trailing">{trailing}</span>}
     </>
   );
-  if (href === undefined) return <div className="oq-row">{content}</div>;
+  if (href === undefined) return <div className={kind}>{content}</div>;
   return (
-    <a className="oq-row oq-row-link" href={href}>
+    <a className={`${kind} oq-row-link`} href={href}>
       {content}
-      <span className="oq-row-chevron">
-        <Icon name="chevron-right" />
-      </span>
+      {chevron && (
+        <span className="oq-row-chevron">
+          <Icon name="chevron-right" />
+        </span>
+      )}
     </a>
   );
 }

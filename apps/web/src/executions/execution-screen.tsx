@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { CampaignOverview, Execution, ExecutionResult, LaunchRequest, RepositoryTest, Session } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -6,7 +7,6 @@ import { t } from "../i18n/i18n.ts";
 import { TechnicalDetails } from "../ui/technical-details.tsx";
 import { hrefTo } from "../routing/route.ts";
 import { TestRelaunch, type RelaunchState } from "../tests/test-relaunch.tsx";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -160,7 +160,7 @@ export function ExecutionScreen({
           <ExecutionTiles execution={execution} />
           <Card>
             <div className="row exec-summary">
-              {where !== undefined && <Badge tone="outline">{where}</Badge>}
+              {where !== undefined && <Status tone="outline">{where}</Status>}
               {isFirst(execution) && <span className="small">{t("execution.first")}</span>}
               <Origin execution={execution} sessions={sessions} />
             </div>

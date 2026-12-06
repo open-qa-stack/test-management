@@ -1,6 +1,6 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { PlannedExpect, PlannedScenario, PlanScenario, PlanStep } from "@open-qa-stack/domain/sessions";
-import { Badge } from "../ui/badge.tsx";
 import { t, type Words } from "../i18n/i18n.ts";
 import { levelName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
@@ -99,10 +99,10 @@ function ScenarioCell({ scenario }: { readonly scenario: PlanScenario }): ReactN
   return (
     <details className="scenario">
       <summary className="scenario-head">
-        <Badge tone="neutral">{levelName(planned.level)}</Badge>
+        <Status tone="neutral">{levelName(planned.level)}</Status>
         <span className="result-title">{planned.title}</span>
         {place !== "" && <span className="turn-role">{place}</span>}
-        {refusals.length > 0 && <Badge tone="warn">{t("count.refusals", { count: refusals.length })}</Badge>}
+        {refusals.length > 0 && <Status tone="warn">{t("count.refusals", { count: refusals.length })}</Status>}
       </summary>
       <div className="scenario-body">
         {planned.intent !== undefined && <p className="scenario-intent">{planned.intent}</p>}
@@ -123,7 +123,7 @@ function ScenarioCell({ scenario }: { readonly scenario: PlanScenario }): ReactN
                   {step.restores === true && (
                     <>
                       {" "}
-                      <Badge tone="outline">{t("plan.restores")}</Badge>
+                      <Status tone="outline">{t("plan.restores")}</Status>
                     </>
                   )}
                 </p>

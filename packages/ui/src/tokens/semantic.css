@@ -26,10 +26,11 @@
   /* The states. */
   --ok: var(--green-700);
   --ok-soft: var(--green-50);
+  --ok-line: var(--green-200);
   --ko: var(--red-700);
   --ko-soft: var(--red-50);
   --ko-faint: var(--red-25);
-  --ko-line: var(--red-200);
+  --ko-line: var(--red-100);
   --warn: var(--amber-700);
   --warn-soft: var(--amber-50);
   --warn-line: var(--amber-200);
@@ -90,6 +91,7 @@
 
   /* The one scale of every margin, padding, gap and offset, a step named after its count of 4 px. */
   --space-1: var(--size-1);
+  --space-1-5: var(--size-1-5);
   --space-2: var(--size-2);
   --space-3: var(--size-3);
   --space-4: var(--size-4);
@@ -112,6 +114,7 @@
 
   /* What a finger presses, a control, a row, the bar of the console, the pictures of who speaks. */
   --tap: var(--size-11);
+  --badge: var(--size-5-5);
   --control: var(--size-11);
   --row: var(--size-12);
   --bar: var(--size-14);
@@ -134,6 +137,8 @@
   --sidebar: 248px;
   --rail: var(--size-14);
   --column: 848px;
+  /* The narrower column of a page that asks one thing, as the entry of the agent. */
+  --column-narrow: 760px;
   --column-narrow: 768px;
   --drawer: clamp(420px, 38vw, 560px);
   --measure: 64ch;
@@ -143,22 +148,28 @@
   --radius-control: var(--radius-8);
   --radius-card: var(--radius-12);
   --radius-panel: var(--radius-16);
+  --radius-sheet: var(--radius-14);
+  --radius-tile: var(--radius-9);
+  --radius-badge: var(--radius-6);
   --radius-pill: var(--radius-full);
 
   --type-caption: var(--font-size-11);
-  --type-small: var(--font-size-12);
-  --type-body: var(--font-size-14);
-  --type-reading: var(--font-size-16);
+  --type-small: var(--font-size-12-5);
+  --type-body: var(--font-size-13-5);
+  --type-reading: var(--font-size-15);
+  /* What a person types: 16 px, which a phone does not zoom on. */
+  --type-field: var(--font-size-16);
   --type-heading: var(--font-size-18);
-  --type-title: var(--font-size-22);
-  --type-display: var(--font-size-28);
+  --type-title: var(--font-size-24);
+  --type-display: var(--font-size-26);
   --leading-caption: var(--line-16);
   --leading-small: var(--line-16);
   --leading-body: var(--line-20);
   --leading-reading: var(--line-24);
+  --leading-field: var(--line-24);
   --leading-heading: var(--line-24);
-  --leading-title: var(--line-28);
-  --leading-display: var(--line-36);
+  --leading-title: var(--line-30);
+  --leading-display: var(--line-32);
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
@@ -192,7 +203,7 @@
 @media (min-width: 1100px) {
   :root {
     --tap: var(--size-6);
-    --control: var(--size-8);
+    --control: var(--size-8-5);
     --row: var(--size-8);
   }
 }

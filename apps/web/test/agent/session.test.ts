@@ -255,22 +255,22 @@ describe("the mark of a speaker", () => {
   it("carries the initial of who speaks on the hue of its family, as a picture assistive technology skips, and lights its corner while it is active", () => {
     assert.match(
       render(createElement(SpeakerMark, { speaker: "harness" })),
-      /^<span class="speaker-mark md family-harness" data-initial="H" aria-hidden="true"><\/span>$/,
+      /^<span class="oq-monogram oq-monogram-md oq-monogram-role-harness" aria-hidden="true"><span class="oq-monogram-face" data-initials="H"><\/span><\/span>$/,
     );
     assert.match(
       render(createElement(SpeakerMark, { speaker: "planner", active: true })),
-      /^<span class="speaker-mark md family-(?:intake|planner) active" data-initial="[A-Z]" aria-hidden="true">/,
+      /^<span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
     );
   });
 
   it("is small in a line of text and large where the agents are introduced", () => {
     assert.match(
       render(createElement(SpeakerMark, { speaker: "writer", size: "sm" })),
-      /^<span class="speaker-mark sm family-writer" data-initial="R" aria-hidden="true"><\/span>$/,
+      /^<span class="oq-monogram oq-monogram-sm oq-monogram-role-writer" aria-hidden="true"><span class="oq-monogram-face" data-initials="R"><\/span><\/span>$/,
     );
     assert.match(
       render(createElement(SpeakerMark, { speaker: "writer", size: "lg", active: true })),
-      /^<span class="speaker-mark lg family-writer active" data-initial="R" aria-hidden="true"><\/span>$/,
+      /^<span class="oq-monogram oq-monogram-lg oq-monogram-role-writer" aria-hidden="true"><span class="oq-monogram-face" data-initials="R"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span><\/span>$/,
     );
   });
 });
@@ -367,7 +367,7 @@ describe("the thread of a session", () => {
     assert.match(text, /Rédacteur écrit et joue les tests Playwright 14:44:19 I write the test now\. A joué le test$/);
     assert.match(
       html,
-      /<article class="turn"><span class="speaker-mark md family-(?:intake|planner)" data-initial="[A-Z]" aria-hidden="true">.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
+      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span>.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
     );
   });
 
@@ -444,12 +444,18 @@ describe("the thread of a session", () => {
   });
 
   it("makes the picture of an agent pulse while one of its steps is going", () => {
-    assert.match(thread(), /<article class="turn"><span class="speaker-mark md family-writer active" data-initial="[A-Z]" aria-hidden="true">/);
+    assert.match(
+      thread(),
+      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-writer" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
+    );
     assert.match(
       thread(replayAt(REASONING, 2)),
-      /<article class="turn"><span class="speaker-mark md family-(?:intake|planner) active" data-initial="[A-Z]" aria-hidden="true">/,
+      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
     );
-    assert.doesNotMatch(thread(liveOf(COMPLETED)), /<article class="turn"><span class="speaker-mark md family-[a-z]+ active"/);
+    assert.doesNotMatch(
+      thread(liveOf(COMPLETED)),
+      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-[a-z]+"[^>]*><span class="oq-monogram-face"[^>]*><\/span><span class="oq-monogram-light oq-monogram-light-busy"/,
+    );
   });
 
   it("writes what an agent says as a paragraph, with a caret while it is written", () => {
@@ -586,14 +592,14 @@ describe("the thread of a session", () => {
     assert.match(ok, /<span class="act-title">A joué « a » : Réussi<\/span>/);
     assert.match(
       ok,
-      /<\/summary><ul class="act-tests"><li><span class="badge ok">Réussi<\/span><span>a<\/span><\/li><\/ul><pre class="act-code code mono"><span class="code-line">test\(\);<\/span><\/pre><\/details>/,
+      /<\/summary><ul class="act-tests"><li><span class="oq-status oq-tone-ok">Réussi<\/span><span>a<\/span><\/li><\/ul><pre class="act-code code mono"><span class="code-line">test\(\);<\/span><\/pre><\/details>/,
     );
     assert.match(ok, /<span class="act-time">2,4\u202fs<\/span>/);
     const ko = thread(liveWith([failed]));
     assert.match(ko, /<span class="act-title">A joué « a » : Échoué<\/span>/);
     assert.match(
       ko,
-      /<ul class="act-tests"><li><span class="badge ko">Échoué<\/span><span>a<\/span><\/li><li><span class="badge warn">timedOut<\/span><span>b<\/span><\/li><\/ul><pre class="act-result">Run of the file: failed\.\n {2}Error: no heading<\/pre><pre class="act-code code mono">/,
+      /<ul class="act-tests"><li><span class="oq-status oq-tone-ko">Échoué<\/span><span>a<\/span><\/li><li><span class="oq-status oq-tone-warn">timedOut<\/span><span>b<\/span><\/li><\/ul><pre class="act-result">Run of the file: failed\.\n {2}Error: no heading<\/pre><pre class="act-code code mono">/,
     );
   });
 
@@ -602,7 +608,7 @@ describe("the thread of a session", () => {
     assert.match(textOf(html), /Harnais passe la main à Planificateur 14:44:10 This plan is of the level smoke alone\./);
     assert.match(
       html,
-      /<details class="brief"><summary><span class="speaker-mark sm family-harness" data-initial="H" aria-hidden="true">.*?<\/span><span><b>Harnais<\/b> passe la main à <b>Planificateur<\/b><\/span><span class="turn-at">14:44:10<\/span><\/summary><p class="brief-text">This plan is of the level smoke alone\.<\/p><\/details>/,
+      /<details class="brief"><summary><span class="oq-monogram oq-monogram-sm oq-monogram-role-harness" aria-hidden="true"><span class="oq-monogram-face" data-initials="H"><\/span>.*?<\/span><span><b>Harnais<\/b> passe la main à <b>Planificateur<\/b><\/span><span class="turn-at">14:44:10<\/span><\/summary><p class="brief-text">This plan is of the level smoke alone\.<\/p><\/details>/,
     );
     const written = thread(replayAt(BRIEF, 3));
     assert.match(written, /<details class="brief" open=""><summary>/);
@@ -685,13 +691,19 @@ describe("the thread of a session", () => {
       textOf(html),
       /refusé PLAN-ELEMENT Le harnais refuse le plan search 14:44:17 Harnais contrôle automatique refusé PLAN-ELEMENT 14:44:17 Plan · scénario search Le harnais refuse le plan scenario search, expect 1\.1,/,
     );
-    assert.match(html, /<details class="refusals"><summary><span class="speaker-mark sm family-harness"[^>]*>.*?<\/span><span class="badge ko">refusé<\/span>/);
     assert.match(
       html,
-      /<article class="verdict refused"><header class="verdict-head"><div class="lead"><span class="speaker-mark sm family-harness" data-initial="H" aria-hidden="true">.*?<\/span><b>Harnais<\/b><span class="badge outline">contrôle automatique<\/span><span class="badge ko">refusé<\/span><span class="verdict-code">PLAN-ELEMENT<\/span><\/div><span class="turn-at">14:44:17<\/span><\/header><p class="verdict-about">Plan · scénario search<\/p><p class="verdict-subject">Le harnais refuse le plan<\/p><p id="verdict-text-9" class="verdict-text/,
+      /<details class="refusals"><summary><span class="oq-monogram oq-monogram-sm oq-monogram-role-harness"[^>]*>.*?<\/span><span class="oq-status oq-tone-ko">refusé<\/span>/,
+    );
+    assert.match(
+      html,
+      /<article class="verdict refused"><header class="verdict-head"><div class="lead"><span class="oq-monogram oq-monogram-sm oq-monogram-role-harness" aria-hidden="true"><span class="oq-monogram-face" data-initials="H"><\/span>.*?<\/span><b>Harnais<\/b><span class="oq-status oq-tone-outline">contrôle automatique<\/span><span class="oq-status oq-tone-ko">refusé<\/span><span class="verdict-code">PLAN-ELEMENT<\/span><\/div><span class="turn-at">14:44:17<\/span><\/header><p class="verdict-about">Plan · scénario search<\/p><p class="verdict-subject">Le harnais refuse le plan<\/p><p id="verdict-text-9" class="verdict-text/,
     );
     const accepted = thread(liveWith(REVIEWED));
-    assert.match(accepted, /<article class="verdict accepted">.{0,700}<span class="badge ok">accepté<\/span><\/div>.{0,80}<p class="verdict-about">Plan<\/p>/);
+    assert.match(
+      accepted,
+      /<article class="verdict accepted">.{0,700}<span class="oq-status oq-tone-ok">accepté<\/span><\/div>.{0,80}<p class="verdict-about">Plan<\/p>/,
+    );
     assert.doesNotMatch(accepted, /verdict-code|verdict-subject/);
     const error: Step = {
       kind: "verdict",
@@ -865,7 +877,7 @@ describe("the thread of a session", () => {
     );
     assert.match(
       html,
-      /<article class="verdict review">.*<b>Relecteur de code<\/b><span class="badge ai">agent relecteur<\/span><span class="badge warn">2 remarques<\/span>.*<details class="raw remarks-fold"><summary>2 remarques<\/summary><ol class="remarks"><li class="remark"><div class="remark-head"><b>Step 1<\/b><span class="verdict-code">PW-DATA-01<\/span>/,
+      /<article class="verdict review">.*<b>Relecteur de code<\/b><span class="oq-status oq-tone-ai">agent relecteur<\/span><span class="oq-status oq-tone-warn">2 remarques<\/span>.*<details class="raw remarks-fold"><summary>2 remarques<\/summary><ol class="remarks"><li class="remark"><div class="remark-head"><b>Step 1<\/b><span class="verdict-code">PW-DATA-01<\/span>/,
     );
     assert.match(html, /<li class="remark"><p class="remark-text">No screenshot ends the step\.<\/p><\/li>/);
     assert.match(html, /<details class="raw"><summary>Détails techniques<\/summary><dl>/);
@@ -904,9 +916,12 @@ describe("the thread of a session", () => {
     assert.match(text, /non retenu par le harnais 09:00:01 .* Réponse du harnais The arguments do not match\.$/);
     const pending: Step = { kind: "review", from: "code_reviewer", at: "09:00:03", remarks: [], tool: "report_quality", pending: true };
     const going = thread(liveWith([pending], RUNNING));
-    assert.match(going, /<span class="speaker-mark sm family-reviewer active"[^>]*>.*<span class="badge neutral">en cours<\/span>/);
+    assert.match(
+      going,
+      /<span class="oq-monogram oq-monogram-sm oq-monogram-role-reviewer"[^>]*><span class="oq-monogram-face"[^>]*><\/span><span class="oq-monogram-light oq-monogram-light-busy"[^>]*>.*<span class="oq-status oq-tone-neutral">en cours<\/span>/,
+    );
     assert.doesNotMatch(going, /Réponse du harnais|<ol/);
-    assert.match(thread(liveWith([pending])), /<span class="badge ok">aucune remarque<\/span>/);
+    assert.match(thread(liveWith([pending])), /<span class="oq-status oq-tone-ok">aucune remarque<\/span>/);
   });
 
   it("shows what the session works on at the head of its thread: the levels asked, the applications by their names, the environment, and where the levels are asked", () => {
@@ -926,7 +941,10 @@ describe("the thread of a session", () => {
       /^Portée de la session 09:00:00 Niveaux demandés Vérification rapide Fonctionnel Applications Shop, back-office Environnement local Seuls ces niveaux sont conçus ; la configuration les fixe\.$/,
     );
     assert.match(html, /<section class="result-card scope" aria-label="Portée de la session">/);
-    assert.match(html, /<dd class="badges"><span class="badge info">Vérification rapide<\/span><span class="badge info">Fonctionnel<\/span><\/dd>/);
+    assert.match(
+      html,
+      /<dd class="badges"><span class="oq-status oq-tone-info">Vérification rapide<\/span><span class="oq-status oq-tone-info">Fonctionnel<\/span><\/dd>/,
+    );
     assert.match(
       textOf(thread(liveWith([{ ...scope, domains: ["quotes", "policies"] }]))),
       /Applications shop, back-office Domaines quotes, policies Environnement local/,
@@ -946,7 +964,7 @@ describe("the thread of a session", () => {
     );
     assert.match(
       html,
-      /<details class="scenario"><summary class="scenario-head"><span class="badge neutral">Vérification rapide<\/span><span class="result-title">Search a customer<\/span><span class="turn-role">shop<\/span><\/summary>/,
+      /<details class="scenario"><summary class="scenario-head"><span class="oq-status oq-tone-neutral">Vérification rapide<\/span><span class="result-title">Search a customer<\/span><span class="turn-role">shop<\/span><\/summary>/,
     );
     assert.match(html, /<span class="result-title">Open a customer<\/span><\/summary>/);
   });
@@ -1009,7 +1027,7 @@ describe("the thread of a session", () => {
       text,
       /Search Zed\. Nothing is listed\. Affiche No customer N’affiche plus Ada The field keeps it\. Clear the search\. remet en état Refusé par le harnais avant l’acceptation du plan 09:00:01 PLAN-LEVEL Two screens\. 09:00:02 No address\. Détails/,
     );
-    assert.match(html, /<span class="turn-role">négatif · shop<\/span><span class="badge warn">2 refus du harnais<\/span><\/summary>/);
+    assert.match(html, /<span class="turn-role">négatif · shop<\/span><span class="oq-status oq-tone-warn">2 refus du harnais<\/span><\/summary>/);
     assert.doesNotMatch(html.slice(html.indexOf("<pre>")), /refusals/);
     assert.match(html, /<ol class="scenario-steps" aria-label="Étapes">/);
     assert.match(html, /<code class="shown-text">No customer<\/code>/);
@@ -1042,14 +1060,17 @@ describe("the thread of a session", () => {
     );
     assert.match(
       html,
-      /<div class="result-row"><span class="badge ok">Réussi<\/span><span class="result-title">Search a customer<\/span><span class="turn-role">Vérification rapide<\/span><\/div>/,
+      /<div class="result-row"><span class="oq-status oq-tone-ok">Réussi<\/span><span class="result-title">Search a customer<\/span><span class="turn-role">Vérification rapide<\/span><\/div>/,
     );
     assert.match(
       html,
-      /<span class="badge ko">Échoué<\/span><span class="result-title">Open a customer<\/span><details class="raw result-raw"><summary>Détails techniques<\/summary><pre>The heading never showed\.<\/pre><\/details>/,
+      /<span class="oq-status oq-tone-ko">Échoué<\/span><span class="result-title">Open a customer<\/span><details class="raw result-raw"><summary>Détails techniques<\/summary><pre>The heading never showed\.<\/pre><\/details>/,
     );
-    assert.match(html, /<span class="badge warn">Bloqué<\/span><span class="result-title">Delete a customer<\/span><span class="turn-role"><\/span><\/div>/);
-    assert.match(html, /<span class="badge warn">Ignoré<\/span>/);
+    assert.match(
+      html,
+      /<span class="oq-status oq-tone-warn">Bloqué<\/span><span class="result-title">Delete a customer<\/span><span class="turn-role"><\/span><\/div>/,
+    );
+    assert.match(html, /<span class="oq-status oq-tone-warn">Ignoré<\/span>/);
     assert.match(
       textOf(thread(liveOf(COMPLETED))),
       /Verdict de l’exécution : 1 test 1 réussi Réussi Rechercher un client par son nom Chaque essai a réussi\.$/,
@@ -1102,12 +1123,12 @@ describe("the thread of a session", () => {
     const html = thread(liveWith(work));
     assert.match(
       html,
-      /^<section class="thread" aria-label="Fil de la session"><div class="thread-item"><details class="stretch"><summary><span class="stretch-marks"><span class="speaker-mark sm family-(?:intake|planner)"/,
+      /^<section class="thread" aria-label="Fil de la session"><div class="thread-item"><details class="stretch"><summary><span class="stretch-marks"><span class="oq-monogram oq-monogram-sm oq-monogram-role-(?:intake|planner)"/,
     );
     assert.match(textOf(html), /^Planificateur · 2 actions · 1 échec · 1 refus du harnais · 1 note du harnais 500 ms Planificateur /);
     assert.match(thread(liveWith(work), 0), /<details class="stretch" open="">/);
     const harness = thread(liveWith([refused, note("The source was read.", 4)]));
-    assert.match(harness, /<span class="stretch-marks"><span class="speaker-mark sm family-harness"/);
+    assert.match(harness, /<span class="stretch-marks"><span class="oq-monogram oq-monogram-sm oq-monogram-role-harness"/);
     assert.match(textOf(harness), /^1 refus du harnais · 1 note du harnais erreur /);
     const pressed: string[] = [];
     const [stretch] = elementsOf(
@@ -1376,7 +1397,7 @@ describe("the screen of a session", () => {
   it("is headed by its day and its hour, its state and what was asked, and leads back to the sessions of the project", () => {
     const html = screen("", liveOf(RUNNING, {}, ASKED));
     assert.match(textOf(html), /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\., 14:44 Session du 15 nov\., 14:44 En direct /);
-    assert.match(html, /<h1 tabindex="-1">Session du 15 nov\., 14:44 <span class="badge info">/);
+    assert.match(html, /<h1 tabindex="-1">Session du 15 nov\., 14:44 <span class="oq-status oq-tone-info">/);
     assert.match(html, /<p class="page-hint"><span class="session-request">tester la recherche d&#x27;un client<\/span><\/p>/);
     assert.equal(linksOf(html)[0], "#/agent");
     const { request: _asked, ...unasked } = RUNNING;

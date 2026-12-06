@@ -225,6 +225,7 @@ function Screen(props: ConsoleProps): ReactNode {
         <AgentHomePage
           project={name}
           opening={opening}
+          all={route.query["sessions"] === "all"}
           {...(route.query["request"] === undefined ? {} : { request: route.query["request"] })}
           {...(sessions === undefined ? {} : { sessions })}
           {...(unlisted === undefined ? {} : { unlisted })}

@@ -2,6 +2,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
   min-height: var(--row);
   padding: var(--space-3) var(--space-5);
   border-top: var(--hairline) solid var(--line-soft);
@@ -11,6 +12,23 @@
 
 .oq-row:first-child {
   border-top: 0;
+}
+
+/* A row of a list of its own: the text aligns with what stands above the list, a line parts it from the row above. */
+.oq-row-flush {
+  padding-inline: 0;
+}
+
+.oq-row-flush:first-child {
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.oq-row-flush.oq-row-link:hover {
+  background: transparent;
+}
+
+.oq-row-flush.oq-row-link:hover .oq-row-title {
+  color: var(--primary);
 }
 
 .oq-row-link:hover {
@@ -40,6 +58,14 @@
 
 .oq-row-title {
   font-weight: var(--weight-medium);
+}
+
+/* In a list of its own, a row keeps to one line: what is too long ends on an ellipsis. */
+.oq-row-flush .oq-row-title,
+.oq-row-flush .oq-row-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .oq-row-description {

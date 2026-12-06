@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { ReplayedTest, TestProposal } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
@@ -5,7 +6,6 @@ import { t } from "../i18n/i18n.ts";
 import { levelName, statusCount, statusName } from "../i18n/vocabulary.ts";
 import { blocksHref } from "../blocks/blocks-paths.ts";
 import { reviewHref } from "./review-paths.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Code } from "../ui/code.tsx";
 import { hrefTo } from "../routing/route.ts";
 
@@ -101,7 +101,7 @@ function Replay({ replayed }: { readonly replayed: readonly ReplayedTest[] }): R
       <ul className="review-replay small">
         {shown.map(({ path, verdict, failedStep }) => (
           <li key={path}>
-            <Badge tone={verdict === "passed" ? "ok" : "ko"}>{statusName(verdict)}</Badge> <span className="mono">{path}</span>
+            <Status tone={verdict === "passed" ? "ok" : "ko"}>{statusName(verdict)}</Status> <span className="mono">{path}</span>
             {failedStep === undefined ? "" : ` — ${failedStep}`}
           </li>
         ))}
@@ -124,15 +124,15 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
     <article className="card review-card" aria-labelledby="review-title">
       <header className="review-card-head">
         <div className="review-badges">
-          <Badge tone="ai">{t("review.byAgent")}</Badge>
-          {proposal.update === true && <Badge tone="info">{t("review.update")}</Badge>}
-          {proposal.blocks !== undefined && <Badge tone="outline">{t("review.block")}</Badge>}
+          <Status tone="ai">{t("review.byAgent")}</Status>
+          {proposal.update === true && <Status tone="info">{t("review.update")}</Status>}
+          {proposal.blocks !== undefined && <Status tone="outline">{t("review.block")}</Status>}
           {proposal.status !== "in_review" && (
-            <Badge tone={proposal.status === "set_aside" ? "neutral" : "info"}>{t(`review.status.${proposal.status}`)}</Badge>
+            <Status tone={proposal.status === "set_aside" ? "neutral" : "info"}>{t(`review.status.${proposal.status}`)}</Status>
           )}
-          {proposal.kind === "visual" && <Badge tone="outline">{t("review.visual")}</Badge>}
-          <Badge tone={proposal.verdict === "passed" ? "ok" : "ko"}>{t(`review.verdicts.${proposal.verdict === "passed" ? "passed" : "failed"}`)}</Badge>
-          <Badge tone={proposal.reviewed ? "ok" : "neutral"}>{t(proposal.reviewed ? "review.reviewed" : "review.notReviewed")}</Badge>
+          {proposal.kind === "visual" && <Status tone="outline">{t("review.visual")}</Status>}
+          <Status tone={proposal.verdict === "passed" ? "ok" : "ko"}>{t(`review.verdicts.${proposal.verdict === "passed" ? "passed" : "failed"}`)}</Status>
+          <Status tone={proposal.reviewed ? "ok" : "neutral"}>{t(proposal.reviewed ? "review.reviewed" : "review.notReviewed")}</Status>
         </div>
         <h2 id="review-title">{proposal.title}</h2>
         <dl className="test-facts">
@@ -181,7 +181,7 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
       ))}
       <section className="review-section" aria-labelledby="review-why">
         <h3 id="review-why">
-          {t("review.why")} <Badge tone="ai">{t("review.byAgents")}</Badge>
+          {t("review.why")} <Status tone="ai">{t("review.byAgents")}</Status>
         </h3>
         <p>{proposal.intent}</p>
         {proposal.brief !== undefined && <p className="small muted">{t("review.brief", { brief: proposal.brief })}</p>}
@@ -202,7 +202,7 @@ export function ReviewCard({ proposal, gestures }: { readonly proposal: TestProp
           <ul className="review-replay small">
             {proposal.newBlocks.map(({ application, name, title, path, reason }) => (
               <li key={`${application}/${name}`}>
-                <Badge tone="outline">{t("review.block")}</Badge> <b>{title}</b> <span className="mono">{name}</span> · {applicationName(application)} ·{" "}
+                <Status tone="outline">{t("review.block")}</Status> <b>{title}</b> <span className="mono">{name}</span> · {applicationName(application)} ·{" "}
                 <span className="mono muted">{path}</span> — {reason}
               </li>
             ))}

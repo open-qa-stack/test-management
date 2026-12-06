@@ -1,3 +1,4 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { defectMovesFrom, type DefectList, type DefectStage, type DefectStatus, type ListedDefect } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -6,7 +7,6 @@ import { t } from "../i18n/i18n.ts";
 import { testHref } from "../tests/tests-paths.ts";
 import { testsHref } from "../tests/tests-screen.tsx";
 import { campaignHref } from "../campaigns/campaigns-paths.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { DEFECT_VIEWS, defectsHref, type DefectView } from "./defects-paths.ts";
@@ -15,7 +15,7 @@ import { DEFECT_VIEWS, defectsHref, type DefectView } from "./defects-paths.ts";
 const IN_VIEW: Readonly<Record<DefectView, readonly DefectStage[]>> = { open: ["open"], to_replay: ["to_replay"], closed: ["replayed", "closed"] };
 
 /** The tone of the badge of each stage. */
-const STAGE_TONES: Readonly<Record<DefectStage, BadgeTone>> = { open: "ko", to_replay: "warn", replayed: "ok", closed: "neutral" };
+const STAGE_TONES: Readonly<Record<DefectStage, StatusTone>> = { open: "ko", to_replay: "warn", replayed: "ok", closed: "neutral" };
 
 /** The tone of the badge of each severity: the more serious, the louder. */
 const SEVERITY_TONES = { S1: "ko", S2: "warn", S3: "info", S4: "neutral" } as const;
@@ -76,10 +76,10 @@ function Row({ defect, controls }: { readonly defect: ListedDefect; readonly con
       <td className="mono">{defect.id}</td>
       <td>{defect.title}</td>
       <td>
-        <Badge tone={SEVERITY_TONES[defect.severity]}>{t(`defects.severities.${defect.severity}`)}</Badge>
+        <Status tone={SEVERITY_TONES[defect.severity]}>{t(`defects.severities.${defect.severity}`)}</Status>
       </td>
       <td>
-        <Badge tone={STAGE_TONES[defect.stage]}>{t(`defects.stages.${defect.stage}`)}</Badge>
+        <Status tone={STAGE_TONES[defect.stage]}>{t(`defects.stages.${defect.stage}`)}</Status>
       </td>
       <td>
         <a href={testHref(defect.test.path)}>{defect.test.title}</a>

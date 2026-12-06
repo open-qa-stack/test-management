@@ -537,7 +537,7 @@
   outline: 0;
   background: transparent;
   color: var(--text);
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
   line-height: var(--leading-reading);
   field-sizing: content;
   resize: none;
@@ -617,74 +617,6 @@
   color: var(--text-3);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-}
-
-/* The picture of who speaks: the shape of the mark, in the muted hue of its family, with the initial of its name. */
-.speaker-mark {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--picture);
-  height: var(--picture);
-  border-radius: 33%;
-  color: var(--on-brand);
-  font-size: var(--type-small);
-  font-weight: var(--weight-strong);
-}
-
-.speaker-mark::before {
-  content: attr(data-initial);
-}
-
-.speaker-mark.sm {
-  width: var(--picture-sm);
-  height: var(--picture-sm);
-  font-size: var(--type-caption);
-}
-
-.speaker-mark.lg {
-  width: var(--space-12);
-  height: var(--space-12);
-  font-size: var(--type-heading);
-}
-
-.speaker-mark.family-intake {
-  background: linear-gradient(135deg, var(--role-intake), var(--role-intake-light));
-}
-
-.speaker-mark.family-planner {
-  background: linear-gradient(135deg, var(--role-planner), var(--role-planner-light));
-}
-
-.speaker-mark.family-writer {
-  background: linear-gradient(135deg, var(--role-writer), var(--role-writer-light));
-}
-
-.speaker-mark.family-reviewer {
-  background: linear-gradient(135deg, var(--role-reviewer), var(--role-reviewer-light));
-}
-
-.speaker-mark.family-harness {
-  background: var(--neutral);
-}
-
-.speaker-mark.family-person {
-  background: var(--text);
-}
-
-/* An agent at work lights the corner of its picture in the blue of work. */
-.speaker-mark.active::after {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--space-1) / 2);
-  right: calc(-1 * var(--space-1) / 2);
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  box-shadow: 0 0 0 var(--stroke) var(--surface);
 }
 
 /*
@@ -1418,7 +1350,7 @@
   border-top: var(--hairline) solid var(--line-soft);
 }
 
-.result-row .badge {
+.result-row .oq-status {
   justify-self: start;
 }
 
@@ -1931,10 +1863,6 @@ html:has(.look-panel) {
     animation: spinner-turn 0.8s linear infinite;
   }
 
-  .speaker-mark.active::after {
-    animation: mark-pulse 1.4s ease-in-out infinite;
-  }
-
   /* Only the place moves here too: a panel whose animation is held still shows its look. */
   .look-panel {
     animation: look-in 0.18s ease-out;
@@ -1962,12 +1890,6 @@ html:has(.look-panel) {
 @keyframes spinner-turn {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes mark-pulse {
-  50% {
-    opacity: 0.35;
   }
 }
 

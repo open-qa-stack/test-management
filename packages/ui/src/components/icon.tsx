@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 /** The drawing of each icon, as the content of a 24 × 24 outline. */
 const DRAWINGS = {
   "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  "arrow-up": '<path d="M12 19V5M6 11l6-6 6 6"/>',
   "chevron-right": '<path d="M9 6l6 6-6 6"/>',
   "chevron-left": '<path d="M15 6l-6 6 6 6"/>',
   external: '<path d="M14 4h6v6M20 4l-8 8M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/>',

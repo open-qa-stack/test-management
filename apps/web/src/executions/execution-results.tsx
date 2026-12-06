@@ -1,9 +1,9 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { resultChange, type Execution, type ExecutionResult, type RepositoryTest, type ResultChange } from "@open-qa-stack/domain/sessions";
 import { applicationName } from "../applications/application-names.ts";
 import { durationText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { shownIn, type ExecutionView } from "./execution-view.ts";
@@ -12,12 +12,12 @@ import { FailureNote } from "./failure-note.tsx";
 import { failuresFirst, VerdictBadge } from "./verdicts.tsx";
 
 /** What an execution may change for a test, each with the tone of its badge, in the order a summary counts them. */
-const CHANGES: Readonly<Record<ResultChange, BadgeTone>> = { new_failure: "ko", still_failing: "outline", fixed: "ok" };
+const CHANGES: Readonly<Record<ResultChange, StatusTone>> = { new_failure: "ko", still_failing: "outline", fixed: "ok" };
 
 /** What the execution changed for a test since its last run, as a badge; nothing when nothing changed. */
 function changeBadge(result: ExecutionResult): ReactNode {
   const change = resultChange(result);
-  return change === undefined ? null : <Badge tone={CHANGES[change]}>{t(`execution.change.${change}`)}</Badge>;
+  return change === undefined ? null : <Status tone={CHANGES[change]}>{t(`execution.change.${change}`)}</Status>;
 }
 
 /** The domain of each test of an execution, as the test repository says it now. */

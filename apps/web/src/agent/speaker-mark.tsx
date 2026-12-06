@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Monogram } from "@open-qa-stack/ui";
 import { identityOf } from "./agents.ts";
 import type { Speaker } from "@open-qa-stack/domain/sessions";
 
@@ -20,5 +21,6 @@ export interface SpeakerMarkProps {
  */
 export function SpeakerMark({ speaker, active = false, size = "md" }: SpeakerMarkProps): ReactNode {
   const { name, family } = identityOf(speaker);
-  return <span className={`speaker-mark ${size} family-${family}${active ? " active" : ""}`} data-initial={name.charAt(0).toUpperCase()} aria-hidden="true" />;
+  const kind = family === "person" ? ({ kind: "person" } as const) : ({ kind: "agent", role: family } as const);
+  return <Monogram {...kind} name={name} initials={name.charAt(0).toUpperCase()} size={size} {...(active ? { light: "busy" as const } : {})} decorative />;
 }

@@ -1,3 +1,4 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { FormEventHandler, MouseEventHandler, ReactNode } from "react";
 import {
   DOCUMENT_EXTENSIONS,
@@ -27,7 +28,6 @@ import { errorText } from "../configuration/configuration-words.ts";
 import { dateText, sizeText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
@@ -126,8 +126,8 @@ function SourceRow({
         <div className="small muted mono">{source.id}</div>
       </div>
       {attachment?.environment !== undefined && <span className="small muted">{attachment.environment}</span>}
-      {documents !== undefined && <Badge tone="outline">{t("knowledge.documentCount", { count: documents.length })}</Badge>}
-      {mapped !== undefined && mapped.state !== "mapped" && <Badge tone={MAPPING_TONES[mapped.state]}>{t(`knowledge.mapping.${mapped.state}`)}</Badge>}
+      {documents !== undefined && <Status tone="outline">{t("knowledge.documentCount", { count: documents.length })}</Status>}
+      {mapped !== undefined && mapped.state !== "mapped" && <Status tone={MAPPING_TONES[mapped.state]}>{t(`knowledge.mapping.${mapped.state}`)}</Status>}
       <span className="knowledge-go" aria-hidden="true">
         <Icon name="chevron" size={16} />
       </span>
@@ -136,7 +136,7 @@ function SourceRow({
 }
 
 /** The tone of the badge of where the cartography of a source stands. */
-export const MAPPING_TONES: Readonly<Record<MappingState, BadgeTone>> = { waiting: "outline", mapping: "ai", mapped: "ok", truncated: "warn" };
+export const MAPPING_TONES: Readonly<Record<MappingState, StatusTone>> = { waiting: "outline", mapping: "ai", mapped: "ok", truncated: "warn" };
 
 /** Where the knowledge base stands: written, when, and whether in part; or not yet. */
 export function KnowledgeBaseLine({ mapping }: { readonly mapping: CartographyState | undefined }): ReactNode {

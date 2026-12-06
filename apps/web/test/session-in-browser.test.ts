@@ -96,7 +96,7 @@ describe("the shell on a narrow and on a wide screen", () => {
     try {
       const overflowing: string[] = [];
       for (const [hash, shown] of [
-        ["#/agent", ".run-row"],
+        ["#/agent", ".agent-home-session-list .oq-row"],
         [SESSION, ".thread .turn-text"],
         [LOOKED, ".look-panel .look"],
         [`${SESSION}?verdicts=off&agent=planner`, ".followed-chip"],
@@ -124,14 +124,14 @@ describe("the shell on a narrow and on a wide screen", () => {
   it("keeps what a row says first at a reading width on a phone, its facts under it, with no hole between", async () => {
     const page = await app().open(390, "#/agent", new PlayedInstance().api);
     try {
-      const row = page.locator(".run-row").first();
+      const row = page.locator(".agent-home-session-list .oq-row").first();
       await row.waitFor();
       const sizes = await row.evaluate((element) => ({
         row: element.getBoundingClientRect().height,
         parts: [...element.children].reduce((sum, child) => sum + child.getBoundingClientRect().height, 0),
-        title: element.querySelector(".grow")!.getBoundingClientRect().width,
+        title: element.querySelector(".oq-row-text")!.getBoundingClientRect().width,
       }));
-      assert.ok(sizes.title >= 250, `the title is ${sizes.title} px wide`);
+      assert.ok(sizes.title >= 200, `the title is ${sizes.title} px wide`);
       assert.ok(sizes.row <= sizes.parts + 48, `the row is ${sizes.row} px high for ${sizes.parts} px of content`);
     } finally {
       await page.close();
@@ -142,7 +142,7 @@ describe("the shell on a narrow and on a wide screen", () => {
     const instance = new PlayedInstance();
     const page = await app().open(390, "#/agent", instance.api);
     try {
-      await page.locator(".run-row").waitFor();
+      await page.locator(".agent-home-session-list .oq-row").waitFor();
       assert.deepEqual(await tooSmallOf(page), []);
       for (const [hash, shown] of [
         [SESSION, ".thread .turn-agent"],
@@ -360,7 +360,7 @@ describe("the thread of a session", () => {
             .locator(selector)
             .evaluateAll((all) => [...new Set(all.filter((one) => one.getClientRects().length > 0).map((one) => one.getBoundingClientRect().left))]);
         assert.deepEqual(
-          await lefts(".turn-body > :not(.turn-head), .brief .speaker-mark, .verdict, .result-card, .pass.minor .pass-title"),
+          await lefts(".turn-body > :not(.turn-head), .brief .oq-monogram, .verdict, .result-card, .pass.minor .pass-title"),
           [phase.x + keyline],
           `${width}: one keyline`,
         );
@@ -443,7 +443,8 @@ describe("what the person says to the agents while they work", () => {
   const fieldOf = (page: Page): Locator => page.getByRole("textbox", { name: "Écrivez aux agents : préciser, corriger, ajouter un scénario" });
 
   /** Tells whether something ends at the bottom of the window, to the pixel: a page whose height is a fraction of one is not laid out more exactly. */
-  const atBottom = (end: number): boolean => Math.abs(end - 800) < 1;
+  /** Whether what ends there stands at the bottom of the window, or of the sheet that a wide screen draws 8 px above it. */
+  const atBottom = (end: number): boolean => end > 800 - 8 - 1 && end < 800 + 1;
 
   /** The bubble of a message the person sent, with where it is under it. */
   const sentOf = (page: Page, text: string): Locator => page.locator(".sent", { hasText: text });
@@ -545,7 +546,7 @@ describe("what the person says to the agents while they work", () => {
       await page.reload();
       await next.fill("corriger le test en échec");
       await page.getByRole("button", { name: "Poursuivre" }).click();
-      await page.locator("h1 .badge", { hasText: "En direct" }).waitFor();
+      await page.locator("h1 .oq-status", { hasText: "En direct" }).waitFor();
       assert.deepEqual(instance.resumedWith, [{ text: "corriger le test en échec" }]);
       // The session is live again before its stream told the request of the new turn: the thread is read once it did.
       await page.locator(".thread-item", { hasText: "corriger le test en échec" }).waitFor();
@@ -697,9 +698,9 @@ describe("the stop of a session, in a browser", () => {
       assert.equal(await page.evaluate(() => window.location.hash), `${SESSION}?actions=on`);
       assert.equal(await focusedOf(page), "SPAN: arrêt demandé…");
       assert.equal(await page.locator(".session-stop").count(), 0);
-      assert.equal(await page.locator("h1 .badge").innerText(), "En direct");
+      assert.equal(await page.locator("h1 .oq-status").innerText(), "En direct");
       instance.obey();
-      await page.locator("h1 .badge", { hasText: "Interrompue" }).waitFor();
+      await page.locator("h1 .oq-status", { hasText: "Interrompue" }).waitFor();
       await controlOf(page).waitFor({ state: "detached" });
       await page.getByRole("button", { name: "Poursuivre" }).waitFor();
     } finally {

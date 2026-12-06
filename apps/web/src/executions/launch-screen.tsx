@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { CampaignOverview, LaunchState, TestLaunch } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -6,7 +7,6 @@ import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { testHref } from "../tests/tests-paths.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -32,7 +32,7 @@ function Running({ launch, campaigns }: { readonly launch: TestLaunch; readonly 
     <>
       <Card>
         <div className="row exec-summary">
-          <Badge tone="info">{t("running.badge")}</Badge>
+          <Status tone="info">{t("running.badge")}</Status>
           <LaunchAdvance launch={launch} />
           <span className="exec-counts">
             <VerdictCounts results={finished} />

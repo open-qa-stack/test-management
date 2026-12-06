@@ -4,7 +4,7 @@
   align-items: flex-end;
   gap: var(--space-3);
   padding: var(--space-5) var(--gutter) var(--space-4);
-  border-bottom: var(--hairline) solid var(--line);
+  border-bottom: var(--hairline) solid var(--line-soft);
   background: var(--surface);
 }
 

@@ -56,7 +56,10 @@ describe("the failure a test opens on", () => {
         cause: "Heading renamed",
       },
     });
-    assert.match(html, /<section class="failure-reading" aria-label="Lecture de l’agent"><header class="failure-reading-head"><span class="badge ai">/);
+    assert.match(
+      html,
+      /<section class="failure-reading" aria-label="Lecture de l’agent"><header class="failure-reading-head"><span class="oq-status oq-tone-ai">/,
+    );
     assert.match(
       textOf(html),
       /Error: timeout Lecture de l’agent Changement voulu confiance 0,90 The heading was renamed on purpose\. Même cause que d’autres tests : Heading renamed Échec step 2: expected Policies, received Contracts Historique passed in the 10 runs before Lisez/,

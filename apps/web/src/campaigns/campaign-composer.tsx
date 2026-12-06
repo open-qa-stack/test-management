@@ -1,10 +1,10 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { facetsOf, filteredTests, testKey, type CompositionFilter } from "./campaign-composition.ts";
 
@@ -70,9 +70,9 @@ function TestRow({ test, ticked, onTick }: { readonly test: RepositoryTest; read
         <b title={test.path}>{test.title}</b>
         <span className="campaign-composer-facets">
           {facets.map((facet) => (
-            <Badge key={facet} tone="outline">
+            <Status key={facet} tone="outline">
               {facet}
-            </Badge>
+            </Status>
           ))}
         </span>
       </span>

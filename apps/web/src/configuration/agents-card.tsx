@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { AGENT_KEYS, MAX_TEAM_INSTRUCTIONS, type AgentKey, type OqasConfig } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
@@ -6,7 +7,6 @@ import { Card } from "../ui/card.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { AgentPromptFields, type ReadPrompts } from "./agent-prompt-fields.tsx";
 import { TextField } from "./configuration-fields.tsx";
-import { Badge } from "../ui/badge.tsx";
 import { Icon } from "../ui/icon.tsx";
 
 /** What the card of the agents is drawn from. */
@@ -64,7 +64,7 @@ export function AgentsCard({ agents, prompts, route, wrong, footer }: AgentsCard
           aria-label={t("configuration.application.editPart", { name: t(`configuration.agents.names.${agent}`) })}
         >
           <span className="grow">{t(`configuration.agents.names.${agent}`)}</span>
-          {wrong(`/agents/${agent}`) && <Badge tone="ko">{t("configuration.application.toFix")}</Badge>}
+          {wrong(`/agents/${agent}`) && <Status tone="ko">{t("configuration.application.toFix")}</Status>}
           <span className="small muted">{askedOf(agent, agents, prompts)}</span>
           <span className="agent-row-go" aria-hidden="true">
             <Icon name="chevron" size={16} />

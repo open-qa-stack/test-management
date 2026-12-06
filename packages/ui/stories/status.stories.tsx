@@ -16,6 +16,7 @@ export const Tones: Story = {
       <Status tone="ai">Écrit par les agents</Status>
       <Status tone="info">En cours</Status>
       <Status tone="neutral">Planifiée</Status>
+      <Status tone="outline">Sans suite</Status>
     </span>
   ),
 };

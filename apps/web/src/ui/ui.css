@@ -47,7 +47,7 @@
     align-items: end;
     padding-top: var(--space-3);
     padding-bottom: var(--space-4);
-    border-bottom: var(--hairline) solid var(--line);
+    border-bottom: var(--hairline) solid var(--line-soft);
     background: var(--surface);
   }
 
@@ -283,69 +283,6 @@ a.chip {
   color: var(--surface);
 }
 
-/* A badge: a dot and a word in a pill, a line of caption and a step of the grid high. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--space-5);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-inner);
-  font-size: var(--type-small);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-small);
-  white-space: nowrap;
-}
-
-.badge::before {
-  content: "";
-  flex: none;
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: var(--radius-pill);
-  background: currentColor;
-}
-
-.badge.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.badge.ko {
-  background: var(--ko-soft);
-  color: var(--ko);
-}
-
-.badge.warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.badge.ai {
-  background: var(--ai-soft);
-  color: var(--ai);
-}
-
-.badge.info {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.badge.neutral {
-  background: var(--neutral-soft);
-  color: var(--neutral);
-}
-
-.badge.outline {
-  border: var(--hairline) solid var(--line);
-  background: var(--surface);
-  color: var(--text-3);
-}
-
-.badge.sq {
-  border-radius: var(--radius-inner);
-}
-
 /* A card rests on the page: a hairline, the least shadow, and rows that reach its edges. */
 .card {
   overflow: hidden;
@@ -515,7 +452,7 @@ a.row:hover {
 @media (min-width: 1100px) {
   .ph {
     row-gap: var(--space-2);
-    padding-top: var(--space-2);
+    padding-top: var(--space-5);
   }
 }
 
@@ -544,7 +481,7 @@ a.row:hover {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
   line-height: var(--leading-reading);
 }
 

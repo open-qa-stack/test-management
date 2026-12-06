@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { stepWording, type LastVerdict, type RepositoryTest } from "@open-qa-stack/domain/sessions";
-import { Count, Icon } from "@open-qa-stack/ui";
+import { Count, Icon, Status } from "@open-qa-stack/ui";
 import { ApplicationMark } from "../applications/application-mark.tsx";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName, statusName } from "../i18n/vocabulary.ts";
-import { Badge } from "../ui/badge.tsx";
 import { testHref } from "./tests-paths.ts";
 
 /** A link of the tree: where it leads, whether it is the one shown, and the failures under it. */
@@ -109,9 +108,9 @@ export function TestPreview({ test, last, closeHref }: TestPreviewProps): ReactN
     <aside className="tests-preview" aria-label={t("tests.pane.preview")}>
       <div className="tests-preview-head">
         {last === undefined ? (
-          <Badge tone="neutral">{t("test.neverRun")}</Badge>
+          <Status tone="neutral">{t("test.neverRun")}</Status>
         ) : (
-          <Badge tone={last.verdict === "failed" ? "ko" : "ok"}>{statusName(last.verdict)}</Badge>
+          <Status tone={last.verdict === "failed" ? "ko" : "ok"}>{statusName(last.verdict)}</Status>
         )}
         <a className="btn ghost sm tests-preview-close" href={closeHref} aria-label={t("tests.pane.closePreview")}>
           <Icon name="close" />

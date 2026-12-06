@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: var(--column);
+  max-width: var(--column-narrow);
   margin: 0 auto;
 }
 
@@ -55,7 +55,7 @@
   outline: 0;
   background: transparent;
   color: var(--text);
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
   line-height: var(--leading-reading);
   resize: none;
 }
@@ -125,11 +125,6 @@
   color: var(--ko);
 }
 
-/* A session of the list in progress stands on the faint tone of work. */
-.run-row.live {
-  background: var(--primary-faint);
-}
-
 /* What came of a session: the bar of the verdicts of its tests and their words, then its state. */
 .run-row-side {
   display: flex;
@@ -145,27 +140,6 @@
   gap: var(--space-2);
 }
 
-/* A session of the list: what was asked, on two lines at most, beside its state. */
-.agent-home-session {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-1) var(--space-2);
-  margin-bottom: var(--gap-line);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.agent-home-request {
-  display: -webkit-box;
-  flex: 1 1 16em;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
 /* The headings of the page are sentences, set as the title of a card. */
 .agent-home-heading {
   margin: 0;
@@ -179,7 +153,21 @@
 .agent-home-start,
 .agent-home-sessions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+}
+
+/* The heading of the sessions, and the link to all of them at its right end. */
+.agent-home-sessions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.agent-home-all {
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
 }
 
 .agent-home-ways {
@@ -281,11 +269,11 @@
   /* The button that sends the request is round, its words read by a screen reader. */
   .agent-home-send {
     flex: none;
-    width: max(var(--tap), var(--space-8));
-    min-width: max(var(--tap), var(--space-8));
-    min-height: max(var(--tap), var(--space-8));
+    width: var(--control);
+    min-width: var(--control);
+    min-height: var(--control);
     padding: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-tile);
   }
 
   .agent-home-send-label {

@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import { Fragment, type ReactNode } from "react";
 import type { Campaign, CampaignLaunchScope, CampaignProgress, CampaignResult, FinishedTest, TestLaunch } from "@open-qa-stack/domain/sessions";
 import { campaignCounts } from "@open-qa-stack/domain/sessions";
@@ -8,7 +9,6 @@ import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { statusName } from "../i18n/vocabulary.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { CampaignBlockers } from "./campaign-blockers.tsx";
@@ -74,11 +74,11 @@ function ResultRow({ result }: { readonly result: LiveResult }): ReactNode {
   const { live } = result;
   const badge =
     live === "running" ? (
-      <Badge tone="info">{t("campaign.running")}</Badge>
+      <Status tone="info">{t("campaign.running")}</Status>
     ) : live !== undefined ? (
       <VerdictBadge verdict={live.verdict} />
     ) : result.verdict === "not_run" ? (
-      <Badge tone="outline">{statusName("not_run")}</Badge>
+      <Status tone="outline">{statusName("not_run")}</Status>
     ) : (
       <VerdictBadge verdict={result.verdict} />
     );

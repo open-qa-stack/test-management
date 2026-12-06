@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { Block, BlockAnomaly, BlockCatalog, BlockInReview, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -7,7 +8,6 @@ import { dateText, momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { reviewHref } from "../review/review-paths.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { BlockPanel } from "./block-panel.tsx";
@@ -57,7 +57,7 @@ function State({ block }: { readonly block: Block }): ReactNode {
   const { result, ranAt } = block.state;
   return (
     <span title={dateText(ranAt)}>
-      <Badge tone={result === "passed" ? "ok" : "ko"}>{t(`blocks.state.${result}`)}</Badge>
+      <Status tone={result === "passed" ? "ok" : "ko"}>{t(`blocks.state.${result}`)}</Status>
     </span>
   );
 }
@@ -82,7 +82,7 @@ function Row({ block, filter, pending }: { readonly block: Block; readonly filte
         {pending && (
           <>
             {" "}
-            <Badge tone="warn">{t("blocks.review.badge")}</Badge>
+            <Status tone="warn">{t("blocks.review.badge")}</Status>
           </>
         )}
       </td>
@@ -117,7 +117,7 @@ function Review({ review }: { readonly review: readonly BlockInReview[] }): Reac
                 </td>
                 <td>{applicationName(application)}</td>
                 <td>
-                  <Badge tone={change === "new" ? "ai" : "warn"}>{t(`blocks.review.${change}`)}</Badge>
+                  <Status tone={change === "new" ? "ai" : "warn"}>{t(`blocks.review.${change}`)}</Status>
                 </td>
               </tr>
             ))}

@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import { useState, type ReactNode } from "react";
 import { additionRequest, additionSources, type JourneyReading } from "@open-qa-stack/domain/sessions";
 import { api } from "../api/instance-api.ts";
@@ -6,7 +7,6 @@ import { usePolled } from "../api/use-polled.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { additionOf, blocksMatching, emptyDraft, givenSource, noBlockKey, placedAt, ranksOf, sourceKey, withBlock } from "./addition-draft.ts";
 
@@ -68,10 +68,7 @@ export function JourneyAdditionPanel({ journey, close }: { readonly journey: Jou
               <input type="radio" name="journey-add-block" checked={draft.block === block} onChange={() => setDraft(withBlock(draft, block))} />
               <span className="check-text">
                 <span>
-                  <b>{block.title}</b>{" "}
-                  <Badge tone="outline" square>
-                    {applicationName(block.application)}
-                  </Badge>
+                  <b>{block.title}</b> <Status tone="outline">{applicationName(block.application)}</Status>
                 </span>
                 <span className="field-hint mono">{block.name}</span>
                 {ranks.length > 0 && <span className="field-hint">{t("journey.add.already", { ranks: ranks.join(", "), count: ranks.length })}</span>}

@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { LaunchRequest, RepositoryTest, TestEdit, TestExecution, LastVerdict, TestVersion } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -9,7 +10,6 @@ import { levelName, originName, statusName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { TechnicalDetails } from "../ui/technical-details.tsx";
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -221,7 +221,7 @@ function Versions({ title, versions }: { readonly title: string; readonly versio
           </div>
           {version.commit === undefined && (
             <span title={t("test.uncommittedNote")}>
-              <Badge tone="outline">{t("test.uncommitted")}</Badge>
+              <Status tone="outline">{t("test.uncommitted")}</Status>
             </span>
           )}
         </div>

@@ -49,7 +49,7 @@ export function Mark({ state, tasks = 0, size = "md", label }: MarkProps): React
 
 /** Who or what a monogram stands for: a role of the agents, an application, or a person. */
 export type MonogramKind =
-  | { readonly kind: "agent"; readonly role: "intake" | "planner" | "writer" | "reviewer" }
+  | { readonly kind: "agent"; readonly role: "intake" | "planner" | "writer" | "reviewer" | "harness" }
   | { readonly kind: "application"; readonly category: 1 | 2 | 3 | 4 | 5 | 6 }
   | { readonly kind: "person" };
 

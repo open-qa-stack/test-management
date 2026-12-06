@@ -165,7 +165,11 @@
     },
     "interactive": "Ask me their questions",
     "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place.",
-    "lead": "They design, write and run the tests on a branch of their own. You keep a hand on them all along."
+    "lead": "They design, write and run the tests on a branch of their own. You keep a hand on them all along.",
+    "history": "Session history",
+    "all": "See all",
+    "designed_one": "{{count}} test designed",
+    "designed_other": "{{count}} tests designed"
   },
   "session": {
     "screen": {

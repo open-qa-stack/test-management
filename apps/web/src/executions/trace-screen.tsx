@@ -1,10 +1,10 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { QaView, TestReading } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import type { Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { CopyButton } from "../ui/copy-button.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -102,7 +102,7 @@ export function TraceScreen({ route, id, path, state }: TraceScreenProps): React
           <h1 tabIndex={-1}>{t("trace.heading", { title })}</h1>
           <p>{reading?.ranAt === undefined ? id : t("trace.ran", { date: dateText(reading.ranAt) })}</p>
         </div>
-        {view?.failedStep !== undefined && <Badge tone="ko">{t("trace.failedAt", { step: view.failedStep })}</Badge>}
+        {view?.failedStep !== undefined && <Status tone="ko">{t("trace.failedAt", { step: view.failedStep })}</Status>}
         {traced && view !== undefined && (
           <a
             className={context ? "btn sm primary trace-bar-context" : "btn sm trace-bar-context"}

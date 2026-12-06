@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, FormEventHandler, ReactNode } from "react";
 import type { LastVerdict, LaunchRequest, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import { dayText, hourText } from "../i18n/formats.ts";
@@ -5,7 +6,6 @@ import { t } from "../i18n/i18n.ts";
 import { LEVELS, levelName, statusCount, statusName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
@@ -324,7 +324,7 @@ function TestRow({ test, last, route }: { readonly test: RepositoryTest; readonl
       </div>
       <span className="tests-row-facts small muted tests-wide">
         {test.level !== undefined && <span>{levelName(test.level)}</span>}
-        {kind !== undefined && <Badge tone="outline">{kind}</Badge>}
+        {kind !== undefined && <Status tone="outline">{kind}</Status>}
         <span>{t("tests.steps", { count: test.steps.length })}</span>
         <span className={failed ? "tests-verdict ko" : "tests-verdict"}>{resultText(last)}</span>
       </span>
@@ -389,7 +389,7 @@ function Group({
         <span className="small muted grow tests-wide">{count}</span>
         {failed > 0 && (
           <span className="tests-wide">
-            <Badge tone="ko">{statusCount("failed", failed)}</Badge>
+            <Status tone="ko">{statusCount("failed", failed)}</Status>
           </span>
         )}
         <span className="small muted tests-narrow tests-group-count">

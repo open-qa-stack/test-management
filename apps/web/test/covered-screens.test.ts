@@ -775,10 +775,12 @@ describe("the code of the console is covered in full", () => {
         page.locator(".trace-context").boundingBox(),
         page.locator(".trace-bar").boundingBox(),
       ]);
-      assert.ok(viewer !== null && context !== null && bar !== null);
-      assert.deepEqual([viewer.x, viewer.y, Math.round(viewer.x + viewer.width)], [0, bar.height, Math.round(context.x)]);
-      assert.equal(Math.round(context.x + context.width), 1280);
-      assert.equal(Math.round(viewer.y + viewer.height), 800);
+      // From a desktop the page is a sheet, 8 px within the window: the viewer and the context fill the sheet.
+      const sheet = await page.locator(".shell-page").boundingBox();
+      assert.ok(viewer !== null && context !== null && bar !== null && sheet !== null);
+      assert.deepEqual([viewer.x, viewer.y, Math.round(viewer.x + viewer.width)], [0, bar.y + bar.height, Math.round(context.x)]);
+      assert.equal(Math.round(context.x + context.width), Math.round(sheet.x + sheet.width));
+      assert.equal(Math.round(viewer.y + viewer.height), Math.round(sheet.y + sheet.height));
       assert.equal(await page.locator(".trace-phone").isVisible(), false);
       assert.equal(await overflowOf(page), 0);
     } finally {

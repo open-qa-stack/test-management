@@ -1,14 +1,14 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { QaView, ResultReading, TestReading } from "@open-qa-stack/domain/sessions";
 import { API_BASE } from "../api/api-client.ts";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { statusName, type Status } from "../i18n/vocabulary.ts";
+import { statusName, type Status as StatusWord } from "../i18n/vocabulary.ts";
 import { hrefTo } from "../routing/route.ts";
 import { FailureReadingNote } from "../tests/failure-reading-note.tsx";
 import { testHref } from "../tests/tests-paths.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -73,7 +73,7 @@ export function stepBeside(view: QaView, asked: number | undefined, by: -1 | 1):
 }
 
 /** The status of each way Playwright says a test ended, as every screen names it. */
-const STATUSES: Readonly<Record<QaView["status"], Status>> = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
+const STATUSES: Readonly<Record<QaView["status"], StatusWord>> = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
 
 /** What the head of the screen tells: how the test ended, where, what the analyst read of it, and what keeps it as a recording. */
 interface OutcomeProps {
@@ -95,7 +95,7 @@ function Outcome({ view, place, traced, reading, recorder }: OutcomeProps): Reac
   return (
     <section className={`run-outcome ${tone}`} aria-label={t("result.outcome")}>
       <header className="run-outcome-head">
-        <Badge tone={tone}>{statusName(STATUSES[view.status])}</Badge>
+        <Status tone={tone}>{statusName(STATUSES[view.status])}</Status>
         <b>{outcomeText(view)}</b>
       </header>
       {view.failedStep !== undefined && <Comparison expected={view.expected} received={view.received} />}
@@ -160,7 +160,7 @@ function Exchange({ step }: { readonly step: NumberedStep }): ReactNode {
         <span className="grow mono">
           <b>{method}</b> {`${address.pathname}${address.search}`}
         </span>
-        <Badge tone="outline">{t("result.status", { status })}</Badge>
+        <Status tone="outline">{t("result.status", { status })}</Status>
       </p>
       {body === undefined ? (
         <p className="test-compare small muted">{t("result.noBody")}</p>

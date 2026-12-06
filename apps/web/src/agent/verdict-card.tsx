@@ -1,6 +1,6 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { Remark, ReviewStep, Speaker, VerdictStep } from "@open-qa-stack/domain/sessions";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { Trans } from "react-i18next/TransWithoutContext";
 import { i18n, t } from "../i18n/i18n.ts";
 import { identityOf } from "./agents.ts";
@@ -15,7 +15,7 @@ interface VerdictCardProps {
   /** Whether the author is at work on it. */
   readonly active: boolean;
   /** What the verdict came to, in a few words, and its colour. */
-  readonly verdict: readonly [BadgeTone, string];
+  readonly verdict: readonly [StatusTone, string];
   /** The state the card is drawn in: refused, accepted, or a review. */
   readonly state: "refused" | "accepted" | "review";
   /** The code of the gate that refused, when one did. */
@@ -30,7 +30,7 @@ interface VerdictCardProps {
 }
 
 /** How each author of a verdict is said to judge: the harness by a check that gives the same answer every time, an agent by reading. */
-function judgeOf(author: Speaker): readonly [BadgeTone, string] {
+function judgeOf(author: Speaker): readonly [StatusTone, string] {
   return author === "harness" ? ["outline", t("verdict.automatic")] : ["ai", t("verdict.reviewer")];
 }
 
@@ -47,8 +47,8 @@ function VerdictCard({ author, active, verdict, state, code, about, at, children
         <div className="lead">
           <SpeakerMark speaker={author} size="sm" active={active} />
           <b>{identityOf(author).name}</b>
-          <Badge tone={judgeTone}>{judge}</Badge>
-          <Badge tone={verdict[0]}>{verdict[1]}</Badge>
+          <Status tone={judgeTone}>{judge}</Status>
+          <Status tone={verdict[0]}>{verdict[1]}</Status>
           {code !== undefined && <span className="verdict-code">{code}</span>}
         </div>
         <span className="turn-at">{at}</span>
@@ -93,7 +93,7 @@ export interface HarnessVerdictProps {
  * @returns The card.
  */
 export function HarnessVerdict({ step, index, open, onUnfold }: HarnessVerdictProps): ReactNode {
-  const verdict: readonly [BadgeTone, string] = step.accepted
+  const verdict: readonly [StatusTone, string] = step.accepted
     ? ["ok", t("verdict.accepted")]
     : ["ko", t(step.code === undefined ? "verdict.error" : "verdict.refused")];
   const raw = step.tool !== undefined && step.code === undefined;
@@ -134,7 +134,7 @@ function reviewedOf(step: ReviewStep): string {
 }
 
 /** The verdict of a reviewer in a few words, and its colour: none found is a pass; a call the harness refused or has not answered yet is no verdict. */
-function reviewVerdictOf(step: ReviewStep, running: boolean): readonly [BadgeTone, string] {
+function reviewVerdictOf(step: ReviewStep, running: boolean): readonly [StatusTone, string] {
   if (step.refused === true) return ["ko", t("verdict.notKept")];
   if (running) return ["neutral", t("verdict.running")];
   const count = step.remarks.length;
@@ -161,7 +161,7 @@ function RemarkView({ remark }: { readonly remark: Remark }): ReactNode {
           )}
           {remark.where !== undefined && <b>{remark.where}</b>}
           {remark.rule !== undefined && <span className="verdict-code">{remark.rule}</span>}
-          {remark.concerns === "plan" && <Badge tone="neutral">{t("verdict.aboutPlan")}</Badge>}
+          {remark.concerns === "plan" && <Status tone="neutral">{t("verdict.aboutPlan")}</Status>}
         </div>
       )}
       <p className="remark-text">{remark.text}</p>

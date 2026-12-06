@@ -1,8 +1,8 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { FAILURE_QUALIFICATIONS, failureStanding, type CampaignResult } from "@open-qa-stack/domain/sessions";
 import { resultHref } from "../executions/executions-paths.ts";
 import { t } from "../i18n/i18n.ts";
-import { Badge } from "../ui/badge.tsx";
 
 /**
  * What keeps a campaign from passing: the tests whose last run in it failed, with how many are qualified and how many
@@ -43,7 +43,7 @@ export function CampaignBlockers({ results }: { readonly results: readonly Campa
           ) : (
             <span className="campaign-standing small">
               {t(`reading.qualifications.${standing.qualification}`)}
-              {!standing.byPerson && <Badge tone="ai">{t("campaign.byAnalyst")}</Badge>}
+              {!standing.byPerson && <Status tone="ai">{t("campaign.byAnalyst")}</Status>}
             </span>
           )}
         </a>

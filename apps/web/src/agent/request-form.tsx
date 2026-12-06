@@ -72,7 +72,7 @@ export function RequestForm({ opening, request, onOpen, choices }: RequestFormPr
             <Kbd>↵</Kbd>
           </span>
           <button type="submit" className="btn primary agent-home-send" disabled={sending || blank} aria-keyshortcuts="Control+Enter Meta+Enter">
-            <Icon name="send" />
+            <Icon name="arrow-up" />
             <span className="agent-home-send-label">{t(sending ? "home.sending" : "home.start")}</span>
           </button>
         </span>

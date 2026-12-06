@@ -45,6 +45,7 @@ export const Monograms: StoryObj<typeof Monogram> = {
       <Monogram kind="agent" role="planner" name="Agent planificateur" initials="P" light="busy" />
       <Monogram kind="agent" role="writer" name="Agent rédacteur" initials="R" light="waiting" size="lg" />
       <Monogram kind="agent" role="reviewer" name="Agent relecteur" initials="L" size="sm" />
+      <Monogram kind="agent" role="harness" name="Harnais" initials="H" />
       <Monogram kind="application" category={1} name="Customer Core" light="ok" />
       <Monogram kind="application" category={2} name="Customer Management" light="ko" />
       <Monogram kind="application" category={3} name="Policy Management" />

@@ -27,12 +27,13 @@
   --blue-900: #16357f;
 
   /* The colours of a state: green passes, red fails, amber waits or warns, violet is what the agents wrote. */
-  --green-50: #e4f5ea;
-  --green-700: #147a3a;
+  --green-50: #ecfdf3;
+  --green-200: #c6efd5;
+  --green-700: #15803d;
   --red-25: #fff5f5;
-  --red-50: #fde8e8;
-  --red-200: #f1b8b8;
-  --red-700: #b91c1c;
+  --red-50: #fef2f2;
+  --red-100: #f8d3d3;
+  --red-700: #c0262d;
   --amber-50: #fdf0dc;
   --amber-200: #f3dfb8;
   --amber-700: #8a5a12;
@@ -71,35 +72,44 @@
 
   /* The one scale of every length, on a grid of 4 px, a step named after its count of 4 px. */
   --size-1: 4px;
+  --size-1-5: 6px;
   --size-2: 8px;
   --size-3: 12px;
   --size-4: 16px;
   --size-5: 20px;
+  --size-5-5: 22px;
   --size-6: 24px;
   --size-8: 32px;
+  --size-8-5: 34px;
   --size-9: 36px;
   --size-10: 40px;
   --size-11: 44px;
   --size-12: 48px;
   --size-14: 56px;
 
-  /* The sizes of the text, 14 px times a power of 1.125 to the pixel, and the heights of line on the grid. */
+  /* The sizes of the text the premium boards are drawn in, and the heights of line on the grid. */
   --font-size-11: 11px;
-  --font-size-12: 12px;
-  --font-size-14: 14px;
+  --font-size-12-5: 12.5px;
+  --font-size-13-5: 13.5px;
+  --font-size-15: 15px;
   --font-size-16: 16px;
   --font-size-18: 18px;
-  --font-size-22: 22px;
-  --font-size-28: 28px;
+  --font-size-24: 24px;
+  --font-size-26: 26px;
   --line-16: 16px;
   --line-20: 20px;
   --line-24: 24px;
   --line-28: 28px;
+  --line-30: 30px;
+  --line-32: 32px;
   --line-36: 36px;
 
   --radius-4: 4px;
+  --radius-6: 6px;
   --radius-8: 8px;
+  --radius-9: 9px;
   --radius-12: 12px;
+  --radius-14: 14px;
   --radius-16: 16px;
   --radius-full: 999px;
 

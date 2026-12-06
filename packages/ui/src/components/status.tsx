@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./icon.tsx";
 
 /** The colour family of a status: what it says of the thing it marks. */
-export type StatusTone = "ok" | "ko" | "warn" | "ai" | "info" | "neutral";
+export type StatusTone = "ok" | "ko" | "warn" | "ai" | "info" | "neutral" | "outline";
 
 /** What a status needs. */
 export interface StatusProps {

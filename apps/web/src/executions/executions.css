@@ -487,7 +487,7 @@
 
 .trace-bar-context,
 .trace-bar-tab,
-.trace-bar .badge {
+.trace-bar .oq-status {
   display: none;
 }
 
@@ -541,7 +541,7 @@
 @media (min-width: 720px) {
   .trace-bar-context,
   .trace-bar-tab,
-  .trace-bar .badge {
+  .trace-bar .oq-status {
     display: inline-flex;
   }
 

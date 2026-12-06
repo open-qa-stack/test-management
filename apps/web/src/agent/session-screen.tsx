@@ -1,9 +1,9 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { turnsOf, type Speaker } from "@open-qa-stack/domain/sessions";
 import { dayText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { AGENTS, identityOf } from "./agents.ts";
@@ -191,7 +191,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
       crumbs={[{ label: project }, { label: t("console.titles.entry"), href: hrefTo("/agent") }, { label: title }]}
       title={
         <>
-          {title} <Badge tone={state.tone}>{state.label}</Badge>
+          {title} <Status tone={state.tone}>{state.label}</Status>
         </>
       }
       hint={session.request === undefined ? undefined : <span className="session-request">{session.request}</span>}

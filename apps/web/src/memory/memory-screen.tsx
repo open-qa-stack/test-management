@@ -1,17 +1,17 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, FormEventHandler, ReactNode } from "react";
 import type { MemoryItem, MemoryList } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { closedOf, FIRST_LINES, MEMORY_TYPES, MEMORY_VIEWS, memoryHref, type MemoryPlace } from "./memory-paths.ts";
 import { MemoryPanel } from "./memory-panel.tsx";
 
 /** The tone of the badge of each type of line: what a person gave, then what an agent noted. */
-const TYPE_TONES: Readonly<Record<MemoryItem["type"], BadgeTone>> = { instruction: "info", correction: "warn", refusal: "ko", inferred: "ai" };
+const TYPE_TONES: Readonly<Record<MemoryItem["type"], StatusTone>> = { instruction: "info", correction: "warn", refusal: "ko", inferred: "ai" };
 
 /** What the person does in the memory, which a static rendering of the screen has none of. */
 export interface MemoryControls {
@@ -49,9 +49,7 @@ function Line({ item, place }: { readonly item: MemoryItem; readonly place: Memo
   return (
     <div className="card memory-card" role="listitem">
       <span className="memory-card-head">
-        <Badge tone={TYPE_TONES[item.type]} square>
-          {t(`memory.types.${item.type}`)}
-        </Badge>
+        <Status tone={TYPE_TONES[item.type]}>{t(`memory.types.${item.type}`)}</Status>
         <span className="small muted">{scopeOf(item)}</span>
       </span>
       <p className="memory-text">{item.text}</p>

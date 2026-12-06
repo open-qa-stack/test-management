@@ -188,6 +188,11 @@
   background: linear-gradient(135deg, var(--role-reviewer), var(--role-reviewer-light));
 }
 
+/* The harness is no agent: it wears the neutral grey, flat. */
+.oq-monogram-role-harness .oq-monogram-face {
+  background: var(--neutral);
+}
+
 .oq-monogram-category-1 .oq-monogram-face {
   background: var(--category-1);
 }

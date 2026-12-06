@@ -1,3 +1,4 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { ChainedBlock, ChainedRelay, InputSource, JourneyReading, LinkPassage, PassedLink } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -8,7 +9,6 @@ import { clockText, elapsedText, momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { TestRelaunch, type RelaunchState } from "../tests/test-relaunch.tsx";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
@@ -39,7 +39,7 @@ export interface JourneyScreenProps {
 }
 
 /** The tone of each verdict. */
-const VERDICT_TONES: Readonly<Record<JourneyVerdict, BadgeTone>> = { passed: "ok", failed: "ko", blocked: "warn", not_run: "neutral" };
+const VERDICT_TONES: Readonly<Record<JourneyVerdict, StatusTone>> = { passed: "ok", failed: "ko", blocked: "warn", not_run: "neutral" };
 
 /** How a block or a relay ended, in a word and a tone; nothing before a first passage. */
 function Passage({ passage }: { readonly passage: LinkPassage | undefined }): ReactNode {
@@ -48,7 +48,7 @@ function Passage({ passage }: { readonly passage: LinkPassage | undefined }): Re
   return (
     <>
       {passage.duration !== undefined && <span className="small muted mono">{elapsedText(passage.duration)}</span>}
-      <Badge tone={tone}>{t(`journey.state.${passage.state}`)}</Badge>
+      <Status tone={tone}>{t(`journey.state.${passage.state}`)}</Status>
     </>
   );
 }
@@ -71,9 +71,7 @@ function BlockItem({ block }: { readonly block: ChainedBlock & { readonly passag
           <a href={blocksHref({ opened: { path: block.path, name: block.name } })}>
             <b>{block.title}</b>
           </a>
-          <Badge tone="outline" square>
-            {applicationName(block.application)}
-          </Badge>
+          <Status tone="outline">{applicationName(block.application)}</Status>
         </div>
         {(block.inputs.length > 0 || block.outputs.length > 0) && (
           <div className="journey-flows">
@@ -186,18 +184,16 @@ function Applications({ journey, reaches }: { readonly journey: JourneyReading; 
         const reach = url === undefined ? undefined : reaches[url];
         return (
           <div className="row journey-application" key={id}>
-            <Badge tone="outline" square>
-              {name}
-            </Badge>
+            <Status tone="outline">{name}</Status>
             <span className="mono small muted grow">{url ?? t("journey.applications.noAddress")}</span>
             {reach !== undefined &&
               (reach.check === undefined ? (
                 <span className="small muted">{t("journey.applications.checking")}</span>
               ) : (
                 <span title={t("journey.applications.checkedAt", { time: clockText(reach.at) })}>
-                  <Badge tone={reach.check.state === "answers" ? "ok" : "ko"}>
+                  <Status tone={reach.check.state === "answers" ? "ok" : "ko"}>
                     {t(reach.check.state === "answers" ? "journey.applications.reachable" : "journey.applications.unreachable")}
-                  </Badge>{" "}
+                  </Status>{" "}
                   <span className="small muted">{clockText(reach.at)}</span>
                 </span>
               ))}
@@ -216,8 +212,8 @@ function Facts({ journey, verdict }: { readonly journey: JourneyReading; readonl
   const { passage, applications, path } = journey;
   return (
     <p className="journey-facts small">
-      <Badge tone={VERDICT_TONES[verdict]}>{t(`journey.verdict.${verdict}`)}</Badge>
-      <Badge tone="info">{t("journey.across", { count: applications.length })}</Badge>
+      <Status tone={VERDICT_TONES[verdict]}>{t(`journey.verdict.${verdict}`)}</Status>
+      <Status tone="info">{t("journey.across", { count: applications.length })}</Status>
       <span className="mono">{path}</span>
       <span className="muted">{passage === undefined ? t("journey.never") : t("journey.lastRun", { when: momentText(passage.ranAt) })}</span>
     </p>

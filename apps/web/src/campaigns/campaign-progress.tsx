@@ -1,11 +1,11 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { CampaignCounts, TestLaunch } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { statusCount } from "../i18n/vocabulary.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 
 /** The verdicts a campaign counts, in the order its bar shows them, each with the tone of its badge. */
-const PARTS: readonly (readonly [keyof CampaignCounts, BadgeTone])[] = [
+const PARTS: readonly (readonly [keyof CampaignCounts, StatusTone])[] = [
   ["passed", "ok"],
   ["flaky", "warn"],
   ["skipped", "neutral"],
@@ -58,9 +58,9 @@ export function CampaignProgressCard({ counts, launch }: { readonly counts: Camp
       <CampaignBar counts={counts} wide />
       <div className="campaign-progress-counts">
         {PARTS.filter(([verdict]) => counts[verdict] > 0).map(([verdict, tone]) => (
-          <Badge key={verdict} tone={tone}>
+          <Status key={verdict} tone={tone}>
             {statusCount(verdict, counts[verdict])}
-          </Badge>
+          </Status>
         ))}
       </div>
       {launch !== undefined && <LaunchLine launch={launch} />}

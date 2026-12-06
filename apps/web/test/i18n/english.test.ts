@@ -90,9 +90,9 @@ describe("the console in English", () => {
     const home = english(createElement(AgentHomeScreen, { project: "p", sessions: [RUNNING, COMPLETED], opening: { state: "idle" } }));
     assert.match(
       home,
-      /^What should the agents test\? They design, write and run the tests on a branch of their own\. You keep a hand on them all along\. Tell the agents what to test Ask me their questions When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place\. ⌘ ↵ Start a session Sessions · 2 · 1 live /,
+      /^Agent Session history What should the agents test\? They design, write and run the tests on a branch of their own\. You keep a hand on them all along\. Tell the agents what to test Ask me their questions When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place\. ⌘ ↵ Start a session Sessions · 1 live /,
     );
-    assert.match(home, / · local · 1 min 54 sec 1 \/ 1 test passed$/);
+    assert.match(home, / · local · 1 min 54 sec · 1 test designed Passed$/);
     assert.match(
       english(createElement(Console, { route: at("#/nowhere") })),
       /Page not found This address leads to no screen .* Back to the sessions Agent To review Tests Executions More$/,

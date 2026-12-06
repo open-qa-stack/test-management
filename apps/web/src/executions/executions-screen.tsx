@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, ReactNode } from "react";
 import {
   EXECUTION_ORIGINS,
@@ -13,7 +14,6 @@ import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { originName, statusCount, statusName } from "../i18n/vocabulary.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
@@ -69,7 +69,7 @@ function showsRunning({ campaign }: TestLaunch, filter: ExecutionsFilter, before
 function Running({ launch, campaigns }: { readonly launch: TestLaunch; readonly campaigns: readonly CampaignOverview[] }): ReactNode {
   return (
     <a className="card row exec-running" href={hrefTo(RUNNING_PATH)}>
-      <Badge tone="info">{t("running.badge")}</Badge>
+      <Status tone="info">{t("running.badge")}</Status>
       <div className="grow">
         <b>{dateText(launch.startedAt)}</b>
         <div className="small muted">{launchText(launch, campaigns)}</div>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Card, Count, Facts, ListRow, Monogram, Tag } from "../src/index.ts";
+import { Card, Count, Facts, ListRow, Monogram, OutcomeBadge, Tag } from "../src/index.ts";
 
 const meta = {
   title: "Components/List row",
@@ -20,6 +20,20 @@ export const Leading: Story = {
 };
 export const Static: Story = { args: { trailing: <Tag>lecture seule</Tag> } };
 export const TitleOnly: Story = { args: { description: undefined } };
+
+/** A row of a list of its own, as the sessions of the entry are listed: no inset, no chevron, its state at the end. */
+export const Flush: Story = {
+  decorators: [(Story) => <div style={{ padding: "var(--space-4)" }}>{Story()}</div>],
+  args: {
+    leading: <Monogram kind="agent" role="writer" name="Rédacteur" initials="R" decorative />,
+    title: "Tous les niveaux, de smoke à end-to-end, avec les passes d’API et visuelle",
+    description: "5 déc. 2026, 23:52 · 64 min · 34 tests conçus",
+    trailing: <OutcomeBadge outcome="failed">3 échoués</OutcomeBadge>,
+    href: "#/agent/sessions/1",
+    chevron: false,
+    flush: true,
+  },
+};
 
 /** Facts, a term and its value each. */
 export const FactList: StoryObj<typeof Facts> = {

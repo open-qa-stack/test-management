@@ -157,7 +157,7 @@ describe("the console in a browser", () => {
       await page.goBack();
       await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
       assert.equal(await page.title(), "Agent · Open QA Stack");
-      assert.equal(await focused(), "H1: Que doivent tester les agents ?");
+      assert.equal(await focused(), "H1: Agent");
     } finally {
       await page.close();
     }
@@ -173,7 +173,7 @@ describe("the console in a browser", () => {
       assert.equal(new URL(page.url()).hash, `#/agent/sessions/${OPENED_ID}`);
       assert.deepEqual(instance.asked, [{ environment: "local", request: "vérifier le changement d'adresse" }]);
       await page.locator(".thread .request", { hasText: "vérifier le changement d'adresse" }).waitFor();
-      assert.equal(await page.locator("h1 .badge").innerText(), "En file");
+      assert.equal(await page.locator("h1 .oq-status").innerText(), "En file");
       assert.equal(await page.getByRole("status").filter({ hasText: "travaille" }).count(), 0);
       assert.equal(await page.getByRole("textbox", { name: "Écrivez aux agents : préciser, corriger, ajouter un scénario" }).isEnabled(), true);
     } finally {
@@ -208,7 +208,7 @@ describe("the console in a browser", () => {
     const page = await app().open(1280, "#/agent", instance.api);
     try {
       const field = page.getByRole("textbox", { name: "Écrivez aux agents : préciser, corriger, ajouter un scénario" });
-      const state = page.locator("h1 .badge");
+      const state = page.locator("h1 .oq-status");
       const working = page.getByRole("status").filter({ hasText: "Planificateur travaille" });
       await page.getByRole("textbox", { name: "Dites aux agents quoi tester" }).fill("vérifier le changement d'adresse");
       await page.getByRole("button", { name: "Démarrer une session" }).click();
@@ -248,7 +248,7 @@ describe("the console in a browser", () => {
       await page.getByRole("link", { name: "Revenir aux sessions" }).click();
       const row = page.getByRole("link", { name: /vérifier le changement d'adresse/ });
       await row.waitFor();
-      assert.match(await row.innerText(), /vérifier le changement d'adresse\s+En file\s+.*en attente d’un agent$/);
+      assert.match(await row.innerText(), /vérifier le changement d'adresse\s+.*en attente d’un agent\s+En file$/);
       assert.equal(new URL(page.url()).hash, "#/agent");
     } finally {
       await page.close();

@@ -1,10 +1,10 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ChangeEventHandler, FormEventHandler, MouseEventHandler, ReactNode } from "react";
 import type { CartographyState, KnowledgeDomain, MappingState } from "@open-qa-stack/domain/sessions";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { KnowledgeBaseLine, MAPPING_TONES } from "../knowledge/knowledge-screen.tsx";
 import { hrefTo, withPanel, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -91,9 +91,9 @@ function Sources({ mapping }: { readonly mapping: CartographyState }): ReactNode
           {STATES.map((state) => [state, sources.filter((source) => source.state === state).length] as const)
             .filter(([, count]) => count > 0)
             .map(([state, count]) => (
-              <Badge key={state} tone={MAPPING_TONES[state]}>
+              <Status key={state} tone={MAPPING_TONES[state]}>
                 {t(`knowledge.mapping.${state}`)} · {count}
-              </Badge>
+              </Status>
             ))}
           <KnowledgeBaseLine mapping={mapping} />
         </div>
@@ -104,7 +104,7 @@ function Sources({ mapping }: { readonly mapping: CartographyState }): ReactNode
           {sources.map((source) => (
             <div key={source.id} className="row">
               <span className="grow">{source.id}</span>
-              <Badge tone={MAPPING_TONES[source.state]}>{t(`knowledge.mapping.${source.state}`)}</Badge>
+              <Status tone={MAPPING_TONES[source.state]}>{t(`knowledge.mapping.${source.state}`)}</Status>
             </div>
           ))}
         </details>

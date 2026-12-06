@@ -1,3 +1,4 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEvent, ReactNode } from "react";
 import type { RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -5,7 +6,6 @@ import { APPLICATIONS } from "../applications/application-paths.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -97,7 +97,7 @@ function Opened({ browsers }: { readonly browsers: readonly SharedBrowser[] }): 
               <span className="muted small">
                 {page.title || page.url} — {t("browser.opened.since", { date: dateText(openedAt) })}
               </span>{" "}
-              {recording !== undefined && <Badge tone="ko">{t("browser.opened.recording")}</Badge>}
+              {recording !== undefined && <Status tone="ko">{t("browser.opened.recording")}</Status>}
             </span>
             <a className="btn sm" href={browserHref(id)}>
               {t("browser.opened.show")}
