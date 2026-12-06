@@ -15,7 +15,18 @@ const screen = (
   planning: PlanningState = { pending: false },
   tests?: number,
   planOpen?: boolean,
-): string => render(createElement(CampaignsScreen, { project: "lakeside-tests", state, environments, tests, planning, onPlan: () => undefined, planOpen }));
+): string =>
+  render(
+    createElement(CampaignsScreen, {
+      project: "lakeside-tests",
+      state,
+      environments,
+      tests,
+      planning,
+      onPlan: () => undefined,
+      ...(planOpen === undefined ? {} : { planOpen }),
+    }),
+  );
 
 /** The panel the head of the page opens, as HTML. */
 const panelOf = (html: string): string => html.slice(html.indexOf("<dialog"));
@@ -93,6 +104,7 @@ describe("the screen of the campaigns", () => {
             project: "lakeside-tests",
             state: { value: { items: [...OVERVIEWS, closed] } },
             environments: [],
+            tests: undefined,
             planning: { pending: false },
             onPlan: () => undefined,
             status,

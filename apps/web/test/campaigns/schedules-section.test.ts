@@ -25,7 +25,7 @@ const section = (
       planning,
       onPlan: () => undefined,
       onGesture: () => undefined,
-      formOpen,
+      ...(formOpen === undefined ? {} : { formOpen }),
     }),
   );
 
