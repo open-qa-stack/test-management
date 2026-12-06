@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { describe, it } from "vitest";
-import type { CampaignResult } from "@open-qa-stack/domain/sessions";
+import type { CampaignResult, ListedDefect } from "@open-qa-stack/domain/sessions";
 import { CampaignBlockers } from "../../src/campaigns/campaign-blockers.tsx";
 import { linksOf, render, textOf } from "../render.ts";
 
@@ -23,32 +23,44 @@ const reading = (qualification: "flaky_test" | "missing_data", cause?: string) =
   ...(cause === undefined ? {} : { cause }),
 });
 
+/** A defect reported of a test, which keeps its campaign from passing. */
+const defect = (title: string): ListedDefect => ({
+  id: "D-3",
+  title: "The search answers 16 items",
+  severity: "S2",
+  description: "",
+  test: { path: `apps/shop/tests/${title}.spec.ts`, title },
+  execution: "e1",
+  status: "open",
+  openedAt: "2026-11-30T03:00:00.000Z",
+  version: 1,
+  stage: "open",
+  blocks: [{ id: "c1", name: "Recette 4.2" }],
+});
+
 describe("what keeps a campaign from passing", () => {
-  it("tells how many tests failed and how many are qualified, how many of each qualification, and each failure with its qualification", () => {
+  it("tells each failure by the defect reported of it, or else by its qualification, a person's or the analyst's reading, with the cause it shares", () => {
     const html = render(
       createElement(CampaignBlockers, {
         results: [
           failed("search", { reading: reading("flaky_test", "Slow search") }),
           failed("filter", { reading: reading("flaky_test"), qualifications: [{ qualification: "missing_data", at: "2026-11-30T02:00:00.000Z" }] }),
           failed("sort", { reading: { unavailable: "No model." } }),
-          failed("export", { reading: reading("flaky_test") }),
+          failed("export"),
           { ...failed("open"), verdict: "passed" },
         ],
+        defects: [defect("export")],
       }),
     );
     assert.equal(
       textOf(html),
-      "Ce qui empêche de passer 4 échecs · 3 qualifiés 2 tests fragiles · 1 donnée absente · 1 non qualifié search Slow search Test fragile lecture de l’agent filter Données absentes sort Non qualifié export Test fragile lecture de l’agent",
+      "Bloquants Test fragile search Slow search · lecture de l’agent Données absentes filter Non qualifié sort S2 The search answers 16 items D-3 · à traiter",
     );
+    assert.match(html, /<span class="oq-status oq-tone-warn">S2<\/span>/);
     assert.ok(linksOf(html).includes(`#/executions/result?id=e1&path=${encodeURIComponent("apps/shop/tests/search.spec.ts")}`));
-    // A single failure, qualified, says so without a count of those left.
-    assert.match(
-      textOf(render(createElement(CampaignBlockers, { results: [failed("search", { reading: reading("missing_data") })] }))),
-      /^Ce qui empêche de passer 1 échec · 1 qualifié 1 donnée absente /,
-    );
   });
 
   it("is nothing while no test failed", () => {
-    assert.equal(render(createElement(CampaignBlockers, { results: [{ ...failed("open"), verdict: "passed" }] })), "");
+    assert.equal(render(createElement(CampaignBlockers, { results: [{ ...failed("open"), verdict: "passed" }], defects: [] })), "");
   });
 });

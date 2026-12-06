@@ -633,6 +633,8 @@ describe("the code of the console is covered in full", () => {
 
   it("runs every line of the pages of the campaigns when they are used in the browser: plan one, fix its tests, launch them, close it", async () => {
     const instance = new ListedInstance();
+    // A defect keeps another campaign from passing: none of this one's.
+    instance.defects = [{ ...DEFECTS.items[0]!, blocks: [{ id: "c1", name: "Recette 4.2" }] }];
     const [list, one] = await app().measure(
       ["src/campaigns/campaigns-page.tsx", "src/campaigns/campaign-page.tsx"],
       async (page) => {
@@ -661,7 +663,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("searchbox", { name: "Filtrer par mots" }).fill("zzz");
         await page.getByText("Aucun test ne correspond à ces filtres.").waitFor();
         await page.getByRole("searchbox", { name: "Filtrer par mots" }).fill("");
-        await page.getByRole("button", { name: "Cocher les tests affichés", exact: true }).click();
+        await page.getByRole("button", { name: /^Cocher (les \d+|le test) affichés?$/ }).click();
         await page.getByRole("checkbox", { name: /Display the detail of a policy/ }).uncheck();
         await page.getByRole("checkbox", { name: /Display the detail of a policy/ }).check();
         instance.refusal = "campaign_refused";
@@ -685,7 +687,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("La campagne refuse ce changement").waitFor();
         await page.getByRole("button", { name: "Clôturer", exact: true }).click();
         await page.getByRole("button", { name: "Clôturer la campagne" }).click();
-        await page.getByText("Clôturée le").waitFor();
+        await page.locator(".campaign-said").getByText("Clôturée").waitFor();
         // Once the configuration is read again, the form offers the environments it declares.
         instance.unconfigured = false;
         await page.evaluate(() => (window.location.hash = "#/campaigns?panel=plan"));

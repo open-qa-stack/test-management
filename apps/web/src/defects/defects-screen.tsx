@@ -18,7 +18,7 @@ const IN_VIEW: Readonly<Record<DefectView, readonly DefectStage[]>> = { open: ["
 const STAGE_TONES: Readonly<Record<DefectStage, StatusTone>> = { open: "ko", to_replay: "warn", replayed: "ok", closed: "neutral" };
 
 /** The tone of the badge of each severity: the more serious, the louder. */
-const SEVERITY_TONES = { S1: "ko", S2: "warn", S3: "info", S4: "neutral" } as const;
+export const SEVERITY_TONES = { S1: "ko", S2: "warn", S3: "info", S4: "neutral" } as const;
 
 /** What the person does of a defect, which a static rendering of the screen has none of. */
 export interface DefectsControls {
