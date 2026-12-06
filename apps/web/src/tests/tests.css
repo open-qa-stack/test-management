@@ -598,7 +598,7 @@
 }
 
 .tests-level-row.on .tests-radio {
-  border: var(--space-1) solid var(--brand-navy);
+  border: var(--space-1) solid var(--primary);
 }
 
 /* A group of tests, the tests of an application, which folds under its name. */

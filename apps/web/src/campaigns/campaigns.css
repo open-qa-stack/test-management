@@ -72,13 +72,13 @@
   height: var(--space-6);
   border-radius: var(--radius-pill);
   background: var(--primary-soft);
-  color: var(--brand-navy);
+  color: var(--primary);
   font-size: var(--type-caption);
   font-weight: var(--weight-strong);
 }
 
 .campaign-steps [aria-current="step"] .campaign-step-number {
-  background: var(--brand-navy);
+  background: var(--primary);
   color: var(--on-brand);
 }
 

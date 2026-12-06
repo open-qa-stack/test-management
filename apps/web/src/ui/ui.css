@@ -40,11 +40,15 @@
    * From a tablet the title and what the page is for stand at the left, its actions at the right of both.
    * The title keeps room to be read: when the actions do not fit beside it on one line, they wrap.
    */
+  /* From a tablet the head of a page is a white band over the sheet, its title at the left, its actions at the right. */
   .ph {
     display: grid;
     grid-template-columns: minmax(min(16rem, 100%), 1fr) minmax(0, max-content);
-    align-items: start;
-    padding-top: 0;
+    align-items: end;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--surface);
   }
 
   .ph > .crumb {
@@ -123,6 +127,7 @@
   color: var(--text);
   font-size: var(--type-title);
   font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
 }
@@ -171,7 +176,7 @@
   flex-basis: 100%;
   max-width: var(--measure);
   margin: var(--gap-line) 0 0;
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
@@ -191,10 +196,11 @@
   gap: var(--space-2);
   min-width: var(--control);
   min-height: var(--control);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   border: var(--hairline) solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
+  box-shadow: var(--elevation-rest);
   color: var(--text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -206,15 +212,17 @@
   background: var(--surface-soft);
 }
 
+/* The one action a screen leads to, in the blue of the mark. */
 .btn.primary {
-  border-color: var(--brand-navy);
-  background: var(--brand-navy);
+  border-color: var(--primary);
+  background: var(--primary);
   color: var(--on-brand);
 }
 
 .btn.primary:hover {
-  border-color: var(--primary);
-  background: var(--primary);
+  border-color: var(--link-hover);
+  background: var(--link-hover);
+  color: var(--on-brand);
 }
 
 /* What cannot be undone: in the tone of a failure, outlined rather than filled, so that it does not call to be pressed. */
@@ -231,6 +239,7 @@
 .btn.ghost {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--text-2);
 }
 
@@ -270,8 +279,8 @@ a.chip {
 }
 
 .chip.on {
-  background: var(--brand-navy);
-  color: var(--on-brand);
+  background: var(--text);
+  color: var(--surface);
 }
 
 /* A badge: a dot and a word in a pill, a line of caption and a step of the grid high. */
@@ -279,20 +288,20 @@ a.chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: calc(var(--leading-caption) + var(--space-1));
+  min-height: var(--space-5);
   padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
-  line-height: var(--leading-caption);
+  border-radius: var(--radius-inner);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-small);
   white-space: nowrap;
 }
 
 .badge::before {
   content: "";
   flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
+  width: var(--space-1);
+  height: var(--space-1);
   border-radius: var(--radius-pill);
   background: currentColor;
 }
@@ -385,7 +394,8 @@ label.tile:hover {
 /* A tile picked: its edge and its ground say so, the box it holds too. */
 .tile:has(input:checked) {
   border-color: var(--primary);
-  background: var(--primary-soft);
+  background: var(--primary-faint);
+  box-shadow: 0 0 0 var(--hairline) var(--primary);
 }
 
 .tile-head {
@@ -400,7 +410,7 @@ label.tile:hover {
   width: var(--space-4);
   height: var(--space-4);
   margin: 0;
-  accent-color: var(--brand-navy);
+  accent-color: var(--primary);
 }
 
 .tile-head b {
@@ -432,8 +442,7 @@ label.tile:hover {
 
 /* The header of a card reads as a sentence, its title then its hint: on a narrow screen it wraps as text does. */
 .hd {
-  padding: var(--space-3) var(--inset);
-  border-bottom: var(--hairline) solid var(--line-soft);
+  padding: var(--space-4) var(--inset) var(--space-2);
   font-weight: var(--weight-strong);
 }
 
@@ -492,7 +501,9 @@ a.row:hover {
 }
 
 .state b {
-  color: var(--text-2);
+  color: var(--text);
+  font-size: var(--type-heading);
+  line-height: var(--leading-heading);
 }
 
 .state a {
@@ -670,4 +681,9 @@ a.row:hover {
   from {
     transform: translateX(var(--space-6));
   }
+}
+
+/* A page that opens on its content, without a title, has no head to show. */
+.ph:empty {
+  display: none;
 }

@@ -567,7 +567,7 @@
   max-width: min(88%, var(--measure));
   padding: var(--space-3) var(--pad);
   border-radius: var(--radius-panel) var(--radius-panel) var(--radius-inner) var(--radius-panel);
-  background: var(--brand-navy);
+  background: var(--text);
   color: var(--on-brand);
   font-size: var(--type-reading);
   line-height: var(--leading-reading);
@@ -1645,7 +1645,7 @@
 }
 
 .pass-title {
-  color: var(--brand-navy);
+  color: var(--text-3);
   font-size: var(--type-caption);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-caps);
@@ -1706,7 +1706,7 @@ html:has(.look-panel) {
 
 .look-panel h2 {
   margin: 0;
-  color: var(--brand-navy);
+  color: var(--text);
   font-size: var(--type-heading);
   font-weight: var(--weight-strong);
   line-height: var(--leading-heading);

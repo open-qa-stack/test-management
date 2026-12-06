@@ -9,7 +9,7 @@
 
 .config-section h2 {
   margin: 0;
-  color: var(--brand-navy);
+  color: var(--text);
   font-size: var(--type-heading);
   font-weight: var(--weight-strong);
   line-height: var(--leading-heading);
@@ -140,7 +140,7 @@
   width: var(--space-4);
   height: var(--space-4);
   margin: 0;
-  accent-color: var(--brand-navy);
+  accent-color: var(--primary);
 }
 
 /* What a box or a button chooses, its meaning under it. */
