@@ -7,8 +7,8 @@ import { campaignHref, declaredEnvironments } from "./campaigns-paths.ts";
 import { CampaignsScreen, type PlanningState } from "./campaigns-screen.tsx";
 import { SchedulesPage } from "./schedules-page.tsx";
 
-/** The campaigns of the instance, read again at the pace of the console, with the form that plans another, in a panel once one exists. */
-export function CampaignsPage({ project, planning: open = false }: { readonly project: string; readonly planning?: boolean }): ReactNode {
+/** The campaigns of the instance, read again at the pace of the console, with the panels that plan a campaign and schedule a launch, as the address asks. */
+export function CampaignsPage({ project, panel }: { readonly project: string; readonly panel?: "plan" | "schedule" | undefined }): ReactNode {
   const state = usePolled(() => api.campaigns(), "campaigns");
   const [environments, setEnvironments] = useState<readonly string[]>([]);
   const [tests, setTests] = useState<number>();
@@ -36,8 +36,8 @@ export function CampaignsPage({ project, planning: open = false }: { readonly pr
     );
   };
   return (
-    <CampaignsScreen project={project} state={state} environments={environments} tests={tests} planning={planning} onPlan={onPlan} planOpen={open}>
-      <SchedulesPage campaigns={state.value?.items ?? []} environments={environments} />
+    <CampaignsScreen project={project} state={state} environments={environments} tests={tests} planning={planning} onPlan={onPlan} planOpen={panel === "plan"}>
+      <SchedulesPage campaigns={state.value?.items ?? []} environments={environments} tests={tests} formOpen={panel === "schedule"} />
     </CampaignsScreen>
   );
 }

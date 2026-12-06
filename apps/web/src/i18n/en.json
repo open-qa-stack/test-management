@@ -1616,7 +1616,7 @@
   },
   "campaigns": {
     "title": "Campaigns",
-    "lead": "A campaign is made of the tests you choose, fixed once it is ready, then follows what came of each at every launch.",
+    "lead": "The tests you choose, fixed, and what came of each at each launch.",
     "reading": "Reading the campaigns",
     "readingNote": "They show as soon as the instance answered.",
     "statuses": {
@@ -1633,7 +1633,9 @@
       "submit": "Plan, then choose the tests",
       "pending": "Planning…",
       "more": "More about it (optional)",
-      "none": "No campaign yet."
+      "none": "No campaign yet.",
+      "lead": "It can change until its tests are fixed.",
+      "cancel": "Cancel"
     },
     "chosen_one": "{{count}} test chosen",
     "chosen_other": "{{count}} tests chosen",
@@ -1654,7 +1656,8 @@
       "label": "How a campaign is made",
       "form": {
         "title": "A name and an environment",
-        "note": "This form."
+        "note": "This form.",
+        "example": "Such as “Acceptance v5 · local”"
       },
       "tests": {
         "title": "You choose its tests",
@@ -1664,15 +1667,20 @@
       },
       "ready": {
         "title": "It is frozen, then launched",
-        "note": "Each launch keeps what came of each test."
+        "note": "Each launch keeps what came of each test.",
+        "short": "Each launch keeps each result"
       }
+    },
+    "empty": {
+      "title": "No campaign yet",
+      "note": "A campaign gathers the tests you choose, fixed once it is ready. It keeps the result of each at each launch."
     }
   },
   "schedules": {
     "title": "Scheduled launches",
-    "lead": "Tests that launch themselves, every day or one day of the week, at the time of this machine, while the console runs.",
+    "lead": "Tests that launch on their own, every day or on a day of the week, while the console runs",
     "reading": "Reading the scheduled launches…",
-    "none": "No launch is scheduled.",
+    "none": "No scheduled launch",
     "everyDay": "Every day at {{time}}",
     "onDay": "On {{day}} at {{time}}",
     "allTests": "Every test",
@@ -1706,7 +1714,10 @@
       "what": "What it launches",
       "environment": "Environment of the tests",
       "submit": "Schedule",
-      "pending": "Scheduling…"
+      "pending": "Scheduling…",
+      "lead": "Tests that launch on their own, every day or on a day of the week.",
+      "when": "At the time of this machine, while the console runs.",
+      "cancel": "Cancel"
     }
   },
   "campaign": {

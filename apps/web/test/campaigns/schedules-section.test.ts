@@ -14,8 +14,20 @@ const section = (
   state: PolledState<ScheduleList>,
   environments: readonly string[] = ["local", "staging"],
   planning: PlanningState = { pending: false },
+  formOpen?: boolean,
 ): string =>
-  render(createElement(SchedulesSection, { state, campaigns: OVERVIEWS, environments, planning, onPlan: () => undefined, onGesture: () => undefined }));
+  render(
+    createElement(SchedulesSection, {
+      state,
+      campaigns: OVERVIEWS,
+      environments,
+      tests: 4,
+      planning,
+      onPlan: () => undefined,
+      onGesture: () => undefined,
+      formOpen,
+    }),
+  );
 
 /** A schedule that says nothing of what it launches, nor of when it ran. */
 const BARE: ScheduleOverview = { id: "s1", name: "Nuit", timing: { time: "03:12" }, active: true, createdAt: "2026-11-30T09:00:00.000Z" };
@@ -33,7 +45,7 @@ describe("the scheduled launches", () => {
   it("are read, then listed with when they run, what they launch, when they run next and what came of them last", () => {
     assert.match(textOf(section({})), /Lancements planifiés .* Lecture des lancements planifiés…/);
     assert.match(textOf(section({ unread: "L’instance ne répond pas." })), /L’instance ne répond pas\./);
-    assert.match(textOf(section({ value: { items: [] } })), /Aucun lancement planifié\./);
+    assert.match(textOf(section({ value: { items: [] } })), /Aucun lancement planifié$/);
     const html = section({
       value: {
         items: [
@@ -56,29 +68,34 @@ describe("the scheduled launches", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /Nuit Tous les jours à 03:12 · Tests sur local Prochain lancement : .* Dernière exécution : 1 échec sur 3 tests → Mettre en pause Supprimer/,
+      /Nuit Tous les jours à 03:12 · Tests sur local · Prochain lancement : .* · Dernière exécution : 1 échec sur 3 tests → Mettre en pause Lundi/,
     );
     assert.match(
       text,
-      /Lundi Le lundi à 05:00 · Campagne Recette 4\.2 En pause Rien lancé le .*: A session runs its tests\. Dernière exécution : 0 échec sur 2 tests → Reprendre/,
+      /Lundi Le lundi à 05:00 · Campagne Recette 4\.2 · En pause · Rien lancé le .*: A session runs its tests\. · Dernière exécution : 0 échec sur 2 tests → Reprendre/,
     );
-    assert.match(text, /Tout Tous les jours à 03:12 · Campagne supprimée/);
-    assert.match(text, /Sans environnement Tous les jours à 03:12 · Tous les tests/);
-    assert.deepEqual(linksOf(html), [executionHref("e1"), executionHref("e2")]);
+    assert.match(text, /Tout Tous les jours à 03:12 · Campagne supprimée · /);
+    assert.match(text, /Sans environnement Tous les jours à 03:12 · Tous les tests · /);
+    assert.deepEqual(linksOf(html), ["#/campaigns?panel=schedule", executionHref("e1"), executionHref("e2")]);
+    // Each row is removed by a button its label names.
+    assert.equal(html.match(/aria-label="Supprimer"/g)?.length, 4);
   });
 
-  it("are scheduled by a form of a name, a time, a day, and every test against an environment or a campaign not closed", () => {
-    const html = section({ value: { items: [] } });
+  it("are scheduled in a panel by a form of a name, a time, a day, and every test against an environment or a campaign not closed", () => {
+    assert.deepEqual(linksOf(section({ value: { items: [] } })), ["#/campaigns?panel=schedule"]);
+    assert.doesNotMatch(section({ value: { items: [] } }), /<form|<dialog/);
+    const html = section({ value: { items: [] } }, ["local", "staging"], { pending: false }, true);
+    const panel = html.slice(html.indexOf("<dialog"));
     assert.match(
-      textOf(html),
-      /Planifier un lancement Nom du lancement Heure Jour Tous les jours lundi .* dimanche Ce qu’il lance Tous les tests .* Environnement des tests local staging Planifier$/,
+      textOf(panel),
+      /^Planifier un lancement Des tests qui se lancent seuls, chaque jour ou un jour de la semaine\. Nom du lancement Heure Jour Tous les jours lundi .* dimanche Ce qu’il lance Tous les tests Parmi les 4 du dépôt\. Campagne Tout le dépôt 0 test choisi Campagne Recette 4\.2 2 tests choisis Environnement des tests local staging À l’heure de cette machine, tant que la console tourne\. Annuler Planifier$/,
     );
-    assert.match(html, /<option value="c1">Campagne Recette 4\.2<\/option>/);
-    assert.match(html, /<input name="environment"\/>|<select name="environment"/);
-    assert.match(section({ value: { items: [] } }, []), /<input name="environment"\/>/);
-    const refused = section({ value: { items: [] } }, [], { pending: false, refusal: "No." });
-    assert.match(textOf(refused), /No\. Planifier$/);
-    assert.match(textOf(section({ value: { items: [] } }, [], { pending: true })), /Planification…$/);
+    assert.match(panel, /<input type="radio" name="what" value="c1"\/>/);
+    assert.match(panel, /<button class="oq-button oq-button-primary" type="submit" form="schedule-plan">/);
+    assert.match(section({ value: { items: [] } }, [], { pending: false }, true), /<input class="oq-input" type="text" id="[^"]+" name="environment"\/>/);
+    const refused = section({ value: { items: [] } }, [], { pending: false, refusal: "No." }, true);
+    assert.match(textOf(refused), /No\. Annuler Planifier$/);
+    assert.match(textOf(section({ value: { items: [] } }, [], { pending: true }, true)), /Annuler Planification…$/);
   });
 
   it("asks for the gesture a button of a row names", () => {

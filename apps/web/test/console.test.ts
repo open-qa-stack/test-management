@@ -237,7 +237,7 @@ describe("the console", () => {
   });
 
   it("shows the campaigns and one campaign at their addresses, which read them from the instance", () => {
-    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes .* Planifier une campagne .* Lecture des campagnes/);
+    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes Planifier une campagne .* Lecture des campagnes/);
     assert.equal(documentTitleOf({ route: at("#/campaigns") }), "Campagnes · Open QA Stack");
     assert.equal(
       pageOf(consoleAt("#/campaigns/view?id=c1", { project: PROJECT })),

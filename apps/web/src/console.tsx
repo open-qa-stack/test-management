@@ -261,7 +261,7 @@ function Screen(props: ConsoleProps): ReactNode {
     case "test":
       return <TestPage key={shown.path} project={name} path={shown.path} route={route} />;
     case "campaigns":
-      return <CampaignsPage project={name} planning={route.query["panel"] === "plan"} />;
+      return <CampaignsPage project={name} panel={route.query["panel"] === "plan" || route.query["panel"] === "schedule" ? route.query["panel"] : undefined} />;
     case "campaign":
       return <CampaignPage key={shown.id} project={name} id={shown.id} />;
     case "executions":

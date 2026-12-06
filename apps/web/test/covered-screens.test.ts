@@ -701,7 +701,10 @@ describe("the code of the console is covered in full", () => {
       ["src/campaigns/schedules-page.tsx"],
       async (page) => {
         await page.goto("http://console.test/#/campaigns");
-        await page.getByText("Aucun lancement planifié.").waitFor();
+        await page.getByText("Aucun lancement planifié").waitFor();
+        // The form waits in a panel the head of the section opens, and closes once the launch is scheduled.
+        await page.getByRole("link", { name: "Planifier un lancement" }).click();
+        await page.getByRole("dialog", { name: "Planifier un lancement" }).waitFor();
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Nuit");
         await page.locator('.schedule-plan select[name="day"]').selectOption("monday");
         instance.scheduleRefusal = "schedule_refused";
@@ -709,19 +712,21 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("La planification est refusée").waitFor();
         await page.getByRole("button", { name: "Planifier", exact: true }).click();
         await page.getByText("Le lundi à 03:00").waitFor();
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        await page.getByRole("link", { name: "Planifier un lancement" }).click();
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Recette");
-        await page.locator('.schedule-plan select[name="what"]').selectOption("c1");
+        await page.getByRole("radio", { name: /Campagne Recette 4\.2/ }).check();
         await page.getByRole("button", { name: "Planifier", exact: true }).click();
-        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor();
+        await page.locator(".oq-row", { hasText: "Campagne Recette 4.2" }).waitFor();
         await page.getByRole("button", { name: "Mettre en pause" }).first().click();
         await page.getByRole("button", { name: "Reprendre" }).waitFor();
         await page.getByRole("button", { name: "Reprendre" }).click();
         await page.getByRole("button", { name: "Supprimer" }).first().click();
-        await page.locator(".schedule-row", { hasText: "Campagne Recette 4.2" }).waitFor({ state: "detached" });
+        await page.locator(".oq-row", { hasText: "Campagne Recette 4.2" }).waitFor({ state: "detached" });
         // The environment is typed while the configuration cannot be read.
         instance.unconfigured = true;
         await page.evaluate(() => (window.location.hash = "#/agent"));
-        await page.evaluate(() => (window.location.hash = "#/campaigns"));
+        await page.evaluate(() => (window.location.hash = "#/campaigns?panel=schedule"));
         await page.locator('.schedule-plan input[name="environment"]').fill("");
         await page.getByRole("textbox", { name: "Nom du lancement" }).fill("Tout");
         await page.getByRole("button", { name: "Planifier", exact: true }).click();

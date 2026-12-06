@@ -14,12 +14,19 @@ const screen = (
   environments: readonly string[] = ["local", "staging"],
   planning: PlanningState = { pending: false },
   tests?: number,
-): string => render(createElement(CampaignsScreen, { project: "lakeside-tests", state, environments, tests, planning, onPlan: () => undefined }));
+  planOpen?: boolean,
+): string => render(createElement(CampaignsScreen, { project: "lakeside-tests", state, environments, tests, planning, onPlan: () => undefined, planOpen }));
+
+/** The panel the head of the page opens, as HTML. */
+const panelOf = (html: string): string => html.slice(html.indexOf("<dialog"));
 
 describe("the screen of the campaigns", () => {
   it("lists the campaigns, the latest planned first, each with its environment, how far it went, its state, and a link to it", () => {
     const html = screen({ value: { items: OVERVIEWS } });
-    assert.match(textOf(html), /^Campagnes Planifier une campagne Une campagne est faite des tests que vous choisissez/);
+    assert.match(
+      textOf(html),
+      /^Campagnes Planifier une campagne Les tests que vous choisissez, figés, et ce qu’a donné chacun à chaque lancement\. Tout le dépôt/,
+    );
     assert.match(textOf(html), /Tout le dépôt local 3 tests choisis Planifiée .* Recette 4\.2 local 1 \/ 2 joués · 1 échoué En cours/);
     // Once a campaign exists, the head of the page leads to the form, which waits in its panel.
     assert.deepEqual(linksOf(html), ["#/campaigns?panel=plan", campaignHref("c2"), campaignHref("c1")]);
@@ -45,7 +52,13 @@ describe("the screen of the campaigns", () => {
     assert.match(panel, /<a class="side-panel-close" href="#\/campaigns"/);
     assert.match(
       textOf(panel),
-      /^Planifier une campagne 1 Un nom et un environnement .* Parmi les 4 du dépôt\. .* Planifier une campagne Nom Environnement local /,
+      /^Planifier une campagne Elle reste modifiable jusqu’à ce que ses tests soient figés\. 1 Un nom et un environnement C’est ce formulaire\. 2 Vous choisissez ses tests Parmi les 4 du dépôt\. .* Nom Environnement local En dire plus/,
+    );
+    // The form waits in the body of the panel, and the foot submits it.
+    assert.match(panel, /<form id="campaign-plan"/);
+    assert.match(
+      panel,
+      /<a class="oq-button oq-button-secondary" href="#\/campaigns">.*Annuler.*<button class="oq-button oq-button-primary" type="submit" form="campaign-plan">/,
     );
   });
 
@@ -60,32 +73,40 @@ describe("the screen of the campaigns", () => {
   });
 
   it("plans a campaign from a name and an environment the configuration declares, its tests chosen next", () => {
-    const html = screen({ value: { items: [] } });
+    const html = panelOf(screen({ value: { items: [] } }, ["local", "staging"], { pending: false }, undefined, true));
     assert.match(
       textOf(html),
-      /Planifier une campagne Aucune campagne pour l’instant\. Nom Environnement local staging En dire plus \(facultatif\) Objectif Version visée Premier jour Dernier jour Responsable Planifier, puis choisir les tests /,
+      / Nom Environnement local staging En dire plus \(facultatif\) Version visée Responsable Premier jour Dernier jour Objectif Annuler Planifier, puis choisir les tests$/,
     );
-    assert.ok(html.includes('<select name="environment">'));
-    assert.match(screen({ value: { items: [] } }, []), /<input required="" name="environment"\/>/);
+    assert.match(html, /<input class="oq-input" type="text" required="" maxLength="200" placeholder="Recette 4\.2" id="[^"]+" name="name"\/>/);
+    assert.match(html, /<select class="oq-input" id="[^"]+" name="environment">/);
+    assert.match(
+      panelOf(screen({ value: { items: [] } }, [], { pending: false }, undefined, true)),
+      /<input class="oq-input" type="text" required="" id="[^"]+" name="environment"\/>/,
+    );
   });
 
   it("tells how a campaign is made before the first, among how many tests of the repository once the instance said", () => {
     const steps = (tests?: number) => textOf(screen({ value: { items: [] } }, ["local"], { pending: false }, tests));
     assert.match(
       steps(),
-      /1 Un nom et un environnement C’est ce formulaire\. 2 Vous choisissez ses tests Parmi les tests du dépôt\. 3 Elle est figée, puis lancée Chaque lancement garde le résultat de chaque test\.$/,
+      / Aucune campagne pour l’instant Une campagne rassemble les tests que vous choisissez, figés quand elle est prête\. Elle garde le résultat de chacun à chaque lancement\. Planifier une campagne 1 Un nom et un environnement Par exemple « Recette v5 · local » 2 Vous choisissez ses tests Parmi les tests du dépôt\. 3 Elle est figée, puis lancée Chaque lancement garde chaque résultat$/,
     );
     assert.match(steps(41), / Parmi les 41 du dépôt\. /);
     assert.match(steps(1), / Parmi le test du dépôt\. /);
-    assert.match(screen({ value: { items: [] } }), /<li aria-current="step"><span class="campaign-step-number">1</);
-    // Once there is a campaign, the form says nothing of the first, and the list takes the place of the steps.
+    assert.match(screen({ value: { items: [] } }), /<ol class="oq-steps oq-steps-tiles"/);
+    assert.doesNotMatch(screen({ value: { items: [] } }), /<form|<dialog/);
+    // Once there is a campaign, the list takes the place of the steps.
     const listed = textOf(screen({ value: { items: OVERVIEWS } }));
     assert.doesNotMatch(listed, /Aucune campagne pour l’instant|Un nom et un environnement/);
   });
 
   it("says the planning goes on, and why the instance refused it", () => {
-    assert.match(textOf(screen({ value: { items: [] } }, ["local"], { pending: true })), /Planification…/);
-    assert.match(textOf(screen({ value: { items: [] } }, ["local"], { pending: false, refusal: "Refusé." })), /Refusé\. Planifier, puis choisir les tests/);
+    assert.match(textOf(screen({ value: { items: [] } }, ["local"], { pending: true }, undefined, true)), /Annuler Planification…$/);
+    assert.match(
+      textOf(screen({ value: { items: [] } }, ["local"], { pending: false, refusal: "Refusé." }, undefined, true)),
+      /Refusé\. Annuler Planifier, puis choisir les tests$/,
+    );
   });
 
   it("says it reads the campaigns until the instance answered, and why it could not", () => {

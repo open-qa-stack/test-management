@@ -1,3 +1,4 @@
+import { Button, Card, EmptyState as Empty, Field, Select, Steps, TextArea, TextInput, type Step } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { CampaignList, CampaignOverview } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
@@ -39,69 +40,68 @@ export interface CampaignsScreenProps {
   readonly planOpen?: boolean;
 }
 
-/** What the form that plans a campaign needs, and whether the project has none yet. */
-type PlanFormProps = Pick<CampaignsScreenProps, "environments" | "planning" | "onPlan"> & { readonly first: boolean };
+/** The identifier of the form that plans a campaign, which the foot of its panel submits. */
+const PLAN_FORM = "campaign-plan";
+
+/** The fields that say more of a campaign, folded: each with the most characters it takes, and its kind. */
+const DETAILS = [
+  ["targetVersion", 500, "text"],
+  ["owner", 500, "text"],
+  ["startsOn", undefined, "date"],
+  ["endsOn", undefined, "date"],
+] as const;
+
+/** What the form that plans a campaign needs. */
+type PlanFormProps = Pick<CampaignsScreenProps, "environments" | "planning" | "onPlan">;
 
 /** The form that plans a campaign: its name and its environment, and what may be said of it, folded; its tests are chosen next. */
-function PlanForm({ environments, planning, onPlan, first }: PlanFormProps): ReactNode {
+function PlanForm({ environments, planning, onPlan }: PlanFormProps): ReactNode {
   return (
-    <form className="card campaign-plan" onSubmit={onPlan}>
-      <div className="campaign-plan-head">
-        <h2 className="campaign-plan-title">{t("campaigns.plan.title")}</h2>
-        {first && <p className="small muted">{t("campaigns.plan.none")}</p>}
-      </div>
-      <label className="campaign-field">
-        <span>{t("campaigns.plan.name")}</span>
-        <input name="name" required maxLength={200} placeholder={t("campaigns.plan.namePlaceholder")} />
-      </label>
-      <label className="campaign-field">
-        <span>{t("campaigns.plan.environment")}</span>
-        {environments.length === 0 ? (
-          <input name="environment" required />
-        ) : (
-          <select name="environment" defaultValue={environments[0]}>
-            {environments.map((environment) => (
-              <option key={environment} value={environment}>
-                {environment}
-              </option>
-            ))}
-          </select>
-        )}
-      </label>
+    <form id={PLAN_FORM} className="campaign-plan" onSubmit={onPlan}>
+      <Field label={t("campaigns.plan.name")}>
+        {({ id }) => <TextInput id={id} name="name" required maxLength={200} placeholder={t("campaigns.plan.namePlaceholder")} />}
+      </Field>
+      <Field label={t("campaigns.plan.environment")}>
+        {({ id }) =>
+          environments.length === 0 ? (
+            <TextInput id={id} name="environment" required />
+          ) : (
+            <Select
+              id={id}
+              name="environment"
+              defaultValue={environments[0]!}
+              choices={environments.map((environment) => ({ value: environment, label: environment }))}
+            />
+          )
+        }
+      </Field>
       <details className="campaign-more">
         <summary>
           <Icon name="chevron" size={12} />
           {t("campaigns.plan.more")}
         </summary>
-        <label className="campaign-field">
-          <span>{t("campaigns.details.objective")}</span>
-          <input name="objective" maxLength={500} />
-        </label>
-        <label className="campaign-field">
-          <span>{t("campaigns.details.targetVersion")}</span>
-          <input name="targetVersion" maxLength={500} placeholder="4.2" />
-        </label>
-        <label className="campaign-field">
-          <span>{t("campaigns.details.startsOn")}</span>
-          <input name="startsOn" type="date" />
-        </label>
-        <label className="campaign-field">
-          <span>{t("campaigns.details.endsOn")}</span>
-          <input name="endsOn" type="date" />
-        </label>
-        <label className="campaign-field">
-          <span>{t("campaigns.details.owner")}</span>
-          <input name="owner" maxLength={500} />
-        </label>
+        <div className="campaign-more-fields">
+          {DETAILS.map(([name, maxLength, type]) => (
+            <Field key={name} label={t(`campaigns.details.${name}`)}>
+              {({ id }) => (
+                <TextInput
+                  id={id}
+                  name={name}
+                  type={type}
+                  {...(maxLength === undefined ? {} : { maxLength })}
+                  {...(name === "targetVersion" ? { placeholder: "4.2" } : {})}
+                />
+              )}
+            </Field>
+          ))}
+          <Field label={t("campaigns.details.objective")}>{({ id }) => <TextArea id={id} name="objective" rows={2} maxLength={500} />}</Field>
+        </div>
       </details>
       {planning.refusal !== undefined && (
         <p className="small campaign-refusal" role="alert">
           {planning.refusal}
         </p>
       )}
-      <button className="btn primary" type="submit" disabled={planning.pending}>
-        {planning.pending ? t("campaigns.plan.pending") : t("campaigns.plan.submit")}
-      </button>
     </form>
   );
 }
@@ -133,73 +133,93 @@ function CampaignRow({ campaign }: { readonly campaign: CampaignOverview }): Rea
   );
 }
 
-/** How a campaign is made, in three steps, beside the form that plans the first. */
-function PlanSteps({ tests }: Pick<CampaignsScreenProps, "tests">): ReactNode {
-  const steps = [
-    ["form", t("campaigns.steps.form.note")],
-    ["tests", tests === undefined ? t("campaigns.steps.tests.note") : t("campaigns.steps.tests.count", { count: tests })],
-    ["ready", t("campaigns.steps.ready.note")],
-  ] as const;
+/** How a campaign is made, in three steps: in a note beside the form that plans one, the first being taken; as tiles on the page without a campaign. */
+function PlanSteps({ tests, tiles = false }: Pick<CampaignsScreenProps, "tests"> & { readonly tiles?: boolean }): ReactNode {
+  const steps: readonly Step[] = [
+    {
+      title: t("campaigns.steps.form.title"),
+      description: tiles ? t("campaigns.steps.form.example") : t("campaigns.steps.form.note"),
+      state: tiles ? "todo" : "current",
+    },
+    {
+      title: t("campaigns.steps.tests.title"),
+      description: tests === undefined ? t("campaigns.steps.tests.note") : t("campaigns.steps.tests.count", { count: tests }),
+      state: "todo",
+    },
+    { title: t("campaigns.steps.ready.title"), description: tiles ? t("campaigns.steps.ready.short") : t("campaigns.steps.ready.note"), state: "todo" },
+  ];
+  return <Steps label={t("campaigns.steps.label")} steps={steps} direction={tiles ? "tiles" : "down"} />;
+}
+
+/** What the page says while the project has no campaign: what one is, the way to plan it, and how it is made. */
+function NoCampaign({ tests }: Pick<CampaignsScreenProps, "tests">): ReactNode {
   return (
-    <ol className="campaign-steps" aria-label={t("campaigns.steps.label")}>
-      {steps.map(([step, note], index) => (
-        <li key={step} aria-current={index === 0 ? "step" : undefined}>
-          <span className="campaign-step-number">{index + 1}</span>
-          <span className="campaign-step-text">
-            <b>{t(`campaigns.steps.${step}.title`)}</b>
-            <span>{note}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <Card>
+      <Empty
+        title={t("campaigns.empty.title")}
+        actions={
+          <Button variant="primary" href={hrefTo(CAMPAIGNS_PATH, { panel: "plan" })}>
+            {t("campaigns.plan.title")}
+          </Button>
+        }
+      >
+        {t("campaigns.empty.note")}
+      </Empty>
+      <div className="campaign-steps">
+        <PlanSteps tests={tests} tiles />
+      </div>
+    </Card>
   );
 }
 
 /**
- * The campaigns of the project, the latest planned first. Before the first, the form that plans one stands beside the
- * steps of a campaign; once one exists, the head of the page leads to the form, in a panel its address opens.
+ * The campaigns of the project, the latest planned first, or what one is while there is none. The head of the page
+ * leads to the form that plans one, in a panel its address opens, beside the steps of a campaign.
  */
 export function CampaignsScreen({ project, state, environments, tests, planning, onPlan, planOpen = false, children }: CampaignsScreenProps): ReactNode {
   const title = t("campaigns.title");
   const list = state.value;
-  const listed = list !== undefined && list.items.length > 0;
-  const form = <PlanForm environments={environments} planning={planning} onPlan={onPlan} first={list?.items.length === 0} />;
+  const close = hrefTo(CAMPAIGNS_PATH);
+  const footer = (
+    <>
+      <Button href={close}>{t("campaigns.plan.cancel")}</Button>
+      <Button variant="primary" type="submit" form={PLAN_FORM} disabled={planning.pending}>
+        {planning.pending ? t("campaigns.plan.pending") : t("campaigns.plan.submit")}
+      </Button>
+    </>
+  );
   return (
     <Page
       crumbs={[{ label: project }, { label: title }]}
       title={title}
       hint={t("campaigns.lead")}
-      {...(listed
-        ? {
-            actions: (
-              <a className="btn primary" href={hrefTo(CAMPAIGNS_PATH, { panel: "plan" })}>
-                {t("campaigns.plan.title")}
-              </a>
-            ),
-          }
-        : {})}
+      actions={
+        <Button variant="primary" href={hrefTo(CAMPAIGNS_PATH, { panel: "plan" })}>
+          {t("campaigns.plan.title")}
+        </Button>
+      }
     >
-      <div className={listed ? "campaigns-layout listed" : "campaigns-layout"}>
-        {!listed && form}
-        {list === undefined ? (
-          <EmptyState title={t("campaigns.reading")}>
-            <span role="status">{state.unread ?? t("campaigns.readingNote")}</span>
-          </EmptyState>
-        ) : list.items.length === 0 ? (
-          <PlanSteps tests={tests} />
-        ) : (
-          <section className="card campaign-list" aria-label={title}>
-            {list.items.map((campaign) => (
-              <CampaignRow key={campaign.id} campaign={campaign} />
-            ))}
-          </section>
-        )}
-      </div>
+      {list === undefined ? (
+        <EmptyState title={t("campaigns.reading")}>
+          <span role="status">{state.unread ?? t("campaigns.readingNote")}</span>
+        </EmptyState>
+      ) : list.items.length === 0 ? (
+        <NoCampaign tests={tests} />
+      ) : (
+        <section className="card campaign-list" aria-label={title}>
+          {list.items.map((campaign) => (
+            <CampaignRow key={campaign.id} campaign={campaign} />
+          ))}
+        </section>
+      )}
       {children}
-      {listed && planOpen && (
-        <SidePanel id="campaigns-plan" title={t("campaigns.plan.title")} close={hrefTo(CAMPAIGNS_PATH)}>
-          <PlanSteps tests={tests} />
-          {form}
+      {planOpen && (
+        <SidePanel id="campaigns-plan" title={t("campaigns.plan.title")} close={close} footer={footer}>
+          <p className="campaign-panel-lead">{t("campaigns.plan.lead")}</p>
+          <div className="campaign-plan-steps">
+            <PlanSteps tests={tests} />
+          </div>
+          <PlanForm environments={environments} planning={planning} onPlan={onPlan} />
         </SidePanel>
       )}
     </Page>

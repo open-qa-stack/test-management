@@ -1616,7 +1616,7 @@
   },
   "campaigns": {
     "title": "Campagnes",
-    "lead": "Une campagne est faite des tests que vous choisissez, figés quand elle est prête, puis suit ce qu’a donné chacun à chaque lancement.",
+    "lead": "Les tests que vous choisissez, figés, et ce qu’a donné chacun à chaque lancement.",
     "reading": "Lecture des campagnes",
     "readingNote": "Elles apparaissent dès que l’instance a répondu.",
     "statuses": {
@@ -1633,7 +1633,9 @@
       "submit": "Planifier, puis choisir les tests",
       "pending": "Planification…",
       "more": "En dire plus (facultatif)",
-      "none": "Aucune campagne pour l’instant."
+      "none": "Aucune campagne pour l’instant.",
+      "lead": "Elle reste modifiable jusqu’à ce que ses tests soient figés.",
+      "cancel": "Annuler"
     },
     "chosen_one": "{{count}} test choisi",
     "chosen_other": "{{count}} tests choisis",
@@ -1654,7 +1656,8 @@
       "label": "Comment se fait une campagne",
       "form": {
         "title": "Un nom et un environnement",
-        "note": "C’est ce formulaire."
+        "note": "C’est ce formulaire.",
+        "example": "Par exemple « Recette v5 · local »"
       },
       "tests": {
         "title": "Vous choisissez ses tests",
@@ -1664,15 +1667,20 @@
       },
       "ready": {
         "title": "Elle est figée, puis lancée",
-        "note": "Chaque lancement garde le résultat de chaque test."
+        "note": "Chaque lancement garde le résultat de chaque test.",
+        "short": "Chaque lancement garde chaque résultat"
       }
+    },
+    "empty": {
+      "title": "Aucune campagne pour l’instant",
+      "note": "Une campagne rassemble les tests que vous choisissez, figés quand elle est prête. Elle garde le résultat de chacun à chaque lancement."
     }
   },
   "schedules": {
     "title": "Lancements planifiés",
-    "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine, à l’heure de cette machine, tant que la console tourne.",
+    "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine, tant que la console tourne",
     "reading": "Lecture des lancements planifiés…",
-    "none": "Aucun lancement planifié.",
+    "none": "Aucun lancement planifié",
     "everyDay": "Tous les jours à {{time}}",
     "onDay": "Le {{day}} à {{time}}",
     "allTests": "Tous les tests",
@@ -1706,7 +1714,10 @@
       "what": "Ce qu’il lance",
       "environment": "Environnement des tests",
       "submit": "Planifier",
-      "pending": "Planification…"
+      "pending": "Planification…",
+      "lead": "Des tests qui se lancent seuls, chaque jour ou un jour de la semaine.",
+      "when": "À l’heure de cette machine, tant que la console tourne.",
+      "cancel": "Annuler"
     }
   },
   "campaign": {
