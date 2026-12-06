@@ -1,5 +1,5 @@
 import type { Words } from "../i18n/i18n.ts";
-import type { IconName } from "../ui/icon.tsx";
+import type { IconName } from "@open-qa-stack/ui";
 import { isUnder, type Route } from "../routing/route.ts";
 
 /** The path of the screen the home of the console opens: the entry of the agent. */
@@ -56,12 +56,12 @@ export const NAVIGATION: readonly NavigationGroup[] = [
   {
     key: "testing",
     entries: [
-      { icon: "agent", key: "agent", path: "/agent" },
-      { icon: "eye", key: "browser", path: "/browser" },
+      { icon: "note", key: "agent", path: "/agent" },
+      { icon: "window", key: "browser", path: "/browser" },
       { icon: "discovery", key: "discovery", path: "/discovery" },
-      { icon: "review", key: "review", path: "/review" },
+      { icon: "reviewed", key: "review", path: "/review" },
       { icon: "tests", key: "tests", path: "/tests" },
-      { icon: "block", key: "blocks", path: "/blocks" },
+      { icon: "grid", key: "blocks", path: "/blocks" },
       { icon: "play", key: "executions", path: "/executions" },
       { icon: "campaign", key: "campaigns", path: "/campaigns" },
       { icon: "warning", key: "defects", path: "/defects" },
@@ -70,10 +70,10 @@ export const NAVIGATION: readonly NavigationGroup[] = [
   {
     key: "instance",
     entries: [
-      { icon: "web", key: "applications", path: "/applications" },
-      { icon: "layers", key: "knowledge", path: "/knowledge" },
-      { icon: "memory", key: "memory", path: "/memory" },
-      { icon: "settings", key: "configuration", path: "/configuration" },
+      { icon: "server", key: "applications", path: "/applications" },
+      { icon: "page", key: "knowledge", path: "/knowledge" },
+      { icon: "brain", key: "memory", path: "/memory" },
+      { icon: "sliders", key: "configuration", path: "/configuration" },
     ],
   },
 ];

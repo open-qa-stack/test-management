@@ -136,7 +136,7 @@
   text-align: center;
 }
 
-/* The button that folds the menu, beside the mark: the menu it folds exists only from a tablet. */
+/* The button that folds the menu, at its foot beside the help: the menu it folds exists only from a tablet. */
 .menu-toggle {
   flex: none;
   display: inline-flex;
@@ -167,14 +167,12 @@
   min-width: 0;
 }
 
-/* The mark heads the menu over the name of the project, beside the button that folds it; the help of the shortcuts stands at its foot. */
+/* The mark heads the menu over the name of the project; the help of the shortcuts and the button that folds the menu stand at its foot. */
 .side-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
   min-height: var(--bar);
-  padding: var(--space-3) var(--space-1) var(--space-1) var(--space-3);
+  padding: var(--space-3-5) var(--space-3) var(--space-2);
 }
 
 /* The project, under the mark of its agents: its name, and in words what the agents are at. */
@@ -182,14 +180,28 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2-5);
   min-width: 0;
-  min-height: var(--tap);
+  min-height: max(var(--tap), var(--space-8) + var(--space-2));
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-control);
   color: var(--text);
   text-decoration: none;
 }
 
+.side-project-text {
+  flex: 1;
+}
+
+/* The two arrows at its end, as the board draws them. */
+.side-project-sort {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+}
+
 .side-project:hover {
+  background: var(--neutral-soft);
   color: var(--text);
 }
 
@@ -217,9 +229,21 @@
 }
 
 .side-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-top: auto;
   padding: var(--space-2);
   border-top: var(--hairline) solid var(--line);
+}
+
+.side-foot .side-help {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-foot svg {
+  flex: none;
 }
 
 .side-help .oq-kbd,
@@ -543,14 +567,22 @@
     clip-path: inset(50%);
   }
 
-  .folded .shell-sidebar :is(.grp, .side-project-text, .side-help .oq-kbd, .side-search .oq-kbd) {
+  .folded .shell-sidebar :is(.grp, .side-project-text, .side-project-sort, .side-help .oq-kbd, .side-search .oq-kbd) {
     display: none;
   }
 
   .folded .side-head {
-    flex-direction: column;
     justify-content: center;
     padding: var(--space-2) 0;
+  }
+
+  .folded .side-foot {
+    flex-direction: column;
+  }
+
+  .folded .side-project {
+    flex: none;
+    padding: 0;
   }
 
   .folded .shell-sidebar :is(.nav a, .side-help) {

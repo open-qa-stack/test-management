@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { Icon } from "@open-qa-stack/ui";
 import { hrefTo } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
-import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { summariesOf, type MoreFacts } from "./more-facts.ts";
 import { MORE } from "./navigation.ts";
