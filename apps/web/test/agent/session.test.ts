@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement, type ReactNode } from "react";
 import type { PlanScenario, Session, SessionEvent, SessionPhase, SessionScript, Step } from "@open-qa-stack/domain/sessions";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 import { Composer } from "../../src/agent/composer.tsx";
 import type { Sending } from "../../src/agent/console-state.ts";
 import type { LiveSession, SessionControls } from "../../src/agent/live-session.ts";
@@ -267,6 +267,10 @@ describe("the mark of a speaker", () => {
       render(createElement(SpeakerMark, { speaker: "planner", active: true })),
       /^<span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
     );
+  });
+
+  it("draws the person as a person, should a mark ever stand for them", () => {
+    assert.match(render(createElement(SpeakerMark, { speaker: "user" })), /^<span class="oq-monogram oq-monogram-md oq-monogram-person" aria-hidden="true">/);
   });
 
   it("is small in a line of text and large where the agents are introduced", () => {
@@ -1324,6 +1328,23 @@ describe("the stop of a session", () => {
   const STOP = "?stop=ask";
   const stoppedWith = (stopping: LiveSession["stopping"], query = STOP, session: Session = RUNNING) => screen(query, { ...liveOf(session), stopping });
 
+  it("opens over the page as a modal once drawn, and leads on its closing, Escape included, to the address without it", () => {
+    const [dialog] = elementsOf(screenOf(STOP, liveOf(RUNNING)), "dialog");
+    const open = dialog!["ref"] as (element: Pick<HTMLDialogElement, "open" | "showModal"> | null) => void;
+    const opened: string[] = [];
+    open({ open: false, showModal: () => opened.push("modal") });
+    open({ open: true, showModal: () => opened.push("again") });
+    open(null);
+    assert.deepEqual(opened, ["modal"]);
+    vi.stubGlobal("window", { location: { hash: `${ADDRESS}${STOP}` } });
+    try {
+      (dialog!["onClose"] as () => void)();
+      assert.equal((globalThis.window as { location: { hash: string } }).location.hash, ADDRESS);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("is offered among the actions of a session that runs or waits its turn, replayed or not, by a link to its confirmation, and never once the session ended", () => {
     for (const session of [RUNNING, QUEUED]) {
       assert.deepEqual(
@@ -1535,6 +1556,17 @@ describe("the screen of a session", () => {
     });
     for (const button of elementsOf(element, "button").slice(0, 2)) (button["onClick"] as () => void)();
     assert.deepEqual(calls, ["restart", "pickUp"]);
+  });
+
+  it("says the reception reworded the request once its agent spoke, and nothing of a phase that tells no result", () => {
+    const pass = (at: string, title: string, phase: SessionPhase): Step => ({ kind: "pass", at, phase, title, summary: "" });
+    const steps: Step[] = [
+      pass("09:00:00", "Accueil", "reception"),
+      { kind: "say", from: "receptionist", at: "09:00:01", text: "Je reformule." },
+      pass("09:00:02", "Exécution des tests", "execution"),
+      pass("09:00:03", "Accueil", "reception"),
+    ];
+    assert.match(textOf(thread(liveWith(steps, COMPLETED))), /^Accueil a reformulé la demande 09:00 → 09:00 .* Exécution des tests 09:00 Accueil 09:00$/);
   });
 
   it("counts the knowledge sources its cartography read, each once", () => {

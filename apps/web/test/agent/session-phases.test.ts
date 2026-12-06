@@ -152,4 +152,13 @@ describe("the lines of the thread", () => {
       ],
     );
   });
+
+  it("tell as one line the preparation of a session whose agents work, even before it reaches its plan", () => {
+    const preparing: readonly Step[] = [pass("09:00:01", "configuration", "Configuration"), pass("09:00:02", "survey", "Cartography · sources")];
+    const rows = rowsOf(conversation(preparing, "live").phases, "live");
+    assert.deepEqual(
+      rows.map(({ key, from, state, parts }) => [key, from, state, parts?.length]),
+      [["phase-0", "09:00:01", "current", 2]],
+    );
+  });
 });

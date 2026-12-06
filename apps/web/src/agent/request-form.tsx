@@ -12,7 +12,7 @@ export interface RequestFormProps {
   /** The request the address already writes; none by default. */
   readonly request?: string;
   /** Opens the session the form asks for. */
-  readonly onOpen?: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onOpen?: ((event: FormEvent<HTMLFormElement>) => void) | undefined;
   /** What a session may be kept to; none until the configuration was read. */
   readonly choices?: ScopeChoices;
 }

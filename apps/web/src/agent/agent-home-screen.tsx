@@ -137,12 +137,7 @@ export function AgentHomeScreen({ project, sessions, unlisted, opening, request,
           <h2 className="agent-home-title">{t("home.title")}</h2>
           <p className="agent-home-lead">{t("home.lead")}</p>
         </div>
-        <RequestForm
-          opening={opening}
-          {...(request === undefined ? {} : { request })}
-          {...(onOpen === undefined ? {} : { onOpen })}
-          {...(choices === undefined ? {} : { choices })}
-        />
+        <RequestForm opening={opening} {...(request === undefined ? {} : { request })} onOpen={onOpen} {...(choices === undefined ? {} : { choices })} />
         {existing !== undefined && <StartFrom existing={existing} />}
         <section className="agent-home-sessions" aria-labelledby="agent-home-sessions">
           <div className="agent-home-sessions-head">

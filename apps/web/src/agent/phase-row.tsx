@@ -47,7 +47,7 @@ function resultOf(phase: PhaseView, sources: number, tally: string | undefined):
 
 /** A time to the minute, as a line of the thread tells it: `23:52` for `23:52:08`. */
 function minuteOf(at: string): string {
-  return /^\d{2}:\d{2}:\d{2}$/.test(at) ? at.slice(0, 5) : at;
+  return at.slice(0, 5);
 }
 
 /** When a phase ran, to the minute: one time for a phase of one step, its start and its end otherwise. */

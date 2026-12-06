@@ -208,4 +208,12 @@ describe("the entry of the agent", () => {
     assert.match(textOf(html), /Sessions · 2 en direct /);
     assert.match(textOf(home([COMPLETED])), /Sessions tester la recherche/);
   });
+
+  it("tells a session that failed tests by how many failed", () => {
+    const failed: Session = {
+      ...COMPLETED,
+      result: { ...COMPLETED.result!, outcome: "failed", tests: [{ ...COMPLETED.result!.tests[0]!, verdict: "failed" }] },
+    };
+    assert.match(home([failed]), /oq-outcome-icon-failed" aria-hidden="true">.*?<\/span>1 échoué<\/span>/);
+  });
 });
