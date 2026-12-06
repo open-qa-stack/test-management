@@ -98,6 +98,7 @@
   --space-3-5: var(--size-3-5);
   --space-4: var(--size-4);
   --space-5: var(--size-5);
+  --space-5-5: var(--size-5-5);
   --space-6: var(--size-6);
   --space-8: var(--size-8);
   --space-12: var(--size-12);
@@ -149,6 +150,11 @@
   --column-score: 300px;
   /* The field that searches a list, at the right of its filters. */
   --column-search: 280px;
+  /* The columns of a table of test results: what came of a test, what changed since its last run, its application, its duration. */
+  --column-outcome: 96px;
+  --column-change: 150px;
+  --column-application: 170px;
+  --column-duration: 56px;
   --measure: 64ch;
   --measure-wide: 96ch;
 
