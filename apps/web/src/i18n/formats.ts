@@ -1,4 +1,4 @@
-import { locale } from "./i18n.ts";
+import { locale, t } from "./i18n.ts";
 
 /** Writes a count of a unit of time in the language of the console, such as `3 min` or `1,5 s`. */
 function unit(unit: "millisecond" | "second" | "minute", value: number, options: Intl.NumberFormatOptions = {}): string {
@@ -79,13 +79,21 @@ export function calendarText(day: string): string {
 }
 
 /**
- * Writes a date for the person, to the minute, in the time zone of the browser.
+ * Writes a date for the person, to the minute, in the time zone of the browser: its day and its month abbreviated, the
+ * year only when it is not that of the moment of writing, then its time.
  *
  * @param iso - The date, in ISO 8601.
- * @returns Its day, its month abbreviated, its year and its time, such as `19 nov. 2026, 02:16`.
+ * @param now - The moment of writing, whose year goes without saying; the moment of the call by default.
+ * @returns Such as `19 nov. à 02:16`, or `19 nov. 2025 à 02:16` a year before.
  */
-export function dateText(iso: string): string {
-  return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+export function dateText(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat(locale(), {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  }).format(date);
+  return t("dates.at", { day, time: hourText(iso) });
 }
 
 /**

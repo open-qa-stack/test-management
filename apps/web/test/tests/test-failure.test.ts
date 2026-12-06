@@ -21,7 +21,7 @@ describe("the failure a test opens on", () => {
     assert.match(html, /^<section class="run-outcome ko test-failure" aria-label="Dernier échec">/);
     assert.match(
       textOf(html),
-      /^Échoué à l’étape 2 sur 3 19 nov\. 2026, \d\d:\d\d · 6 s · Lancement manuel · local · v2 Voir le dernier résultat Attendu hidden Obtenu visible Lisez d’abord le résultat/,
+      /^Échoué à l’étape 2 sur 3 19 nov\.(?: 2026)? à \d\d:\d\d · 6 s · Lancement manuel · local · v2 Voir le dernier résultat Attendu hidden Obtenu visible Lisez d’abord le résultat/,
     );
     assert.equal(linksOf(html)[0], `#/executions/result?id=e1&path=${encodeURIComponent(DETAIL.path)}`);
   });
@@ -94,7 +94,7 @@ describe("the failure a test opens on", () => {
     const html = card(qualified, undefined, { qualifying: { pending: false, kept: true }, onQualify });
     assert.match(
       textOf(html),
-      /Qualifié par la personne : Données absentes 19 nov\. 2026, \d\d:\d\d No policy on that day\. Voir la lecture de l’agent Lecture de l’agent Régression probable/,
+      /Qualifié par la personne : Données absentes 19 nov\.(?: 2026)? à \d\d:\d\d No policy on that day\. Voir la lecture de l’agent Lecture de l’agent Régression probable/,
     );
     assert.match(html, /<details><summary class="small">Voir la lecture de l’agent<\/summary>/);
     // The form confirms the reading in one press, or takes another qualification, the last one chosen first.

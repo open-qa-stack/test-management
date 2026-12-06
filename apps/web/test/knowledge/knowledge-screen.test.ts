@@ -186,7 +186,7 @@ describe("the knowledge of the project", () => {
     // The knowledge base is up to date once written in full from every source mapped; to complete otherwise.
     assert.match(
       mapped({ environment: "local", sources, knowledgeBase: { producedAt: at, status: "complete" } }),
-      /Cartographie à compléter Base de connaissance mise en commun par domaine le 22 nov\. 2026/,
+      /Cartographie à compléter Base de connaissance mise en commun par domaine le 22 nov\.(?: 2026)? à/,
     );
     assert.match(
       mapped({ environment: "local", sources: [sources[2]], knowledgeBase: { producedAt: at, status: "complete" } }),
@@ -276,7 +276,7 @@ describe("a source of the knowledge", () => {
       text,
       /Documents déposés · Shop Documents déposés Shop tous les environnements Ses documents sont gardés par l’instance : une session les écrit là où ses agents les lisent\. Seul le Markdown est lu\./,
     );
-    assert.match(text, /Documents · dans l’ordre de leurs noms quotes\.md 1,2 ko · 18 nov\. 2026, \d\d:00 Retirer/);
+    assert.match(text, /Documents · dans l’ordre de leurs noms quotes\.md 1,2 ko · 18 nov\.(?: 2026)? à \d\d:00 Retirer/);
     assert.ok(linksOf(html).includes("#/knowledge/manuals?document=quotes.md"));
     assert.match(html, /<a class="btn sm ghost" href="#\/knowledge\/manuals\?remove=quotes.md" aria-label="Retirer quotes.md">Retirer<\/a>/);
     assert.match(text, /Déposer des documents Fichiers Markdown 1 Mo au plus chacun, 20 au plus à la fois\. Un document du même nom est remplacé\. Déposer$/);

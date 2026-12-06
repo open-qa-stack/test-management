@@ -2570,5 +2570,8 @@
       "pendingNote": "L’agent modifie {{path}} ; la modification attend dans À relire avant d’entrer dans le dépôt.",
       "empty": "Le catalogue ne compte encore aucun bloc : un bloc naît d’une conception ou d’un enregistrement."
     }
+  },
+  "dates": {
+    "at": "{{day}} à {{time}}"
   }
 }

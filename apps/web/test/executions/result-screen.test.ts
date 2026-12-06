@@ -42,7 +42,7 @@ describe("the screen of what came of a test in an execution", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /^\d+ nov\. 2026, \d\d:\d\d lakeside-tests \/ Exécutions \/ \d+ nov\. 2026, \d\d:\d\d \/ Display the detail of a policy Display the detail of a policy Fiche du test /,
+      /^\d+ nov\.(?: 2026)? à \d\d:\d\d lakeside-tests \/ Exécutions \/ \d+ nov\.(?: 2026)? à \d\d:\d\d \/ Display the detail of a policy Display the detail of a policy Fiche du test /,
     );
     assert.match(text, /Échoué Échoue à l’étape 2 sur 2\. Attendu "1500 CHF" Obtenu "250 CHF" Signaler une anomalie/);
     assert.match(html, /<section class="run-outcome ko" aria-label="Issue du test">/);

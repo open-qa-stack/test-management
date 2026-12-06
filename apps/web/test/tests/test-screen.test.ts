@@ -94,11 +94,11 @@ describe("the card of a test", () => {
   it("opens on its last failure, then lists its executions, each leading to what came of it there", () => {
     const html = screen({ value: EXECUTIONS });
     const text = textOf(html);
-    assert.match(text, / Échoué \d+ nov\. 2026, \d\d:\d\d · 2 s · Session de l’agent · v3 Voir le dernier résultat Lisez d’abord le résultat/);
+    assert.match(text, / Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 s · Session de l’agent · v3 Voir le dernier résultat Lisez d’abord le résultat/);
     assert.match(html, /<a class="test-title-edit" href="#\/tests\/view\?panel=title" aria-label="Modifier le titre" title="Modifier le titre">/);
     assert.match(
       text,
-      /Exécutions · 3 exécutions, la plus récente d’abord Échoué \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v3 · Version de travail 2 s Instable \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v2 2 s Réussi \d+ nov\. 2026, \d\d:\d\d · Policies › Edit a policy Session de l’agent 2 s Code · /,
+      /Exécutions · 3 exécutions, la plus récente d’abord Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v3 · Version de travail 2 s Instable \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v2 2 s Réussi \d+ nov\.(?: 2026)? à \d\d:\d\d · Policies › Edit a policy Session de l’agent 2 s Code · /,
     );
     // The commit a version ran at is told to the reader who looks for it, never shown.
     assert.match(html, /<span title="4f2a9c0">v2<\/span>/);
@@ -112,7 +112,7 @@ describe("the card of a test", () => {
     );
     assert.match(
       textOf(screen({ value: EXECUTIONS.slice(1) })),
-      / Instable Dernière exécution le \d+ nov\. 2026, \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat → /,
+      / Instable Dernière exécution le \d+ nov\.(?: 2026)? à \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat → /,
     );
     const result = (id: string) => `#/executions/result?id=${id}&path=${encodeURIComponent(DETAIL.path)}`;
     const panel = (name: string) => `#/tests/view?panel=${encodeURIComponent(name)}`;
@@ -258,7 +258,7 @@ describe("the card of a test", () => {
     const html = screen({ value: EXECUTIONS }, { value: TESTS }, DETAIL.path, { value: versions });
     assert.match(
       textOf(html),
-      /Versions · 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\. 2026, \d\d:\d\d · 2 exécutions Version 1 · Policies › Edit a policy Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Exécutions/,
+      /Versions · 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 exécutions Version 1 · Policies › Edit a policy Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Exécutions/,
     );
     assert.match(html, /<b title="4f2a9c0">Version 2<\/b>/);
     assert.match(html, /<span title="Jouée avant d’être enregistrée dans le dépôt de tests, comme pendant une conception\.">/);

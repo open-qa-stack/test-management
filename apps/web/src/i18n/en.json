@@ -2570,5 +2570,8 @@
       "pendingNote": "The agent changes {{path}}; the change waits in To review before it enters the repository.",
       "empty": "The catalogue holds no block yet: a block comes from a design or a recording."
     }
+  },
+  "dates": {
+    "at": "{{day}} at {{time}}"
   }
 }

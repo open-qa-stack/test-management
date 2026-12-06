@@ -56,7 +56,7 @@ describe("the screen of an execution", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /^Exécutions lakeside-tests \/ Exécutions \/ (\d+ nov\. 2026, \d\d:\d\d) Exécution du \1 Relancer l’échec 1 échec 5 tests 9 s Lancée par la session « Test the policies » commit 4f2a9c0 · premier passage de ces tests Voir la session Réussis 3 60 % · 1 instable Échoués 1 Ignorés 1 Corrigés 0 depuis le dernier passage Durée 9 s 5 tests À regarder 1 Tous 5 Nouveaux échecs 0 Corrigés 0 Instables 1 Résultat Depuis le dernier passage Test Application Durée /,
+      /^Exécutions lakeside-tests \/ Exécutions \/ (\d+ nov\.(?: 2026)? à \d\d:\d\d) Exécution du \1 Relancer l’échec 1 échec 5 tests 9 s Lancée par la session « Test the policies » commit 4f2a9c0 · premier passage de ces tests Voir la session Réussis 3 60 % · 1 instable Échoués 1 Ignorés 1 Corrigés 0 depuis le dernier passage Durée 9 s 5 tests À regarder 1 Tous 5 Nouveaux échecs 0 Corrigés 0 Instables 1 Résultat Depuis le dernier passage Test Application Durée /,
     );
     assert.match(
       text,

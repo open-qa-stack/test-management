@@ -61,14 +61,14 @@ describe("the executions of the tests", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /^Exécutions Lancer une exécution Les exécutions des tests, la plus récente d’abord\. Toutes Avec un échec Sans échec Toutes les origines Session de l’agent Lancement manuel Campagne Planification Toutes les dates Dernières 24 heures 7 derniers jours 30 derniers jours Aujourd’hui 1 échec 19 nov\. 2026, \d\d:\d\d Session de l’agent · « Test the policies » 5 tests · 9 s 2 \/ 5 réussis /,
+      /^Exécutions Lancer une exécution Les exécutions des tests, la plus récente d’abord\. Toutes Avec un échec Sans échec Toutes les origines Session de l’agent Lancement manuel Campagne Planification Toutes les dates Dernières 24 heures 7 derniers jours 30 derniers jours Aujourd’hui 1 échec 19 nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · « Test the policies » 5 tests · 9 s 2 \/ 5 réussis /,
     );
     assert.match(html, /<span class="oq-status oq-status-outcome oq-tone-ko"><span class="oq-outcome-icon oq-outcome-icon-ko" aria-hidden="true">/);
     assert.match(html, new RegExp(`<a href="#/agent/sessions/${SESSION.id}">« Test the policies »</a>`));
     assert.doesNotMatch(text, /4f2a9c0/);
     assert.match(
       text,
-      / Hier Sans échec 18 nov\. 2026, \d\d:\d\d Session de l’agent 0 test · 0 s Détail du test 1–2 sur 2 25 par page 50 par page 100 par page$/,
+      / Hier Sans échec 18 nov\.(?: 2026)? à \d\d:\d\d Session de l’agent 0 test · 0 s Détail du test 1–2 sur 2 25 par page 50 par page 100 par page$/,
     );
     // An older day is named by its date.
     assert.match(textOf(screen(undefined, { now: new Date("2026-11-25T12:00:00.000Z") })), / 30 derniers jours 19 nov\. 1 échec .* 18 nov\. Sans échec /);
@@ -145,7 +145,7 @@ describe("the executions of the tests", () => {
 
   it("shows the launch that runs above the executions kept, on the first page, unless narrowed to what it is not", () => {
     const running: TestLaunch = { startedAt: "2026-11-19T11:00:00.000Z", environment: "staging", paths: [DETAIL] };
-    const told = / En cours 19 nov\. 2026, \d\d:\d\d Lancement manuel · staging Préparation des tests…/;
+    const told = / En cours 19 nov\.(?: 2026)? à \d\d:\d\d Lancement manuel · staging Préparation des tests…/;
     assert.match(textOf(screen(undefined, { running })), told);
     assert.match(textOf(screen(undefined, { running, filter: { origin: "manual", period: "day" } })), told);
     assert.equal(linksOf(screen(undefined, { running }))[4], "#/executions/running");

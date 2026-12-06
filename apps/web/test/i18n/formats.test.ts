@@ -73,10 +73,13 @@ describe("the day of a session", () => {
 });
 
 describe("a date of the console", () => {
-  it("is written to the minute, its month abbreviated, as each language writes it", async () => {
-    assert.match(folded(dateText("2026-11-18T09:12:00.000Z")), /^18 nov\. 2026, \d\d:\d\d$/);
+  it("is written to the minute, its month abbreviated, its year only when it is not that of the moment of writing, as each language writes it", async () => {
+    const now = new Date("2026-12-06T12:00:00.000Z");
+    assert.match(folded(dateText("2026-11-18T09:12:00.000Z", now)), /^18 nov\. à \d\d:\d\d$/);
+    assert.match(folded(dateText("2025-11-18T09:12:00.000Z", now)), /^18 nov\. 2025 à \d\d:\d\d$/);
     await inEnglish();
-    assert.match(folded(dateText("2026-11-18T09:12:00.000Z")), /^Nov 18, 2026, \d{1,2}:\d\d [AP]M$/);
+    assert.match(folded(dateText("2026-11-18T09:12:00.000Z", now)), /^Nov 18 at \d{1,2}:\d\d [AP]M$/);
+    assert.match(folded(dateText("2025-11-18T09:12:00.000Z", now)), /^Nov 18, 2025 at \d{1,2}:\d\d [AP]M$/);
   });
 });
 

@@ -382,7 +382,7 @@
 
   .exec-result-line {
     display: grid;
-    grid-template-columns: 6rem 9.5rem minmax(0, 1fr) 10.5rem 3.5rem;
+    grid-template-columns: var(--column-outcome) var(--column-change) minmax(0, 1fr) var(--column-application) var(--column-duration);
   }
 
   .exec-result-line > :empty {

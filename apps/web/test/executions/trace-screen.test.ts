@@ -24,7 +24,7 @@ describe("the screen of the trace of a test", () => {
     );
     assert.match(
       textOf(html),
-      /^Résultat Trace · Display the detail of a policy Exécution du 19 nov\. 2026, \d\d:\d\d Échoué à l’étape 2 Contexte du test Ouvrir dans un onglet ↗ /,
+      /^Résultat Trace · Display the detail of a policy Exécution du 19 nov\.(?: 2026)? à \d\d:\d\d Échoué à l’étape 2 Contexte du test Ouvrir dans un onglet ↗ /,
     );
     assert.match(html, /<h1 tabindex="-1">Trace · Display the detail of a policy<\/h1>/);
   });

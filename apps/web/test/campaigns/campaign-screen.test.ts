@@ -35,10 +35,10 @@ describe("the screen of a campaign", () => {
   it("tells where the campaign is in its life, how far it went, then each test, the failures first, which leads to its result", () => {
     const html = screen({ value: PROGRESS });
     assert.match(textOf(html), /^Campagnes lakeside-tests \/ Campagnes \/ Recette 4\.2 Recette 4\.2 En cours/);
-    assert.match(textOf(html), /Planifiée Prête En cours Clôturée Environnement local Planifiée le \d+ nov\. 2026/);
+    assert.match(textOf(html), /Planifiée Prête En cours Clôturée Environnement local Planifiée le \d+ nov\.(?: 2026)? à/);
     assert.match(
       textOf(html),
-      /Avancement 1 \/ 2 joués 1 échoué 1 non joué Ce qui empêche de passer 1 échec · 0 qualifié 1 non qualifié Answer an insurance quote Non qualifié 2 tests Échoué Answer an insurance quote \d+ nov\. 2026, \d\d:\d\d Non joué Display the detail of a policy/,
+      /Avancement 1 \/ 2 joués 1 échoué 1 non joué Ce qui empêche de passer 1 échec · 0 qualifié 1 non qualifié Answer an insurance quote Non qualifié 2 tests Échoué Answer an insurance quote \d+ nov\.(?: 2026)? à \d\d:\d\d Non joué Display the detail of a policy/,
     );
     assert.match(html, /<li class="current" aria-current="step">En cours<\/li>/);
     assert.match(html, /<b title="apps\/policy-management\/tests\/insurance-quotes\/quote-answer\.spec\.ts">Answer an insurance quote<\/b>/);
@@ -72,7 +72,7 @@ describe("the screen of a campaign", () => {
     assert.match(screen({ value: unrun }), /<button type="button" class="btn primary">Lancer les 2 non joués<\/button>/);
     const closed = screen({ value: { ...PASSED, campaign: { ...RUNNING, status: "closed", closedAt: "2026-11-21T10:00:00.000Z" } } });
     assert.deepEqual(buttons(closed), []);
-    assert.match(textOf(closed), /Clôturée le 21 nov\. 2026, \d\d:\d\d Avancement 2 \/ 2 joués 2 réussis/);
+    assert.match(textOf(closed), /Clôturée le 21 nov\.(?: 2026)? à \d\d:\d\d Avancement 2 \/ 2 joués 2 réussis/);
   });
 
   it("composes a planned campaign, and fixes its tests only once the choice is kept", () => {

@@ -23,7 +23,7 @@ describe("the execution that runs", () => {
   it("says its tests are prepared, then how far it went and what came of each test it finished, the failures first", () => {
     assert.match(
       textOf(screen({ value: { running: LAUNCH } })),
-      /Exécution en cours depuis le 19 nov\. 2026, \d\d:\d\d En cours Préparation des tests… Lancement manuel · staging$/,
+      /Exécution en cours depuis le 19 nov\.(?: 2026)? à \d\d:\d\d En cours Préparation des tests… Lancement manuel · staging$/,
     );
     const finished = [
       { path: DETAIL, title: "Display a policy", verdict: "passed" as const },
