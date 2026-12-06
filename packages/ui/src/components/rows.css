@@ -57,6 +57,16 @@
   white-space: nowrap;
 }
 
+/* A row set in whose title runs on: the end of the row stands by its first line. */
+.oq-row-wrap {
+  align-items: flex-start;
+  padding-block: var(--space-2-5);
+}
+
+.oq-row-wrap .oq-row-title {
+  white-space: normal;
+}
+
 .oq-row-inset .oq-row-trailing {
   color: var(--text-3);
   font-size: var(--type-label);

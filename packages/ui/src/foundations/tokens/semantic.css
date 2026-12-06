@@ -108,6 +108,7 @@
   --space-5: var(--size-5);
   --space-5-5: var(--size-5-5);
   --space-6: var(--size-6);
+  --space-7: var(--size-7);
   --space-8: var(--size-8);
   --space-12: var(--size-12);
 
@@ -169,6 +170,8 @@
   --drawer: clamp(420px, 38vw, 560px);
   /* The pane that previews what a list chose, at the right of the list. */
   --preview: 340px;
+  /* The pane that lists a queue at the left of what it shows, as the tests to review. */
+  --queue: 400px;
   --measure: 64ch;
   --measure-wide: 96ch;
 

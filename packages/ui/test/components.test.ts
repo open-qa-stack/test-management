@@ -172,6 +172,11 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("table / Current"), /<a href="#\/blocks\?block=open" aria-current="true">/);
   });
 
+  it("runs the title of a row set in on several lines when asked", () => {
+    assert.match(storyHtml("rows / Wrapped"), /<a class="oq-row oq-row-inset oq-row-wrap oq-row-link" href="#\/review\?id=t1">/);
+    assert.doesNotMatch(storyHtml("rows / Inset"), /oq-row-wrap/);
+  });
+
   it("leads a figure or a row to what it counts", () => {
     assert.match(storyHtml("figures / Linked"), /^<a class="oq-stat oq-stat-link" href="#\/failed" aria-current="true">/);
     assert.match(storyHtml("figures / Plain"), /^<div class="oq-stat">/);

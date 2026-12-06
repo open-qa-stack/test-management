@@ -20,6 +20,8 @@ export interface ListRowProps {
   readonly inset?: boolean;
   /** Whether it is the row shown beside the list, tinted and its title set strong. */
   readonly current?: boolean;
+  /** Whether a row set in runs its title on as many lines as it takes, rather than ending it on an ellipsis. */
+  readonly wrap?: boolean;
 }
 
 /**
@@ -39,8 +41,9 @@ export function ListRow({
   flush = false,
   inset = false,
   current = false,
+  wrap = false,
 }: ListRowProps): ReactNode {
-  const kind = ["oq-row", flush ? "oq-row-flush" : "", inset ? "oq-row-inset" : ""].filter((part) => part !== "").join(" ");
+  const kind = ["oq-row", flush ? "oq-row-flush" : "", inset ? "oq-row-inset" : "", wrap ? "oq-row-wrap" : ""].filter((part) => part !== "").join(" ");
   const content = (
     <>
       {leading !== undefined && <span className="oq-row-leading">{leading}</span>}

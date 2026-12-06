@@ -75,3 +75,16 @@ export const FactList: StoryObj<typeof Facts> = {
     </div>
   ),
 };
+
+/** A row of a queue set in, whose title runs on several lines, the number of remarks at its end. */
+export const Wrapped: Story = {
+  args: {
+    inset: true,
+    wrap: true,
+    title: "A customer is searched by name in Customer Management and their profile opens with contact details",
+    description: "Parcours métier · Web",
+    trailing: <Count value={1} tone="primary" label="1 remarque" />,
+    chevron: false,
+    href: "#/review?id=t1",
+  },
+};
