@@ -88,6 +88,19 @@ describe("the scheduled launches", () => {
       /^Planifier un lancement Des tests qui se lancent seuls, chaque jour ou un jour de la semaine\. Nom du lancement Heure Jour Tous les jours lundi .* dimanche Ce qu’il lance Tous les tests Parmi les 4 du dépôt\. Campagne Tout le dépôt 0 test choisi Campagne Recette 4\.2 2 tests choisis Environnement des tests local staging À l’heure de cette machine, tant que la console tourne\. Annuler Planifier$/,
     );
     assert.match(panel, /<input type="radio" name="what" value="c1"\/>/);
+    // Before the instance said how many tests the repository holds, every test is offered without their number.
+    const unread = render(
+      createElement(SchedulesSection, {
+        state: { value: { items: [] } },
+        campaigns: OVERVIEWS,
+        environments: ["local"],
+        planning: { pending: false },
+        onPlan: () => undefined,
+        onGesture: () => undefined,
+        formOpen: true,
+      }),
+    );
+    assert.match(textOf(unread.slice(unread.indexOf("<dialog"))), / Ce qu’il lance Tous les tests Campagne Tout le dépôt /);
     assert.match(panel, /<button class="oq-button oq-button-primary" type="submit" form="schedule-plan">/);
     assert.match(section({ value: { items: [] } }, [], { pending: false }, true), /<input class="oq-input" type="text" id="[^"]+" name="environment"\/>/);
     const refused = section({ value: { items: [] } }, [], { pending: false, refusal: "No." }, true);

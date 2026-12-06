@@ -97,12 +97,15 @@ describe("the screen of the campaigns", () => {
       closedAt: "2026-11-29T10:00:00.000Z",
       counts: { passed: 2, failed: 0, flaky: 0, skipped: 0, not_run: 0 },
     };
+    // A campaign with no test yet, and one that runs and has not failed nor passed yet.
+    const empty = { ...OVERVIEWS[0]!, id: "c4", name: "Vide", counts: { passed: 0, failed: 0, flaky: 0, skipped: 0, not_run: 0 } };
+    const halfway = { ...OVERVIEWS[1]!, id: "c5", name: "À mi-chemin", counts: { passed: 1, failed: 0, flaky: 0, skipped: 0, not_run: 1 } };
     const table = (status?: "closed") =>
       textOf(
         render(
           createElement(CampaignsScreen, {
             project: "lakeside-tests",
-            state: { value: { items: [...OVERVIEWS, closed] } },
+            state: { value: { items: [...OVERVIEWS, closed, empty, halfway] } },
             environments: [],
             tests: undefined,
             planning: { pending: false },
@@ -111,7 +114,11 @@ describe("the screen of the campaigns", () => {
           }),
         ),
       );
-    assert.match(table(), / Recette 4\.2 clôturée le 29 nov\.(?: 2026)? Clôturée local 2 tests Tout passe$/);
+    assert.match(table(), / Recette 4\.2 clôturée le 29 nov\.(?: 2026)? Clôturée local 2 tests Tout passe /);
+    assert.match(
+      table(),
+      / Vide créée le 20 nov\.(?: 2026)? Planifiée local 0 test Tests à choisir À mi-chemin créée le 20 nov\.(?: 2026)? En cours local 2 tests 1 \/ 2 joués$/,
+    );
     assert.match(table(), / Tout le dépôt créée le 20 nov\.(?: 2026)? Planifiée local 0 test 3 tests choisis /);
     assert.match(table("closed"), /Verdict Recette 4\.2 clôturée le 29 nov\.(?: 2026)? Clôturée local 2 tests Tout passe$/);
     assert.ok(isCampaignStatus("closed"));

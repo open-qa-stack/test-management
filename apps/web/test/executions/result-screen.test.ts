@@ -130,6 +130,11 @@ describe("the screen of what came of a test in an execution", () => {
       textOf(screen({ value: RAN }, undefined, { reading: { unavailable: "No model." } })),
       /Signaler une anomalie Lecture indisponible : No model\. Étapes/,
     );
+    // The cause it shares with other tests, when it found one.
+    assert.match(
+      textOf(screen({ value: RAN }, undefined, { reading: { ...reading, cause: "the fees service" } })),
+      /The amount lost its fees\. Même cause que d’autres tests : the fees service Code line 9 /,
+    );
   });
 
   it("keeps a run that kept a trace as a recording, and says why the instance refused to", () => {
