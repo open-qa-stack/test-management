@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app.tsx";
 import { i18n } from "./i18n/i18n.ts";
-import "./tokens.css";
+import "@open-qa-stack/ui/styles.css";
 import "./base.css";
 import "./ui/ui.css";
 import "./shell/shell.css";

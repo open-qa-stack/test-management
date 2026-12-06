@@ -3,7 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 const SOURCES = new URL("../src/", import.meta.url);
-const TOKENS = "tokens.css";
+/** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
+/** The semantic names, which the console reads: a family of tokens is one of them, never of the primitives under them. */
+const SEMANTIC_NAMES = new Set(
+  [...readFileSync(new URL("../../../packages/ui/src/tokens/semantic.css", import.meta.url), "utf8").matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!),
+);
+const TOKEN_SHEETS = ["primitives.css", "semantic.css"].map((sheet) => new URL(`../../../packages/ui/src/tokens/${sheet}`, import.meta.url));
 
 /** The step of the grid every length of the console is a multiple of, in CSS pixels. */
 const GRID = 4;
@@ -81,7 +86,7 @@ function offences(css: string): string[] {
  * @returns Each token with its value.
  */
 function tokensAt(width: number): Map<string, string> {
-  const css = readFileSync(new URL(TOKENS, SOURCES), "utf8");
+  const css = TOKEN_SHEETS.map((sheet) => readFileSync(sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
   const blocks = [...css.matchAll(/(?:@media \(min-width: (\d+)px\) \{\s*)?:root\s*\{([^}]*)\}/g)];
   return new Map(blocks.filter(([, from]) => Number(from ?? 0) <= width).flatMap(([, , block]) => declarations(block!)));
 }
@@ -109,15 +114,13 @@ function pixels(tokens: ReadonlyMap<string, string>, name: string): number {
  * @returns The names of the family.
  */
 function family(tokens: ReadonlyMap<string, string>, prefix: string): string[] {
-  return [...tokens.keys()].filter((name) => name.startsWith(prefix));
+  return [...tokens.keys()].filter((name) => name.startsWith(prefix) && SEMANTIC_NAMES.has(name));
 }
 
 describe("the geometry of the console comes from its tokens", () => {
   it("writes no raw length, radius, type size, line height, weight, line or shadow in a sheet, and declares no token outside the tokens file", () => {
     assert.deepEqual(
-      sheets()
-        .filter((sheet) => sheet !== TOKENS)
-        .flatMap((sheet) => offences(readFileSync(new URL(sheet, SOURCES), "utf8")).map((offence) => `${sheet} — ${offence}`)),
+      sheets().flatMap((sheet) => offences(readFileSync(new URL(sheet, SOURCES), "utf8")).map((offence) => `${sheet} — ${offence}`)),
       [],
     );
   });
@@ -164,7 +167,6 @@ describe("the geometry of the console comes from its tokens", () => {
       "review/review.css",
       "shell/shell.css",
       "tests/tests.css",
-      TOKENS,
       "ui/ui.css",
     ]);
   });

@@ -8,6 +8,10 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "playwright-core";
 
 const APP = new URL("../", import.meta.url);
+/** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
+const PRIMITIVES = new URL("../../../packages/ui/src/tokens/primitives.css", import.meta.url);
+const SEMANTIC = new URL("../../../packages/ui/src/tokens/semantic.css", import.meta.url);
+/** A file of the console the scan of the colours leaves out: the tokens, were the console to hold its own again. */
 const TOKENS = "src/tokens.css";
 
 /** The reference tokens of the design, by name, with their values: its colours, then its geometry — the scale of its spacing, its radii, its type — as a phone needs it. */
@@ -128,10 +132,17 @@ function declarations(css: string): [property: string, value: string][] {
   return [...css.matchAll(/(--[\w-]+|[a-z-]+)\s*:\s*([^;{}]+)(?=[;}])/g)].map((m) => [m[1]!, m[2]!.trim()]);
 }
 
-function rootDeclarations(): Map<string, string> {
-  const root = /:root\s*\{([^}]*)\}/.exec(read(TOKENS));
-  assert.ok(root, `${TOKENS} declares :root`);
+/** The declarations of the first block `:root` of a sheet. */
+function rootOf(sheet: URL): Map<string, string> {
+  const root = /:root\s*\{([^}]*)\}/.exec(readFileSync(sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""));
+  assert.ok(root, `${sheet.pathname} declares :root`);
   return new Map(declarations(root[1]!));
+}
+
+/** The semantic tokens at the root, each that reads a primitive alone given the value of that primitive. */
+function rootDeclarations(): Map<string, string> {
+  const primitives = rootOf(PRIMITIVES);
+  return new Map([...rootOf(SEMANTIC)].map(([name, value]) => [name, primitives.get(/^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? "") ?? value]));
 }
 
 function literalColours(text: string): string[] {

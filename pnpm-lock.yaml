@@ -170,6 +170,9 @@ importers:
       '@open-qa-stack/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@open-qa-stack/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
