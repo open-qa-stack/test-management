@@ -160,6 +160,8 @@
   --column-change: 150px;
   --column-application: 170px;
   --column-duration: 56px;
+  /* The column of how far a campaign went, its bar under its count. */
+  --column-progress: 240px;
   --measure: 64ch;
   --measure-wide: 96ch;
 
