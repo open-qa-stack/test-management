@@ -15,11 +15,11 @@ export interface MenuCounts {
 /** How many things wait behind an entry, in the tone of what they are. */
 export interface EntryCount {
   readonly value: number;
-  readonly tone: "ai" | "ko";
+  readonly tone: "primary" | "ko";
 }
 
 /**
- * The count an entry of the navigation shows: the tests to review, in the tone of the agents, and those that failed, in the tone of the failure.
+ * The count an entry of the navigation shows: the tests to review, in the primary tone, and those that failed, in the tone of the failure.
  *
  * @param key - The entry.
  * @param counts - What the menu counts, once the instance told it.
@@ -27,7 +27,7 @@ export interface EntryCount {
  */
 export function countOf(key: string, counts: MenuCounts | undefined): EntryCount | undefined {
   if (counts === undefined) return undefined;
-  if (key === "review") return { value: counts.review, tone: "ai" };
+  if (key === "review") return { value: counts.review, tone: "primary" };
   return key === "tests" ? { value: counts.tests, tone: "ko" } : undefined;
 }
 
@@ -49,36 +49,26 @@ export interface NavigationGroup {
 }
 
 /**
- * The navigation of the console: the agents, which it shows at work, then the repository of tests and the
- * executions of its tests, and the knowledge and the configuration of the project.
+ * The navigation of the console: the testing — the agents, the repository of tests and their executions — then the
+ * instance — its applications, its knowledge, the memory of its agents and its configuration.
  */
 export const NAVIGATION: readonly NavigationGroup[] = [
   {
-    key: "work",
+    key: "testing",
     entries: [
       { icon: "agent", key: "agent", path: "/agent" },
       { icon: "eye", key: "browser", path: "/browser" },
-    ],
-  },
-  {
-    key: "repository",
-    entries: [
       { icon: "discovery", key: "discovery", path: "/discovery" },
       { icon: "review", key: "review", path: "/review" },
       { icon: "tests", key: "tests", path: "/tests" },
       { icon: "block", key: "blocks", path: "/blocks" },
-    ],
-  },
-  {
-    key: "execution",
-    entries: [
       { icon: "play", key: "executions", path: "/executions" },
       { icon: "campaign", key: "campaigns", path: "/campaigns" },
       { icon: "warning", key: "defects", path: "/defects" },
     ],
   },
   {
-    key: "project",
+    key: "instance",
     entries: [
       { icon: "web", key: "applications", path: "/applications" },
       { icon: "layers", key: "knowledge", path: "/knowledge" },

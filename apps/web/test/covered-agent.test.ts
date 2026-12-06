@@ -28,8 +28,8 @@ describe("the code of the console is covered in full", () => {
       async (page) => {
         await page.getByRole("status").filter({ hasText: "The folder of the sessions cannot be read." }).waitFor();
         instance.unlisted = false;
-        await page.locator(".nav .nav-count.ai", { hasText: "3" }).waitFor();
-        await page.locator(".nav .nav-count.ko", { hasText: "1" }).waitFor();
+        await page.locator(".nav .oq-count-primary", { hasText: "3" }).waitFor();
+        await page.locator(".nav .oq-count-ko", { hasText: "1" }).waitFor();
         await page.getByRole("link", { name: /tester la recherche d'un client/ }).click();
         await page.getByText("I write the test now.").waitFor();
         await page.getByRole("switch", { name: "Actions" }).click();

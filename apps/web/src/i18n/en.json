@@ -15,13 +15,9 @@
     },
     "tabs": "Tabs",
     "more": "More",
-    "applications_one": "{{count}} application · project",
-    "applications_other": "{{count}} applications · project",
     "groups": {
-      "work": "Work",
-      "repository": "Repository",
-      "execution": "Execution",
-      "project": "Project"
+      "testing": "Testing",
+      "instance": "Instance"
     },
     "entries": {
       "agent": "Agent",
@@ -54,6 +50,12 @@
       "sources_zero": "No source",
       "sources_one": "{{count}} source",
       "sources_other": "{{count}} sources"
+    },
+    "counts": {
+      "review_one": "{{count}} test to review",
+      "review_other": "{{count}} tests to review",
+      "tests_one": "{{count}} test failing",
+      "tests_other": "{{count}} tests failing"
     }
   },
   "console": {

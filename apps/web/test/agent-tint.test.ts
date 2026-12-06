@@ -22,8 +22,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "knowledge/knowledge-screen.tsx": "a source an agent maps now",
   "memory/memory-screen.tsx": "what an agent noted",
   "review/review-card.tsx": "a test an agent wrote",
-  "shell/navigation.ts": "the count of the tests the agents wrote, waiting for a review",
-  "shell/shell.css": "that count, in the menu and in the tabs",
   "tests/failure-reading-note.tsx": "what the analyst read of a failure",
 };
 

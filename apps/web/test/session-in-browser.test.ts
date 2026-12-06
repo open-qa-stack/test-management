@@ -78,7 +78,7 @@ describe("the shell on a narrow and on a wide screen", () => {
     for (const width of [720, 1099, 1440]) {
       const page = await app().open(width, "", new PlayedInstance().api);
       try {
-        await page.getByText("1 application · projet").waitFor();
+        await page.locator(".side-project-text b", { hasNotText: "Open QA Stack" }).waitFor();
         assert.deepEqual(await page.locator(".shell-sidebar").boundingBox(), { x: 0, y: 0, width: 248, height: 800 }, `${width}`);
         assert.equal(await page.locator(".top").isVisible(), false, `${width}`);
         assert.equal(await page.getByRole("navigation", { name: "Onglets" }).isVisible(), false, `${width}`);

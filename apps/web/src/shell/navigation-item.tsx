@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { Count, Icon } from "@open-qa-stack/ui";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
-import { Icon } from "../ui/icon.tsx";
 import { isAt, type EntryCount, type NavigationEntry } from "./navigation.ts";
 
 /** What an entry of the navigation is drawn from. */
@@ -12,6 +12,17 @@ export interface NavigationItemProps {
   readonly route: Route;
   /** How many things wait behind it, in the tone of what they are; nothing is shown for none. */
   readonly count?: EntryCount | undefined;
+}
+
+/**
+ * How many things wait behind an entry, in the tone of what they are, named for a screen reader by what it counts.
+ *
+ * @param props - The entry and its count.
+ * @returns The count; nothing for none.
+ */
+export function EntryCountOf({ entry, count }: { readonly entry: NavigationEntry; readonly count?: EntryCount | undefined }): ReactNode {
+  if (count === undefined || count.value === 0) return null;
+  return <Count value={count.value} tone={count.tone} label={t(`shell.counts.${entry.key === "review" ? "review" : "tests"}`, { count: count.value })} />;
 }
 
 /**
@@ -26,7 +37,7 @@ export function NavigationItem({ entry, route, count }: NavigationItemProps): Re
     <a href={hrefTo(entry.path)} className={active ? "on" : undefined} aria-current={active ? "page" : undefined}>
       <Icon name={entry.icon} />
       <span className="nav-label">{t(`shell.entries.${entry.key}`)}</span>
-      {count !== undefined && count.value > 0 && <span className={`nav-count ${count.tone}`}>{count.value}</span>}
+      <EntryCountOf entry={entry} count={count} />
     </a>
   );
 }

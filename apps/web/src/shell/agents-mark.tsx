@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import type { Session } from "@open-qa-stack/domain/sessions";
+import { Mark } from "@open-qa-stack/ui";
 import { t } from "../i18n/i18n.ts";
-
-/** The most cards the mark stacks behind itself, however many sessions run. */
-const MOST_CARDS = 3;
 
 /**
  * Counts the sessions of the agents at work: those the instance runs or has queued, unless a person paused them.
@@ -19,32 +17,27 @@ export function busyOf(sessions: readonly Session[] | undefined): number {
 export interface AgentsMarkProps {
   /** How many sessions of the agents are at work. */
   readonly busy: number;
+  /** Whether the words beside it say the state already, so that a screen reader does not read it twice. */
+  readonly told?: boolean;
 }
 
 /**
- * The mark of the console, which tells whether its agents are at work. At rest it stands alone, its light in the tone
- * of what is done; at work a card per session stacks behind it, three at most, and its light takes the tone of work.
+ * The words of the state of the agents: available, or how many sessions are at work.
  *
- * @param props - How many sessions are at work.
- * @returns The mark, named to a screen reader by what it tells.
+ * @param busy - How many sessions of the agents are at work.
+ * @returns The words.
  */
-export function AgentsMark({ busy }: AgentsMarkProps): ReactNode {
-  const cards = Math.min(busy, MOST_CARDS);
-  return (
-    <span
-      className={busy === 0 ? "agents-mark" : "agents-mark busy"}
-      role="img"
-      aria-label={busy === 0 ? t("shell.agents.idle") : t("shell.agents.busy", { count: busy })}
-    >
-      {Array.from({ length: cards }, (_, rank) => (
-        <span key={rank} className="mark-card" />
-      ))}
-      <span className="mark-face">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6.5 12.5l3.5 3.5 7.5-8.5" />
-        </svg>
-      </span>
-      <span className="mark-light" />
-    </span>
-  );
+export function agentsText(busy: number): string {
+  return busy === 0 ? t("shell.agents.idle") : t("shell.agents.busy", { count: busy });
+}
+
+/**
+ * The mark of the console, which tells whether its agents are at work: at rest it stands alone, its light green; at
+ * work a card per session stacks behind it, three at most, its light pulsing blue.
+ *
+ * @param props - How many sessions are at work, and whether the words beside it already say it.
+ * @returns The mark, named to a screen reader by what it tells unless the words beside it do.
+ */
+export function AgentsMark({ busy, told = false }: AgentsMarkProps): ReactNode {
+  return <Mark state={busy === 0 ? "idle" : "busy"} tasks={busy} {...(told ? {} : { label: agentsText(busy) })} />;
 }

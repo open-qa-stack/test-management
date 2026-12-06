@@ -97,7 +97,7 @@ describe("the console", () => {
 
   it("gives the entry of the agent the project and the sessions the API told", () => {
     const html = consoleAt("#/agent", { project: PROJECT, sessions: [COMPLETED] });
-    assert.match(textOf(html), /^Open QA Stack lakeside-tests Open QA Stack LA lakeside-tests 1 application · projet/);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Recette /);
     assert.match(pageOf(html), /^Qu’est-ce qu’on teste \?/);
     assert.ok(linksOf(html).includes(SESSION));
     assert.match(pageOf(consoleAt("#/", { sessions: [] })), /Aucune session pour l’instant/);
@@ -299,11 +299,14 @@ describe("the console", () => {
   });
 
   it("gives the menu what it counts, once the application read it", () => {
-    assert.match(consoleAt("#/agent", { counts: { review: 2, tests: 5 } }), /<span class="nav-count ai">2<\/span>.*<span class="nav-count ko">5<\/span>/s);
+    assert.match(
+      consoleAt("#/agent", { counts: { review: 2, tests: 5 } }),
+      /<span class="oq-count oq-count-primary" title="2 tests à relire">.*<span class="oq-count oq-count-ko" title="5 tests en échec">/s,
+    );
   });
 
   it("shows the other entries at their address, which the tabs of a phone lead to", () => {
-    assert.match(pageOf(consoleAt("#/more", { project: PROJECT })), /^Plus \S+ Travail Navigateur Référentiel Découverte /);
+    assert.match(pageOf(consoleAt("#/more", { project: PROJECT })), /^Plus \S+ Recette Navigateur Découverte /);
     assert.equal(documentTitleOf({ route: at("#/more") }), "Plus · Open QA Stack");
     assert.match(pageOf(consoleAt("#/more/nowhere")), /Page introuvable/);
   });

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { Project } from "@open-qa-stack/domain/sessions";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
-import { Icon } from "../ui/icon.tsx";
-import { AgentsMark } from "./agents-mark.tsx";
+import { Icon, Kbd } from "@open-qa-stack/ui";
+import { AgentsMark, agentsText } from "./agents-mark.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
 import { HOME_PATH, type MenuCounts } from "./navigation.ts";
 import { NavigationList } from "./navigation-list.tsx";
@@ -41,7 +41,8 @@ export interface ShellProps {
 
 /**
  * The frame of every screen: a band when the instance cannot be reached, the navigation and the page. The mark of the
- * console, at the head of both, tells whether its agents are at work. On a phone a bar
+ * console, at the head of both, tells whether its agents are at work; over the menu it heads the name of the project
+ * and says in words what the agents are at. On a phone a bar
  * at the top names the project beside the mark of the console, and on a screen of the navigation — not one under it,
  * which leads back to it — tabs at the bottom open the screens a person goes back to all day, and the screen that
  * lists the others. From a tablet the navigation is a menu at the left of the
@@ -54,10 +55,21 @@ export interface ShellProps {
  */
 export function Shell({ route, project, unreachable = false, menu, bare = false, counts, busy = 0, children }: ShellProps): ReactNode {
   const folded = menu?.folded === true;
+  const name = project?.name;
   const brand = (
     <a className="brand" href={hrefTo(HOME_PATH)}>
       <AgentsMark busy={busy} />
       <span>Open QA Stack</span>
+    </a>
+  );
+  // Over the menu, the mark heads the project it works on, and says in words what the agents are at.
+  const head = (
+    <a className="side-project" href={hrefTo(HOME_PATH)}>
+      <AgentsMark busy={busy} told />
+      <span className="side-project-text">
+        <b>{name ?? "Open QA Stack"}</b>
+        <small className={busy === 0 ? undefined : "busy"}>{agentsText(busy)}</small>
+      </span>
     </a>
   );
   const band = unreachable && (
@@ -78,11 +90,11 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
       {band}
       <header className="top">
         {brand}
-        <span className="top-project">{project?.name}</span>
+        <span className="top-project">{name}</span>
       </header>
       <aside id="shell-sidebar" className="shell-sidebar">
         <div className="side-head">
-          {brand}
+          {head}
           {menu !== undefined && (
             <button
               type="button"
@@ -97,11 +109,12 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
             </button>
           )}
         </div>
-        <NavigationList route={route} project={project} counts={counts} />
+        <NavigationList route={route} counts={counts} />
         <div className="side-foot">
           <a className="side-help" href={withShortcuts(route, true)} aria-haspopup="dialog" aria-keyshortcuts="?" title={t("shortcuts.title")}>
             <Icon name="help" />
             <span className="nav-label">{t("shortcuts.title")}</span>
+            <Kbd>?</Kbd>
           </a>
         </div>
       </aside>

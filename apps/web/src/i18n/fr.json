@@ -15,13 +15,9 @@
     },
     "tabs": "Onglets",
     "more": "Plus",
-    "applications_one": "{{count}} application · projet",
-    "applications_other": "{{count}} applications · projet",
     "groups": {
-      "work": "Travail",
-      "repository": "Référentiel",
-      "execution": "Exécution",
-      "project": "Projet"
+      "testing": "Recette",
+      "instance": "Instance"
     },
     "entries": {
       "agent": "Agent",
@@ -54,6 +50,12 @@
       "sources_zero": "Aucune source",
       "sources_one": "{{count}} source",
       "sources_other": "{{count}} sources"
+    },
+    "counts": {
+      "review_one": "{{count}} test à relire",
+      "review_other": "{{count}} tests à relire",
+      "tests_one": "{{count}} test en échec",
+      "tests_other": "{{count}} tests en échec"
     }
   },
   "console": {

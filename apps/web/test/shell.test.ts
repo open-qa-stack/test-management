@@ -47,10 +47,10 @@ function marked(hash: string): string[] {
 describe("the shell", () => {
   it("frames the page between the bar of a phone and the menu, the tabs of a phone after it", () => {
     const html = shell("#/");
-    assert.match(textOf(html), /^Open QA Stack Open QA Stack Travail Agent /);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Recette Agent /);
     assert.match(
       html,
-      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="brand" href="#\/agent">/,
+      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><\/div><nav class="nav"/,
     );
     assert.match(html, /<\/aside><main class="shell-page"><p>page<\/p><\/main><nav class="tabs" aria-label="Onglets">.*<\/nav><\/div>$/);
   });
@@ -59,7 +59,7 @@ describe("the shell", () => {
     const html = shell("#/");
     assert.match(
       textOf(html),
-      /Travail Agent Navigateur Référentiel Découverte À relire Tests Blocs Exécution Exécutions Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration Raccourcis clavier page Agent À relire Tests Exécutions Plus$/,
+      /Recette Agent Navigateur Découverte À relire Tests Blocs Exécutions Campagnes Anomalies Instance Applications Connaissances Mémoire Configuration Raccourcis clavier \? page Agent À relire Tests Exécutions Plus$/,
     );
     assert.deepEqual(linksOf(html), [
       "#/agent",
@@ -111,7 +111,7 @@ describe("the shell", () => {
     const closed = shell("#/review?id=a");
     assert.match(
       closed,
-      /<div class="side-foot"><a class="side-help" href="#\/review\?id=a&amp;keys=open" aria-haspopup="dialog" aria-keyshortcuts="\?" title="Raccourcis clavier"><svg [^>]*>.*?<\/svg><span class="nav-label">Raccourcis clavier<\/span><\/a><\/div>/,
+      /<div class="side-foot"><a class="side-help" href="#\/review\?id=a&amp;keys=open" aria-haspopup="dialog" aria-keyshortcuts="\?" title="Raccourcis clavier"><svg [^>]*>.*?<\/svg><span class="nav-label">Raccourcis clavier<\/span><kbd class="oq-kbd">\?<\/kbd><\/a><\/div>/,
     );
     assert.doesNotMatch(closed, /<dialog/);
     const open = shell("#/review?id=a&keys=open");
@@ -130,7 +130,7 @@ describe("the shell", () => {
     const unfolded = shell("#/", { menu: { folded: false, toggle } });
     assert.match(
       unfolded,
-      /<div class="side-head"><a class="brand" href="#\/agent"><span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
+      /<div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><button type="button" class="menu-toggle" aria-controls="shell-sidebar" aria-expanded="true" aria-label="Replier le menu" title="Replier le menu">/,
     );
     const folded = shell("#/", { menu: { folded: true, toggle } });
     assert.match(folded, /^<div class="shell folded">/);
@@ -146,50 +146,53 @@ describe("the shell", () => {
     assert.match(textOf(html), /^● Hors ligne — l’instance ne répond plus ; la page reprendra seule dès son retour Open QA Stack/);
   });
 
-  it("names the project in the bar of a phone and over the menu, once the API described it", () => {
+  it("names the project in the bar of a phone and over the menu, under the mark of its agents, once the API described it", () => {
     const html = shell("#/", { project: projectWith(2) });
-    assert.match(textOf(html), /^Open QA Stack lakeside-tests Open QA Stack LA lakeside-tests 2 applications · projet Travail Agent/);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Recette Agent/);
     assert.match(html, /<span class="top-project">lakeside-tests<\/span>/);
-    assert.match(html, /<span class="proj-avatar">LA<\/span>/);
-    assert.doesNotMatch(shell("#/"), /class="proj"/);
+    assert.match(html, /<span class="side-project-text"><b>lakeside-tests<\/b><small>Agents disponibles<\/small><\/span>/);
   });
 
-  it("does not name a project that has no name yet", () => {
+  it("names the console over the menu while the project has no name yet", () => {
     const html = shell("#/", { project: { applications: projectWith(2).applications } });
-    assert.doesNotMatch(html, /class="chip mono"|class="proj"|undefined/);
-    assert.match(textOf(html), /^Open QA Stack Open QA Stack Travail Agent /);
-  });
-
-  it("counts the applications of the project as French does, in the singular below two", () => {
-    assert.match(textOf(shell("#/", { project: projectWith(0) })), /lakeside-tests 0 application · projet/);
-    assert.match(textOf(shell("#/", { project: projectWith(2) })), /lakeside-tests 2 applications · projet/);
+    assert.doesNotMatch(html, /undefined/);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Recette Agent /);
   });
 
   it("is written in English when the console speaks it", async () => {
     await inEnglish();
     const text = textOf(shell("#/", { project: projectWith(1), unreachable: true }));
     assert.match(text, /● Offline — the instance no longer answers; the page picks up by itself once it is back Open QA Stack lakeside-tests/);
-    assert.match(text, /lakeside-tests 1 application · project Work Agent Browser Repository Discovery To review Tests Blocks Execution/);
-    assert.match(text, /Keyboard shortcuts page Agent To review Tests Executions More$/);
+    assert.match(
+      text,
+      /lakeside-tests Agents available Testing Agent Browser Discovery To review Tests Blocks Executions Campaigns Defects Instance Applications/,
+    );
+    assert.match(text, /Keyboard shortcuts \? page Agent To review Tests Executions More$/);
   });
 });
 
 describe("the counts of the menu", () => {
   it("say beside À relire and Tests how many tests wait for a review and how many failed, in their tones, and nothing for none or before the instance told", () => {
     const counted = render(createElement(Shell, { route: at("#/agent"), counts: { review: 11, tests: 12 } }));
-    assert.match(counted, /À relire<\/span><span class="nav-count ai">11<\/span><\/a>/);
-    assert.match(counted, /Tests<\/span><span class="nav-count ko">12<\/span><\/a>/);
+    const review =
+      '<span class="oq-count oq-count-primary" title="11 tests à relire"><span aria-hidden="true">11</span><span class="oq-visually-hidden">11 tests à relire</span></span>';
+    assert.ok(counted.includes(`À relire</span>${review}</a>`));
+    assert.ok(counted.includes('Tests</span><span class="oq-count oq-count-ko" title="12 tests en échec">'));
     // The tabs of a phone carry them too, on the icon of their entry.
-    assert.equal(counted.match(/nav-count/g)?.length, 4);
-    assert.match(counted, /<span class="tab-icon"><svg [^>]*>.*?<\/svg><span class="nav-count ai">11<\/span><\/span><span class="tab-label">À relire<\/span>/);
-    assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent"), counts: { review: 0, tests: 0 } })), /nav-count/);
-    assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent") })), /nav-count/);
+    assert.equal(counted.match(/class="oq-count /g)?.length, 4);
+    assert.match(
+      counted,
+      /<span class="tab-icon"><svg [^>]*>.*?<\/svg><span class="oq-count oq-count-primary" title="11 tests à relire">.*?<\/span><\/span><\/span><span class="tab-label">À relire<\/span>/,
+    );
+    assert.match(render(createElement(Shell, { route: at("#/agent"), counts: { review: 1, tests: 1 } })), /title="1 test à relire".*title="1 test en échec"/);
+    assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent"), counts: { review: 0, tests: 0 } })), /oq-count/);
+    assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent") })), /oq-count/);
   });
 
   it("leave the shell of a page over the whole window without a menu to count in", () => {
     const bare = render(createElement(Shell, { route: at("#/executions/trace?id=e&path=a"), bare: true, unreachable: true, counts: { review: 1, tests: 1 } }));
     assert.match(bare, /^<div class="shell bare"><div class="env" role="alert">/);
-    assert.doesNotMatch(bare, /nav-count|shell-sidebar/);
+    assert.doesNotMatch(bare, /oq-count|shell-sidebar/);
   });
 });
 
@@ -199,7 +202,7 @@ describe("the screen of the other entries", () => {
     // Before the instance told anything, no entry says where it stands.
     assert.equal(
       textOf(html),
-      "Plus lakeside-tests Travail Navigateur Référentiel Découverte Blocs Exécution Campagnes Anomalies Projet Applications Connaissances Mémoire Configuration",
+      "Plus lakeside-tests Recette Navigateur Découverte Blocs Campagnes Anomalies Instance Applications Connaissances Mémoire Configuration",
     );
     assert.deepEqual(linksOf(html), [
       "#/browser",
@@ -214,7 +217,7 @@ describe("the screen of the other entries", () => {
     ]);
     assert.match(
       html,
-      /<section class="more-group" aria-labelledby="more-repository"><h2 id="more-repository" class="grp">Référentiel<\/h2><div class="more-list"><a class="more-link" href="#\/discovery">/,
+      /<section class="more-group" aria-labelledby="more-testing"><h2 id="more-testing" class="grp">Recette<\/h2><div class="more-list"><a class="more-link" href="#\/browser">/,
     );
   });
 
@@ -222,7 +225,7 @@ describe("the screen of the other entries", () => {
     const told = (facts: Parameters<typeof MoreScreen>[0]["facts"]) => textOf(render(createElement(MoreScreen, { project: "lakeside-tests", facts })));
     assert.equal(
       told({ domains: 11, plannedCampaigns: 0, openDefects: 0, applications: 4, sources: 19 }),
-      "Plus lakeside-tests · 4 applications Travail Navigateur Référentiel Découverte 11 domaines cartographiés Blocs Exécution Campagnes Aucune campagne planifiée Anomalies Aucune anomalie ouverte Projet Applications 4 applications Connaissances 19 sources Mémoire Configuration",
+      "Plus lakeside-tests · 4 applications Recette Navigateur Découverte 11 domaines cartographiés Blocs Campagnes Aucune campagne planifiée Anomalies Aucune anomalie ouverte Instance Applications 4 applications Connaissances 19 sources Mémoire Configuration",
     );
     assert.match(
       told({ domains: 1, plannedCampaigns: 1, openDefects: 1, applications: 1, sources: 1 }),
@@ -233,10 +236,7 @@ describe("the screen of the other entries", () => {
       /Aucun domaine cartographié .* 2 campagnes planifiées .* 3 anomalies ouvertes .* Aucune application .* Aucune source /,
     );
     // What the instance did not tell leaves its entry without a sentence.
-    assert.match(
-      told({ openDefects: 2 }),
-      /^Plus lakeside-tests Travail Navigateur Référentiel Découverte Blocs Exécution Campagnes Anomalies 2 anomalies ouvertes Projet/,
-    );
+    assert.match(told({ openDefects: 2 }), /^Plus lakeside-tests Recette Navigateur Découverte Blocs Campagnes Anomalies 2 anomalies ouvertes Instance/);
   });
 });
 
@@ -266,7 +266,7 @@ describe("the mark of the console", () => {
   it("stands alone at rest, its light in the tone of what is done", () => {
     assert.equal(
       render(createElement(AgentsMark, { busy: 0 })),
-      '<span class="agents-mark" role="img" aria-label="Agents disponibles"><span class="mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"></path></svg></span><span class="mark-light"></span></span>',
+      '<span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"></path></svg></span><span class="oq-mark-light"></span></span>',
     );
   });
 
@@ -274,17 +274,19 @@ describe("the mark of the console", () => {
     const one = render(createElement(AgentsMark, { busy: 1 }));
     assert.match(
       one,
-      /^<span class="agents-mark busy" role="img" aria-label="1 session des agents en cours"><span class="mark-card"><\/span><span class="mark-face">/,
+      /^<span class="oq-mark oq-mark-md oq-mark-busy" role="img" aria-label="1 session des agents en cours"><span class="oq-mark-card"><\/span><span class="oq-mark-face">/,
     );
     const five = render(createElement(AgentsMark, { busy: 5 }));
     assert.match(five, /aria-label="5 sessions des agents en cours"/);
-    assert.equal(five.match(/class="mark-card"/g)?.length, 3);
+    assert.equal(five.match(/class="oq-mark-card"/g)?.length, 3);
   });
 
-  it("tells, in the shell, how many sessions are at work", () => {
+  it("tells, in the shell, how many sessions are at work: by the mark in the bar of a phone, in words over the menu", () => {
+    const html = render(createElement(Shell, { route: at("#/"), busy: 2 }, null));
     assert.match(
-      render(createElement(Shell, { route: at("#/"), busy: 2 }, null)),
-      /<a class="brand" href="#\/agent"><span class="agents-mark busy" role="img" aria-label="2 sessions des agents en cours">/,
+      html,
+      /<a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-busy" role="img" aria-label="2 sessions des agents en cours">/,
     );
+    assert.match(html, /<span class="oq-mark oq-mark-md oq-mark-busy" aria-hidden="true">.*?<small class="busy">2 sessions des agents en cours<\/small>/);
   });
 });
