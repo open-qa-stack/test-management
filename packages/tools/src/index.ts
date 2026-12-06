@@ -19,10 +19,10 @@ export type { SqlClient, SqlResult } from "./postgresql/sql-client.ts";
 export { cleanupStatement, MAX_CLEANUP_STATEMENTS, type CleanupStatement } from "./postgresql/cleanup-statement.ts";
 export {
   CleanupTransaction,
-  type AppliedCleanup,
+  type Activity,
   type CleanupTrial,
-  type CountedTable,
-  type TableCounts,
+  type TableActivity,
+  type TableEffect,
   type TriedStatement,
 } from "./postgresql/cleanup-transaction.ts";
 export { redactText, secretForms } from "./browser/redact.ts";

@@ -194,7 +194,7 @@ export {
 } from "./executions/failure-reading.ts";
 export { versionStep, type TestVersion, type TestVersionList, type VersionStep } from "./executions/test-version.ts";
 export { UnknownExecutionError } from "./executions/unknown-execution-error.ts";
-export type { EndedLaunch, FinishedTest, LaunchCleanup, LaunchProgress, LaunchRequest, LaunchState, TestLaunch } from "./executions/test-launch.ts";
+export type { EndedLaunch, FinishedTest, LaunchProgress, LaunchRequest, LaunchState, TestLaunch } from "./executions/test-launch.ts";
 export { LaunchRefusedError } from "./executions/launch-refused-error.ts";
 export { launchProgress } from "./executions/launch-progress.ts";
 export { scopedConfig, type ScopedConfig } from "./sessions/scoped-config.ts";
@@ -280,7 +280,6 @@ export type {
   ReviewStatus,
   SetAsideReason,
   TestDecision,
-  TestCleanup,
   TestProposal,
 } from "./test-review/test-review.ts";
 export type { TestDecisionStorePort } from "./test-review/test-decision-store-port.ts";

@@ -447,7 +447,7 @@ export class TestProposals {
                 cleanup: {
                   type: "boolean",
                   description:
-                    "Keeps with the test the cleanup you tried last with try_cleanup that touched rows and put every table back: it removes what the test creates.",
+                    "Keeps with the test the cleanup you tried last with try_cleanup that touched rows and undid what the test wrote: it removes what the test creates.",
                 },
               }
             : {}),
@@ -903,7 +903,7 @@ export class TestProposals {
       return this.refuse(`The scenario ${scenario.id} could not be closed`, [
         {
           code: "PROPOSE-CLEANUP",
-          message: `scenario ${scenario.id} tried no cleanup that touched a row and put every table back. Run the test, try its cleanup with try_cleanup, then call ${PROPOSE_TOOL} with cleanup; or call it without cleanup.`,
+          message: `scenario ${scenario.id} tried no cleanup that touched a row and undid what its test wrote. Run the test, try its cleanup with try_cleanup, then call ${PROPOSE_TOOL} with cleanup; or call it without cleanup.`,
         },
       ]);
     this.cleaned.add(scenario.id);
