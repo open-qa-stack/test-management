@@ -14,20 +14,22 @@ export interface CardProps {
   readonly emphasis?: boolean;
   /** Its identifier, for a link to lead to it. */
   readonly id?: string;
+  /** What it holds, which makes it a region assistive technologies name, when it has no title to name it. */
+  readonly label?: string;
   /** Its content. */
   readonly children?: ReactNode;
 }
 
 /**
- * A white surface resting on the sheet, with a header when it has a title.
+ * A white surface resting on the sheet, with a header when it has a title, or named by its label when it has none.
  *
  * @param props - The header, the content and how the card stands.
  * @returns The card.
  */
-export function Card({ title, description, actions, padding = "md", emphasis = false, id, children }: CardProps): ReactNode {
+export function Card({ title, description, actions, padding = "md", emphasis = false, id, label, children }: CardProps): ReactNode {
   const classes = ["oq-card", `oq-card-${padding}`, emphasis ? "oq-card-emphasis" : ""].filter((part) => part !== "").join(" ");
   return (
-    <section className={classes} {...(id === undefined ? {} : { id })}>
+    <section className={classes} {...(id === undefined ? {} : { id })} {...(label === undefined ? {} : { "aria-label": label })}>
       {title !== undefined && (
         <header className="oq-card-header">
           <div className="oq-card-heading">

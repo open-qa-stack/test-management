@@ -37,6 +37,40 @@ export function Filters({ items, label }: FiltersProps): ReactNode {
   );
 }
 
+/** A switch of a view, which is an address: following it turns what it shows on or off. */
+export interface ToggleItem {
+  readonly label: ReactNode;
+  readonly href: string;
+  /** Whether what it shows is shown. */
+  readonly on: boolean;
+}
+
+/** What a row of switches needs. */
+export interface TogglesProps {
+  readonly items: readonly ToggleItem[];
+  /** What the switches show, for assistive technologies. */
+  readonly label: string;
+}
+
+/**
+ * Switches of what a view shows besides its content, side by side and each on its own, drawn as filters: the one on
+ * is filled with ink. Each is a link, so that every view has its address.
+ *
+ * @param props - The switches and what they show.
+ * @returns The switches.
+ */
+export function Toggles({ items, label }: TogglesProps): ReactNode {
+  return (
+    <span className="oq-filters" role="group" aria-label={label}>
+      {items.map(({ label: name, href, on }, rank) => (
+        <a key={rank} className="oq-filter oq-filter-sm" href={href} role="switch" aria-checked={on}>
+          {name}
+        </a>
+      ))}
+    </span>
+  );
+}
+
 /** What a row of tabs needs. */
 export interface TabsProps {
   readonly items: readonly FilterItem[];

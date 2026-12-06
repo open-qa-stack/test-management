@@ -237,7 +237,7 @@ describe("the scale of the console holds its rules", () => {
     const sizes = family(tokens, "--type-");
     assert.deepEqual(
       sizes,
-      ["caption", "small", "body", "reading", "field", "heading", "title", "display"].map((role) => `--type-${role}`),
+      ["caption", "meta", "small", "body", "reading", "field", "heading", "title", "display"].map((role) => `--type-${role}`),
     );
     for (const [index, name] of sizes.entries()) {
       const size = pixels(tokens, name);

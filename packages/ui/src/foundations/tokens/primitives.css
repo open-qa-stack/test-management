@@ -79,6 +79,7 @@
   --size-5: 20px;
   --size-5-5: 22px;
   --size-6: 24px;
+  --size-7-5: 30px;
   --size-8: 32px;
   --size-8-5: 34px;
   --size-9: 36px;
@@ -89,6 +90,7 @@
 
   /* The sizes of the text the premium boards are drawn in, and the heights of line on the grid. */
   --font-size-11: 11px;
+  --font-size-12: 12px;
   --font-size-12-5: 12.5px;
   --font-size-13-5: 13.5px;
   --font-size-15: 15px;

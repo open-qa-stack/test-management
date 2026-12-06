@@ -37,6 +37,7 @@ export const IconOnly: StoryObj<typeof IconButton> = {
     <span style={{ display: "flex", gap: "var(--space-2)" }}>
       <IconButton icon="close" label="Fermer" />
       <IconButton icon="fullscreen" label="Plein écran" framed onClick={() => undefined} />
+      <IconButton icon="arrow-up" label="Envoyer" primary type="submit" />
     </span>
   ),
 };

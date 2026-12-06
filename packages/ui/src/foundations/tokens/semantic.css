@@ -116,6 +116,8 @@
   --tap: var(--size-11);
   --badge: var(--size-5-5);
   --control: var(--size-11);
+  /* A small control, beside a title: a switch of a view, the button that unfolds a list. */
+  --control-sm: var(--size-7-5);
   --row: var(--size-12);
   --bar: var(--size-14);
   --picture: var(--size-8);
@@ -137,6 +139,8 @@
   --sidebar: 248px;
   --rail: var(--size-14);
   --column: 848px;
+  /* The column of the thread of a session, under its summary. */
+  --column-thread: 904px;
   /* The narrower column of a page that asks one thing, as the entry of the agent. */
   --column-narrow: 760px;
   --column-narrow: 768px;
@@ -154,6 +158,8 @@
   --radius-pill: var(--radius-full);
 
   --type-caption: var(--font-size-11);
+  /* What dates or signs a line, beside it or under it: the time of a turn, who said a message. */
+  --type-meta: var(--font-size-12);
   --type-small: var(--font-size-12-5);
   --type-body: var(--font-size-13-5);
   --type-reading: var(--font-size-15);
@@ -163,6 +169,7 @@
   --type-title: var(--font-size-24);
   --type-display: var(--font-size-26);
   --leading-caption: var(--line-16);
+  --leading-meta: var(--line-16);
   --leading-small: var(--line-16);
   --leading-body: var(--line-20);
   --leading-reading: var(--line-24);

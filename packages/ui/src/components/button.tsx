@@ -92,19 +92,28 @@ export interface IconButtonProps {
   readonly onClick?: () => void;
   /** Whether it stands on its own, with the look of a secondary button, rather than quiet in a bar. */
   readonly framed?: boolean;
+  /** Whether it is the one action of what holds it, in the primary colour, as the button that sends a message. */
+  readonly primary?: boolean;
+  /** The kind of the button in a form; a plain button by default. */
+  readonly type?: "button" | "submit";
+  /** Whether it cannot be pressed now. */
+  readonly disabled?: boolean;
 }
 
 /**
- * A square button drawn with its icon alone, named for assistive technologies by its label.
+ * A square button drawn with its icon alone, named for assistive technologies by its label: quiet in a bar, framed
+ * on its own, or in the primary colour as the one action of what holds it.
  *
- * @param props - The icon, the label, and what it does.
+ * @param props - The icon, the label, its look, and what it does.
  * @returns The button.
  */
-export function IconButton({ icon, label, onClick, framed = false }: IconButtonProps): ReactNode {
+export function IconButton({ icon, label, onClick, framed = false, primary = false, type = "button", disabled = false }: IconButtonProps): ReactNode {
+  const look = primary ? " oq-icon-button-primary" : framed ? " oq-icon-button-framed" : "";
   return (
     <button
-      className={framed ? "oq-icon-button oq-icon-button-framed" : "oq-icon-button"}
-      type="button"
+      className={`oq-icon-button${look}`}
+      type={type}
+      disabled={disabled}
       aria-label={label}
       title={label}
       {...(onClick === undefined ? {} : { onClick })}

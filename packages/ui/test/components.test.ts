@@ -39,6 +39,7 @@ describe("a button", () => {
   it("drawn with its icon alone, is named by its label", () => {
     assert.match(storyHtml("button / IconOnly"), /aria-label="Fermer" title="Fermer"/);
     assert.match(storyHtml("button / IconOnly"), /oq-icon-button oq-icon-button-framed/);
+    assert.match(storyHtml("button / IconOnly"), /<button class="oq-icon-button oq-icon-button-primary" type="submit" aria-label="Envoyer"/);
   });
 });
 
@@ -97,6 +98,13 @@ describe("a row of a list", () => {
   });
 });
 
+describe("a card", () => {
+  it("is a region its label names when it has no title", () => {
+    assert.match(storyHtml("card / Labelled"), /^<section class="oq-card oq-card-md" aria-label="Bilan de la session">/);
+    assert.doesNotMatch(storyHtml("card / Plain"), /aria-label/);
+  });
+});
+
 describe("what leads elsewhere", () => {
   it("marks the filter, the tab and the step in force", () => {
     assert.match(storyHtml("navigation / FilterRow"), /href="#\/watch" aria-current="true">À regarder<span class="oq-filter-count">3/);
@@ -104,6 +112,8 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("navigation / StepsAcross"), /oq-steps oq-steps-across/);
     assert.match(storyHtml("navigation / StepsDown"), /aria-current="step"/);
     assert.match(storyHtml("navigation / Segments"), /name="group" checked="" value="apps"/);
+    assert.match(storyHtml("navigation / Switches"), /role="group" aria-label="Afficher aussi"/);
+    assert.match(storyHtml("navigation / Switches"), /href="#\/session\?verdicts=off" role="switch" aria-checked="true">Verdicts/);
   });
 
   it("leads a figure or a row to what it counts", () => {
@@ -128,6 +138,13 @@ describe("the figures", () => {
     assert.doesNotMatch(bars.split("</span></span>")[0]!, /oq-outcome-bar-none/);
     assert.match(storyHtml("figures / Progresses"), /aria-valuenow="35"/);
     assert.match(storyHtml("figures / Progresses"), /oq-progress-running/);
+  });
+
+  it("stand flush in a row, a bar beside the figure and the note in the tone it tells", () => {
+    const row = storyHtml("figures / FlushRow");
+    assert.match(row, /^<div style="[^"]*"><div class="oq-stat oq-stat-flush">/);
+    assert.match(row, /<span class="oq-stat-line"><span class="oq-stat-value">34<\/span><span class="oq-stat-beside"><span class="oq-outcome-bar/);
+    assert.match(row, /<span class="oq-stat-note oq-text-ko">3 échoués<\/span>/);
   });
 });
 

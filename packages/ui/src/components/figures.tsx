@@ -4,33 +4,54 @@ import type { ReactNode } from "react";
 export interface StatProps {
   readonly label: ReactNode;
   readonly value: ReactNode;
+  /** What stands beside the figure, on its line, such as the bar of what it counts. */
+  readonly beside?: ReactNode;
   /** What says more under the figure. */
   readonly note?: ReactNode;
   /** The colour of the figure, when it tells a state. */
   readonly tone?: "ok" | "ko";
+  /** The colour of the note, when it is the note that tells a state. */
+  readonly noteTone?: "ok" | "ko";
+  /** Whether it stands in a row of figures on a card rather than on a card of its own: no surface, a line before each but the first. */
+  readonly flush?: boolean;
   /** Where the figure leads: the list it counts. */
   readonly href?: string;
   /** Whether the list it counts is the one shown. */
   readonly current?: boolean;
 }
 
+/** The class of a text in a tone, or of a text without one. */
+function toned(base: string, tone: "ok" | "ko" | undefined): string {
+  return tone === undefined ? base : `${base} oq-text-${tone}`;
+}
+
 /**
- * A figure of a summary, with its label above and a note under it. Given an address, it leads to what it counts.
+ * A figure of a summary, with its label above and a note under it, on a card of its own or flush in a row of figures.
+ * Given an address, it leads to what it counts.
  *
- * @param props - The label, the figure, the note, its tone and where it leads.
+ * @param props - The label, the figure and what stands beside it, the note, their tones, how it stands and where it leads.
  * @returns The figure.
  */
-export function Stat({ label, value, note, tone, href, current = false }: StatProps): ReactNode {
+export function Stat({ label, value, beside, note, tone, noteTone, flush = false, href, current = false }: StatProps): ReactNode {
+  const figure = <span className={toned("oq-stat-value", tone)}>{value}</span>;
   const content = (
     <>
       <span className="oq-stat-label">{label}</span>
-      <span className={tone === undefined ? "oq-stat-value" : `oq-stat-value oq-text-${tone}`}>{value}</span>
-      {note !== undefined && <span className="oq-stat-note">{note}</span>}
+      {beside === undefined ? (
+        figure
+      ) : (
+        <span className="oq-stat-line">
+          {figure}
+          <span className="oq-stat-beside">{beside}</span>
+        </span>
+      )}
+      {note !== undefined && <span className={toned("oq-stat-note", noteTone)}>{note}</span>}
     </>
   );
-  if (href === undefined) return <div className="oq-stat">{content}</div>;
+  const kind = flush ? "oq-stat oq-stat-flush" : "oq-stat";
+  if (href === undefined) return <div className={kind}>{content}</div>;
   return (
-    <a className="oq-stat oq-stat-link" href={href} {...(current ? { "aria-current": "true" } : {})}>
+    <a className={`${kind} oq-stat-link`} href={href} {...(current ? { "aria-current": "true" } : {})}>
       {content}
     </a>
   );

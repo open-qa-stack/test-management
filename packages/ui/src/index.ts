@@ -7,7 +7,7 @@ export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButt
 export { Card, Overline, type CardProps } from "./components/card.tsx";
 export { Checkbox, Field, RadioCard, Select, TextArea, TextInput, type Choice, type FieldProps } from "./components/field.tsx";
 export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from "./components/figures.tsx";
-export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./components/navigation.tsx";
+export { Filters, Segmented, Steps, Tabs, Toggles, type FilterItem, type Step, type ToggleItem } from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
 export { Count, Kbd, OutcomeBadge, Status, Tag, type Outcome, type StatusTone } from "./components/status.tsx";
