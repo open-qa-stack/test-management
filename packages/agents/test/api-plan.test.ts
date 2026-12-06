@@ -13,7 +13,7 @@ const LEDGER: Application = {
   id: "ledger",
   name: "Ledger",
   type: "api",
-  authentication: { method: "none" },
+  authentication: { method: "form", accounts: [{ name: "demo", usernameEnv: "LEDGER_USER", passwordEnv: "LEDGER_PASSWORD" }] },
   environments: [{ name: "local", exploration: "read-write", apis: [{ name: "core", baseUrl: "http://ledger.test" }] }],
 };
 
@@ -33,6 +33,7 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
   "PATCH /customers/c1": { status: 200, body: { customerId: "c1", status: "ACTIVE" } },
   "PATCH /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "DELETE /customers/c2": { status: 204, body: null },
+  "POST /auth": { status: 200, body: { token: "t1" } },
   "PUT /orders/o1": { status: 200, body: { orderId: "o1" } },
   "DELETE /orders/o1": { status: 204, body: null },
   "PUT /customers/c2": { status: 200, body: { customerId: "c2", status: "NEW" } },
@@ -59,7 +60,7 @@ async function judgedBy(stateJudge: StateJudge | undefined, ...calls: { method: 
     return new Response(answer.body === null ? null : JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
   };
   let screens: ScreenWatch | undefined;
-  const tools = apiTools([LEDGER], { environment: "local", env: {}, fetch: send as typeof fetch, number: () => screens!.nextNumber() });
+  const tools = apiTools([LEDGER], { environment: "local", env: { LEDGER_USER: "ada", LEDGER_PASSWORD: "s3cret" }, fetch: send as typeof fetch, number: () => screens!.nextNumber() });
   screens = new ScreenWatch(["ledger"], tools);
   const call = (args: object) => (screens.tools().find((tool) => tool.name === "ledger_call_api") as ToolDefinition).execute(args);
   for (const args of calls) await call(args);
@@ -276,6 +277,20 @@ describe("the data a scenario of an API writes", () => {
       scenario({ effect: "read", case: "negative", operation: { method: "PATCH", path: "/customers/{id}" }, steps: [refusal] }),
     );
     assert.deepEqual(codes(read), []);
+  });
+
+  it("takes a sign-in with the password of a test account for a call that writes nothing", async () => {
+    const { proposal } = await called(
+      { method: "POST", path: "/auth", body: { email: "{{demo.username}}", password: "{{demo.password}}" } },
+      { method: "GET", path: "/customers/c1" },
+    );
+    const signIn = step([1], 200, [{ path: "token", value: "t1" }]);
+    const read = step([2], 200, [{ path: "name", value: "Ada" }]);
+    const told = await submitted(proposal, scenario({ steps: [signIn, read] }));
+    assert.equal(typeof told, "string", text(told));
+    // The same call without the password of an account is one that writes.
+    const { proposal: other } = await called({ method: "POST", path: "/auth", body: { email: "ada", password: "guess" } }, { method: "GET", path: "/customers/c1" });
+    assert.deepEqual(codes(await submitted(other, scenario({ steps: [signIn, read] }))), ["API-EFFECT"]);
   });
 
   it("refuses a change of a record the scenario did not create, naming the call that would", async () => {

@@ -1,5 +1,5 @@
 import type { PlannedScenario, ToolDefinition } from "@open-qa-stack/domain";
-import { changingName, destructiveName, scopedToolName, type SpecLocator, type Target, type TargetMatch, type TargetScope } from "@open-qa-stack/tools";
+import { changingName, destructiveName, placeholdersOf, referenceOf, scopedToolName, type SpecLocator, type Target, type TargetMatch, type TargetScope } from "@open-qa-stack/tools";
 import { screenRoute } from "../application-explorer/screen-trail.ts";
 import { toolsBySource } from "./knowledge-map.ts";
 import { nextMoment } from "./moments.ts";
@@ -134,6 +134,8 @@ export interface WatchedAnswer {
   readonly changing?: readonly string[];
   /** The strings its query and its body sent as the agent wrote them, without a placeholder: values the test makes up. */
   readonly sent: readonly string[];
+  /** Whether it sent the password of a test account: a sign-in, which changes no data a test reads. */
+  readonly signsIn: boolean;
 }
 
 /** What the designer saw of the screens of one application. */
@@ -337,6 +339,7 @@ export class ScreenWatch {
               body: result.body,
               ...(result.changing === undefined ? {} : { changing: result.changing }),
               sent: [query, body].flatMap(stringsOf).filter((value) => !value.includes("{{")),
+              signsIn: [query, body].flatMap(stringsOf).some(sendsPassword),
             },
           });
           this.after.set(result.action, { shown: new Set(), removed: new Set() });
@@ -992,6 +995,14 @@ function namedLocator({ role, name }: { role: string; name: string }): string {
 function namedBy(line: string, text: string): { role: string; name: string } | undefined {
   const target = namedTarget(line);
   return target !== undefined && sameText(target.name, text) ? target : undefined;
+}
+
+/** Whether a string of a call holds the placeholder of the password of a test account. */
+function sendsPassword(text: string): boolean {
+  return placeholdersOf(text).some((written) => {
+    const reference = referenceOf(written);
+    return reference?.kind === "credential" && reference.field === "password";
+  });
 }
 
 /** Every string of a JSON value, however deep. */

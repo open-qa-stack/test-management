@@ -150,13 +150,13 @@ const namesRecordOf = (answer: WatchedAnswer, actions: readonly number[]): boole
 
 /**
  * What the gates refuse in what a scenario of an API does to the data: a call that writes in a scenario said to read, or
- * none in one said to write, a call the API refused writing nothing; a call that changes or removes a record the scenario did not create, which another test may
+ * none in one said to write, a call the API refused or a sign-in writing nothing; a call that changes or removes a record the scenario did not create, which another test may
  * read; and a record it created that no call of the scenario removes, unless it says in leaves why it cannot.
  */
 function dataRefusals(scenario: SubmittedScenario, calls: readonly WatchedAction[]): Refusal[] {
   const { id } = scenario;
-  // A call the API refused wrote nothing: a scenario of a refusal only reads.
-  const writing = calls.filter((done) => WRITING.has(done.answer!.method.toUpperCase()) && !failed(done.answer!.status));
+  // A call the API refused wrote nothing, nor did a sign-in: a scenario of a refusal, or that signs in to read, only reads.
+  const writing = calls.filter(({ answer }) => WRITING.has(answer!.method.toUpperCase()) && !failed(answer!.status) && !answer!.signsIn);
   if (scenario.effect === "read")
     return writing.length === 0
       ? []
