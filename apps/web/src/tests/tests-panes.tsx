@@ -5,7 +5,7 @@ import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { applicationCategory, applicationName } from "../applications/application-names.ts";
 import { dayText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { LEVELS, levelName, statusName } from "../i18n/vocabulary.ts";
+import { kindName, LEVELS, levelName, statusName } from "../i18n/vocabulary.ts";
 import { Icon } from "../ui/icon.tsx";
 import { stepsOf } from "./test-steps.tsx";
 import { testHref } from "./tests-paths.ts";
@@ -245,7 +245,7 @@ export function TestPreview({ test, last, closeHref, relaunch }: TestPreviewProp
   const failure = last?.verdict === "failed" ? last.failure : undefined;
   const failed = last?.verdict === "failed";
   const app = test.applications[0];
-  const type = test.kind === "api" ? t("tests.types.api") : test.kind === "visual" ? t("tests.visual") : t("tests.types.web");
+  const type = kindName(test.kind);
   return (
     <aside className="tests-preview" aria-label={t("tests.pane.preview")}>
       <div className="tests-preview-head">

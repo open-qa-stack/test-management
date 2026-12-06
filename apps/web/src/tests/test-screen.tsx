@@ -6,7 +6,7 @@ import { resultHref } from "../executions/executions-paths.ts";
 import { VerdictBadge } from "../executions/verdicts.tsx";
 import { dateText, durationText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { levelName, originName, statusName } from "../i18n/vocabulary.ts";
+import { kindName, levelName, originName, statusName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
 import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { testsHref } from "./tests-screen.tsx";
@@ -65,7 +65,7 @@ export interface TestScreenProps {
 
 /** What the tags of the test say of it: its applications, its domain and functionality, its level and what it tests. */
 function Details({ test }: { readonly test: RepositoryTest }): ReactNode {
-  const type = test.kind === "api" ? t("tests.types.api") : test.kind === "visual" ? t("tests.visual") : t("tests.types.web");
+  const type = kindName(test.kind);
   return (
     <Card title={t("test.details")}>
       <Facts
@@ -97,7 +97,7 @@ function Details({ test }: { readonly test: RepositoryTest }): ReactNode {
 /** What the head of the page says of the test: what came of it last, its level and what it tests. */
 function Meta({ test, latest }: { readonly test: RepositoryTest | undefined; readonly latest: TestExecution | undefined }): ReactNode {
   const verdict = latest?.result.verdict;
-  const type = test?.kind === "api" ? t("tests.types.api") : test?.kind === "visual" ? t("tests.visual") : t("tests.types.web");
+  const type = kindName(test?.kind);
   return (
     <MetaLine
       items={[

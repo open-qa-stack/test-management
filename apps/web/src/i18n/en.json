@@ -1154,42 +1154,35 @@
       "updates": "Updates",
       "set_aside": "Set aside"
     },
-    "domainFilter": "Domains",
-    "allDomains": "All domains",
     "status": {
       "in_review": "To review",
       "validated": "Validated",
       "set_aside": "Set aside",
       "in_correction": "In correction"
     },
-    "visual": "Visual",
-    "reviewed": "reviewed ✔",
     "notReviewed": "not reviewed",
-    "verdicts": {
-      "passed": "ran ✔",
-      "failed": "ran ✗"
-    },
-    "why": "Why this test",
-    "byAgents": "AI",
+    "why": "Intent",
     "brief": "Asked: {{brief}}",
     "sources": "Sources:",
-    "verifies": "What the test verifies",
-    "remarks": "What the reviewers said",
+    "remarks": "What the reviewer agent said",
     "noRemark": "No remark from the agents that reviewed it.",
     "notReviewedNote": "No agent reviewed it.",
     "about": {
-      "coherence": "Coherence, {{where}}:",
-      "code": "Code, {{where}}:"
+      "coherence": "Coherence",
+      "code": "Code"
     },
     "runs_one": "{{count}} run",
     "runs_other": "{{count}} runs",
     "gestures": {
       "setAside": "Set aside",
-      "correct": "Ask for a correction",
-      "validate": "Validate and go to the next",
+      "correct": "Have it corrected",
+      "validate": "Validate the test",
       "validating": "Validating…",
       "restore": "Put back in review",
-      "restoring": "Putting back…"
+      "restoring": "Putting back…",
+      "correctRemarks_one": "Have the remark corrected",
+      "correctRemarks_other": "Have the {{count}} remarks corrected",
+      "key": "Key {{key}}"
     },
     "reasons": {
       "covered": "Set aside: already covered",
@@ -1198,13 +1191,9 @@
       "wrong_level": "Set aside: not at the right level"
     },
     "reading": "Reading the test…",
-    "progress": "Progress",
-    "position": "{{at}} / {{count}}",
-    "previous": "‹ Previous",
-    "next": "Next ›",
-    "keys": "Next: J · previous: K",
+    "keys": "to go from one test to another",
     "noMatch": "No result for these filters",
-    "noMatchNote": "No test of this domain in this view.",
+    "noMatchNote": "No test of this view matches this filter.",
     "clearFilters": "Clear the filters",
     "allReviewed": "All reviewed",
     "allReviewedNote": "No test waits for your decision. The next proposals arrive here at the end of an agent session.",
@@ -1267,14 +1256,6 @@
       "remember": "Keep as an instruction",
       "rememberHint": "Kept in the Memory for the design of the tests of this application, which you can change later."
     },
-    "byAgent": "Written by the agent",
-    "facts": {
-      "level": "Level",
-      "feature": "Feature",
-      "application": "Application"
-    },
-    "added": "Code added",
-    "sound": "Run successfully and reviewed",
     "update": "Update proposed",
     "block": "block",
     "blockTests_one": "{{count}} test concerned",
@@ -1293,7 +1274,34 @@
     "borrowedWaiting": "validate it first",
     "borrowedValidated": "validated",
     "applications": "Applications crossed",
-    "before": "before"
+    "before": "before",
+    "designed_one": "{{count}} test designed by the agents",
+    "designed_other": "{{count}} tests designed by the agents",
+    "remarkCount_one": "{{count}} remark",
+    "remarkCount_other": "{{count}} remarks",
+    "remarkFilter": "Tests by remarks",
+    "remarksFilter": {
+      "all": "All",
+      "with": "With remarks",
+      "without": "Without remark"
+    },
+    "backToList_one": "{{count}} test",
+    "backToList_other": "{{count}} tests",
+    "reviewer": "Reviewer agent",
+    "reviewerInitial": "R",
+    "remarksBy_one": "{{count}} remark of the reviewer agent",
+    "remarksBy_other": "{{count}} remarks of the reviewer agent",
+    "remarkNumber": "Remark {{number}}",
+    "designVerdict": {
+      "passed": "Passed while designed",
+      "failed": "Failed while designed"
+    },
+    "designedOn": "designed on {{date}}",
+    "step": "Step {{number}}",
+    "expected": "Expected: {{expected}}",
+    "code": "Code of the test",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files"
   },
   "defects": {
     "title": "Defects",

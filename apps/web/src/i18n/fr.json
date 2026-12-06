@@ -1154,42 +1154,35 @@
       "updates": "Mises à jour",
       "set_aside": "Écartés"
     },
-    "domainFilter": "Domaines",
-    "allDomains": "Tous les domaines",
     "status": {
       "in_review": "À relire",
       "validated": "Validé",
       "set_aside": "Écarté",
       "in_correction": "En correction"
     },
-    "visual": "Visuel",
-    "reviewed": "relu ✔",
     "notReviewed": "non relu",
-    "verdicts": {
-      "passed": "joué ✔",
-      "failed": "joué ✗"
-    },
-    "why": "Pourquoi ce test",
-    "byAgents": "IA",
+    "why": "Intention",
     "brief": "Demandé : {{brief}}",
     "sources": "Sources :",
-    "verifies": "Ce que le test vérifie",
-    "remarks": "Avis des relecteurs",
+    "remarks": "Avis de l’agent relecteur",
     "noRemark": "Aucune remarque des agents qui l’ont relu.",
     "notReviewedNote": "Aucun agent ne l’a relu.",
     "about": {
-      "coherence": "Cohérence, {{where}} :",
-      "code": "Code, {{where}} :"
+      "coherence": "Cohérence",
+      "code": "Code"
     },
     "runs_one": "{{count}} essai",
     "runs_other": "{{count}} essais",
     "gestures": {
       "setAside": "Écarter",
-      "correct": "Demander une correction",
-      "validate": "Valider et passer au suivant",
+      "correct": "Faire corriger",
+      "validate": "Valider le test",
       "validating": "Validation…",
       "restore": "Remettre en relecture",
-      "restoring": "Remise en relecture…"
+      "restoring": "Remise en relecture…",
+      "correctRemarks_one": "Faire corriger la remarque",
+      "correctRemarks_other": "Faire corriger les {{count}} remarques",
+      "key": "Touche {{key}}"
     },
     "reasons": {
       "covered": "Écarté : déjà couvert",
@@ -1198,13 +1191,9 @@
       "wrong_level": "Écarté : pas au bon niveau"
     },
     "reading": "Lecture du test…",
-    "progress": "Progression",
-    "position": "{{at}} / {{count}}",
-    "previous": "‹ Précédent",
-    "next": "Suivant ›",
-    "keys": "Suivant : J · précédent : K",
+    "keys": "pour passer d’un test à l’autre",
     "noMatch": "Aucun résultat pour ces filtres",
-    "noMatchNote": "Aucun test de ce domaine dans cette vue.",
+    "noMatchNote": "Aucun test de cette vue ne correspond à ce filtre.",
     "clearFilters": "Effacer les filtres",
     "allReviewed": "Tout est relu",
     "allReviewedNote": "Aucun test n’attend votre décision. Les prochaines propositions arriveront ici à la fin d’une session d’agent.",
@@ -1267,14 +1256,6 @@
       "remember": "Mémoriser comme consigne",
       "rememberHint": "Gardée dans la Mémoire pour la conception des tests de cette application, modifiable ensuite."
     },
-    "byAgent": "Écrit par l’agent",
-    "facts": {
-      "level": "Niveau",
-      "feature": "Fonction",
-      "application": "Application"
-    },
-    "added": "Code ajouté",
-    "sound": "Joué avec succès et relu",
     "update": "Mise à jour proposée",
     "block": "bloc",
     "blockTests_one": "{{count}} test concerné",
@@ -1293,7 +1274,34 @@
     "borrowedWaiting": "à valider d’abord",
     "borrowedValidated": "validé",
     "applications": "Applications traversées",
-    "before": "avant"
+    "before": "avant",
+    "designed_one": "{{count}} test conçu par les agents",
+    "designed_other": "{{count}} tests conçus par les agents",
+    "remarkCount_one": "{{count}} remarque",
+    "remarkCount_other": "{{count}} remarques",
+    "remarkFilter": "Tests par remarques",
+    "remarksFilter": {
+      "all": "Tous",
+      "with": "Avec remarques",
+      "without": "Sans remarque"
+    },
+    "backToList_one": "{{count}} test",
+    "backToList_other": "{{count}} tests",
+    "reviewer": "Agent relecteur",
+    "reviewerInitial": "L",
+    "remarksBy_one": "{{count}} remarque de l’agent relecteur",
+    "remarksBy_other": "{{count}} remarques de l’agent relecteur",
+    "remarkNumber": "Remarque {{number}}",
+    "designVerdict": {
+      "passed": "Réussi à la conception",
+      "failed": "Échoué à la conception"
+    },
+    "designedOn": "conçu le {{date}}",
+    "step": "Étape {{number}}",
+    "expected": "Attendu : {{expected}}",
+    "code": "Code du test",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers"
   },
   "defects": {
     "title": "Anomalies",

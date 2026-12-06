@@ -24,20 +24,22 @@ export interface PageProps {
   readonly hint?: ReactNode;
   /** The header of the entity the page shows, in place of a title. */
   readonly entity?: ReactNode;
+  /** The views of the page, as tabs that run under its header. */
+  readonly tabs?: ReactNode;
   /** Its content. */
   readonly children: ReactNode;
 }
 
 /**
- * A page of the console: a breadcrumb, a title or the header of an entity, its actions, what it is for in a line, then
- * its content. Only a page under another has a breadcrumb, which a phone replaces by a link back to the screen it
+ * A page of the console: a breadcrumb, a title or the header of an entity, its actions, what it is for in a line, its
+ * views as tabs, then its content. Only a page under another has a breadcrumb, which a phone replaces by a link back to the screen it
  * leads to last: a screen of the navigation opens on its title. Its title takes the focus when the console arrives on the page, without being a stop of
  * the keyboard.
  *
  * @param props - The header and the content of the page.
  * @returns The page.
  */
-export function Page({ crumbs, title, actions, invite, hint, entity, children }: PageProps): ReactNode {
+export function Page({ crumbs, title, actions, invite, hint, entity, tabs, children }: PageProps): ReactNode {
   const parent = crumbs.slice(0, -1).findLast((crumb) => crumb.href !== undefined);
   return (
     <>
@@ -72,6 +74,7 @@ export function Page({ crumbs, title, actions, invite, hint, entity, children }:
         {invite !== undefined && <div className="actions page-invite">{invite}</div>}
       </div>
       {entity}
+      {tabs}
       <div className="content">{children}</div>
     </>
   );

@@ -356,17 +356,17 @@ describe("the code of the console is covered in full", () => {
         await page.keyboard.press("v");
         await page.getByText("Validé : le test est entré dans main, commité ; rien n’a été poussé.").waitFor();
         await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
-        // A test the branch had already is validated without a commit, from a view narrowed to its domain.
+        // A test the branch had already is validated without a commit, from a view narrowed to the tests without remarks.
         instance.committed = false;
         const closing = { ...POLICY, id: "55555555-5555-4555-8555-555555555555", title: "Close a policy" };
         instance.queue = { ...instance.queue, tests: [...instance.queue.tests, closing] };
         instance.proposals.set(closing.id, { ...instance.proposals.get(POLICY.id)!, ...closing });
-        await page.goto("http://console.test/#/review?domain=policies");
+        await page.goto("http://console.test/#/review?remarks=without");
         await page.getByRole("link", { name: /Close a policy/ }).click();
         await page.getByRole("heading", { name: "Close a policy" }).waitFor();
         await page.keyboard.press("v");
         await page.getByText("Validé : main l’avait déjà tel que la conception l’a écrit.").waitFor();
-        await page.waitForURL(/#\/review\?domain=policies$/);
+        await page.waitForURL(new RegExp(`#/review\\?remarks=without&id=${POLICY.id}$`));
         // A decision the instance refuses says why, and leaves the test where it is.
         instance.refusal = "review_refused";
         await page.getByRole("button", { name: "Valider" }).click();
@@ -415,6 +415,23 @@ describe("the code of the console is covered in full", () => {
     for (const measured of [screen, correct]) {
       assert.ok(measured!.lines.length > 0, "the module is in the build");
       assert.deepEqual(measured!.uncovered, []);
+    }
+  });
+
+  it("lets the review fit the width of a small phone: its list alone, then the test chosen under a link back to it", async () => {
+    const instance = new ReviewedInstance();
+    const page = await app().open(360, "#/review", instance.api);
+    try {
+      await page.getByRole("link", { name: /Edit the dates of a policy/ }).click();
+      await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
+      assert.equal(await overflowOf(page), 0);
+      assert.deepEqual(await tooSmallOf(page), []);
+      await page.getByRole("link", { name: "2 tests" }).click();
+      await page.getByRole("link", { name: /A quote expires after thirty days/ }).waitFor();
+      assert.equal(await overflowOf(page), 0);
+      assert.deepEqual(await tooSmallOf(page), []);
+    } finally {
+      await page.close();
     }
   });
 
