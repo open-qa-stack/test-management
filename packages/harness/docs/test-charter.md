@@ -61,7 +61,7 @@ The linter is oxlint, with its type-aware mode and the rules of `eslint-plugin-p
 | Rule | Lint rules | What is checked |
 |---|---|---|
 | PW-LOC-01 | `playwright/prefer-native-locators`, `playwright/no-get-by-title` | Flags a locator that a getBy method replaces, and getByTitle. Whether getByRole came first is left to review. |
-| PW-LOC-02 | `playwright/no-raw-locators`, `playwright/no-element-handle`, `playwright/no-nth-methods` | Flags CSS and XPath locators, element handles, and first, last and nth. |
+| PW-LOC-02 | `playwright/no-raw-locators`, `playwright/no-element-handle`, `playwright/no-nth-methods` | Flags CSS and XPath locators but the whole page, body, that a visual test compares; element handles; and first, last and nth. |
 | PW-ASSERT-01 | `playwright/expect-expect`, `playwright/prefer-web-first-assertions`, `playwright/missing-playwright-await` | Flags a test without assertion, an assertion on a value read once from the page, and an assertion that is not awaited. |
 | PW-KEEP-01 | `playwright/no-skipped-test`, `playwright/no-focused-test`, `playwright/no-conditional-expect`, `playwright/no-conditional-in-test`, `playwright/no-force-option`, `no-restricted-properties` | Flags skipped and focused tests, test.fixme, test.fail, expect.soft, a condition in a test or around an assertion, and the force option of an action. |
 | PW-WAIT-01 | `playwright/no-wait-for-timeout`, `playwright/no-wait-for-selector`, `no-restricted-globals` | Flags page.waitForTimeout, page.waitForSelector, setTimeout and setInterval. |

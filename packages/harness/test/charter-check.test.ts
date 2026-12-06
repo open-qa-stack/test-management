@@ -36,7 +36,7 @@ export interface TestInfo { attach(name: string, options: { body: Uint8Array; co
 type Body = (fixtures: { page: Page }, testInfo: TestInfo) => Promise<void>;
 type Declare = (title: string, body: Body) => void;
 export declare const test: Declare & { skip: Declare; only: Declare; fixme: Declare; fail: Declare; step<T>(title: string, body: () => Promise<T>): Promise<T> };
-interface Matchers { toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveText(text: string): Promise<void>; toContainText(text: string): Promise<void>; toBe(value: unknown): void; }
+interface Matchers { toBeVisible(): Promise<void>; toBeHidden(): Promise<void>; toHaveText(text: string): Promise<void>; toContainText(text: string): Promise<void>; toBe(value: unknown): void; toHaveScreenshot(options?: { fullPage?: boolean }): Promise<void>; toMatchAriaSnapshot(): Promise<void>; }
 export declare const expect: { (actual: unknown): Matchers; soft(actual: unknown): Matchers };
 `;
 
@@ -155,6 +155,11 @@ test("renews a policy", async ({ page }, testInfo) => {
 
   it("returns no finding for a test that imports a block of the repository by relative path", async () => {
     assert.deepEqual(await check.check({ path: PATH, content: conforming }), []);
+  });
+
+  it("lets a visual test compare the accessibility tree of the whole page", async () => {
+    const visual = spec(`  await expect(page).toHaveScreenshot({ fullPage: true });\n  await expect(page.locator("body")).toMatchAriaSnapshot();`);
+    assert.deepEqual(await check.check({ path: PATH, content: visual }), []);
   });
 
   it("lets a test read the environment the runner gives it, in a repository with the types of Node.js or without them", async () => {
