@@ -504,49 +504,12 @@
   font-weight: var(--weight-strong);
 }
 
-/* What the list says twice, in short on a phone and in full from a tablet: each shows in its own width only. */
+/* What the screen says twice, in short on a phone and in full from a tablet: each shows in its own width only. */
 .tests-wide {
   display: none;
 }
 
-/*
- * The search, the filters and how the tests are grouped. On a phone what came of the tests takes the width in three
- * equal parts, beside the button that opens the levels in a panel; from a tablet they stand in a card, the search,
- * what came of the tests and the grouping on a line, the levels on the next, and the button goes.
- */
-.tests-toolbar {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.tests-filters {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.tests-filters .tests-levels {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.tests-filters .chip {
-  justify-content: center;
-  min-height: var(--tap);
-}
-
-.tests-filter-open {
-  flex: none;
-  min-width: var(--tap);
-  min-height: var(--tap);
-}
-
-.tests-levels-row,
-.tests-grouping {
-  display: none;
-}
-
-/* The run of the tests that failed, on a phone: a large button the width of the screen, under the filters. */
+/* The run of the tests that failed, on a phone: a large button the width of the screen. */
 .tests-relaunch-failures.tests-narrow .test-relaunch {
   display: grid;
   justify-content: stretch;
@@ -570,16 +533,45 @@
   display: none;
 }
 
+/* A test of another list, an execution or a launch: what came of it, its title over its facts, and the way to it. */
+.tests-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tests-row > svg {
+  align-self: center;
+  color: var(--text-3);
+  transform: rotate(-90deg);
+}
+
+/* What failed, in its tone, among words that are not. */
+.tests-ko {
+  color: var(--ko);
+}
+
+.tests-dot {
+  color: var(--text-4);
+}
+
 /* The link that shows the other tests of a group. */
 .tests-more {
   display: block;
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--type-small);
   text-decoration: none;
-  padding: var(--space-3) var(--inset);
-  border-top: var(--hairline) solid var(--line-soft);
-  text-align: center;
 }
 
-/* The levels in their panel: a row each, the one chosen marked by a filled round. */
+.tests-more:hover {
+  background: var(--surface-soft);
+}
+
+/* The choices of the panel of the filters: a row each, the one chosen marked by a filled round. */
 .tests-level-rows {
   display: grid;
 }
@@ -601,62 +593,179 @@
   border: var(--space-1) solid var(--primary);
 }
 
-/* A group of tests, the tests of an application, which folds under its name. */
-.tests-group {
-  padding: 0;
+.tests-grouping {
+  display: grid;
+  gap: var(--space-2);
 }
 
-.tests-group > summary {
+/*
+ * The screen of the tests. On a phone the tree stands alone on cards until something is chosen in it, then the list
+ * alone, and the preview covers the list until it is closed.
+ */
+.tests-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-turn);
+}
+
+.tests-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tests-layout:not(.rooted) > .tests-nav,
+.tests-layout.rooted > .tests-main,
+.tests-nav-tree {
+  display: none;
+}
+
+.tests-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tests-nav-heading {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  color: var(--text-2);
+}
+
+.tests-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The heading of the list: what the tree chose, the application of a domain over it, and the actions on the list. */
+.tests-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.tests-head-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tests-head h2 {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--type-subheading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-subheading);
+  overflow-wrap: anywhere;
+}
+
+.tests-head-facts {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+/* A group of the list: its name and how many tests it holds, over its rows. */
+.tests-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.tests-group-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--tap);
-  padding: var(--space-2) var(--inset);
-  cursor: pointer;
-  list-style: none;
-}
-
-.tests-group > summary::-webkit-details-marker {
-  display: none;
-}
-
-/* On a phone a group says how many of its tests failed at its right, with no sign that it folds. */
-.tests-group > summary > svg {
-  display: none;
-  color: var(--text-3);
-  transform: rotate(-90deg);
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-1-5);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-small);
 }
 
 .tests-group-count {
-  margin-left: auto;
-}
-
-.tests-group[open] > summary {
-  border-bottom: var(--hairline) solid var(--line-soft);
-}
-
-.tests-group[open] > summary > svg {
-  transform: none;
-}
-
-/* A test on a phone: what came of it, its title over its facts, and the way to its card; from a tablet its facts stand at its right. */
-.tests-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  color: inherit;
-  text-decoration: none;
-}
-
-.tests-row > svg {
-  align-self: center;
   color: var(--text-3);
-  transform: rotate(-90deg);
+  font-weight: var(--weight-regular);
 }
 
-.tests-row-facts {
-  gap: var(--space-1) var(--space-6);
-  flex-wrap: nowrap;
+.tests-group .oq-row-inset {
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+
+/* The preview of the test chosen: over the list on a phone, beside it from a desktop. */
+.tests-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4-5);
+  overflow-y: auto;
+  padding: var(--space-4) var(--gutter) var(--space-8);
+  background: var(--surface);
+}
+
+.tests-preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tests-preview-when {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.tests-preview-title {
+  margin: calc(var(--space-2) - var(--space-4-5)) 0 0;
+  font-size: var(--type-heading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.tests-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: calc(var(--space-2-5) - var(--space-4-5));
+}
+
+.tests-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tests-preview-actions .test-relaunch {
+  display: contents;
+}
+
+.tests-preview-steps h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-body-tight);
+  font-weight: var(--weight-strong);
+}
+
+.tests-step-call {
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+  color: var(--text-3);
+}
+
+.tests-step-ko {
+  color: var(--ko);
+  font-weight: var(--weight-medium);
+}
+
+.tests-step-skipped {
+  color: var(--text-3);
 }
 
 @media (min-width: 720px) {
@@ -682,267 +791,95 @@
     display: inline;
   }
 
-  .tests-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: var(--inset);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface);
-  }
-
-  .tests-search {
-    flex: 1 1 calc(var(--space-12) * 6);
-  }
-
-  .tests-filter-open {
-    display: none;
-  }
-
-  .tests-filters .tests-levels {
-    display: flex;
-    flex: none;
-  }
-
-  .tests-grouping {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* In the card of the filters, the fields and the chips stand as high as a control a finger presses. */
-  .tests-toolbar :is(input, select),
-  .tests-toolbar .chip {
-    min-height: max(var(--tap), var(--space-8));
-  }
-
-  .tests-grouping select {
-    width: auto;
-  }
-
-  .tests-levels-row {
-    display: flex;
-    flex-basis: 100%;
-  }
-
-  .tests-group > summary > svg {
-    display: block;
-  }
-
   .tests-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
   }
 
   .tests-row > svg {
     display: none;
   }
-
-  span.tests-row-facts {
-    display: flex;
-  }
 }
 
 /*
- * The screen of the tests in three panes from a desktop: the tree of the applications at the left, the list in the
- * middle, the preview of the test chosen at the right. On a narrower screen the tree waits, and the preview covers
- * the list until it is closed.
+ * From a desktop the screen is three panes on the sheet, under its head: the tree at the left, the list in the
+ * middle, the preview of the test chosen at the right, each ruled off from the next and as high as the window.
  */
-.tests-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap-turn);
-}
-
-.tests-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-turn);
-  min-width: 0;
-}
-
-.tests-nav {
-  display: none;
-}
-
-.tests-row[aria-current="true"] {
-  background: var(--primary-faint);
-  box-shadow: inset var(--stroke) 0 0 var(--primary);
-}
-
-.tests-preview {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  overflow-y: auto;
-  padding: var(--space-4) var(--gutter) var(--space-8);
-  background: var(--surface);
-}
-
-.tests-preview-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.tests-preview-title {
-  margin: 0;
-  font-size: var(--type-heading);
-  font-weight: var(--weight-strong);
-  letter-spacing: var(--tracking-title);
-  line-height: var(--leading-heading);
-}
-
-.tests-preview p {
-  margin: 0;
-}
-
-.tests-preview-failure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-line);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--ko-faint);
-  box-shadow: inset 0 0 0 var(--hairline) var(--ko-line);
-  color: var(--ko);
-  overflow-wrap: anywhere;
-}
-
-.tests-preview > .btn {
-  align-self: flex-start;
-}
-
-.tests-preview-steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tests-preview-steps li {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.tests-preview-number {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-control);
-  background: var(--neutral-soft);
-  color: var(--text-2);
-  font-size: var(--type-small);
-  font-weight: var(--weight-strong);
-}
-
-.tests-preview-steps li.failed .tests-preview-number {
-  background: var(--ko-soft);
-  color: var(--ko);
-}
-
-.tests-preview-here {
-  display: block;
-  color: var(--ko);
-}
-
 @media (min-width: 1100px) {
-  .tests-layout {
+  .shell-page:has(.tests-layout) {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    background: var(--surface);
+  }
+
+  .content:has(> .tests-layout) {
+    flex: 1 0 auto;
+    padding: 0;
+  }
+
+  .tests-layout,
+  .tests-layout.rooted {
+    flex: 1;
     grid-template-columns: var(--sidebar) minmax(0, 1fr);
-    align-items: start;
+    gap: 0;
   }
 
   .tests-layout.previewing {
-    grid-template-columns: var(--sidebar) minmax(0, 1fr) minmax(0, calc(var(--sidebar) * 1.5));
+    grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--preview);
   }
 
-  /* Beside a preview the list keeps to what a row says first, its facts under its title, the levels and the types in their panel. */
-  .previewing span.tests-row-facts,
-  .previewing .tests-levels-row {
-    display: none;
+  .tests-layout:not(.rooted) > .tests-nav,
+  .tests-layout.rooted > .tests-main {
+    display: flex;
   }
 
-  .previewing .tests-row div.tests-narrow {
+  .tests-nav {
+    gap: 0;
+    padding: var(--space-4) var(--space-3);
+    border-right: var(--hairline) solid var(--line-soft);
+  }
+
+  .tests-nav > .oq-filters {
+    align-self: flex-start;
+    margin: 0 var(--space-1) var(--space-3);
+  }
+
+  .tests-nav-tree {
     display: block;
   }
 
-  .previewing .tests-filter-open {
-    display: inline-flex;
+  .tests-nav-list {
+    display: none;
   }
 
-  /* The tree stands in sight at the left while the list scrolls. */
-  .tests-nav {
-    position: sticky;
-    top: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--hairline);
+  .tests-nav-gap {
+    height: var(--space-1-5);
   }
 
-  .tests-nav .grp {
-    margin: 0;
+  .tests-main {
+    padding: var(--space-4-5) 0 var(--space-4);
   }
 
-  .tests-nav-entry {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--space-8);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-control);
-    color: var(--text-2);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
+  .tests-head,
+  .tests-head-facts,
+  .tests-group-head {
+    padding-inline: var(--space-6);
   }
 
-  .tests-nav-entry.nested {
-    padding-left: var(--space-8);
-    font-weight: var(--weight-regular);
+  .tests-group .oq-row-inset {
+    margin: 0 var(--space-2);
+    padding-inline: var(--space-4);
   }
 
-  .tests-nav-entry:hover {
-    background: var(--line-soft);
-    color: var(--text);
-  }
-
-  .tests-nav-entry[aria-current="page"] {
-    background: var(--primary-soft);
-    color: var(--text);
-    font-weight: var(--weight-strong);
-  }
-
-  .tests-nav-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The preview of the test chosen stands at the right of the list, as a card that stays in sight while the list scrolls. */
   .tests-preview {
-    position: sticky;
-    top: var(--space-4);
-    inset: auto;
+    position: static;
     z-index: auto;
-    max-height: calc(100dvh - 2 * var(--space-4));
-    padding: var(--space-5);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-card);
-    box-shadow: var(--elevation-rest);
+    padding: var(--space-5-5) var(--space-6);
+    border-left: var(--hairline) solid var(--line-soft);
+    overflow: visible;
   }
 
   .tests-preview-close {
-    visibility: hidden;
+    display: none;
   }
 }

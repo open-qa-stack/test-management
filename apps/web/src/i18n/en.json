@@ -1062,8 +1062,6 @@
     "readingNote": "They show as soon as the instance answered.",
     "none": "No test yet",
     "noneNote": "The tests of the test repository show here once a session of the agent wrote some, or a person added some.",
-    "lead_one": "{{count}} test in the repository",
-    "lead_other": "{{count}} tests in the repository",
     "search": "Search a title, a path or a tag",
     "levelFilter": "Levels of the pyramid of tests",
     "allLevels": "All levels",
@@ -1078,7 +1076,8 @@
     "outcomeFilter": "Last result",
     "outcomes": {
       "failed": "Failed",
-      "passed": "Passed"
+      "passed": "Passed",
+      "never": "Never run"
     },
     "relaunchFailures_one": "Replay the failure",
     "relaunchFailures_other": "Replay the {{count}} failures",
@@ -1092,27 +1091,22 @@
       "web": "Web",
       "api": "API"
     },
-    "lastRun": "last run on {{day}} at {{hour}}",
-    "lastRunIn": "last run on {{day}} at {{hour}}, on {{environment}}",
-    "ranOn": "run on {{day}} at {{hour}}",
-    "ranAt": "{{verdict}} · {{hour}}",
     "failedAt": "Failed at step {{step}}",
-    "compared": "expected {{expected}}, received {{received}}",
     "relaunchAll": "Run all again",
     "relaunchAllNote": "Runs every test of the repository again.",
     "groupBy": "Group by",
     "groupings": {
       "application": "Application",
       "domain": "Domain",
-      "level": "Level"
+      "level": "Level",
+      "feature": "Functionality"
     },
     "without": {
       "application": "No application",
       "domain": "No domain",
-      "level": "No level"
+      "level": "No level",
+      "feature": "No functionality"
     },
-    "failedOf_one": "{{count}} failure of {{total}}",
-    "failedOf_other": "{{count}} failures of {{total}}",
     "more_one": "Show the other one",
     "more_other": "Show the {{count}} others",
     "pane": {
@@ -1120,13 +1114,34 @@
       "allTests": "All tests",
       "views": "Views",
       "failing": "Failed",
-      "passing": "Passed",
       "preview": "Test chosen",
-      "openTest": "Open its page",
+      "openTest": "Page",
       "closePreview": "Close the test",
       "whatItChecks": "What the test checks",
-      "failedStep": "Failed at this step"
-    }
+      "treeView": "Range the tests by",
+      "by": {
+        "application": "Applications",
+        "level": "Levels"
+      },
+      "never": "Never run",
+      "failingSince": "since the run of {{day}} at {{hour}}",
+      "filter": "Filter",
+      "runFolder": "Run the folder",
+      "runFolderNote": "Runs the files of the tests of the list again.",
+      "replay": "Replay",
+      "replayNote": "Runs the file of this test again.",
+      "ranOn": "on {{day}} at {{hour}}",
+      "compared": "Expected: {{expected}}, received: {{received}}",
+      "nonCompliant": "Not as expected: {{message}}",
+      "notPlayed": "Not played, step {{step}} failed",
+      "failedNoStep": "The report does not tell at which step."
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "never_one": "{{count}} never run",
+    "never_other": "{{count}} never run",
+    "allRun": "all run",
+    "verdictOn": "{{verdict}} on {{day}} at {{hour}}"
   },
   "review": {
     "title": "To review",

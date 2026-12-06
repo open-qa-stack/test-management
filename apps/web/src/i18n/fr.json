@@ -1062,8 +1062,6 @@
     "readingNote": "Ils apparaissent dès que l’instance a répondu.",
     "none": "Aucun test pour l’instant",
     "noneNote": "Les tests du dépôt de tests apparaissent ici dès qu’une session de l’agent en a écrit, ou qu’une personne en a ajouté.",
-    "lead_one": "{{count}} test dans le dépôt",
-    "lead_other": "{{count}} tests dans le dépôt",
     "search": "Chercher un titre, un chemin ou un tag",
     "levelFilter": "Niveaux de la pyramide de tests",
     "allLevels": "Tous les niveaux",
@@ -1078,7 +1076,8 @@
     "outcomeFilter": "Dernier résultat",
     "outcomes": {
       "failed": "Échoués",
-      "passed": "Réussis"
+      "passed": "Réussis",
+      "never": "Jamais exécutés"
     },
     "relaunchFailures_one": "Rejouer l’échec",
     "relaunchFailures_other": "Rejouer les {{count}} échecs",
@@ -1092,27 +1091,22 @@
       "web": "Web",
       "api": "API"
     },
-    "lastRun": "dernière exécution le {{day}} à {{hour}}",
-    "lastRunIn": "dernière exécution le {{day}} à {{hour}}, en {{environment}}",
-    "ranOn": "joués le {{day}} à {{hour}}",
-    "ranAt": "{{verdict}} · {{hour}}",
     "failedAt": "Échec à l’étape {{step}}",
-    "compared": "attendu {{expected}}, obtenu {{received}}",
     "relaunchAll": "Tout rejouer",
     "relaunchAllNote": "Relance tous les tests du dépôt.",
     "groupBy": "Grouper par",
     "groupings": {
       "application": "Application",
       "domain": "Domaine",
-      "level": "Niveau"
+      "level": "Niveau",
+      "feature": "Fonctionnalité"
     },
     "without": {
       "application": "Sans application",
       "domain": "Sans domaine",
-      "level": "Sans niveau"
+      "level": "Sans niveau",
+      "feature": "Sans fonctionnalité"
     },
-    "failedOf_one": "{{count}} échec sur {{total}}",
-    "failedOf_other": "{{count}} échecs sur {{total}}",
     "more_one": "Afficher l’autre",
     "more_other": "Afficher les {{count}} autres",
     "pane": {
@@ -1120,13 +1114,34 @@
       "allTests": "Tous les tests",
       "views": "Vues",
       "failing": "Échoués",
-      "passing": "Réussis",
       "preview": "Test choisi",
-      "openTest": "Ouvrir la fiche",
+      "openTest": "Fiche",
       "closePreview": "Fermer le test",
       "whatItChecks": "Ce que vérifie le test",
-      "failedStep": "Échec à cette étape"
-    }
+      "treeView": "Ranger les tests par",
+      "by": {
+        "application": "Applications",
+        "level": "Niveaux"
+      },
+      "never": "Jamais exécutés",
+      "failingSince": "depuis l’exécution du {{day}} à {{hour}}",
+      "filter": "Filtrer",
+      "runFolder": "Exécuter le dossier",
+      "runFolderNote": "Relance les fichiers des tests de la liste.",
+      "replay": "Rejouer",
+      "replayNote": "Relance le fichier de ce test.",
+      "ranOn": "le {{day}} à {{hour}}",
+      "compared": "Attendu : {{expected}}, obtenu : {{received}}",
+      "nonCompliant": "Non conforme : {{message}}",
+      "notPlayed": "Non jouée, l’étape {{step}} a échoué",
+      "failedNoStep": "Le rapport ne dit pas à quelle étape."
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "never_one": "{{count}} jamais exécuté",
+    "never_other": "{{count}} jamais exécutés",
+    "allRun": "tous exécutés",
+    "verdictOn": "{{verdict}} le {{day}} à {{hour}}"
   },
   "review": {
     "title": "À relire",

@@ -974,39 +974,57 @@ describe("the code of the console is covered in full", () => {
     const [screen] = await app().measure(
       ["src/tests/tests-page.tsx"],
       async (page) => {
-        await page.goto("http://console.test/#/tests?level=functional");
-        await page.getByText("Display the detail of a policy").waitFor();
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).fill("  edit  ");
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).press("Enter");
+        const search = page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" });
+        const grouping = page.getByRole("dialog").getByRole("combobox");
+        // The filters stand in a panel: the words searched narrow the list, which keeps its level.
+        await page.goto("http://console.test/#/tests?level=functional&panel=levels");
+        await page.getByText("Display the detail of a policy").first().waitFor();
+        await search.fill("  edit  ");
+        await search.press("Enter");
         await page.waitForURL(/#\/tests\?level=functional&q=edit$/);
         // The search narrows the list: the test it does not match goes, the one it matches stays.
         await page.getByText("Display the detail of a policy").waitFor({ state: "detached" });
-        await page.getByText("Compare the edit form of a policy").waitFor();
-        // What failed last is a filter away, and runs again from the head of the screen.
+        await page.getByText("Compare the edit form of a policy").first().waitFor();
+        // What failed last is a view of the tree away, and runs again from the head of the screen.
         const [latest] = EXECUTIONS;
         instance.executions = [{ ...latest!, results: [{ ...latest!.results[0]!, verdict: "failed" }] }];
         await page.goto("http://console.test/#/tests");
-        await page.getByRole("link", { name: "Échoués 1", exact: true }).click();
+        await page
+          .locator(".tests-nav-tree")
+          .getByRole("link", { name: /^Échoués/ })
+          .click();
         await page.waitForURL(/#\/tests\?outcome=failed$/);
-        await page.locator(".tests-row.failed").first().waitFor();
+        await page.locator(".tests-main .oq-outcome-icon-failed").first().waitFor();
         await page
           .getByRole("button", { name: /^Rejouer/ })
           .first()
           .waitFor();
         // The tests are grouped by domain, then by application again, which the address leaves out.
-        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.goto("http://console.test/#/tests?outcome=failed&panel=levels");
+        await grouping.selectOption("domain");
         await page.waitForURL(/#\/tests\?outcome=failed&group=domain$/);
-        await page.getByLabel("Grouper par").selectOption("application");
+        await page.goto("http://console.test/#/tests?outcome=failed&group=domain&panel=levels");
+        await grouping.selectOption("application");
         await page.waitForURL(/#\/tests\?outcome=failed$/);
         // Within an application, the tests are grouped by domain unless told otherwise, and the search keeps the application.
-        await page.goto("http://console.test/#/tests?app=policy-management");
-        await page.getByLabel("Grouper par").selectOption("application");
+        await page.goto("http://console.test/#/tests?app=policy-management&panel=levels");
+        await grouping.selectOption("application");
         await page.waitForURL(/#\/tests\?app=policy-management&group=application$/);
-        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.goto("http://console.test/#/tests?app=policy-management&group=application&panel=levels");
+        await grouping.selectOption("domain");
         await page.waitForURL(/#\/tests\?app=policy-management$/);
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).fill("edit");
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).press("Enter");
+        // Within a domain, by functionality.
+        await page.goto("http://console.test/#/tests?app=policy-management&domain=policies&panel=levels");
+        await grouping.selectOption("level");
+        await page.waitForURL(/#\/tests\?app=policy-management&domain=policies&group=level$/);
+        await page.goto("http://console.test/#/tests?app=policy-management&panel=levels");
+        await search.fill("edit");
+        await search.press("Enter");
         await page.waitForURL(/#\/tests\?app=policy-management&q=edit$/);
+        // A test previewed runs again on its own, and the folder the tree chose as a whole.
+        await page.goto(`http://console.test/#/tests?app=policy-management&test=${encodeURIComponent(DETAIL_TEST.path)}`);
+        await page.getByRole("button", { name: "Exécuter le dossier" }).waitFor();
+        await page.getByRole("button", { name: "Rejouer", exact: true }).waitFor();
         await page.goto("http://console.test/#/tests?outcome=failed");
         // Every test runs again from the head of the screen.
         await page.getByRole("button", { name: "Tout rejouer" }).click();
