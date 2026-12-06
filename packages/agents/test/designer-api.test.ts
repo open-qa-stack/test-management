@@ -86,7 +86,7 @@ describe("a design of the APIs", () => {
     git(root, "commit", "-qm", "A test of the screens");
     const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
     const runner = new FakeTestRunner();
-    const { outcome, server: model } = await design(replies([[CALL], [PLAN], [], ...write("list-customers", content)]), {
+    const { outcome, server: model } = await design(replies([[CALL], [PLAN], [PLAN], [], ...write("list-customers", content)]), {
       root,
       runner,
       plan: false,
@@ -150,7 +150,7 @@ describe("a design of the APIs", () => {
       git(root, "add", ".");
       git(root, "commit", "-qm", "A configuration the harness wrote");
       const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
-      const { outcome } = await design(replies([[CALL], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
+      const { outcome } = await design(replies([[CALL], [PLAN], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
       assert.ok(outcome.ok, messages(outcome));
       assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
       assert.equal(/brought up to date/.test(messages(outcome)), updated);
@@ -165,7 +165,7 @@ describe("a design of the APIs", () => {
     git(root, "add", ".");
     git(root, "commit", "-qm", "A configuration the harness wrote before the projects of the APIs");
     const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
-    const { outcome } = await design(replies([[CALL], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
+    const { outcome } = await design(replies([[CALL], [PLAN], [PLAN], [], ...write("list-customers", content)]), { root, plan: false, api: true, ledgerApi });
     assert.ok(outcome.ok, messages(outcome));
     assert.equal(git(root, "show", `${BRANCH}:playwright.config.ts`), PLAYWRIGHT_CONFIG.trimEnd());
     assert.match(
