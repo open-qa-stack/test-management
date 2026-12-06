@@ -212,6 +212,12 @@ function thread(live: LiveSession = liveOf(), lookIndex?: number): string {
  * @param live - The session.
  * @returns The element.
  */
+/** A session whose agents work, past its cartography, in its plan. */
+function twoPhases(): LiveSession {
+  const pass = (at: string, title: string, phase: SessionPhase): Step => ({ kind: "pass", at, phase, title, summary: "" });
+  return liveWith([pass("09:00:00", "Cartographie", "survey"), pass("09:00:01", "Plan", "plan")], RUNNING);
+}
+
 function screenOf(query = "", live: LiveSession = liveOf()): ReactNode {
   return createElement(SessionScreen, { route: at(`${ADDRESS}${query}`), live, project: "lakeside-tests" });
 }
@@ -288,13 +294,14 @@ describe("the thread of a session", () => {
     assert.equal(ended, "Cette session n’a laissé aucun événement Elle s’est arrêtée avant que ses agents ne commencent.");
   });
 
-  it("is a labelled region: what opened the session, then its phases, each on a line of a card, the one that goes on open", () => {
+  it("is a labelled region: what opened the session, then its phases, each on a line of a card, the one that goes on open, its setup within it", () => {
     const html = thread();
     assert.match(
       html,
-      /^<section class="thread" aria-label="Fil de la session"><section class="oq-card oq-card-none" aria-label="Phases de la session"><div class="phases"><details class="phase done"><summary><span class="phase-mark done" role="img" aria-label="Terminée"><svg/,
+      /^<section class="thread" aria-label="Fil de la session"><section class="oq-card oq-card-none" aria-label="Phases de la session"><div class="phases"><details class="phase current" open=""><summary><span class="spinner" role="img" aria-label="En cours"><\/span>/,
     );
-    assert.match(html, /<details class="phase current" open=""><summary><span class="spinner" role="img" aria-label="En cours"><\/span>/);
+    assert.match(thread(twoPhases()), /<details class="phase done"><summary><span class="phase-mark done" role="img" aria-label="Terminée"><svg/);
+    assert.doesNotMatch(html, /phase-title">Configuration/);
     assert.doesNotMatch(html, /class="working"/);
   });
 
@@ -390,7 +397,8 @@ describe("the thread of a session", () => {
         sources: 0,
       }),
     );
-    assert.deepEqual(linksOf(said), [`${ADDRESS}?verdicts=off&agent=planner`, `${ADDRESS}?verdicts=off&agent=writer`]);
+    // The planner only reasons, which the conversation tells among the actions: what is said alone names the writer.
+    assert.deepEqual(linksOf(said), [`${ADDRESS}?verdicts=off&agent=writer`]);
   });
 
   it("offers the answers a question proposes as buttons while the session goes on and something may be sent, and lists them otherwise", () => {
@@ -1045,7 +1053,7 @@ describe("the thread of a session", () => {
       thread(),
       /<div class="pass minor" role="separator" aria-label="Écriture d’un test · search"><span class="pass-title">Écriture d’un test<\/span><span class="pass-summary">search<\/span><\/div>/,
     );
-    assert.match(thread(), /<b class="phase-title">Configuration<\/b><\/span>/);
+    assert.match(thread(), /<b class="phase-title">Plan · Vérification rapide<\/b><span class="phase-result">En cours<\/span><\/span>/);
   });
 
   it("tells, once the session ended, the verdict of each test where it came, counted: passed, failed, blocked, or as the harness wrote it, a raw reason folded", () => {
@@ -1104,7 +1112,7 @@ describe("the thread of a session", () => {
     const ended = textOf(thread(liveWith(steps, COMPLETED)));
     assert.doesNotMatch(ended, /fiche|Écriture/);
     assert.match(ended, /Cartographie · domaines The knowledge base is ready\./);
-    assert.match(textOf(thread(liveWith(steps, RUNNING))), /Plan En cours 09:00:00 Écriture d’un test$/);
+    assert.match(textOf(thread(liveWith(steps, RUNNING))), /Plan En cours 09:00 Écriture d’un test$/);
   });
 
   it("folds the work of the agents in a row under one line: who worked, how many actions and failures, the refusals and notes of the harness, and their time", () => {
@@ -1341,7 +1349,7 @@ describe("the stop of a session", () => {
     const html = screen(`?actions=on&stop=ask`);
     assert.match(
       html,
-      /<div class="session"><dialog class="oq-dialog oq-overlay-plain" aria-labelledby="session-stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark [^"]*"[^>]*>.*?<\/span><\/span><div class="oq-overlay-heading"><h2 class="oq-overlay-title" id="session-stop-title">Arrêter cette session \?<\/h2><\/div><\/header><div class="oq-overlay-body"><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><\/div><footer class="oq-overlay-foot"><a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/[^"?]+\?actions=on" id="session-stop-cancel"><span class="oq-button-label">Annuler<\/span><\/a><button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now"/,
+      /<div class="session session-working"><dialog class="oq-dialog oq-overlay-plain" aria-labelledby="session-stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark [^"]*"[^>]*>.*?<\/span><\/span><div class="oq-overlay-heading"><h2 class="oq-overlay-title" id="session-stop-title">Arrêter cette session \?<\/h2><\/div><\/header><div class="oq-overlay-body"><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><\/div><footer class="oq-overlay-foot"><a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/[^"?]+\?actions=on" id="session-stop-cancel"><span class="oq-button-label">Annuler<\/span><\/a><button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now"/,
     );
     assert.doesNotMatch(html, /role="alert"/);
     assert.match(screen(STOP, liveOf(QUEUED, {}, ASKED)), /class="oq-dialog oq-overlay-plain"/);
@@ -1415,7 +1423,7 @@ describe("the screen of a session", () => {
     const html = screen();
     assert.match(
       html,
-      /<div class="content"><div class="session"><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now" role="status">/,
+      /<div class="content"><div class="session session-working"><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now" role="status">/,
     );
     assert.match(
       textOf(html),
@@ -1535,7 +1543,7 @@ describe("the screen of a session", () => {
       { type: "phase_started", phase: "card", source: "orders-db" },
       { type: "agent_message", agent: "cartographer", text: "I read the sources.", reasoning: false },
     ]);
-    assert.match(textOf(screen("", liveOf(COMPLETED, {}, events))), /Cartographie 2 sources de connaissance lues 14:44:06 → 14:44:10/);
+    assert.match(textOf(screen("", liveOf(COMPLETED, {}, events))), /Cartographie 2 sources de connaissance lues 14:44 → 14:44/);
   });
 
   it("offers no replay of a session that has no event", () => {
@@ -1618,19 +1626,19 @@ describe("the screen of a session", () => {
   });
 
   it("opens every phase when asked, and offers to fold them back", () => {
-    const html = screen("?open=all");
+    const html = screen("?open=all", twoPhases());
     assert.equal(countOf(html, /<details class="phase [a-z]+" open="">/g), 2);
     assert.match(
       html,
       new RegExp(`<a class="oq-button oq-button-secondary oq-button-sm" href="${ADDRESS}"><span class="oq-button-label">Tout replier</span></a>`),
     );
     assert.ok(linksOf(html).includes(`${ADDRESS}?actions=on&open=all`));
-    assert.equal(countOf(screen(), /<details class="phase [a-z]+" open="">/g), 1);
+    assert.equal(countOf(screen("", twoPhases()), /<details class="phase [a-z]+" open="">/g), 1);
   });
 
   it("folds or unfolds a phase as the person does, and only then", () => {
     const pressed: string[] = [];
-    const element = screenOf("", { ...liveOf(), controls: { ...NO_CONTROLS, unfold: (key) => pressed.push(key) } });
+    const element = screenOf("", { ...twoPhases(), controls: { ...NO_CONTROLS, unfold: (key) => pressed.push(key) } });
     const [done, current] = elementsOf(element, "details").filter((details) => String(details["className"]).startsWith("phase "));
     const toggle = (details: Record<string, unknown>, open: boolean): void =>
       (details["onToggle"] as (event: { currentTarget: { open: boolean } }) => void)({ currentTarget: { open } });
@@ -1640,7 +1648,7 @@ describe("the screen of a session", () => {
     toggle(done!, true);
     toggle(current!, false);
     assert.equal(pressed.length, 2);
-    assert.match(screen("", { ...liveOf(), unfolded: pressed }), /<details class="phase done" open="">.*<details class="phase current">/);
+    assert.match(screen("", { ...twoPhases(), unfolded: pressed }), /<details class="phase done" open="">.*<details class="phase current">/);
   });
 
   it("tells what came of the summary, and gathers on the line of the phases those of one family in a row", () => {

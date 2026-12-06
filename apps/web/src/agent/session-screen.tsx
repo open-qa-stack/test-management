@@ -209,7 +209,7 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
       }
       actions={<Actions route={route} live={live} />}
     >
-      <div className="session">
+      <div className={script.stage === "ended" ? "session" : "session session-working"}>
         {asksToStop(route) && script.stage !== "ended" && live.stopping.state !== "asked" && (
           <StopConfirmation stopping={live.stopping} cancel={withoutStop(route)} onStop={live.controls.stop} />
         )}
