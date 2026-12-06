@@ -916,8 +916,14 @@ describe("the code of the console is covered in full", () => {
       try {
         const card = page.locator(".exec-card", { has: page.locator(".exec-card-score") }).first();
         await card.waitFor();
-        const what = (await card.locator(".exec-card-head").boundingBox())!;
-        const result = (await card.locator(".exec-card-score").boundingBox())!;
+        // Both boxes read at once, again until laid out, as the list may draw its cards anew while what it shows comes in.
+        const boxesOf = (): Promise<DOMRect[]> =>
+          card.evaluate((element) =>
+            [".exec-card-head", ".exec-card-score"].map((part) => element.querySelector(part)!.getBoundingClientRect().toJSON() as DOMRect),
+          );
+        let boxes = await boxesOf();
+        while (boxes.some(({ width }) => width === 0)) boxes = await boxesOf();
+        const [what, result] = boxes as [DOMRect, DOMRect];
         assert.equal(result.x >= what.x + what.width && result.y < what.y + what.height, beside, `${width} ${JSON.stringify({ what, result })}`);
         assert.equal(await overflowOf(page), 0);
       } finally {

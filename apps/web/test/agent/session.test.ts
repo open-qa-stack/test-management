@@ -1487,7 +1487,10 @@ describe("the screen of a session", () => {
       result: { ...COMPLETED.result!, outcome: "failed", tests: verdicts.map((verdict, rank) => ({ id: `t${rank}`, verdict, reason: "" })) },
     };
     const html = screen("", liveOf(failing));
-    assert.match(html, /<span class="session-meta"><span class="oq-status oq-status-outcome oq-tone-ko"><svg [^>]*>.*?<\/svg>2 échoués<\/span>/);
+    assert.match(
+      html,
+      /<span class="session-meta"><span class="oq-status oq-status-outcome oq-tone-ko"><span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true"><svg [^>]*>.*?<\/svg><\/span>2 échoués<\/span>/,
+    );
     assert.match(
       html,
       /role="img" aria-label="2 échoués · 1 bloqué · 1 indéterminé">.*?<span class="oq-stat-note oq-text-ko">2 échoués · 1 bloqué · 1 indéterminé<\/span>/,

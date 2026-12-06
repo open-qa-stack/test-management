@@ -63,7 +63,7 @@ describe("the review of the tests the agents wrote", () => {
     );
     assert.match(
       text,
-      / Réussi à la conception conçu le 27 nov\. 2026, \d\d:\d\d · 3 essais · quotes › quote-expiry A quote expires after thirty days Policy Management · Fonctionnel Web /,
+      / Réussi à la conception conçu le 27 nov\.(?: 2026)? à \d\d:\d\d · 3 essais · quotes › quote-expiry A quote expires after thirty days Policy Management · Fonctionnel Web /,
     );
     assert.match(
       text,

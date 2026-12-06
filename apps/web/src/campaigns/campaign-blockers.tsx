@@ -30,7 +30,7 @@ function QualifiedBlocker({ result }: { readonly result: CampaignResult }): Reac
   const standing = failureStanding(result);
   return (
     <a className="campaign-blocker" href={resultHref(result.execution!, result.path)}>
-      <Status tone={standing === undefined ? "outline" : "neutral"}>
+      <Status tone={standing === undefined ? "outline" : standing.byPerson ? "neutral" : "ai"}>
         {standing === undefined ? t("campaign.notQualified") : t(`reading.qualifications.${standing.qualification}`)}
       </Status>
       <span className="campaign-blocker-text">
