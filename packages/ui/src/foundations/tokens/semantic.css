@@ -139,7 +139,6 @@
   --column: 848px;
   /* The narrower column of a page that asks one thing, as the entry of the agent. */
   --column-narrow: 760px;
-  --column-narrow: 768px;
   --drawer: clamp(420px, 38vw, 560px);
   --measure: 64ch;
   --measure-wide: 96ch;
