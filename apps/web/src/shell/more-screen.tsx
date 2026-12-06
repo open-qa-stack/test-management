@@ -26,7 +26,9 @@ export function MoreScreen({ project, facts }: { readonly project: string; reado
           <div className="more-list">
             {group.entries.map((entry) => (
               <a key={entry.key} className="more-link" href={hrefTo(entry.path)}>
-                <Icon name={entry.icon} />
+                <span className="more-tile">
+                  <Icon name={entry.icon} />
+                </span>
                 <span className="more-text">
                   <span>{t(`shell.entries.${entry.key}`)}</span>
                   {summaries[entry.key] !== undefined && <small>{summaries[entry.key]}</small>}
