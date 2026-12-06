@@ -177,14 +177,14 @@ describe("the counts of the menu", () => {
     const review =
       '<span class="oq-count oq-count-primary" title="11 tests à relire"><span aria-hidden="true">11</span><span class="oq-visually-hidden">11 tests à relire</span></span>';
     assert.ok(counted.includes(`À relire</span>${review}</a>`));
-    assert.ok(counted.includes('Tests</span><span class="oq-count oq-count-ko" title="12 tests en échec">'));
+    assert.ok(counted.includes('Tests</span><span class="oq-count oq-count-ko" title="12 tests échoués">'));
     // The tabs of a phone carry them too, on the icon of their entry.
     assert.equal(counted.match(/class="oq-count /g)?.length, 4);
     assert.match(
       counted,
       /<span class="tab-icon"><svg [^>]*>.*?<\/svg><span class="oq-count oq-count-primary" title="11 tests à relire">.*?<\/span><\/span><\/span><span class="tab-label">À relire<\/span>/,
     );
-    assert.match(render(createElement(Shell, { route: at("#/agent"), counts: { review: 1, tests: 1 } })), /title="1 test à relire".*title="1 test en échec"/);
+    assert.match(render(createElement(Shell, { route: at("#/agent"), counts: { review: 1, tests: 1 } })), /title="1 test à relire".*title="1 test échoué"/);
     assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent"), counts: { review: 0, tests: 0 } })), /oq-count/);
     assert.doesNotMatch(render(createElement(Shell, { route: at("#/agent") })), /oq-count/);
   });

@@ -54,8 +54,8 @@
     "counts": {
       "review_one": "{{count}} test à relire",
       "review_other": "{{count}} tests à relire",
-      "tests_one": "{{count}} test en échec",
-      "tests_other": "{{count}} tests en échec"
+      "tests_one": "{{count}} test échoué",
+      "tests_other": "{{count}} tests échoués"
     }
   },
   "console": {
@@ -1101,7 +1101,19 @@
     "failedOf_one": "{{count}} échec sur {{total}}",
     "failedOf_other": "{{count}} échecs sur {{total}}",
     "more_one": "Afficher l’autre",
-    "more_other": "Afficher les {{count}} autres"
+    "more_other": "Afficher les {{count}} autres",
+    "pane": {
+      "tree": "Applications et domaines",
+      "allTests": "Tous les tests",
+      "views": "Vues",
+      "failing": "Échoués",
+      "passing": "Réussis",
+      "preview": "Test choisi",
+      "openTest": "Ouvrir la fiche",
+      "closePreview": "Fermer le test",
+      "whatItChecks": "Ce que vérifie le test",
+      "failedStep": "Échec à cette étape"
+    }
   },
   "review": {
     "title": "À relire",

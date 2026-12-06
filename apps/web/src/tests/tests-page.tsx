@@ -29,14 +29,15 @@ export function TestsPage({ project, route }: { readonly project: string; readon
       event.preventDefault();
       const words = (event.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
       // The address is read when the person acts: a filter chosen just before may not be drawn yet.
-      const { level, outcome, type, group } = parseRoute(window.location.hash).query;
-      window.location.hash = testsHref({ level, outcome, type, group, search: words });
+      const { app, domain, level, outcome, type, group } = parseRoute(window.location.hash).query;
+      window.location.hash = testsHref({ app, domain, level, outcome, type, group, search: words });
     },
     group: (event) => {
-      const { level, outcome, type, q: search } = parseRoute(window.location.hash).query;
-      // Grouped by application unless told otherwise, which the address leaves out.
-      const group = event.currentTarget.value === "application" ? undefined : event.currentTarget.value;
-      window.location.hash = testsHref({ level, outcome, type, search, group });
+      const { app, domain, level, outcome, type, q: search } = parseRoute(window.location.hash).query;
+      // Grouped by application, or by domain within an application, unless told otherwise, which the address leaves out.
+      const chosen = event.currentTarget.value;
+      const group = chosen === (app === undefined ? "application" : "domain") ? undefined : chosen;
+      window.location.hash = testsHref({ app, domain, level, outcome, type, search, group });
     },
   };
   return (

@@ -437,7 +437,9 @@ describe("the code of the console is covered in full", () => {
         // The test is in a group the list folds when it holds no failure: it is unfolded first.
         const group = page.locator("details.tests-group", { has: page.locator("a", { hasText: "Display the detail of a policy" }) });
         if ((await group.getAttribute("open")) === null) await group.locator("summary").click();
+        // A test of the list opens its preview, which leads to its page.
         await page.getByRole("link", { name: /Display the detail of a policy/ }).click();
+        await page.getByRole("link", { name: "Ouvrir la fiche" }).click();
         await page.waitForURL(/#\/tests\/view\?path=apps%2Fpolicy-management%2F/);
         await page.getByText("Open the policy of the customer", { exact: true }).waitFor();
         // A title saved closes its panel; a change the instance refuses keeps it open, with why.
@@ -979,7 +981,7 @@ describe("the code of the console is covered in full", () => {
         const [latest] = EXECUTIONS;
         instance.executions = [{ ...latest!, results: [{ ...latest!.results[0]!, verdict: "failed" }] }];
         await page.goto("http://console.test/#/tests");
-        await page.getByRole("link", { name: /^Échoués 1/ }).click();
+        await page.getByRole("link", { name: "Échoués 1", exact: true }).click();
         await page.waitForURL(/#\/tests\?outcome=failed$/);
         await page.locator(".tests-row.failed").first().waitFor();
         await page
@@ -991,6 +993,16 @@ describe("the code of the console is covered in full", () => {
         await page.waitForURL(/#\/tests\?outcome=failed&group=domain$/);
         await page.getByLabel("Grouper par").selectOption("application");
         await page.waitForURL(/#\/tests\?outcome=failed$/);
+        // Within an application, the tests are grouped by domain unless told otherwise, and the search keeps the application.
+        await page.goto("http://console.test/#/tests?app=policy-management");
+        await page.getByLabel("Grouper par").selectOption("application");
+        await page.waitForURL(/#\/tests\?app=policy-management&group=application$/);
+        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.waitForURL(/#\/tests\?app=policy-management$/);
+        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).fill("edit");
+        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).press("Enter");
+        await page.waitForURL(/#\/tests\?app=policy-management&q=edit$/);
+        await page.goto("http://console.test/#/tests?outcome=failed");
         // Every test runs again from the head of the screen.
         await page.getByRole("button", { name: "Tout rejouer" }).click();
         await page.getByText("Relance en cours").first().waitFor();

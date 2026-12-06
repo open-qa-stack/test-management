@@ -301,7 +301,7 @@ describe("the console", () => {
   it("gives the menu what it counts, once the application read it", () => {
     assert.match(
       consoleAt("#/agent", { counts: { review: 2, tests: 5 } }),
-      /<span class="oq-count oq-count-primary" title="2 tests à relire">.*<span class="oq-count oq-count-ko" title="5 tests en échec">/s,
+      /<span class="oq-count oq-count-primary" title="2 tests à relire">.*<span class="oq-count oq-count-ko" title="5 tests échoués">/s,
     );
   });
 

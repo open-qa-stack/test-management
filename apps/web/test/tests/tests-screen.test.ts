@@ -56,7 +56,7 @@ describe("the tests of the repository", () => {
     const text = textOf(screen("#/tests"));
     nameApplications([]);
     // A test that never ran tells it, with no date of a last execution.
-    assert.match(text, /^Tests 4 tests dans le dépôt 4 tests Tous 4/);
+    assert.match(text, /^Tests 4 tests dans le dépôt 4 tests Tous les tests customer-management Policy Management Vues Échoués Réussis Tous 4/);
     // A phone reads the facts of a test under its title, with its domain; a wider screen beside it, its domain and functionality under it.
     assert.match(
       text,
@@ -71,14 +71,19 @@ describe("the tests of the repository", () => {
   });
 
   it("narrows the tests to a level and to the words of a search, which the address keeps, and says when none matches", () => {
-    // Each test leads to its screen, by its path.
+    // Each test opens its preview beside the list, by its path, keeping the filters.
     assert.deepEqual(
-      linksOf(screen("#/tests?q=detail")).filter((link) => link.startsWith("#/tests/view")),
-      ["#/tests/view?path=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy-detail%2Fpolicy-detail-nominal.spec.ts"],
+      linksOf(screen("#/tests?q=detail")).filter((link) => link.includes("test=")),
+      ["#/tests?test=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy-detail%2Fpolicy-detail-nominal.spec.ts&q=detail"],
     );
     assert.deepEqual(
-      linksOf(screen("#/tests?q=policy")).filter((link) => !link.startsWith("#/tests/view")),
+      linksOf(screen("#/tests?q=policy")).filter((link) => !link.includes("test=")),
       [
+        "#/tests",
+        "#/tests?app=customer-management",
+        "#/tests?app=policy-management",
+        "#/tests?outcome=failed",
+        "#/tests?outcome=passed",
         "#/tests?q=policy",
         "#/tests?outcome=failed&q=policy",
         "#/tests?outcome=passed&q=policy",
@@ -116,7 +121,7 @@ describe("the tests of the repository", () => {
     // The last execution tells when, and against what: in a sentence from a tablet, in short on a phone.
     assert.match(
       text,
-      /^Tests 4 tests dans le dépôt · dernière exécution le 27 nov\. à \d\d:42, en local 4 tests · joués le 27 nov\. à \d\d:42 · local Tous 4 Échoués 1 Réussis 2 /,
+      /^Tests 4 tests dans le dépôt · dernière exécution le 27 nov\. à \d\d:42, en local 4 tests · joués le 27 nov\. à \d\d:42 · local Tous les tests 1 1 test échoué customer-management policy-management 1 1 test échoué Vues Échoués 1 1 test échoué Réussis Tous 4 Échoués 1 Réussis 2 /,
     );
     assert.match(text, /Customer Management answers Vérification rapide · 1 étape Vérification rapide 1 étape Réussi · \d\d:40 /);
     // A failure tells its step from a tablet, and on a phone what was expected and received; its group counts it.
@@ -127,7 +132,7 @@ describe("the tests of the repository", () => {
     assert.match(text, /Compare the edit form of a policy .* Instable · \d\d:41 /);
     assert.match(
       html,
-      /<a class="row tests-row failed" href="#\/tests\/view\?path=[^"]+policy-detail[^"]+"><span class="tests-mark failed" role="img" aria-label="Échoué">/,
+      /<a class="row tests-row failed" href="#\/tests\?test=[^"]+policy-detail[^"]+"><span class="tests-mark failed" role="img" aria-label="Échoué">/,
     );
     assert.match(html, /<span class="tests-mark flaky" role="img" aria-label="Instable">/);
     assert.match(html, /<span class="tests-mark never" role="img" aria-label="Pas encore exécuté"><\/span>/);
@@ -270,5 +275,43 @@ describe("the tests of the repository", () => {
       ),
       /Tout rejouer/,
     );
+  });
+});
+
+describe("the panes of the screen of the tests", () => {
+  it("tree the applications, the one chosen unfolded on its domains with their failures, then the views", () => {
+    const html = screen("#/tests?app=policy-management&domain=policies", { tests: TESTS }, VERDICTS);
+    assert.match(
+      textOf(html),
+      /Tous les tests 1 1 test échoué customer-management policy-management 1 1 test échoué policies 1 1 test échoué Vues Échoués 1 1 test échoué Réussis /,
+    );
+    assert.match(html, /<a class="tests-nav-entry nested" href="#\/tests\?app=policy-management&amp;domain=policies" aria-current="page">/);
+    assert.match(html, /<a class="tests-nav-entry" href="#\/tests\?app=policy-management">/);
+    // Within an application the list groups the tests by their domain, and keeps to that domain.
+    assert.doesNotMatch(textOf(html), /Customer Management answers/);
+    assert.match(textOf(html), /Grouper par Application Domaine Niveau .* policies 2 tests/);
+    assert.match(screen("#/tests?app=policy-management&group=application"), /<option value="application" selected="">/);
+    assert.match(screen("#/tests?outcome=passed"), /<a class="tests-nav-entry" href="#\/tests\?outcome=passed" aria-current="page">/);
+    assert.match(screen("#/tests"), /<a class="tests-nav-entry" href="#\/tests" aria-current="page">/);
+  });
+
+  it("previews the test chosen beside the list: what came of it, why it failed, its page, and what it checks, the step it failed at marked", () => {
+    const failed = screen(`#/tests?test=${encodeURIComponent(TESTS[1]!.path)}`, { tests: TESTS }, VERDICTS);
+    assert.match(failed, /<div class="tests-layout previewing">/);
+    assert.match(failed, /<a class="row tests-row failed" href="[^"]+" aria-current="true">/);
+    const preview = failed.slice(failed.indexOf('<aside class="tests-preview"'));
+    assert.match(
+      textOf(preview),
+      /^Échoué Display the detail of a policy policy-management · Fonctionnel Échoué attendu hidden, obtenu visible Ouvrir la fiche Ce que vérifie le test 1 .* Échec à cette étape 2 /,
+    );
+    assert.match(preview, /<a class="btn ghost sm tests-preview-close" href="#\/tests" aria-label="Fermer le test">/);
+    assert.match(preview, /<a class="btn primary" href="#\/tests\/view\?path=/);
+    const passed = textOf(screen(`#/tests?test=${encodeURIComponent(TESTS[0]!.path)}`, { tests: TESTS }, VERDICTS));
+    assert.match(passed, /Réussi Customer Management answers customer-management · Vérification rapide Ouvrir la fiche/);
+    assert.match(
+      textOf(screen(`#/tests?test=${encodeURIComponent(TESTS[3]!.path)}`)),
+      /Pas encore exécuté A test by hand Ouvrir la fiche Ce que vérifie le test$/,
+    );
+    assert.doesNotMatch(screen("#/tests?test=nowhere.spec.ts"), /tests-preview|previewing/);
   });
 });

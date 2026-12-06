@@ -54,8 +54,8 @@
     "counts": {
       "review_one": "{{count}} test to review",
       "review_other": "{{count}} tests to review",
-      "tests_one": "{{count}} test failing",
-      "tests_other": "{{count}} tests failing"
+      "tests_one": "{{count}} test failed",
+      "tests_other": "{{count}} tests failed"
     }
   },
   "console": {
@@ -1101,7 +1101,19 @@
     "failedOf_one": "{{count}} failure of {{total}}",
     "failedOf_other": "{{count}} failures of {{total}}",
     "more_one": "Show the other one",
-    "more_other": "Show the {{count}} others"
+    "more_other": "Show the {{count}} others",
+    "pane": {
+      "tree": "Applications and domains",
+      "allTests": "All tests",
+      "views": "Views",
+      "failing": "Failed",
+      "passing": "Passed",
+      "preview": "Test chosen",
+      "openTest": "Open its page",
+      "closePreview": "Close the test",
+      "whatItChecks": "What the test checks",
+      "failedStep": "Failed at this step"
+    }
   },
   "review": {
     "title": "To review",

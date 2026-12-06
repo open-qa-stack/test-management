@@ -715,7 +715,7 @@
   /* In the card of the filters, the fields and the chips stand as high as a control a finger presses. */
   .tests-toolbar :is(input, select),
   .tests-toolbar .chip {
-    min-height: calc(var(--space-8) + var(--space-3));
+    min-height: max(var(--tap), var(--space-8));
   }
 
   .tests-grouping select {
@@ -742,5 +742,207 @@
 
   span.tests-row-facts {
     display: flex;
+  }
+}
+
+/*
+ * The screen of the tests in three panes from a desktop: the tree of the applications at the left, the list in the
+ * middle, the preview of the test chosen at the right. On a narrower screen the tree waits, and the preview covers
+ * the list until it is closed.
+ */
+.tests-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-turn);
+}
+
+.tests-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-turn);
+  min-width: 0;
+}
+
+.tests-nav {
+  display: none;
+}
+
+.tests-row[aria-current="true"] {
+  background: var(--primary-faint);
+  box-shadow: inset var(--stroke) 0 0 var(--primary);
+}
+
+.tests-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding: var(--space-4) var(--gutter) var(--space-8);
+  background: var(--surface);
+}
+
+.tests-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tests-preview-title {
+  margin: 0;
+  font-size: var(--type-heading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-heading);
+}
+
+.tests-preview p {
+  margin: 0;
+}
+
+.tests-preview-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-line);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--ko-faint);
+  box-shadow: inset 0 0 0 var(--hairline) var(--ko-line);
+  color: var(--ko);
+  overflow-wrap: anywhere;
+}
+
+.tests-preview > .btn {
+  align-self: flex-start;
+}
+
+.tests-preview-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tests-preview-steps li {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.tests-preview-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+}
+
+.tests-preview-steps li.failed .tests-preview-number {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.tests-preview-here {
+  display: block;
+  color: var(--ko);
+}
+
+@media (min-width: 1100px) {
+  .tests-layout {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .tests-layout.previewing {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr) minmax(0, calc(var(--sidebar) * 1.5));
+  }
+
+  /* Beside a preview the list keeps to what a row says first, its facts under its title, the levels and the types in their panel. */
+  .previewing span.tests-row-facts,
+  .previewing .tests-levels-row {
+    display: none;
+  }
+
+  .previewing .tests-row div.tests-narrow {
+    display: block;
+  }
+
+  .previewing .tests-filter-open {
+    display: inline-flex;
+  }
+
+  /* The tree stands in sight at the left while the list scrolls. */
+  .tests-nav {
+    position: sticky;
+    top: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--hairline);
+  }
+
+  .tests-nav .grp {
+    margin: 0;
+  }
+
+  .tests-nav-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--space-8);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--text-2);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .tests-nav-entry.nested {
+    padding-left: var(--space-8);
+    font-weight: var(--weight-regular);
+  }
+
+  .tests-nav-entry:hover {
+    background: var(--line-soft);
+    color: var(--text);
+  }
+
+  .tests-nav-entry[aria-current="page"] {
+    background: var(--primary-soft);
+    color: var(--text);
+    font-weight: var(--weight-strong);
+  }
+
+  .tests-nav-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The preview of the test chosen stands at the right of the list, as a card that stays in sight while the list scrolls. */
+  .tests-preview {
+    position: sticky;
+    top: var(--space-4);
+    inset: auto;
+    z-index: auto;
+    max-height: calc(100dvh - 2 * var(--space-4));
+    padding: var(--space-5);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--elevation-rest);
+  }
+
+  .tests-preview-close {
+    visibility: hidden;
   }
 }
