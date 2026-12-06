@@ -28,6 +28,38 @@ export function Status({ tone, children }: StatusProps): ReactNode {
   return <span className={`oq-status oq-tone-${tone}`}>{children}</span>;
 }
 
+/** What the icon of an outcome needs. */
+export interface OutcomeIconProps {
+  readonly outcome: Outcome;
+  /** Its side, in pixels: the size of a badge, of a line or of a step. */
+  readonly size?: 12 | 13 | 16 | 18;
+  /** What it says, which assistive technologies read; none when the words beside it say it already. */
+  readonly label?: string;
+}
+
+/**
+ * The icon of an outcome, in its colour: a failure is a filled disc, which stands out of a list, the others an
+ * outline.
+ *
+ * @param props - The outcome, the size and the words.
+ * @returns The icon.
+ */
+export function OutcomeIcon({ outcome, size = 16, label }: OutcomeIconProps): ReactNode {
+  const named = label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label };
+  return (
+    <span className={`oq-outcome-icon oq-outcome-icon-${OUTCOME_TONES[outcome]}`} {...named}>
+      {outcome === "failed" ? (
+        <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9 9l6 6M15 9l-6 6" />
+        </svg>
+      ) : (
+        <Icon name={outcome} size={size} />
+      )}
+    </span>
+  );
+}
+
 /** What the outcome of a test needs. */
 export interface OutcomeBadgeProps {
   /** The outcome. */
@@ -45,7 +77,7 @@ export interface OutcomeBadgeProps {
 export function OutcomeBadge({ outcome, children }: OutcomeBadgeProps): ReactNode {
   return (
     <span className={`oq-status oq-status-outcome oq-tone-${OUTCOME_TONES[outcome]}`}>
-      <Icon name={outcome} size={12} />
+      <OutcomeIcon outcome={outcome} size={13} />
       {children}
     </span>
   );
@@ -67,6 +99,25 @@ export interface TagProps {
  */
 export function Tag({ children, code = false }: TagProps): ReactNode {
   return <span className={code ? "oq-tag oq-tag-code" : "oq-tag"}>{children}</span>;
+}
+
+/** What a label of a category needs. */
+export interface CategoryLabelProps {
+  /** The category, one of the six an application takes its colour from. */
+  readonly category: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Its words, such as the name of the application. */
+  readonly children: ReactNode;
+}
+
+/**
+ * The name of what belongs to a category, such as the application of a test, led by a square of the colour of the
+ * category: lighter than a monogram, for a line of a list.
+ *
+ * @param props - The category and the words.
+ * @returns The label.
+ */
+export function CategoryLabel({ category, children }: CategoryLabelProps): ReactNode {
+  return <span className={`oq-category-label oq-category-label-${category}`}>{children}</span>;
 }
 
 /** What a count needs. */

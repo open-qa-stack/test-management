@@ -106,6 +106,12 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("navigation / Segments"), /name="group" checked="" value="apps"/);
   });
 
+  it("narrows a list further with lists drawn as filters, after a rule, named for assistive technologies", () => {
+    const row = storyHtml("navigation / FilterRowWithLists");
+    assert.match(row, /<span class="oq-filters-rule" aria-hidden="true"><\/span><span class="oq-filter oq-filter-select"><select aria-label="Origine">/);
+    assert.match(row, /<option value="" selected="">Toutes les origines<\/option>/);
+  });
+
   it("leads a figure or a row to what it counts", () => {
     assert.match(storyHtml("figures / Linked"), /^<a class="oq-stat oq-stat-link" href="#\/failed" aria-current="true">/);
     assert.match(storyHtml("figures / Plain"), /^<div class="oq-stat">/);
@@ -128,6 +134,27 @@ describe("the figures", () => {
     assert.doesNotMatch(bars.split("</span></span>")[0]!, /oq-outcome-bar-none/);
     assert.match(storyHtml("figures / Progresses"), /aria-valuenow="35"/);
     assert.match(storyHtml("figures / Progresses"), /oq-progress-running/);
+  });
+
+  it("fill the icon of a failure, and name an icon alone for assistive technologies", () => {
+    const icons = storyHtml("status / OutcomeIcons");
+    assert.match(
+      icons,
+      /<span class="oq-outcome-icon oq-outcome-icon-ko" role="img" aria-label="Échec"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle/,
+    );
+    assert.match(icons, /<span class="oq-outcome-icon oq-outcome-icon-ok" role="img" aria-label="Réussi"><svg/);
+    assert.match(storyHtml("status / Outcomes"), /<span class="oq-outcome-icon oq-outcome-icon-ko" aria-hidden="true">/);
+  });
+
+  it("lead the name of what belongs to a category with the colour of the category", () => {
+    assert.match(storyHtml("status / Categories"), /<span class="oq-category-label oq-category-label-3">Policy Management<\/span>/);
+  });
+
+  it("set a score large, with what it counts after it", () => {
+    assert.equal(
+      storyHtml("figures / Scores"),
+      '<span class="oq-score"><span class="oq-score-value">31</span><span class="oq-score-note">/ 34 réussis</span></span>',
+    );
   });
 });
 

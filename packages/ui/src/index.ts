@@ -6,11 +6,23 @@ export { Mark, Monogram, type MarkProps, type MarkState, type MonogramProps } fr
 export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./components/button.tsx";
 export { Card, Overline, type CardProps } from "./components/card.tsx";
 export { Checkbox, Field, RadioCard, Select, TextArea, TextInput, type Choice, type FieldProps } from "./components/field.tsx";
-export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from "./components/figures.tsx";
-export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./components/navigation.tsx";
+export { OutcomeBar, Progress, Score, Stat, type OutcomeBarProps, type ScoreProps, type StatProps } from "./components/figures.tsx";
+export { FilterSelect, Filters, Segmented, Steps, Tabs, type FilterItem, type FilterSelectProps, type Step } from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
-export { Count, Kbd, OutcomeBadge, Status, Tag, type Outcome, type StatusTone } from "./components/status.tsx";
+export {
+  CategoryLabel,
+  Count,
+  Kbd,
+  OutcomeBadge,
+  OutcomeIcon,
+  Status,
+  Tag,
+  type CategoryLabelProps,
+  type Outcome,
+  type OutcomeIconProps,
+  type StatusTone,
+} from "./components/status.tsx";
 
 // Patterns: the arrangements of components that recur from screen to screen.
 export { EmbeddedView, type EmbeddedViewProps } from "./patterns/embedded-view.tsx";

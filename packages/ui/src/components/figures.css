@@ -38,6 +38,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+.oq-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5);
+}
+
+.oq-score-value {
+  font-size: var(--type-title);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.oq-score-note {
+  color: var(--text-3);
+}
+
 .oq-outcome-bar {
   display: flex;
   gap: var(--hairline);

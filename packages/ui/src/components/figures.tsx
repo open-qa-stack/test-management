@@ -36,6 +36,30 @@ export function Stat({ label, value, note, tone, href, current = false }: StatPr
   );
 }
 
+/** What a score needs. */
+export interface ScoreProps {
+  /** The figure, such as how many tests passed. */
+  readonly value: ReactNode;
+  /** What it counts, out of what, after it in a lighter text, such as “/ 34 passed”. */
+  readonly note: ReactNode;
+}
+
+/**
+ * A figure that sums up a set at a glance, large, with what it counts after it on the same line, such as the tests of
+ * an execution that passed.
+ *
+ * @param props - The figure and what it counts.
+ * @returns The score.
+ */
+export function Score({ value, note }: ScoreProps): ReactNode {
+  return (
+    <span className="oq-score">
+      <span className="oq-score-value">{value}</span>
+      <span className="oq-score-note">{note}</span>
+    </span>
+  );
+}
+
 /** What a bar of outcomes needs. */
 export interface OutcomeBarProps {
   readonly passed: number;

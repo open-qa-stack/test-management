@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "../foundations/icon.tsx";
 
 /** A filter of a list, which is an address: choosing it leads there. */
 export interface FilterItem {
@@ -15,6 +16,8 @@ export interface FiltersProps {
   readonly items: readonly FilterItem[];
   /** What the filters choose, for assistive technologies. */
   readonly label: string;
+  /** What narrows the list further, after a rule: lists of choices drawn as filters. */
+  readonly children?: ReactNode;
 }
 
 /**
@@ -24,7 +27,7 @@ export interface FiltersProps {
  * @param props - The filters and what they choose.
  * @returns The filters.
  */
-export function Filters({ items, label }: FiltersProps): ReactNode {
+export function Filters({ items, label, children }: FiltersProps): ReactNode {
   return (
     <nav className="oq-filters" aria-label={label}>
       {items.map(({ label: name, count, href, current = false }, rank) => (
@@ -33,7 +36,47 @@ export function Filters({ items, label }: FiltersProps): ReactNode {
           {count !== undefined && <span className="oq-filter-count">{count}</span>}
         </a>
       ))}
+      {children !== undefined && (
+        <>
+          <span className="oq-filters-rule" aria-hidden="true" />
+          {children}
+        </>
+      )}
     </nav>
+  );
+}
+
+/** What a filter that chooses among many needs. */
+export interface FilterSelectProps {
+  /** What it chooses, for assistive technologies, as its first choice already says it to the eye. */
+  readonly label: string;
+  /** Its choices, the first one keeping every item. */
+  readonly choices: readonly { readonly value: string; readonly label: string }[];
+  /** The choice in force. */
+  readonly value: string;
+  /** What choosing does. */
+  readonly onChange: (value: string) => void;
+}
+
+/**
+ * A filter that chooses among more values than a row holds, such as an origin or a period: the native list of the
+ * browser, drawn as a filter that names its choice and ends on a chevron.
+ *
+ * @param props - What it chooses, its choices, the one in force and what choosing does.
+ * @returns The filter.
+ */
+export function FilterSelect({ label, choices, value, onChange }: FilterSelectProps): ReactNode {
+  return (
+    <span className="oq-filter oq-filter-select">
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.currentTarget.value)}>
+        {choices.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevron" size={12} />
+    </span>
   );
 }
 

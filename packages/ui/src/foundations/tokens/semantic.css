@@ -93,7 +93,9 @@
   --space-1: var(--size-1);
   --space-1-5: var(--size-1-5);
   --space-2: var(--size-2);
+  --space-2-5: var(--size-2-5);
   --space-3: var(--size-3);
+  --space-3-5: var(--size-3-5);
   --space-4: var(--size-4);
   --space-5: var(--size-5);
   --space-6: var(--size-6);
@@ -122,6 +124,8 @@
   --picture-sm: var(--size-5);
   /* The height of a tab, which stays as high as a finger at every width. */
   --tab: var(--size-11);
+  /* The height of a filter of a list: as high as a finger, and lower where a pointer is precise. */
+  --chip: max(var(--tap), var(--size-7-5));
   /* The sides of the mark and of a monogram, at each of their sizes. */
   --mark-sm: var(--size-5);
   --mark-md: var(--size-6);
@@ -141,6 +145,8 @@
   --column-narrow: 760px;
   --column-narrow: 768px;
   --drawer: clamp(420px, 38vw, 560px);
+  /* The column of the figures of a card, at the right of what it tells. */
+  --column-score: 300px;
   --measure: 64ch;
   --measure-wide: 96ch;
 

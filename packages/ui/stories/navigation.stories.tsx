@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Filters, Segmented, Steps, Tabs } from "../src/index.ts";
+import { FilterSelect, Filters, Segmented, Steps, Tabs } from "../src/index.ts";
 
 const meta = {
   title: "Components/Navigation",
@@ -19,6 +19,23 @@ type Story = StoryObj<typeof meta>;
 
 /** The filters of a list: each an address, the one in force filled with ink. */
 export const FilterRow: Story = {};
+
+/** Filters, then lists that narrow further, after a rule, each drawn as a filter that names its choice. */
+export const FilterRowWithLists: Story = {
+  render: (args) => (
+    <Filters {...args}>
+      <FilterSelect
+        label="Origine"
+        value=""
+        onChange={() => undefined}
+        choices={[
+          { value: "", label: "Toutes les origines" },
+          { value: "design", label: "Session de l’agent" },
+        ]}
+      />
+    </Filters>
+  ),
+};
 
 /** The views of a page. */
 export const TabRow: StoryObj<typeof Tabs> = {
