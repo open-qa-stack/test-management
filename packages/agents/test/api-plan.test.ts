@@ -31,6 +31,7 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
   "POST /customers": { status: 201, body: { customerId: "c2", status: "NEW" } },
   "PATCH /customers/c2": { status: 200, body: { customerId: "c2", status: "ACTIVE" } },
   "PATCH /customers/c1": { status: 200, body: { customerId: "c1", status: "ACTIVE" } },
+  "PATCH /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "DELETE /customers/c2": { status: 204, body: null },
   "PUT /orders/o1": { status: 200, body: { orderId: "o1" } },
   "DELETE /orders/o1": { status: 204, body: null },
@@ -265,6 +266,16 @@ describe("the data a scenario of an API writes", () => {
     assert.deepEqual(codes(await told([step([1], 200, [{ path: "name", value: "Ada" }])], { operation: { method: "GET", path: "/customers/{id}" } })), [
       "API-EFFECT",
     ]);
+  });
+
+  it("takes a call the API refused for one that writes nothing", async () => {
+    const { proposal } = await called({ method: "PATCH", path: "/customers/zz", body: { status: "ACTIVE" } });
+    const refusal = step([1], 404, [{ path: "message", value: "No customer zz" }]);
+    const read = await submitted(
+      proposal,
+      scenario({ effect: "read", case: "negative", operation: { method: "PATCH", path: "/customers/{id}" }, steps: [refusal] }),
+    );
+    assert.deepEqual(codes(read), []);
   });
 
   it("refuses a change of a record the scenario did not create, naming the call that would", async () => {
