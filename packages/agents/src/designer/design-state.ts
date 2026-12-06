@@ -1,3 +1,4 @@
+import type { CleanupTrial } from "@open-qa-stack/tools";
 import type { KnowledgeBaseModel, KnowledgeBaseRun, Verdict } from "@open-qa-stack/domain";
 import type { ErrorClass } from "./run-failure.ts";
 
@@ -127,8 +128,25 @@ export interface DesignedTest {
   readonly blocks?: readonly string[];
   /** The blocks its design created for it, written with it in the blocks folder of their application, each with why. */
   readonly createdBlocks?: readonly CreatedBlock[];
+  /**
+   * The SQL its agent proposed to remove what the test creates, with what it did in a transaction rolled back: it runs
+   * for real only once a person approved it.
+   */
+  readonly cleanup?: ProposedCleanup;
   /** The code of the check the harness closed its scenario on, when it did: the gate that refused it five times, `TEST-STOP` when none of its runs gave a verdict, `SESSION-END` when its session ended first. */
   readonly closedBy?: string;
+}
+
+/** The SQL that removes what a test creates in a database, as its agent proposed it. */
+export interface ProposedCleanup {
+  /** The database, by the identifier of its knowledge source. */
+  readonly source: string;
+  /** The statements, in order: each a DELETE or an UPDATE kept to rows by a WHERE. */
+  readonly statements: readonly string[];
+  /** What they did when tried in a transaction rolled back. */
+  readonly trial: CleanupTrial;
+  /** When they were tried. */
+  readonly at: string;
 }
 
 /** How the tests that use the blocks a design changed went when they ran again, with no agent, once it was over. */

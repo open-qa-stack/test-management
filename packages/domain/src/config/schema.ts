@@ -306,7 +306,16 @@ export const configSchema = {
           type: "object",
           additionalProperties: false,
           required: ["id", "type", "connectionStringEnv"],
-          properties: { ...knowledgeCommon, type: { const: "postgresql" }, connectionStringEnv: envVar },
+          properties: {
+            ...knowledgeCommon,
+            type: { const: "postgresql" },
+            connectionStringEnv: envVar,
+            writes: {
+              enum: ["none", "cleanup"],
+              description:
+                "What the agents may write in the database: nothing (the default), or cleanup: the agent that writes a test may propose the SQL that removes what its test created, which it tries in a transaction rolled back; the SQL runs for real only once a person approved it.",
+            },
+          },
         },
         {
           type: "object",

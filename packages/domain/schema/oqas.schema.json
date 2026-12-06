@@ -919,6 +919,13 @@
               "type": "string",
               "pattern": "^[A-Z_][A-Z0-9_]*$",
               "description": "Name of an environment variable. The value itself is never written in the file."
+            },
+            "writes": {
+              "enum": [
+                "none",
+                "cleanup"
+              ],
+              "description": "What the agents may write in the database: nothing (the default), or cleanup: the agent that writes a test may propose the SQL that removes what its test created, which it tries in a transaction rolled back; the SQL runs for real only once a person approved it."
             }
           }
         },

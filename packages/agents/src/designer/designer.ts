@@ -39,7 +39,8 @@ import {
   testFolders,
   type SharedBrowserReader,
 } from "@open-qa-stack/domain";
-import { blockSources, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
+import { blockSources, CleanupTransaction, PlaywrightReference, playwrightTools, type BrowserAccess } from "@open-qa-stack/tools";
+import { CleanupTrials, type CleanupDatabase } from "./cleanup-trials.ts";
 import { agentMemory } from "../common/agent-memory.ts";
 import { sharedBrowserTool } from "../common/shared-browser-tool.ts";
 import { runAgentTask, taskEnd, taskLimits, type AgentTask } from "../common/agent-task.ts";
@@ -183,6 +184,8 @@ export interface DesignerOptions {
   readonly now?: () => Date;
   /** Gives the identifier of each new test, written as its tag `@oqas-id-…`; a random UUID by default. */
   readonly newId?: () => string;
+  /** Reaches a database a cleanup is tried on, from its connection string; PostgreSQL itself by default. */
+  readonly cleanupDatabase?: (connectionString: () => string) => CleanupDatabase;
   /** How tests that passed alone failed when the whole suite ran, by their path: the agent that repairs one is told it. None by default. */
   readonly suiteFailures?: ReadonlyMap<string, string>;
 }
@@ -300,6 +303,28 @@ export class Designer {
    * @returns The branch and the tests written, if any, and the journal.
    * @throws Error when a session cannot be opened, a file cannot be written, or git refuses the branch or the commit.
    */
+  /**
+   * The trials of cleanups in the databases the configuration lets the agents clean, `writes: "cleanup"`: each reached
+   * by the variable of its connection string, read when a trial runs.
+   */
+  #cleanups(sources: readonly Knowledge[], env: Readonly<Record<string, string | undefined>>, journal: Journal, now: () => Date): CleanupTrials {
+    const reach = this.options.cleanupDatabase ?? ((connectionString: () => string) => new CleanupTransaction(connectionString));
+    const databases = new Map<string, CleanupDatabase>();
+    for (const source of sources)
+      if (source.type === "postgresql" && source.writes === "cleanup") {
+        const variable = source.connectionStringEnv;
+        databases.set(
+          source.id,
+          reach(() => {
+            const value = env[variable];
+            if (value === undefined || value === "") throw new Error(`Environment variable ${variable} is not set.`);
+            return value;
+          }),
+        );
+      }
+    return new CleanupTrials(databases, journal, now);
+  }
+
   /** The tool the agents read again the browser the session was asked from, when it was. */
   #sharedBrowser(): ToolDefinition[] {
     const { sharedBrowser } = this.options;
@@ -625,6 +650,7 @@ export class Designer {
           now,
           ...(repaired === undefined ? {} : { repairs: repaired }),
           ...(this.options.newId === undefined ? {} : { newId: this.options.newId }),
+          cleanups: this.#cleanups(readable, env, journal, now),
         },
         journal,
         planned,
@@ -655,6 +681,8 @@ export class Designer {
           ...playwright,
           questions.tool("writer", `The test of the scenario "${scenario.title}".`),
           proposals.trialTool(),
+          // A test that writes may come with the SQL that removes what it creates, tried and kept for a person to approve.
+          ...(scenario.effect === "read" ? [] : [proposals.cleanupTool()].filter((tool) => tool !== undefined)),
           proposals.tool(),
         ];
         const request = writeRequest(

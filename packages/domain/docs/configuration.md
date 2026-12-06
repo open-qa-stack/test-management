@@ -153,6 +153,7 @@ Every knowledge source has an `id`, a `type`, the keys its type requires, and it
 | `path` | path, for `openapi`, `document`, `source-code` and `logs` | see type | `"contracts/policy-management.json"`, `"specs/quotes.md"`, `"../policy-management"` |
 | `stored` | `true`, for `document`; exactly one of `path` and `stored` | see type | `true` |
 | `connectionStringEnv` | variable, for `postgresql` | see type | `"POLICY_MANAGEMENT_DB_URL"` |
+| `writes` | `none` or `cleanup`, for `postgresql`: whether the agents may try the SQL that removes what a test writes, see [the cleanup of a test](../../agents/docs/designer.md#the-cleanup-of-a-test-that-writes) | no, `none` by default | `"cleanup"` |
 | `commands` | `none`, `git` or `shell`, for `source-code` | no, `git` by default | `"none"` |
 | `container` | container name, for `logs`; exactly one of `path` and `container` | see type | `"policy-management-backend"` |
 | `engine` | `podman` or `docker`, for `logs` with a `container` | with `container` | `"podman"` |
