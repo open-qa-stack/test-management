@@ -94,7 +94,7 @@ describe("the blocks of the test repository", () => {
       text,
       /Request a quote Identifiant : 0b6f4c1e Bloc de customer-self-service apps\/customer-self-service\/blocks\/quotes\.ts Fills the form of a quote and sends it\. Fonction requestQuote Entrées type: "car" \| "home" Pré-requis Aucun : aucun test ni parcours ne lui donne la sortie d’un autre bloc\. Lu dans les tests et les parcours qui l’appellent : un pré-requis arrive toujours par une entrée\. Sortie string Appel requestQuote\(page: Page, type: "car" \| "home"\) => Promise<string> État Réussi Ce que fait le bloc · 3 étapes Open the form Choose the type Send it/,
     );
-    assert.match(html, /<p class="small muted" title="0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10">/);
+    assert.match(html, /<p class="side-panel-hint"><span title="0b6f4c1e-8a7d-4a43-9b0e-2f1d7c5e9a10">Identifiant : 0b6f4c1e<\/span><\/p>/);
     assert.match(
       text,
       /Utilisé par 3 test\(s\) · 1 parcours .*a\.spec\.ts .*b\.spec\.ts .*c\.spec\.ts voir l’autre journeys\/quote-to-policy\.spec\.ts Modifier ce bloc relance 3 test\(s\) et 1 parcours\. .* Code du bloc export function requestQuote/,

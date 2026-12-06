@@ -48,15 +48,6 @@ export function ConfigurationPage({ project, route, onSaved }: { readonly projec
     if (unset) sync.readRepository();
   }, [sync, unset]);
   if (state.view?.revision === undefined && draft !== undefined)
-    return (
-      <FirstUse
-        project={project}
-        state={state}
-        controls={controls}
-        step={FIRST_USE_STEPS[step]!}
-        onBack={() => setStep(step - 1)}
-        onNext={() => setStep(step + 1)}
-      />
-    );
+    return <FirstUse state={state} controls={controls} step={FIRST_USE_STEPS[step]!} onBack={() => setStep(step - 1)} onNext={() => setStep(step + 1)} />;
   return <ConfigurationScreen project={project} route={route} state={state} controls={edit} prompts={prompts} rules={rules} />;
 }

@@ -285,23 +285,121 @@
   color: var(--text-2);
 }
 
+/* The setting up stands alone: the navigation of the console is not shown until the project exists. */
+.shell:has(.first-use) > :is(.top, .shell-sidebar, .tabs) {
+  display: none;
+}
+
+.shell:has(.first-use) {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell:has(.first-use) > .shell-page {
+  flex: 1;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A column at the centre of the window: the product, the steps, the card of the step, what moves between them. */
+.first-use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(100%, var(--column-narrow));
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter);
+}
+
+.first-use-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.first-use-brand > span {
+  display: grid;
+}
+
+.first-use-brand b {
+  font-size: var(--type-heading);
+}
+
+/* Each step a bar over its name, coloured up to the step the person is at. */
 .first-use-steps {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-4);
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--text-3);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+}
+
+.first-use-steps li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.first-use-steps li::before {
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  content: "";
+}
+
+.first-use-steps li.done {
+  color: var(--text);
+}
+
+.first-use-steps li.done::before {
+  background: var(--primary);
 }
 
 .first-use-steps [aria-current="step"] {
-  color: var(--text);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
+}
+
+.first-use-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-7);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+}
+
+.first-use-card h1 {
+  margin: 0;
 }
 
 .first-use-lead {
   max-width: 60ch;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.first-use-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.first-use-actions .btn.primary {
+  margin-left: auto;
+}
+
+.first-use-note {
+  margin: 0;
+  text-align: center;
 }
 
 .first-use-summary {
@@ -745,4 +843,63 @@
     min-height: max(var(--tap), var(--control));
     font-weight: var(--weight-medium);
   }
+}
+
+/* A form in a sheet, as an application or a source being added: its parts read as sections of the sheet, not as cards
+   in it, and what saves it stays at its foot while the person scrolls. */
+.form-sheet .config-form > .card {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.form-sheet .config-form > .card > .hd {
+  padding: 0 0 var(--space-2);
+  border-bottom: 0;
+}
+
+.form-sheet .config-form > .card > .config-body {
+  padding: 0;
+}
+
+.form-sheet .config-form > .card .row {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.form-sheet .config-form > .save-bar {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-3-5) var(--space-5);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--surface);
+  justify-content: flex-end;
+}
+
+.application-drop {
+  align-self: flex-start;
+}
+
+/* The application at the head of its sheet: its mark, its name over what it exposes. */
+.application-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.application-sheet-head > span {
+  display: grid;
+}
+
+/* The kinds of source to choose from in the sheet that adds one, two to a row. */
+.form-sheet .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-sheet .tile {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3-5);
 }

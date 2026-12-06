@@ -256,7 +256,7 @@ function Screen(props: ConsoleProps): ReactNode {
     case "more":
       return <MorePage project={name} />;
     case "journey":
-      return <JourneyPage key={shown.path} project={name} path={shown.path} route={route} />;
+      return <JourneyPage key={shown.path} path={shown.path} route={route} />;
     case "test":
       return <TestPage key={shown.path} project={name} path={shown.path} route={route} />;
     case "campaigns":

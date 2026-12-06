@@ -190,7 +190,7 @@ describe("the console", () => {
   it("shows a journey at its address, which reads it from the instance, and none without a path", () => {
     assert.match(
       pageOf(consoleAt("#/blocks/journey?path=journeys%2Fquote.spec.ts", { project: PROJECT })),
-      /^Blocs lakeside-tests \/ Blocs \/ journeys\/quote\.spec\.ts .* Lecture du parcours/,
+      /^Blocs Blocs \/ Parcours journeys\/quote\.spec\.ts .* Lecture du parcours/,
     );
     assert.equal(documentTitleOf({ route: at("#/blocks/journey?path=journeys%2Fquote.spec.ts") }), "Parcours · Open QA Stack");
     for (const hash of ["#/blocks/journey", "#/blocks/journey?path=", "#/blocks/journey/more"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/);
@@ -294,7 +294,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/applications/shop") }), "Applications · Open QA Stack");
     assert.match(
       pageOf(consoleAt("#/applications/shop", { project: PROJECT, onConfigured: () => undefined })),
-      /^Applications lakeside-tests \/ Applications \/ shop shop Lecture/,
+      /^Applications Lecture de la configuration .* shop Ce que les agents savent de l’application Lecture/,
     );
     assert.match(pageOf(consoleAt("#/applications/shop/more")), /Page introuvable/);
     // Told what reads the project again once a change is saved, the screen shows the same until one is.

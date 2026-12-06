@@ -71,14 +71,14 @@ describe("the knowledge of the project", () => {
       knowledgeAfter(INITIAL_KNOWLEDGE, { type: "read", view: none }),
       configurationAfter(INITIAL_CONFIGURATION, { type: "read", view: none, revisions: REVISIONS }),
     );
-    assert.deepEqual(linksOf(adding), [], "nothing more is offered while a source is added");
+    assert.deepEqual(linksOf(adding), ["#/knowledge?add=source", "#/knowledge"], "the sheet that adds a source closes back to the sources");
   });
 
-  it("offers each kind of source to add, then the source of the kind chosen, to fill in and save", () => {
+  it("offers each kind of source to add in a sheet over the sources, then the source of the kind chosen, to fill in and save", () => {
     const kinds = screen("#/knowledge?add=source");
     assert.match(
       textOf(kinds),
-      /Connaissances Les sources de chaque application, .* Ajouter une connaissance · choisissez ce que les agents liront Documentation de l’API La description .* Base de données La base .* Documents du dépôt Des spécifications .* Documents déposés Des fichiers .* Code Le code .* Journaux Les journaux /,
+      /Connaissances Les sources de chaque application, .* Ajouter une connaissance Ajouter une connaissance Ce qui aide les agents à comprendre l’application\. Type de source Documentation de l’API La description .* Base de données La base .* Documents du dépôt Des spécifications .* Documents déposés Des fichiers .* Code Le code .* Journaux Les journaux /,
     );
     for (const kind of ["openapi", "postgresql", "document", "stored", "source-code", "logs"])
       assert.match(kinds, new RegExp(`class="tile" data-add="/knowledge" data-item="${kind}"`), kind);
@@ -87,8 +87,9 @@ describe("the knowledge of the project", () => {
       pointer: "/knowledge",
       item: { id: "", type: "openapi", url: "", attachments: [{ application: "" }] },
     });
+    assert.match(kinds, /<dialog class="side-panel form-sheet" aria-labelledby="knowledge-add-title">/);
     const html = screen("#/knowledge?add=source", stateAfter(), added);
-    assert.match(textOf(html), /Connaissances Les sources de chaque application, .* Documentation de l’API Retirer Identifiant/);
+    assert.match(textOf(html), /Ajouter une connaissance Ce qui aide les agents à comprendre l’application\. Documentation de l’API Retirer Identifiant/);
     assert.match(html, /data-remove="\/knowledge\/8"/);
     assert.doesNotMatch(screen("#/knowledge?add=source", stateAfter(), INITIAL_CONFIGURATION), /data-add=/);
   });

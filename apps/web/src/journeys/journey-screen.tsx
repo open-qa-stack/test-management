@@ -1,10 +1,11 @@
-import { Status, type StatusTone } from "@open-qa-stack/ui";
+import { Status, Tag, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { ChainedBlock, ChainedRelay, InputSource, JourneyReading, LinkPassage, PassedLink } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
+import { ApplicationMark } from "../applications/application-mark.tsx";
 import { applicationName } from "../applications/application-names.ts";
 import { blocksHref } from "../blocks/blocks-paths.ts";
-import { executionsHref } from "../executions/executions-paths.ts";
+import { executionHref, executionsHref } from "../executions/executions-paths.ts";
 import { clockText, elapsedText, momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
@@ -25,8 +26,6 @@ export interface JourneyControls {
 
 /** What the screen of a journey is drawn from. */
 export interface JourneyScreenProps {
-  /** The name of the project. */
-  readonly project: string;
   /** The path of the journey, relative to the root of the test repository. */
   readonly path: string;
   /** Its title, as the catalogue of the tests gives it; its path until it does. */
@@ -59,23 +58,42 @@ function sourceText(source: InputSource): string {
   return "data" in source ? source.data : source.value;
 }
 
-/** A block of the chain: its number, its name, which opens it among the blocks, its application, its inputs and outputs, and how it ended. */
-function BlockItem({ block }: { readonly block: ChainedBlock & { readonly passage?: LinkPassage } }): ReactNode {
+/** The call of a block, as the code of the journey writes it: its name and the names of its inputs. */
+function CallLine({ block }: { readonly block: ChainedBlock }): ReactNode {
   return (
-    <li className="card journey-block">
+    <span className="mono small muted journey-call">
+      {block.name}({block.inputs.map(({ name }) => name).join(", ")})
+    </span>
+  );
+}
+
+/**
+ * A block of the chain: its number on the line that joins the steps, the mark of its application, its name, which opens
+ * it among the blocks, how it ended, its call, then where an input not given by a block comes from, and what it gives back.
+ */
+function BlockItem({ block }: { readonly block: ChainedBlock & { readonly passage?: LinkPassage } }): ReactNode {
+  // An input given by a block before is told among the data the journey passes on; the others say where they come from.
+  const written = block.inputs.filter(({ source }) => !("block" in source));
+  return (
+    <li className="journey-block">
       <span className="journey-number" aria-hidden="true">
         {block.number}
       </span>
       <div className="journey-block-body">
         <div className="journey-block-head">
+          <ApplicationMark id={block.application} size="sm" />
           <a href={blocksHref({ opened: { path: block.path, name: block.name } })}>
             <b>{block.title}</b>
           </a>
-          <Status tone="outline">{applicationName(block.application)}</Status>
+          <span className="oq-visually-hidden">{applicationName(block.application)}</span>
+          <span className="journey-state">
+            <Passage passage={block.passage} />
+          </span>
         </div>
-        {(block.inputs.length > 0 || block.outputs.length > 0) && (
+        <CallLine block={block} />
+        {(written.length > 0 || block.outputs.length > 0) && (
           <div className="journey-flows">
-            {block.inputs.map(({ name, source }) => (
+            {written.map(({ name, source }) => (
               <span key={name} className="chip mono">
                 {name} <span className="muted">← {sourceText(source)}</span>
               </span>
@@ -88,19 +106,17 @@ function BlockItem({ block }: { readonly block: ChainedBlock & { readonly passag
           </div>
         )}
       </div>
-      <span className="journey-state">
-        <Passage passage={block.passage} />
-      </span>
     </li>
   );
 }
 
-/** A relay between two blocks: what it checks, and how it ended. */
+/** A relay between two blocks, on the line that joins them: what it checks, and how it ended. */
 function RelayItem({ relay }: { readonly relay: ChainedRelay & { readonly passage?: LinkPassage } }): ReactNode {
   return (
     <li className="journey-relay">
-      <span className="small">
-        <span className="muted">{t("journey.relay")} ·</span> {applicationName(relay.from)} → {applicationName(relay.to)}
+      <span className="small journey-relay-name">
+        <Icon name="check" size={12} />
+        {t("journey.relay")} · {applicationName(relay.from)} → {applicationName(relay.to)}
       </span>
       <span className="journey-state">
         <Passage passage={relay.passage} />
@@ -115,13 +131,13 @@ function Chain({ chain, applications, path }: { readonly chain: readonly PassedL
   return (
     <section className="card journey-chain" aria-labelledby="journey-chain-title">
       <div className="journey-chain-head">
-        <h2 id="journey-chain-title">{t("journey.chain.title")}</h2>
-        <span className="small muted">
-          · {t("journey.chain.blocks", { count: blocks })} · {t("journey.chain.applications", { count: applications })} · {t("journey.chain.run")}
-        </span>
-        <a className="btn sm" href={hrefTo("/agent", { request: t("journey.askRequest", { path }) })}>
-          <Icon name="agent" size={12} /> {t("journey.ask")}
-        </a>
+        <div className="journey-chain-title">
+          <h2 id="journey-chain-title">{t("journey.chain.title")}</h2>
+          <span className="small muted">
+            {t("journey.chain.blocks", { count: blocks })} · {t("journey.chain.applications", { count: applications })}
+          </span>
+        </div>
+        <span className="small muted">{t("journey.chain.run")}</span>
         <a className="btn sm" href={hrefTo(JOURNEY_PATH, { path, panel: "add" })}>
           <Icon name="plus" size={12} /> {t("journey.addBlock")}
         </a>
@@ -143,7 +159,7 @@ function Chain({ chain, applications, path }: { readonly chain: readonly PassedL
   );
 }
 
-/** What the journey passes on: each data, with the block that gives it back, or the data of the test, and the blocks given it. */
+/** What the journey passes on: each data, over the block that gives it back, or the data of the test, and the blocks given it. */
 function Data({ journey }: { readonly journey: JourneyReading }): ReactNode {
   return (
     <section className="card" aria-labelledby="journey-data-title">
@@ -158,13 +174,47 @@ function Data({ journey }: { readonly journey: JourneyReading }): ReactNode {
       {journey.data.map(({ name, producer, readers }) => (
         <div className="row journey-data" key={`${producer ?? ""}:${name}`}>
           <span className="mono">{name}</span>
-          <span className="small muted grow">{producer === undefined ? t("journey.data.dataset") : t("journey.data.producer", { number: producer })}</span>
-          <span className="small muted">{t("journey.data.readers", { count: readers.length, list: readers.join(", ") })}</span>
+          <span className="small muted">
+            {producer === undefined ? t("journey.data.dataset") : t("journey.data.producer", { number: producer })} ·{" "}
+            {t("journey.data.readers", { count: readers.length, list: readers.join(", ") })}
+          </span>
         </div>
       ))}
       <div className="row">
         <span className="small muted">{t("journey.data.note")}</span>
       </div>
+    </section>
+  );
+}
+
+/** The tone and the word of each way the test of a journey ended. */
+const PASSAGE_TONES: Readonly<Record<NonNullable<JourneyReading["passage"]>["status"], StatusTone>> = {
+  expected: "ok",
+  unexpected: "ko",
+  flaky: "warn",
+  skipped: "neutral",
+};
+
+/** The runs of the journey: its latest, which leads to its execution, and the way to all the executions. */
+function History({ journey }: { readonly journey: JourneyReading }): ReactNode {
+  const { passage } = journey;
+  return (
+    <section className="card" aria-labelledby="journey-history-title">
+      <div className="hd journey-history-head">
+        <h2 id="journey-history-title">{t("journey.history")}</h2>
+        <a href={executionsHref()}>{t("journey.allRuns")}</a>
+      </div>
+      {passage === undefined ? (
+        <div className="row">
+          <span className="small muted">{t("journey.never")}</span>
+        </div>
+      ) : (
+        <a className="row journey-run" href={executionHref(passage.execution)}>
+          <Status tone={PASSAGE_TONES[passage.status]}>{t(`journey.passage.${passage.status}`)}</Status>
+          <span>{momentText(passage.ranAt)}</span>
+          {passage.environment !== undefined && <span className="small muted journey-run-environment">{passage.environment}</span>}
+        </a>
+      )}
     </section>
   );
 }
@@ -207,16 +257,19 @@ function Applications({ journey, reaches }: { readonly journey: JourneyReading; 
   );
 }
 
-/** The facts of the journey under its title: its verdict, how many applications it goes through, its path and its latest run. */
+/** The facts of the journey under its title: its verdict, how many applications it goes through, its latest run, then its path. */
 function Facts({ journey, verdict }: { readonly journey: JourneyReading; readonly verdict: JourneyVerdict }): ReactNode {
   const { passage, applications, path } = journey;
   return (
-    <p className="journey-facts small">
-      <Status tone={VERDICT_TONES[verdict]}>{t(`journey.verdict.${verdict}`)}</Status>
-      <Status tone="info">{t("journey.across", { count: applications.length })}</Status>
-      <span className="mono">{path}</span>
-      <span className="muted">{passage === undefined ? t("journey.never") : t("journey.lastRun", { when: momentText(passage.ranAt) })}</span>
-    </p>
+    <>
+      <span className="journey-facts">
+        <Status tone={VERDICT_TONES[verdict]}>{t(`journey.verdict.${verdict}`)}</Status>
+        <Tag>{t("journey.across", { count: applications.length })}</Tag>
+        <span aria-hidden="true">·</span>
+        <span>{passage === undefined ? t("journey.never") : t("journey.lastRun", { when: momentText(passage.ranAt) })}</span>
+      </span>
+      <span className="mono small journey-path">{path}</span>
+    </>
   );
 }
 
@@ -226,15 +279,15 @@ function Facts({ journey, verdict }: { readonly journey: JourneyReading; readonl
  * passes on from a block to another; the applications it goes through, with their addresses and whether they answer. It
  * is run again from here; a block is added to it in a panel, which asks the agents: nothing of the chain is edited here.
  *
- * @param props - The name of the project, the journey, what the console found of its addresses, and what runs it again.
+ * @param props - The journey, what the console found of its addresses, and what runs it again.
  * @returns The screen.
  */
-export function JourneyScreen({ project, path, title = path, journey, reaches = {}, controls }: JourneyScreenProps): ReactNode {
-  const crumbs = [{ label: project }, { label: t("blocks.title"), href: blocksHref() }, { label: title }];
+export function JourneyScreen({ path, title = path, journey, reaches = {}, controls }: JourneyScreenProps): ReactNode {
+  const crumbs = [{ label: t("blocks.title"), href: blocksHref() }, { label: t("journey.crumb") }];
   const actions = (
     <>
-      <a className="btn" href={executionsHref()}>
-        {t("journey.history")}
+      <a className="btn" href={hrefTo("/agent", { request: t("journey.askRequest", { path }) })}>
+        {t("journey.ask")}
       </a>
       {controls !== undefined && (
         <TestRelaunch state={controls.relaunch} onLaunch={controls.onLaunch} several={{ label: t("journey.run"), note: t("journey.runNote"), icon: "play" }} />
@@ -261,8 +314,7 @@ export function JourneyScreen({ project, path, title = path, journey, reaches = 
       </Page>
     );
   return (
-    <Page crumbs={crumbs} title={title} actions={actions}>
-      <Facts journey={read} verdict={journeyVerdict(read, reaches)} />
+    <Page crumbs={crumbs} title={title} actions={actions} hint={<Facts journey={read} verdict={journeyVerdict(read, reaches)} />}>
       {journey.unread !== undefined && (
         <p className="small" role="status">
           {journey.unread}
@@ -277,6 +329,7 @@ export function JourneyScreen({ project, path, title = path, journey, reaches = 
           <Chain chain={read.chain} applications={read.applications.length} path={path} />
           <div className="journey-side">
             <Data journey={read} />
+            <History journey={read} />
             <Applications journey={read} reaches={reaches} />
             <aside className="card journey-alert">
               <b>{t("journey.alert.title")}</b>

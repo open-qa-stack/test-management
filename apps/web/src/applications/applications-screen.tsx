@@ -141,7 +141,7 @@ function ApplicationList({
 }
 
 /**
- * The applications of the project: their list, with how their tests came out, the page of one, or the application the person adds.
+ * The applications of the project: their list, with how their tests came out, and over it the sheet of one, or of the application the person adds.
  *
  * @param props - The project, the route, the draft of the configuration and what the person does to it.
  * @returns The screen of the route.
@@ -155,9 +155,12 @@ export function ApplicationsScreen(props: {
   readonly outcomes?: ReadonlyMap<string, ApplicationOutcomes>;
 }): ReactNode {
   const [, id] = props.route.path;
-  return id === undefined && props.route.query["add"] === undefined ? (
-    <ApplicationList project={props.project} state={props.state} {...(props.outcomes === undefined ? {} : { outcomes: props.outcomes })} />
-  ) : (
-    <ApplicationScreen {...props} />
+  const list = <ApplicationList project={props.project} state={props.state} {...(props.outcomes === undefined ? {} : { outcomes: props.outcomes })} />;
+  if (id === undefined && props.route.query["add"] === undefined) return list;
+  return (
+    <>
+      {list}
+      <ApplicationScreen route={props.route} state={props.state} controls={props.controls} />
+    </>
   );
 }
