@@ -1363,7 +1363,6 @@
     "received": "Obtenu",
     "noCompare": "Le message de l’assertion en échec ne dit pas ce qu’elle a obtenu : les détails le donnent en entier.",
     "steps": "Étapes",
-    "stepKeys": "← → pour changer d’étape",
     "noStep": "L’exécution n’a rapporté aucune étape de ce test.",
     "summary": {
       "failedAt": "Échoue à l’étape {{step}} sur {{count}}.",
@@ -1588,7 +1587,21 @@
     "recording": {
       "action": "En partir comme d’un enregistrement",
       "pending": "Enregistrement…"
-    }
+    },
+    "happened": "Ce qui s’est passé",
+    "trace": {
+      "title": "Trace Playwright",
+      "note": "Actions, captures, réseau et console du passage",
+      "open": "Ouvrir en grand",
+      "openTab": "Ouvrir en grand dans un nouvel onglet"
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "journey": "Le parcours",
+    "detailsNote": "erreur Playwright, journal, fichiers",
+    "replay": "Rejouer",
+    "replayNote": "Le fichier de ce test est rejoué en entier, avec les autres tests qu’il contient.",
+    "analysis": "Analyse de l’agent"
   },
   "trace": {
     "title": "Trace",
@@ -1598,9 +1611,7 @@
     "none": "Aucune trace de ce test",
     "noneNote": "Cette exécution ne l’a pas gardée : Playwright garde la trace d’un test selon sa configuration, souvent seulement quand il échoue.",
     "back": "Revenir au résultat",
-    "openPlaywright": "Ouvrir la trace Playwright",
     "result": "Résultat",
-    "heading": "Trace · {{title}}",
     "ran": "Exécution du {{date}}",
     "failedAt": "Échoué à l’étape {{step}}",
     "context": "Contexte du test",
@@ -1612,7 +1623,8 @@
       "copy": "Copier le lien de la trace",
       "anyway": "L’ouvrir quand même, en plein écran",
       "link": "Le lien ouvre la même trace sur un ordinateur relié à cette instance."
-    }
+    },
+    "download": "Télécharger la trace"
   },
   "campaigns": {
     "title": "Campagnes",

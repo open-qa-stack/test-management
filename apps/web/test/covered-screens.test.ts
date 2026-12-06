@@ -613,15 +613,17 @@ describe("the code of the console is covered in full", () => {
       ["src/executions/trace-page.tsx"],
       async (page) => {
         await page.goto(`http://console.test/#/executions/result?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}`);
-        await page.getByRole("link", { name: "Ouvrir la trace Playwright" }).click();
+        await page.getByRole("link", { name: "Ouvrir en grand", exact: true }).click();
         await page.waitForURL(/#\/executions\/trace\?id=/);
         await page.locator("iframe.trace-frame").waitFor();
         assert.equal(await page.locator(".shell-sidebar").count(), 0, "a trace has no menu");
         await page.getByRole("link", { name: "Contexte du test" }).click();
-        await page.waitForURL(/context=hidden/);
+        await page.waitForURL(/context=shown/);
+        await page.locator(".trace-context").waitFor();
+        await page.getByRole("link", { name: "Contexte du test" }).click();
         await page.locator(".trace-context").waitFor({ state: "detached" });
         await page.getByRole("link", { name: "Revenir au résultat" }).click();
-        await page.getByRole("link", { name: "Ouvrir la trace Playwright" }).waitFor();
+        await page.getByRole("link", { name: "Ouvrir en grand", exact: true }).waitFor();
       },
       new ListedInstance().api,
     );
@@ -771,7 +773,11 @@ describe("the code of the console is covered in full", () => {
   });
 
   it("gives the viewer and the context of the test the window under the bar, from a tablet", async () => {
-    const page = await app().open(1280, `#/executions/trace?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}`, new ListedInstance().api);
+    const page = await app().open(
+      1280,
+      `#/executions/trace?id=${EXECUTIONS[0]!.id}&path=${encodeURIComponent(DETAIL)}&context=shown`,
+      new ListedInstance().api,
+    );
     try {
       const frame = page.locator("iframe.trace-frame");
       await frame.waitFor();

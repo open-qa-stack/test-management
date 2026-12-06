@@ -1363,7 +1363,6 @@
     "received": "Received",
     "noCompare": "The message of the failed assertion does not say what it received: the details tell it whole.",
     "steps": "Steps",
-    "stepKeys": "← → to change step",
     "noStep": "The run reported no step of this test.",
     "summary": {
       "failedAt": "Fails at step {{step}} of {{count}}.",
@@ -1588,7 +1587,21 @@
     "recording": {
       "action": "Start from it as a recording",
       "pending": "Recording…"
-    }
+    },
+    "happened": "What happened",
+    "trace": {
+      "title": "Playwright trace",
+      "note": "Actions, captures, network and console of the run",
+      "open": "Open in full",
+      "openTab": "Open in full in a new tab"
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "journey": "The journey",
+    "detailsNote": "Playwright error, log, files",
+    "replay": "Run again",
+    "replayNote": "The file of this test runs whole, with the other tests it holds.",
+    "analysis": "The agent’s analysis"
   },
   "trace": {
     "title": "Trace",
@@ -1598,9 +1611,7 @@
     "none": "No trace of this test",
     "noneNote": "This execution did not keep it: Playwright keeps the trace of a test as its configuration says, often only when it fails.",
     "back": "Back to the result",
-    "openPlaywright": "Open the Playwright trace",
     "result": "Result",
-    "heading": "Trace · {{title}}",
     "ran": "Execution of {{date}}",
     "failedAt": "Failed at step {{step}}",
     "context": "Context of the test",
@@ -1612,7 +1623,8 @@
       "copy": "Copy the link of the trace",
       "anyway": "Open it anyway, full screen",
       "link": "The link opens the same trace on a computer connected to this instance."
-    }
+    },
+    "download": "Download the trace"
   },
   "campaigns": {
     "title": "Campaigns",

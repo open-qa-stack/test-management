@@ -406,7 +406,7 @@
   }
 }
 
-/* What came of a test, at the head of its result: a card in the tone of how it ended, what it expected and received side by side, then what to do. */
+/* What came of a test, at the head of its card: in the tone of how it ended, what it expected and received side by side, then what to do. */
 .run-outcome {
   display: grid;
   gap: var(--space-3);
@@ -464,10 +464,293 @@
   margin: 0;
 }
 
-.run-outcome-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+/*
+ * What came of a test: what happened, what the analyst read, its steps and its details in a column, its trace beside
+ * them on a wide screen; on a phone, one under the other, the trace after the reading.
+ */
+.result-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.result-main {
+  display: contents;
+}
+
+.result-part {
+  min-width: 0;
+}
+
+.result-part-happened {
+  order: 1;
+}
+
+.result-part-analysis {
+  order: 2;
+}
+
+.result-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  order: 3;
+}
+
+.result-part-steps {
+  order: 4;
+}
+
+.result-part-details {
+  order: 5;
+}
+
+/* What the head of the result tells under its title: how the test ended, its level, its applications. */
+.result-facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* What happened: a label, the sentence of where it failed in the tone of the failure, what it expected and found, what to do. */
+.result-happened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.result-happened-label {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.result-happened-title {
+  font-size: var(--type-heading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-heading);
+}
+
+.result-happened .run-compare {
+  margin-top: var(--space-2);
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  margin-top: var(--space-2-5);
+}
+
+.result-refusal {
+  margin: 0;
+  color: var(--ko);
+  font-size: var(--type-small);
+}
+
+/* What the analyst read, in the tint of the agents: a diagnosis, never a fact. */
+.result-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding: var(--space-4-5) var(--space-5);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--primary-line),
+    var(--elevation-raised);
+}
+
+.result-analysis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2-5);
+}
+
+.result-analysis-mark {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.result-analysis-title {
+  font-weight: var(--weight-strong);
+}
+
+.result-analysis-qualification,
+.result-analysis-sources,
+.result-analysis-none {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.result-analysis-text,
+.result-analysis-cause {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.result-analysis-sources {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.result-analysis-none {
+  margin: 0;
+}
+
+/* The trace of the run, embedded in its card, as tall as a screen of the application it ran against. */
+.result-trace-frame {
+  display: block;
+  width: 100%;
+  height: var(--trace-height);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+/* The trace opens in a tab of its own from a phone, by a button under it; from a wider screen, by those of the head of its card. */
+.result-trace-actions {
+  display: none;
+}
+
+.result-trace-phone {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+/* A phone reads the result: the head of the page leads to nothing more than its way back. */
+.result-head-actions {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .result-trace-actions,
+  .result-head-actions {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .result-trace-phone {
+    display: none;
+  }
+}
+
+/* The steps of the test, a row each, the one that failed in the tone of the failure. */
+.result-journey-facts {
+  color: var(--text-3);
+  font-size: var(--type-caption);
+}
+
+.result-steps .test-step {
+  padding: var(--space-3-5) var(--space-1);
+  border-top: var(--hairline) solid var(--line);
+  border-bottom: 0;
+}
+
+.result-steps .test-step.failed {
+  background: transparent;
+}
+
+.result-steps .test-step.on {
+  background: var(--surface-soft);
+  box-shadow: inset var(--stroke) 0 0 var(--primary);
+}
+
+.result-steps .test-step-state {
+  width: var(--size-5-5);
+  height: var(--size-5-5);
+  border-radius: var(--radius-inner);
+}
+
+.run-substeps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-substep {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-badge);
+  color: var(--text-2);
+}
+
+.run-substep.ko {
+  background: var(--ko-soft);
+  color: var(--ko);
+  font-weight: var(--weight-medium);
+}
+
+/* The details of the run, folded on a card of their own: their summary says what they hold. */
+.result-details {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+.result-details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row);
+  padding: 0 var(--space-3-5);
+  cursor: pointer;
+  list-style: none;
+}
+
+.result-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.result-details[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.result-details-title {
+  flex: 1;
+  font-weight: var(--weight-medium);
+}
+
+.result-details-note {
+  color: var(--text-3);
+  font-size: var(--type-caption);
+}
+
+.result-details > :not(summary) {
+  margin: 0 var(--space-3-5) var(--space-3-5);
+  font-size: var(--type-small);
+}
+
+.result-details pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1100px) {
+  .result-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .result-main {
+    display: flex;
+    flex: 0 0 var(--column-result);
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .result-side {
+    flex: 1;
+  }
 }
 
 /* A step of the test as it ran: its state, then its title over how it ended, the one that failed in the tone of the failure. */
@@ -551,27 +834,23 @@
 .trace-bar-title {
   flex: 1;
   min-width: 0;
-}
-
-.trace-bar-title h1 {
   margin: 0;
   overflow: hidden;
   font-size: var(--type-body);
+  font-weight: var(--weight-strong);
   line-height: var(--leading-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.trace-bar-title p {
-  margin: 0;
+.trace-bar-ran {
   color: var(--text-3);
   font-size: var(--type-small);
-  line-height: var(--leading-small);
+  white-space: nowrap;
 }
 
-.trace-bar-context,
-.trace-bar-tab,
-.trace-bar .oq-status {
+.trace-bar-outcome,
+.trace-bar-actions {
   display: none;
 }
 
@@ -623,10 +902,23 @@
 }
 
 @media (min-width: 720px) {
-  .trace-bar-context,
-  .trace-bar-tab,
-  .trace-bar .oq-status {
+  .trace-bar-outcome {
     display: inline-flex;
+  }
+
+  .trace-bar {
+    flex-wrap: nowrap;
+  }
+
+  .trace-bar-actions {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  /* From a tablet the way back to the result is a button among the others of the bar. */
+  .trace-bar-back {
+    display: none;
   }
 
   .trace-phone {
