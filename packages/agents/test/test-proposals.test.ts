@@ -14,6 +14,8 @@ import type { CoherenceJudge } from "../src/designer/coherence-judge.ts";
 import type { QualityJudge } from "../src/designer/quality-judge.ts";
 import type { CoherenceFinding } from "../src/designer/design-state.ts";
 import { TestProposals, type ProposalRules } from "../src/designer/test-proposals.ts";
+import { CleanupTrials } from "../src/designer/cleanup-trials.ts";
+import type { CleanupTrial } from "@open-qa-stack/tools";
 
 const root = mkdtempSync(join(tmpdir(), "oqas-proposals-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -1152,5 +1154,67 @@ describe("the file of the test of a scenario", () => {
 
   it("is with the tests of its application, for a journey, where no project runs the folder of the journeys", async () => {
     assert.deepEqual(await ranFrom("cross-application"), ["apps/ledger/tests/ledger/listing/open-ledger.spec.ts"]);
+  });
+});
+
+describe("the cleanup of a test that writes", () => {
+  const passing: TestRunner = {
+    run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }),
+  };
+  const trial: CleanupTrial = {
+    statements: [{ sql: "DELETE FROM ledger WHERE note = 'Oqas'", kind: "delete", table: "public.ledger", rows: 1, shown: [] }],
+    tables: [{ table: "public.ledger", before: 3, after: 2 }],
+    drift: [],
+  };
+
+  it("is counted for before the first run, refused until a trial put the database back, then kept with the test", async () => {
+    const planned = { ...scenario("ledger", []), effect: "write" as const };
+    let counted = 0;
+    const database = {
+      census: async () => ((counted += 1), new Map([["public.ledger", 2]])),
+      trial: async () => trial,
+    };
+    const cleanups = new CleanupTrials(new Map([["ledger-db", database]]), new Journal(), () => new Date(NOW));
+    const proposals = new TestProposals({ ...rules(passing), cleanups }, new Journal(), { scenarios: [planned] });
+    const NONE_OPEN = { error: "No scenario is open: a cleanup is tried for the test of the scenario being written." };
+    // Before its session begins, no scenario is open.
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
+    assert.ok("error" in ((await proposals.tool().execute({ cleanup: true })) as object));
+    proposals.begin(BLIND);
+    assert.equal(proposals.cleanupTool()?.name, "try_cleanup");
+    assert.ok("cleanup" in (proposals.tool().parameters as { properties: object }).properties);
+    await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
+    assert.equal(counted, 1);
+    const refused = (await proposals.tool().execute({ cleanup: true })) as { error: string };
+    assert.match(refused.error, /^Refused \(PROPOSE-CLEANUP\): scenario open-ledger tried no cleanup that touched a row and put every table back\./);
+    await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] });
+    await proposals.tool().execute({ cleanup: true });
+    assert.deepEqual(
+      proposals.accepted.map((test) => test.cleanup),
+      [{ source: "ledger-db", statements: [trial.statements[0]!.sql], trial, at: NOW }],
+    );
+    // Once its scenario is closed, none is.
+    assert.deepEqual(await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] }), NONE_OPEN);
+  });
+
+  it("is neither offered nor kept when no database may be cleaned, or when the agent does not ask for it", async () => {
+    const planned = { ...scenario("ledger", []), effect: "write" as const };
+    const bare = new TestProposals(rules(passing), new Journal(), { scenarios: [planned] });
+    assert.equal(bare.cleanupTool(), undefined);
+    assert.ok(!("cleanup" in (bare.tool().parameters as { properties: object }).properties));
+    const cleanups = new CleanupTrials(
+      new Map([["ledger-db", { census: async () => new Map(), trial: async () => trial }]]),
+      new Journal(),
+      () => new Date(NOW),
+    );
+    const proposals = new TestProposals({ ...rules(passing), cleanups }, new Journal(), { scenarios: [planned] });
+    proposals.begin(BLIND);
+    await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) });
+    await proposals.cleanupTool()!.execute({ source: "ledger-db", statements: [trial.statements[0]!.sql] });
+    await proposals.tool().execute({});
+    assert.deepEqual(
+      proposals.accepted.map((test) => test.cleanup),
+      [undefined],
+    );
   });
 });

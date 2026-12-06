@@ -138,6 +138,8 @@ export type OpenApiKnowledge = KnowledgeBase & { type: "openapi" } & ({ url: str
 export interface PostgresqlKnowledge extends KnowledgeBase {
   type: "postgresql";
   connectionStringEnv: string;
+  /** What the agents may write in it: nothing by default; with `cleanup`, the SQL that removes what a test created, once a person approved it. */
+  writes?: "none" | "cleanup";
 }
 
 /** Documents of the test repository, such as specifications: one file, or a folder of them. */

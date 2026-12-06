@@ -382,6 +382,9 @@ export interface Setup {
   readonly batch?: Pick<DesignerOptions, "round" | "maxScenarios" | "planned" | "suiteFailures">;
   /** What the people of the project forbid the agents in the shop. */
   readonly forbidden?: ForbiddenArea[];
+  /** Whether the agents may clean the database of the shop, and how it is reached, when not by PostgreSQL itself. */
+  readonly cleanup?: boolean;
+  readonly cleanupDatabase?: DesignerOptions["cleanupDatabase"];
 }
 
 export interface Run {
@@ -420,13 +423,17 @@ export async function design(script: readonly { status?: number; body: unknown }
       setup.applications === undefined
         ? named
         : { ...named, applications: named.applications.filter((application) => setup.applications!.includes(application.id)) };
-    const config: ResolvedConfig =
+    const guarded: ResolvedConfig =
       setup.forbidden === undefined
         ? kept
         : {
             ...kept,
             applications: kept.applications.map((application) => (application.id === "shop" ? { ...application, forbidden: setup.forbidden! } : application)),
           };
+    const config: ResolvedConfig =
+      setup.cleanup === true
+        ? { ...guarded, knowledge: guarded.knowledge.map((source) => (source.type === "postgresql" ? { ...source, writes: "cleanup" as const } : source)) }
+        : guarded;
     const charter = resolveCharter(config.charter);
     assert.ok(charter.ok);
     const designer = new Designer({
@@ -462,6 +469,7 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...(setup.levels === "default" ? {} : { levels: setup.levels ?? ["functional"] }),
       ...(setup.observe === undefined ? {} : { observe: setup.observe }),
       ...(setup.inbox === undefined ? {} : { inbox: setup.inbox }),
+      ...(setup.cleanupDatabase === undefined ? {} : { cleanupDatabase: setup.cleanupDatabase }),
       ...setup.batch,
     });
     return { outcome: await designer.run(), root, server, before };

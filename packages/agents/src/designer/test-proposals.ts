@@ -1,5 +1,6 @@
 import type { CoherenceJudge } from "./coherence-judge.ts";
 import type { QualityJudge } from "./quality-judge.ts";
+import type { CleanupTrials } from "./cleanup-trials.ts";
 import { borneId, withTags } from "./scenario-tags.ts";
 import { scenarioScope } from "./screen-watch.ts";
 import { randomUUID } from "node:crypto";
@@ -127,6 +128,8 @@ export interface ProposalRules {
   readonly repairs?: ReadonlyMap<string, RepairedTest>;
   /** Gives the identifier of a new test, written as its tag `@oqas-id-…`; a random UUID by default. */
   readonly newId?: () => string;
+  /** The trials of the SQL that removes what a test creates, in the databases the agents may clean; none by default. */
+  readonly cleanups?: CleanupTrials;
 }
 
 /** What the agent sees and reads in the session that writes the test of one scenario. */
@@ -229,6 +232,8 @@ export class TestProposals {
   private abandoning: string | undefined;
   /** The blocks the tests create. */
   private readonly created: BlockProposals;
+  /** The scenarios whose agent proposed with its test the cleanup it tried last. */
+  private readonly cleaned = new Set<string>();
 
   /**
    * @param rules - What the tests are checked against.
@@ -351,6 +356,16 @@ export class TestProposals {
    *
    * @returns The tool.
    */
+  /**
+   * The tool that tries the SQL that removes what the test of the scenario open creates.
+   *
+   * @returns It; `undefined` when no database may be cleaned.
+   */
+  public cleanupTool(): ToolDefinition | undefined {
+    const cleanups = this.rules.cleanups;
+    return cleanups?.offered === true ? cleanups.tool(() => (this.session === undefined ? undefined : this.cursor.scenario?.id)) : undefined;
+  }
+
   public trialTool(): ToolDefinition {
     return {
       name: RUN_TOOL,
@@ -427,12 +442,25 @@ export class TestProposals {
             description:
               "Gives the scenario up: no test can do what it asks, such as a step the application does not offer once you tried it. The scenario is kept without a test, with your reason, and the design goes on. Never for a test that passed, nor in place of a repair.",
           },
+          ...(this.rules.cleanups?.offered === true
+            ? {
+                cleanup: {
+                  type: "boolean",
+                  description:
+                    "Keeps with the test the cleanup you tried last with try_cleanup that touched rows and put every table back: it removes what the test creates.",
+                },
+              }
+            : {}),
         },
         additionalProperties: false,
       },
       execute: async (args) =>
         this.serial(async () => {
-          const { diagnosis, unfeasible } = args as { diagnosis?: Diagnosis; unfeasible?: { reason: string } };
+          const { diagnosis, unfeasible, cleanup } = args as { diagnosis?: Diagnosis; unfeasible?: { reason: string }; cleanup?: boolean };
+          if (cleanup === true && unfeasible === undefined) {
+            const refused = this.cleanupRefused();
+            if (refused !== undefined) return refused;
+          }
           return unfeasible === undefined ? this.propose(diagnosis) : this.giveUpScenario(unfeasible.reason);
         }),
     };
@@ -501,6 +529,8 @@ export class TestProposals {
       return this.refuse(what, [{ code: "JOURNEY-BLOCKS", message: JOURNEY_WITHOUT_BLOCKS }]);
     const looks = this.looks(scenarioScope(scenario));
     const proposed = { path, content, ...(repaired === undefined ? {} : { replaces: true as const }) };
+    // The rows of the databases a cleanup may be tried on are counted before the first run, which writes in them.
+    if (scenario.effect !== "read") await this.rules.cleanups?.before(scenario.id);
     const first = await this.rules.runner.run(proposed);
     // A test that writes is run again once it passed: it must not rely on the data its own run changed. So is a visual test: its
     // screen must look the same from one run to the next, what changes on it masked.
@@ -855,12 +885,35 @@ export class TestProposals {
       ...(closedBy === undefined ? {} : { closedBy }),
       ...(duplicates === undefined ? {} : { duplicates }),
       ...reviews,
+      ...this.cleanupOf(open.scenario.id),
       ...this.createdBy(run.content),
       content: run.content,
       references: this.references.get(run.content)!,
     });
     if (duplicates !== undefined) return `kept as a duplicate of ${duplicates}, and left out of the tests run`;
     return quarantine === undefined ? "passed" : `failing (${quarantine.cause}), kept for a person to decide`;
+  }
+
+  /** Takes the cleanup the scenario open tried last to keep with its test; a refusal when it tried none that touched rows. */
+  private cleanupRefused(): string | { error: string } | undefined {
+    const open = this.open();
+    if ("error" in open) return open;
+    const { scenario } = open;
+    if (this.rules.cleanups?.last(scenario.id) === undefined)
+      return this.refuse(`The scenario ${scenario.id} could not be closed`, [
+        {
+          code: "PROPOSE-CLEANUP",
+          message: `scenario ${scenario.id} tried no cleanup that touched a row and put every table back. Run the test, try its cleanup with try_cleanup, then call ${PROPOSE_TOOL} with cleanup; or call it without cleanup.`,
+        },
+      ]);
+    this.cleaned.add(scenario.id);
+    return undefined;
+  }
+
+  /** The cleanup kept with the test of a scenario: the one it tried last, when its agent proposed it. */
+  private cleanupOf(scenario: string): Pick<DesignedTest, "cleanup"> {
+    const cleanup = this.cleaned.has(scenario) ? this.rules.cleanups?.last(scenario) : undefined;
+    return cleanup === undefined ? {} : { cleanup };
   }
 
   /**

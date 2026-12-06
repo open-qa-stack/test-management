@@ -16,6 +16,8 @@ export { fingerprintOf } from "./common/fingerprint.ts";
 export { knowledgeTools, type KnowledgeAccess } from "./knowledge-tools.ts";
 export { MAX_FOUND_MEMORIES, MAX_MEMORY_LENGTH, memoryTools, type MemoryWriter } from "./memory/memory-tools.ts";
 export type { SqlClient, SqlResult } from "./postgresql/sql-client.ts";
+export { cleanupStatement, MAX_CLEANUP_STATEMENTS, type CleanupStatement } from "./postgresql/cleanup-statement.ts";
+export { CleanupTransaction, type CleanupTrial, type CountedTable, type TableCounts, type TriedStatement } from "./postgresql/cleanup-transaction.ts";
 export { redactText, secretForms } from "./browser/redact.ts";
 export { secretPaths } from "./common/secret-paths.ts";
 export { sourceReach, type ReachWarning, type SourceReach } from "./source-reach.ts";
