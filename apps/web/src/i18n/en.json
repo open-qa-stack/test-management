@@ -881,6 +881,12 @@
       "cancel": "Cancel",
       "add": "Add an application",
       "title": "Applications",
+      "passedOf": "{{passed}} / {{total}}",
+      "passed_one": "test passed",
+      "passed_other": "tests passed",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "outcomes": "{{passed}} passed, {{failed}} failed, {{notRun}} never run",
       "lead": "The applications the agents test, each with its environments and APIs.",
       "none": "No configuration yet",
       "noneNote": "Configure the project: its applications are declared when it starts.",
@@ -978,6 +984,7 @@
     }
   },
   "knowledge": {
+    "open": "Open",
     "remap": {
       "all": "Map everything again",
       "one": "Map again",
@@ -1859,6 +1866,8 @@
     }
   },
   "discovery": {
+    "pickedOf": "out of {{total}} · {{labels}}",
+    "pickedNone": "out of {{total}} · tick those to cover",
     "title": "Discovery",
     "reading": "Reading the cartography",
     "readingNote": "It shows as soon as the instance answered.",
@@ -1874,9 +1883,9 @@
     "sourceCount_one": "{{count}} read by the mapping",
     "sourceCount_other": "{{count}} read by the mapping",
     "seeSources": "See each source",
-    "picked_zero": "No domain picked out of {{total}}",
-    "picked_one": "1 domain picked out of {{total}}",
-    "picked_other": "{{count}} domains picked out of {{total}}",
+    "picked_zero": "No domain picked",
+    "picked_one": "1 domain picked",
+    "picked_other": "{{count}} domains picked",
     "rename": "Rename",
     "renameOne": "Rename {{label}}",
     "renameTitle": "Name of the domain",
@@ -2084,6 +2093,10 @@
     }
   },
   "memory": {
+    "restoreNamed": "Take back “{{text}}”",
+    "restore": "Take back",
+    "setAsideNamed": "Set aside “{{text}}”",
+    "setAside": "Set aside",
     "title": "Memory",
     "lead": "What the agents read before each task: your instructions, and what they noted while they worked. Reword, change the scope, set aside without deleting.",
     "reading": "Reading the memory",
@@ -2148,8 +2161,7 @@
     "notedBy": "Noted by an agent · {{date}}",
     "more_one": "Show the other one",
     "more_other": "Show the {{count}} others",
-    "search": "Search",
-    "searchHint": "A word of the line"
+    "search": "Search"
   },
   "page": {
     "back": "Back to {{screen}}"

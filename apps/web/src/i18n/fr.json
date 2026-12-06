@@ -881,6 +881,12 @@
       "cancel": "Annuler",
       "add": "Ajouter une application",
       "title": "Applications",
+      "passedOf": "{{passed}} / {{total}}",
+      "passed_one": "test réussi",
+      "passed_other": "tests réussis",
+      "failed_one": "{{count}} échoué",
+      "failed_other": "{{count}} échoués",
+      "outcomes": "{{passed}} réussis, {{failed}} échoués, {{notRun}} jamais exécutés",
       "lead": "Les applications que testent les agents, chacune avec ses environnements et ses API.",
       "none": "Aucune configuration pour l’instant",
       "noneNote": "Configurez le projet : ses applications se déclarent au démarrage.",
@@ -978,6 +984,7 @@
     }
   },
   "knowledge": {
+    "open": "Ouvrir",
     "remap": {
       "all": "Tout cartographier à nouveau",
       "one": "Cartographier à nouveau",
@@ -1859,6 +1866,8 @@
     }
   },
   "discovery": {
+    "pickedOf": "sur {{total}} · {{labels}}",
+    "pickedNone": "sur {{total}} · cochez ceux à couvrir",
     "title": "Découverte",
     "reading": "Lecture de la cartographie",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
@@ -1874,9 +1883,9 @@
     "sourceCount_one": "{{count}} lue par la cartographie",
     "sourceCount_other": "{{count}} lues par la cartographie",
     "seeSources": "Voir chaque source",
-    "picked_zero": "Aucun domaine choisi sur {{total}}",
-    "picked_one": "1 domaine choisi sur {{total}}",
-    "picked_other": "{{count}} domaines choisis sur {{total}}",
+    "picked_zero": "Aucun domaine choisi",
+    "picked_one": "1 domaine choisi",
+    "picked_other": "{{count}} domaines choisis",
     "rename": "Renommer",
     "renameOne": "Renommer {{label}}",
     "renameTitle": "Nom du domaine",
@@ -2084,8 +2093,12 @@
     }
   },
   "memory": {
+    "restoreNamed": "Reprendre « {{text}} »",
+    "restore": "Reprendre",
+    "setAsideNamed": "Mettre de côté « {{text}} »",
+    "setAside": "Mettre de côté",
     "title": "Mémoire",
-    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant. Reformulez, changez la portée, mettez de côté sans supprimer.",
+    "lead": "Ce que les agents relisent avant chaque tâche : vos consignes, et ce qu’ils ont noté en travaillant.",
     "reading": "Lecture de la mémoire",
     "readingNote": "Elle apparaît dès que l’instance a répondu.",
     "add": "Ajouter une consigne",
@@ -2148,8 +2161,7 @@
     "notedBy": "Noté par un agent · {{date}}",
     "more_one": "Afficher l’autre",
     "more_other": "Afficher les {{count}} autres",
-    "search": "Chercher",
-    "searchHint": "Un mot de la consigne"
+    "search": "Chercher"
   },
   "page": {
     "back": "Retour à {{screen}}"

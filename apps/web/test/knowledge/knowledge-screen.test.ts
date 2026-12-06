@@ -102,7 +102,7 @@ describe("the knowledge of the project", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /Les domaines qu’en tire la cartographie sont dans Découverte\. .*Shop 8 sources Documentation de l’API contract local Documentation de l’API local-contract/,
+      /Les domaines qu’en tire la cartographie sont dans Découverte\. .*Shop 8 sources Documentation de l’API contract local Ouvrir Documentation de l’API local-contract Ouvrir/,
     );
     assert.doesNotMatch(text, /SHOP_DB_URL|http:|specs\/orders\.md|\.\.\/shop|logs\/server\.log/);
     for (const row of [
@@ -133,7 +133,7 @@ describe("the knowledge of the project", () => {
   it("offers to map every source again on the knowledge, and a source the cartography reads on its page, with what the last request told", () => {
     const mapping = { environment: "local", sources: [{ id: "specs", type: "document", state: "mapped", mappedAt: "2026-11-22T09:00:00.000Z" }] } as const;
     const mapped = stateAfter([{ type: "mapped", mapping }]);
-    assert.match(screen("#/knowledge", mapped), /<div class="remap"><button type="button" class="btn sm">Tout cartographier à nouveau<\/button><\/div>/);
+    assert.match(screen("#/knowledge", mapped), /<div class="remap"><button type="button" class="btn">Tout cartographier à nouveau<\/button><\/div>/);
     assert.match(screen("#/knowledge/specs", mapped), /<button type="button" class="btn sm" data-source="specs">Cartographier à nouveau<\/button>/);
     assert.doesNotMatch(screen("#/knowledge/manuals", mapped), /Cartographier à nouveau/, "a source the cartography does not read");
     const session = {} as Session;
@@ -182,7 +182,7 @@ describe("the knowledge of the project", () => {
     ])
       assert.ok(text.includes(row), row);
     assert.ok(!text.includes("Code code Cartographiée"), "a source mapped has no badge: the line of the knowledge base says it");
-    assert.ok(text.includes("Documents déposés manuals 1 document Code"), "a source the cartography does not read has no badge");
+    assert.ok(text.includes("Documents déposés manuals 1 document Ouvrir Code"), "a source the cartography does not read has no badge");
     // The knowledge base is up to date once written in full from every source mapped; to complete otherwise.
     assert.match(
       mapped({ environment: "local", sources, knowledgeBase: { producedAt: at, status: "complete" } }),
@@ -234,7 +234,7 @@ describe("a source of the knowledge", () => {
     const state = [{ type: "read", view } as const, { type: "listed", source: "notes", items: [QUOTES] } as const].reduce(knowledgeAfter, stateAfter());
     assert.match(
       textOf(screen("#/knowledge", state)),
-      /Tout le projet · lue quelle que soit l’application testée Documents du dépôt glossary Documents déposés notes 1 document Shop 8 sources/,
+      /Tout le projet lue quelle que soit l’application testée Documents du dépôt glossary Ouvrir Documents déposés notes 1 document Ouvrir Shop 8 sources/,
     );
     assert.match(
       textOf(screen("#/knowledge/glossary", state, INITIAL_CONFIGURATION)),

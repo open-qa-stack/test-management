@@ -19,8 +19,8 @@ const screen = (hash: string, memory: PolledState<MemoryList> = { value: MEMORY 
 /** What the person does on the screen, which a static rendering never calls. */
 const CONTROLS: MemoryControls = {
   save: () => assert.fail("nothing is saved"),
-  narrow: () => assert.fail("nothing is narrowed"),
   search: () => assert.fail("nothing is searched"),
+  toggle: () => assert.fail("nothing is set aside"),
   pending: false,
 };
 
@@ -51,7 +51,7 @@ describe("the memory of the agents", () => {
     assert.match(textOf(screen("#/memory", { unread: "L’instance ne répond pas." })), /Lecture de la mémoire L’instance ne répond pas\.$/);
     assert.match(
       textOf(screen("#/memory", { value: MEMORY, unread: "L’instance ne répond pas." })),
-      /^Mémoire Ce que les agents relisent .* sans supprimer\. Ajouter une consigne L’instance ne répond pas\. Actives 2/,
+      /^Mémoire Ce que les agents relisent .* en travaillant\. Ajouter une consigne Actives 2 Mises de côté 1 L’instance ne répond pas\. Tous les types/,
     );
   });
 
@@ -60,21 +60,32 @@ describe("the memory of the agents", () => {
     const active = screen("#/memory");
     assert.match(
       textOf(active),
-      /Actives 2 Mises de côté 1 Chercher Type Tous les types Consignes Corrections Refus Déduites Consigne Policy Management · Conception \(concepteur, relecteurs\) Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Ajuster Déduite quotes · repère d’écran The quote screens bear data-testid in quote-\*\. Noté par un agent · .* Ajuster$/,
+      /Actives 2 Mises de côté 1 Tous les types Consignes 1 Corrections Refus Déduites 1 Consigne Policy Management · Conception \(concepteur, relecteurs\) Ajuster Mettre de côté Create the customers by the API, never by the screens\. \d+ \S+ \d{4}, \d\d:\d\d Déduite quotes repère d’écran Ajuster Mettre de côté The quote screens bear data-testid in quote-\*\. Noté par un agent · .*$/,
+    );
+    assert.match(active, /<nav class="oq-tabs" aria-label="Vues de la mémoire"><a class="oq-tab" href="#\/memory" aria-current="page">Actives/);
+    assert.match(
+      active,
+      /<button type="button" class="btn ghost sm" value="l1" aria-label="Mettre de côté « Create the customers by the API, never by the screens\. »" disabled="">/,
     );
     assert.ok(linksOf(active).includes("#/memory?panel=l1"));
     assert.ok(linksOf(active).includes("#/memory?panel=add"));
-    assert.match(textOf(screen("#/memory?view=inactive")), /Correction Tout le projet · Tout Use the policy of Max Mustermann as reference data\. /);
-    // The type is chosen in a list, which a rendering without gestures leaves untouched.
-    assert.match(screen("#/memory?type=inferred"), /<select disabled=""><option value="">Tous les types<\/option>/);
-    assert.match(screen("#/memory?type=inferred"), /<option value="inferred" selected="">Déduites<\/option>/);
+    assert.match(
+      textOf(screen("#/memory?view=inactive")),
+      /Correction Tout le projet · Tout Ajuster Reprendre Use the policy of Max Mustermann as reference data\. /,
+    );
+    // The type is chosen among filters, each a link that keeps the view and the words.
+    assert.match(
+      screen("#/memory?type=inferred"),
+      /<a class="oq-filter" href="#\/memory\?type=inferred" aria-current="true">Déduites<span class="oq-filter-count">1<\/span><\/a>/,
+    );
+    assert.ok(linksOf(screen("#/memory?view=inactive&q=use")).includes("#/memory?view=inactive&type=correction&q=use"));
     assert.doesNotMatch(textOf(screen("#/memory?type=inferred")), /Create the customers/);
     assert.match(textOf(screen("#/memory?type=correction")), /Aucune leçon active Les leçons viennent de vos consignes/);
     // Words typed narrow the view to the lines that hold them, whatever their case, and stay in the links of the views.
     const searched = screen("#/memory?q=CUSTOMERS");
     assert.match(textOf(searched), /Create the customers by the API/);
     assert.doesNotMatch(textOf(searched), /The quote screens/);
-    assert.match(searched, /<input type="search" placeholder="Un mot de la consigne" disabled="" value="CUSTOMERS"\/>/);
+    assert.match(searched, /<input type="search" aria-label="Chercher" placeholder="Chercher" readOnly="" value="CUSTOMERS"\/>/);
     assert.ok(linksOf(searched).includes("#/memory?view=inactive&q=CUSTOMERS"));
     nameApplications([]);
   });
@@ -85,11 +96,11 @@ describe("the memory of the agents", () => {
       items: Array.from({ length: FIRST_LINES + 3 }, (_, index) => ({ ...MEMORY.items[0]!, id: `n${index}`, text: `Line ${index}.` })),
     };
     const first = screen("#/memory", { value: many });
-    assert.equal((first.match(/class="card memory-card"/g) ?? []).length, FIRST_LINES);
+    assert.equal((first.match(/role="listitem"/g) ?? []).length, FIRST_LINES);
     assert.match(textOf(first), /Afficher les 3 autres$/);
     assert.ok(linksOf(first).includes("#/memory?shown=all"));
     const all = screen("#/memory?shown=all", { value: many });
-    assert.equal((all.match(/class="card memory-card"/g) ?? []).length, FIRST_LINES + 3);
+    assert.equal((all.match(/role="listitem"/g) ?? []).length, FIRST_LINES + 3);
     assert.doesNotMatch(textOf(all), /Afficher/);
     const one = { ...many, items: many.items.slice(0, FIRST_LINES + 1) };
     assert.match(textOf(screen("#/memory", { value: one })), /Afficher l’autre$/);

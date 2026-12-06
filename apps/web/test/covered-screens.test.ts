@@ -276,29 +276,32 @@ describe("the code of the console is covered in full", () => {
         await page.getByLabel("Chercher").fill("risk");
         await page.waitForURL(/#\/memory\?q=risk$/);
         await page.getByText("Create the customers by the API, never by the screens.").waitFor({ state: "detached" });
-        await page.getByLabel("Type").selectOption("instruction");
+        await page.getByRole("link", { name: "Consignes" }).click();
         await page.waitForURL(/#\/memory\?type=instruction&q=risk$/);
         await page.getByLabel("Chercher").fill("");
         await page.waitForURL(/#\/memory\?type=instruction$/);
-        await page.getByLabel("Type").selectOption("");
-        await page.waitForURL(/#\/memory$/);
-        // A type chosen in the list narrows the view, every type again once the first choice is taken.
-        await page.getByLabel("Type").selectOption("correction");
-        await page.waitForURL(/#\/memory\?type=correction$/);
-        await page.getByLabel("Type").selectOption("");
+        await page.getByRole("link", { name: "Tous les types" }).click();
         await page.waitForURL(/#\/memory$/);
         // From a view narrowed to a type, a lesson is kept to an application, and the panel closes on that view.
-        await page.getByLabel("Type").selectOption("instruction");
+        await page.getByRole("link", { name: "Consignes" }).click();
         await page.waitForURL(/#\/memory\?type=instruction$/);
         await page.getByRole("link", { name: "Ajuster « Never test the risk report. »" }).click();
         await page.getByRole("dialog").getByLabel("Portée").selectOption("customer-management");
         await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
         await page.waitForURL(/#\/memory\?type=instruction$/);
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        // A line is set aside from its card: a refusal says why, and once taken the line leaves the view.
+        instance.refusal = "invalid_request";
+        await page.getByRole("button", { name: "Mettre de côté « Never test the risk report. »" }).click();
+        await page.getByRole("alert").waitFor();
+        await page.getByRole("button", { name: "Mettre de côté « Never test the risk report. »" }).click();
+        await page.getByText("Never test the risk report.").waitFor({ state: "detached" });
         assert.deepEqual(instance.sent, [
           { text: "Never test the risk report.", target: "all", active: true },
           { id: "l1", change: { text: "Create the customers by the API, never by the screens.", application: null, target: "design", active: true } },
           { id: "m1", change: { text: "The quote screens bear data-testid in quote-*.", active: false } },
           { id: "l4", change: { text: "Never test the risk report.", application: "customer-management", target: "all", active: true } },
+          { id: "l4", change: { active: false } },
         ]);
       },
       instance.api,

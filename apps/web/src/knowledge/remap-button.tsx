@@ -44,7 +44,7 @@ export function RemapButton({
   const sending = shown !== undefined && shown.outcome === undefined && shown.failure === undefined;
   return (
     <div className="remap">
-      <button type="button" className="btn sm" data-source={source} onClick={onRemap} disabled={sending}>
+      <button type="button" className={source === undefined ? "btn" : "btn sm"} data-source={source} onClick={onRemap} disabled={sending}>
         {t(source === undefined ? "knowledge.remap.all" : "knowledge.remap.one")}
       </button>
       {shown !== undefined && <RemapNote remap={shown} all={source === undefined} />}

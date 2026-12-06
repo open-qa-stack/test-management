@@ -104,9 +104,9 @@ describe("the discovery of the project", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /Tout choisir 2 domaines · 2 sources lues le .* · Voir chaque source Domaines Clients La recherche et la fiche d’un client\. 1 application 1 source contract · shop — customers Renommer Exclure Commandes La commande et son suivi\. 2 applications 3 sources contract · shop — orders, carts stock · warehouse — public\.items guide · Tout le projet — Passer commande Renommer Exclure Aucun domaine choisi sur 2 Générer les tests$/,
+      /^Découverte Tout choisir Ce que .* 2 domaines · 2 sources lues le .* Voir chaque source Domaines Clients La recherche et la fiche d’un client\. 1 application 1 source contract · shop — customers Renommer Exclure Commandes La commande et son suivi\. 2 applications 3 sources contract · shop — orders, carts stock · warehouse — public\.items guide · Tout le projet — Passer commande Renommer Exclure Aucun domaine choisi sur 2 · cochez ceux à couvrir Générer les tests$/,
     );
-    assert.match(html, /<input id="domain-customers" type="checkbox" name="domain" value="customers"\/>/);
+    assert.match(html, /<input id="[^"]+" class="oq-choice-input" type="checkbox" name="domain" value="customers"\/>/);
     assert.match(html, /<button type="submit" class="btn primary" disabled="">Générer les tests<\/button>/);
   });
 
@@ -114,12 +114,12 @@ describe("the discovery of the project", () => {
     const html = screen();
     assert.match(
       html,
-      /<div class="domain-sources small"><span class="muted">2 applications<\/span><details><summary>3 sources<\/summary><ul><li><b>contract<\/b> · shop — <span class="muted">orders, carts<\/span><\/li>/,
+      /<span class="oq-tag">2 applications<\/span><details class="domain-sources"><summary><span class="oq-tag">3 sources<\/span><\/summary><ul class="small"><li><b>contract<\/b> · shop — <span class="muted">orders, carts<\/span><\/li>/,
     );
-    // What the domain comes from sits apart from what picks it, beside the menu that renames and excludes it; its box stands before its name.
+    // What the domain comes from sits at the foot of its card, apart from what picks it, beside the menu that renames and excludes it; its box stands after its name.
     assert.match(
       html,
-      /<label class="tile-pick" for="domain-orders"><span class="tile-head"><input id="domain-orders" [^>]*\/><b>Commandes<\/b>.*?<\/label><div class="domain-foot"><div class="domain-sources small">.*?<details class="domain-more"><summary aria-label="Actions du domaine Commandes" title="Actions du domaine">/s,
+      /<label class="oq-choice-pick" for="[^"]+"><span class="oq-choice-head"><span class="oq-choice-title">Commandes<\/span><input [^>]*value="orders"\/>.*?<\/label><div class="oq-choice-foot"><span class="oq-tag">.*?<details class="domain-more"><summary aria-label="Actions du domaine Commandes" title="Actions du domaine">/s,
     );
   });
 
@@ -130,7 +130,7 @@ describe("the discovery of the project", () => {
       /Sources · 2 lues par la cartographie Cartographiée · 1 Cartographie en cours · 1 .* Voir chaque source contract Cartographiée orders Cartographie en cours$/,
     );
     const { knowledgeBase: _base, ...unbased } = MAPPING;
-    assert.match(textOf(screen({ mapping: unbased })), /Tout choisir 2 domaines · 2 sources lues · Voir chaque source Domaines/);
+    assert.match(textOf(screen({ mapping: unbased })), / 2 domaines · 2 sources lues Voir chaque source Domaines/);
   });
 
   it("narrows the domains to the words of a search, kept in the address, and says when none matches", () => {
@@ -152,10 +152,10 @@ describe("the discovery of the project", () => {
 
   it("picks every domain at once, or none once all are, outlines those picked and names them by the button that writes their tests", () => {
     const all = screen({ chosen: new Set(["customers", "orders"]) });
-    assert.match(textOf(all), /^.*Ne rien choisir 2 domaines/);
-    assert.match(all, /<div class="tile on">/);
-    assert.match(textOf(all), /2 domaines choisis sur 2 Clients, Commandes Générer les tests$/);
-    assert.doesNotMatch(screen(), /class="tile on"/);
+    assert.match(textOf(all), /^Découverte Ne rien choisir /);
+    assert.match(all, /<div class="oq-choice-card oq-choice-card-on">/);
+    assert.match(textOf(all), /2 domaines choisis sur 2 · Clients, Commandes Générer les tests$/);
+    assert.doesNotMatch(screen(), /oq-choice-card-on/);
   });
 
   it("sets the domains a person excluded apart, to take back, and says it when every one is, and why a change was refused", () => {
@@ -163,9 +163,9 @@ describe("the discovery of the project", () => {
     const html = screen({ domains: [{ ...customers, excluded: true }, orders] });
     assert.match(
       textOf(html),
-      /sur 1 Générer les tests Domaines exclus · Les agents n’y travaillent pas\. Clients La recherche et la fiche d’un client\. Réintégrer$/,
+      /sur 1 · cochez ceux à couvrir Générer les tests Domaines exclus · Les agents n’y travaillent pas\. Clients La recherche et la fiche d’un client\. Réintégrer$/,
     );
-    assert.doesNotMatch(html, /id="domain-customers"/);
+    assert.doesNotMatch(html, /name="domain"[^>]*value="customers"/);
     assert.match(
       textOf(screen({ domains: [{ ...customers, excluded: true }], changing: { pending: false, refusal: "Refusé." } })),
       /Tous les domaines sont exclus Refusé\. Domaines exclus/,
@@ -183,7 +183,7 @@ describe("the discovery of the project", () => {
   it("writes the tests of the domains picked, says the session opens, and why it was refused", () => {
     assert.match(
       screen({ chosen: new Set(["orders"]) }),
-      /<input id="domain-orders" type="checkbox" name="domain" checked="" value="orders"\/>.*<button type="submit" class="btn primary">Générer les tests<\/button>/s,
+      /type="checkbox" name="domain" checked="" value="orders"\/>.*<button type="submit" class="btn primary">Générer les tests<\/button>/s,
     );
     assert.match(screen({ chosen: new Set(["orders", "customers"]) }), />Générer les tests</);
     assert.match(screen({ chosen: new Set(["orders"]), opening: { state: "opening" } }), /disabled="">Ouverture de la session…</);

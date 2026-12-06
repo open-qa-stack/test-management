@@ -366,6 +366,14 @@
   font-weight: var(--weight-strong);
 }
 
+/* On a phone the bar of a selection takes the width of the page, over the tabs, which stay at the bottom of the screen. */
+@media (max-width: 719.98px) {
+  .shell:has(> .tabs) .oq-selection-bar {
+    bottom: calc(var(--bar) + var(--space-4));
+    width: 100%;
+  }
+}
+
 .shell-page {
   grid-area: 3 / 1;
   min-width: 0;
