@@ -1252,6 +1252,11 @@ describe("the actions a plan cites", () => {
       description:
         'The numbers of the actions that did this step when you explored, in the order a test does them, as the results of the browser tools gave them in "action", such as [3, 4] for a step done by the actions 3 and 4. The first action of a scenario on a screen opens an address; scenarios may cite the same actions, such as those that sign in. A step that prepares the data of the test, or puts them back, cites the calls of the tool that calls the API instead. Empty for an application without screens.',
     });
+    // A test account is read by its reference, never cited among the values the test enters.
+    const data = (
+      parameters as { properties: { scenarios: { items: { properties: { data: { items: { properties: { value: { description: string } } } } } } } } }
+    ).properties.scenarios.items.properties.data.items.properties.value;
+    assert.match(data.description, /never the name of a test account nor its credentials/);
     // The bounds of the schema are told, so that a plan is not refused for one the agent did not read.
     assert.match(description, /every value the test enters, 12 at most,/);
     assert.match(description, /then its steps as a user does them, 8 at most: cut a longer journey in several scenarios\./);
