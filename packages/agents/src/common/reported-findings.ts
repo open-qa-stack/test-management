@@ -39,7 +39,8 @@ export async function reportedFindings<T>(run: ReviewSession, report: FindingsRe
   const tool: ToolDefinition = {
     name: report.tool,
     description: report.description,
-    parameters: { type: "object", properties: { findings: { type: "array", items: report.finding } }, required: ["findings"] },
+    // A call without the list reports none: a model that found nothing often sends no argument at all.
+    parameters: { type: "object", properties: { findings: { type: "array", items: report.finding, description: `Empty, or left out, ${report.whenEmpty}.` } } },
     execute: async (args) => {
       const given = (args as { findings?: unknown } | null)?.findings;
       reported = report.parse(Array.isArray(given) ? (given as readonly unknown[]) : []);
