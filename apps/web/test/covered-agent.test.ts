@@ -371,9 +371,9 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("link", { name: "Renommer Polices" }).click();
         await page.getByRole("dialog").getByLabel("Nom").fill("Contrats");
         instance.domainRefused = true;
-        await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Renommer" }).click();
         await page.getByRole("alert").waitFor();
-        await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Renommer" }).click();
         await page.getByRole("checkbox", { name: /^Contrats/ }).waitFor();
         await page.getByRole("dialog").waitFor({ state: "detached" });
         // A session the instance refuses says why, and the person may ask again.

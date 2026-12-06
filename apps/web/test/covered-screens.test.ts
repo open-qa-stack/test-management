@@ -589,13 +589,13 @@ describe("the code of the console is covered in full", () => {
         await step.getByRole("button", { name: "Enregistrer" }).click();
         await step.waitFor({ state: "detached" });
         await page.getByText("Read the amounts of the policy", { exact: true }).waitFor();
-        // On a wide screen, the panel is a drawer at the right, which Cancel closes without a change.
+        // On a wide screen, the panel is a drawer that floats at the right, off the edges, which Cancel closes without a change.
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.getByRole("link", { name: "Modifier l’étape 1" }).click();
         const first = page.getByRole("dialog", { name: "Étape 1" });
         await settled(first);
         const drawer = (await first.boundingBox())!;
-        assert.ok(drawer.x > 720 && drawer.x + drawer.width === 1440 && drawer.height === 900, `the drawer is at ${JSON.stringify(drawer)}`);
+        assert.ok(drawer.x > 720 && drawer.x + drawer.width === 1432 && drawer.y === 8 && drawer.height === 884, `the drawer is at ${JSON.stringify(drawer)}`);
         await first.getByRole("link", { name: "Annuler" }).click();
         await first.waitFor({ state: "detached" });
         assert.deepEqual(instance.changes, [

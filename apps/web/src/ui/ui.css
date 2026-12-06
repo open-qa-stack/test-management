@@ -690,3 +690,14 @@ a.row:hover {
     box-shadow: var(--elevation-overlay);
   }
 }
+
+/* What stands in place of a screen, a session or an address that leads nowhere: a card at the centre of the page. */
+.console-notice {
+  max-width: var(--column-narrow);
+  margin: var(--space-6) auto 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
