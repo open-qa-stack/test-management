@@ -16,6 +16,8 @@ interface ButtonBase {
   readonly iconEnd?: IconName;
   /** Whether it takes the width of what holds it. */
   readonly block?: boolean;
+  /** Its identifier, for the page to give it the focus. */
+  readonly id?: string;
   /** Its label. */
   readonly children: ReactNode;
 }
@@ -69,14 +71,25 @@ export function Button(props: ButtonProps): ReactNode {
   if (props.href !== undefined) {
     const { href, newTab = false } = props;
     return (
-      <a className={classOf(props)} href={href} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}>
+      <a
+        className={classOf(props)}
+        href={href}
+        {...(props.id === undefined ? {} : { id: props.id })}
+        {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}
+      >
         <Label {...props} />
       </a>
     );
   }
   const { type = "button", disabled = false, onClick } = props;
   return (
-    <button className={classOf(props)} type={type} disabled={disabled} {...(onClick === undefined ? {} : { onClick })}>
+    <button
+      className={classOf(props)}
+      type={type}
+      disabled={disabled}
+      {...(props.id === undefined ? {} : { id: props.id })}
+      {...(onClick === undefined ? {} : { onClick })}
+    >
       <Label {...props} />
     </button>
   );

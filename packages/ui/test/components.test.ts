@@ -260,6 +260,14 @@ describe("a panel and a dialog", () => {
     assert.match(panel, /<footer class="oq-overlay-foot">/);
     assert.doesNotMatch(storyHtml("overlays / PanelBare"), /oq-overlay-foot|oq-overlay-description/);
     assert.match(storyHtml("overlays / Confirmation"), /<dialog class="oq-dialog" open=""/);
+    const question = storyHtml("overlays / Question");
+    assert.match(
+      question,
+      /^<div [^>]*><dialog class="oq-dialog oq-overlay-plain" open="" aria-labelledby="stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark /,
+    );
+    assert.match(question, /<a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/s" id="stop-cancel">/);
+    assert.doesNotMatch(question, /oq-icon-button|aria-label="Fermer"/);
+    assert.match(question, /<h2 class="oq-overlay-title" id="stop-title">Arrêter cette session \?<\/h2>/);
   });
 });
 
