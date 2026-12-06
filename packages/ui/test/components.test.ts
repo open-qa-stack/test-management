@@ -95,6 +95,43 @@ describe("a row of a list", () => {
     assert.doesNotMatch(flush, /oq-row-chevron/);
     assert.doesNotMatch(storyHtml("rows / Static"), /oq-row-flush/);
   });
+
+  it("stands set in on a sheet, the one shown beside the list marked current", () => {
+    const inset = storyHtml("rows / Inset");
+    assert.match(inset, /<a class="oq-row oq-row-inset oq-row-link" href="#\/tests\?test=1" aria-current="true">/);
+    assert.match(inset, /<a class="oq-row oq-row-inset oq-row-link" href="#\/tests\?test=2">/);
+    assert.doesNotMatch(inset, /oq-row-chevron/);
+  });
+});
+
+describe("a tree", () => {
+  it("nests its entries, turns the chevron of a folder that shows what it holds, and marks the entry shown", () => {
+    const tree = storyHtml("tree / Folders");
+    assert.match(tree, /<nav class="oq-tree" aria-label="Applications et domaines">/);
+    assert.match(tree, /<a class="oq-tree-item oq-tree-item-open" href="#\/tests\?app=pm"><span class="oq-tree-toggle"><svg/);
+    assert.match(tree, /<a class="oq-tree-item oq-tree-item-nested" href="#\/tests\?app=pm&amp;domain=iqr" aria-current="page">/);
+    assert.match(tree, /<a class="oq-tree-item" href="#\/tests"><span class="oq-tree-toggle"><\/span><span class="oq-tree-label">Tous les tests/);
+    assert.match(tree, /<h2 class="oq-tree-heading">Vues<\/h2>/);
+  });
+});
+
+describe("the colour of a category", () => {
+  it("is a square hidden from assistive technologies, before the name it stands for when given one", () => {
+    assert.match(
+      storyHtml("swatch / Named"),
+      /^<span class="oq-swatch-named"><span class="oq-swatch oq-swatch-category-3" aria-hidden="true"><\/span>Policy Management<\/span>$/,
+    );
+    assert.equal(storyHtml("swatch / Alone"), '<span class="oq-swatch oq-swatch-category-3" aria-hidden="true"></span>');
+  });
+});
+
+describe("the icon of an outcome", () => {
+  it("is named, and drawn as a pass for a flaky test", () => {
+    assert.match(storyHtml("outcome-icon / Failed"), /^<span class="oq-outcome-icon oq-outcome-icon-failed" role="img" aria-label="Échoué"><svg/);
+    const flaky = /oq-outcome-icon-flaky" role="img" aria-label="Instable">(<svg.*?<\/svg>)/.exec(storyHtml("outcome-icon / Outcomes"))![1]!;
+    const passed = /oq-outcome-icon-passed" role="img" aria-label="Réussi">(<svg.*?<\/svg>)/.exec(storyHtml("outcome-icon / Outcomes"))![1]!;
+    assert.equal(flaky, passed);
+  });
 });
 
 describe("what leads elsewhere", () => {
@@ -104,6 +141,40 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("navigation / StepsAcross"), /oq-steps oq-steps-across/);
     assert.match(storyHtml("navigation / StepsDown"), /aria-current="step"/);
     assert.match(storyHtml("navigation / Segments"), /name="group" checked="" value="apps"/);
+    assert.match(
+      storyHtml("navigation / FilterSegments"),
+      /^<nav class="oq-filters oq-filters-segmented" aria-label="Ranger les tests par"><a class="oq-filter" href="#\/tests" aria-current="true">/,
+    );
+    assert.doesNotMatch(storyHtml("navigation / FilterRow"), /oq-filters-segmented/);
+    const ruled = storyHtml("navigation / StepsRuled");
+    assert.match(ruled, /<ol class="oq-steps oq-steps-down oq-steps-ruled" aria-label="Ce que vérifie le test"><li class="oq-step oq-step-failed">/);
+    assert.match(ruled, /<span class="oq-step-trailing"><a class="btn ghost sm" href="#\/tests\/view\?step=1"/);
+    assert.doesNotMatch(storyHtml("navigation / StepsDown"), /oq-steps-ruled|oq-step-trailing/);
+    assert.match(
+      storyHtml("disclosure / Folded"),
+      /^<details class="oq-disclosure"><summary class="oq-disclosure-summary">.*<span class="oq-disclosure-title">Détails techniques<\/span><span class="oq-disclosure-hint">code, étiquettes, fichier<\/span><\/summary>/,
+    );
+    assert.match(storyHtml("disclosure / Open"), /^<details class="oq-disclosure" open="">/);
+    assert.match(
+      storyHtml("navigation / StepsCards"),
+      /^<ol class="oq-steps oq-steps-cards" aria-label="Comment fonctionnent les blocs"><li class="oq-step oq-step-todo">/,
+    );
+  });
+
+  it("lays a table out on a card, a line that leads somewhere a link as a whole from its first cell", () => {
+    const html = storyHtml("table / Lines");
+    assert.match(
+      html,
+      /^<div class="oq-table-frame"><table class="oq-table" aria-label="Blocs"><thead><tr><th scope="col">Bloc<\/th><th scope="col" class="oq-table-fit">Application<\/th>/,
+    );
+    assert.match(html, /<tr class="oq-table-link"><td><a href="#\/blocks\?block=open"><span [^>]*><span class="oq-icon-tile" aria-hidden="true"><svg/);
+    assert.match(html, /<tr><td>Sign in<\/td>/);
+    assert.match(storyHtml("table / Current"), /<a href="#\/blocks\?block=open" aria-current="true">/);
+  });
+
+  it("runs the title of a row set in on several lines when asked", () => {
+    assert.match(storyHtml("rows / Wrapped"), /<a class="oq-row oq-row-inset oq-row-wrap oq-row-link" href="#\/review\?id=t1">/);
+    assert.doesNotMatch(storyHtml("rows / Inset"), /oq-row-wrap/);
   });
 
   it("leads a figure or a row to what it counts", () => {
@@ -147,5 +218,13 @@ describe("a notice", () => {
     const notices = storyHtml("states / Notices");
     assert.match(notices, /oq-notice oq-notice-ko" role="alert"/);
     assert.match(notices, /oq-notice oq-notice-warn" role="status"/);
+    assert.doesNotMatch(notices, /oq-notice-title/);
+  });
+
+  it("says its title first, in its tone, over its words", () => {
+    assert.match(
+      storyHtml("states / TitledNotice"),
+      /^<div class="oq-notice oq-notice-ko oq-notice-titled" role="alert"><span class="oq-notice-title">La demande de devis .*?<\/span><span class="oq-notice-text">L’agent relecteur/,
+    );
   });
 });

@@ -16,7 +16,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "campaigns/campaign-blockers.tsx": "the qualification of a failure the analyst read",
   "knowledge/knowledge-screen.tsx": "a source an agent maps now",
   "memory/memory-screen.tsx": "what an agent noted",
-  "review/review-card.tsx": "a test an agent wrote",
   "tests/failure-reading-note.tsx": "what the analyst read of a failure",
 };
 

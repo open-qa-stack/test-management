@@ -1,5 +1,6 @@
 import type { FormEventHandler, ReactNode } from "react";
 import type { TestExecution } from "@open-qa-stack/domain/sessions";
+import { Disclosure, Notice } from "@open-qa-stack/ui";
 import { agentHref } from "../agent/agent-paths.ts";
 import { resultHref } from "../executions/executions-paths.ts";
 import { Comparison } from "../executions/test-run.tsx";
@@ -44,43 +45,38 @@ export interface TestFailureProps {
 }
 
 /**
- * The card a test whose last run failed opens on, in the tone of the failure: the step it failed at, when and where,
- * the way to that result, what its assertion expected and received side by side, or else the first line of its
- * error, how it is qualified — by a person, or else by what the analyst read — with the form that qualifies it, then what to do — the agent to ask, whose request is written for the person to send, and the defect to report.
+ * What a test whose last run failed opens on: the failure in a sentence, in its tone, with the step it failed at, when
+ * and where, and the way to that result; then, folded under what to do, what its assertion expected and received side by side, or else
+ * the first line of its error, how it is qualified — by a person, or else by what the analyst read — with the form that
+ * qualifies it, then what to do — the agent to ask, whose request is written for the person to send, and the defect to report.
  *
  * @param props - The path of the test, how many steps it writes, its latest execution, and the link that reports a defect of it.
- * @returns The card; nothing for a test whose last run did not fail.
+ * @returns The failure; nothing for a test whose last run did not fail.
  */
 export function TestFailure({ path, steps, latest, report, qualifying = { pending: false }, onQualify }: TestFailureProps): ReactNode {
   if (latest?.result.verdict !== "failed") return null;
   const { failure } = latest.result;
+  const where = failure?.step === undefined ? t("test.failure.failed") : t("test.failure.atStep", { step: failure.step.number, count: steps });
   return (
-    <section className="run-outcome ko test-failure" aria-label={t("test.failure.label")}>
-      <header className="run-outcome-head">
-        <span className="tests-mark failed" aria-hidden="true">
-          <Icon name="close" size={12} />
-        </span>
-        <b>{failure?.step === undefined ? t("test.failure.failed") : t("test.failure.atStep", { step: failure.step.number, count: steps })}</b>
-        <span className="small muted grow">{factsOf(latest)}</span>
-        <a href={resultHref(latest.id, path)}>{t("test.lastResult")}</a>
-      </header>
-      {failure?.expected !== undefined && failure.received !== undefined ? (
-        <Comparison expected={failure.expected} received={failure.received} />
-      ) : (
-        failure?.message !== undefined && <p className="mono small test-failure-note">{failure.message}</p>
-      )}
-      <FailureQualification latest={latest} qualifying={qualifying} onQualify={onQualify} />
-      <p className="small muted test-failure-note">{t("test.todo.note")}</p>
-      <div className="test-failure-actions">
-        <a className="btn primary" href={agentHref(requestFor(path, latest))}>
-          <Icon name="agent" /> {t("test.todo.ask")}
-        </a>
-        {report !== undefined && (
-          <a className="btn" href={report}>
-            {t("test.todo.report")}
+    <section className="test-failure" aria-label={t("test.failure.label")}>
+      <Notice tone="ko" title={failure?.message ?? where}>
+        {failure?.message === undefined ? factsOf(latest) : `${where} · ${factsOf(latest)}`} · <a href={resultHref(latest.id, path)}>{t("test.lastResult")}</a>
+      </Notice>
+      <Disclosure title={t("test.failure.todo")} hint={t("test.failure.todoHint")}>
+        {failure?.expected !== undefined && failure.received !== undefined && <Comparison expected={failure.expected} received={failure.received} />}
+        <FailureQualification latest={latest} qualifying={qualifying} onQualify={onQualify} />
+        <p className="test-failure-note">{t("test.todo.note")}</p>
+        <div className="test-failure-actions">
+          <a className="btn" href={agentHref(requestFor(path, latest))}>
+            <Icon name="agent" /> {t("test.todo.ask")}
           </a>
-        )}
-      </div>
+          {report !== undefined && (
+            <a className="btn" href={report}>
+              {t("test.todo.report")}
+            </a>
+          )}
+        </div>
+      </Disclosure>
     </section>
   );
 }

@@ -39,3 +39,12 @@ export const Notices: StoryObj<typeof Notice> = {
     </div>
   ),
 };
+
+/** A notice that tells a failure in plain words, its title in the tone of the failure over what says more. */
+export const TitledNotice: StoryObj<typeof Notice> = {
+  render: () => (
+    <Notice tone="ko" title="La demande de devis la plus récente porte le n° 16, le test attendait le n° 5.">
+      L’agent relecteur avait signalé que ces valeurs dépendent des données de l’environnement.
+    </Notice>
+  ),
+};

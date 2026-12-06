@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Card, Count, Facts, ListRow, Monogram, OutcomeBadge, Tag } from "../src/index.ts";
+import { Card, Count, Facts, ListRow, Monogram, OutcomeBadge, OutcomeIcon, Tag } from "../src/index.ts";
 
 const meta = {
   title: "Components/List row",
@@ -35,6 +35,32 @@ export const Flush: Story = {
   },
 };
 
+/** Rows of a list on a sheet, as the tests of a folder: set in, rounded, the one shown beside the list tinted. */
+export const Inset: Story = {
+  decorators: [(Story) => <div style={{ padding: "var(--space-4) 0", background: "var(--surface)" }}>{Story()}</div>],
+  render: () => (
+    <>
+      <ListRow
+        inset
+        current
+        chevron={false}
+        leading={<OutcomeIcon outcome="failed" label="Échoué" />}
+        title="Policy Management shows a quote request with its status history"
+        description="La demande de devis la plus récente porte le n° 16 · Parcours métier · API"
+        href="#/tests?test=1"
+      />
+      <ListRow
+        inset
+        chevron={false}
+        leading={<OutcomeIcon outcome="passed" label="Réussi" />}
+        title="Policy Management answers 404 for a quote request it does not hold"
+        description="Réussi le 6 déc. à 00:56 · Parcours métier · API"
+        href="#/tests?test=2"
+      />
+    </>
+  ),
+};
+
 /** Facts, a term and its value each. */
 export const FactList: StoryObj<typeof Facts> = {
   render: () => (
@@ -48,4 +74,17 @@ export const FactList: StoryObj<typeof Facts> = {
       />
     </div>
   ),
+};
+
+/** A row of a queue set in, whose title runs on several lines, the number of remarks at its end. */
+export const Wrapped: Story = {
+  args: {
+    inset: true,
+    wrap: true,
+    title: "A customer is searched by name in Customer Management and their profile opens with contact details",
+    description: "Parcours métier · Web",
+    trailing: <Count value={1} tone="primary" label="1 remarque" />,
+    chevron: false,
+    href: "#/review?id=t1",
+  },
 };

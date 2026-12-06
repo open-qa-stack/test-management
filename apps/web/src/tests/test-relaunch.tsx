@@ -46,7 +46,8 @@ export function TestRelaunch({
     several === undefined
       ? { "aria-keyshortcuts": "R", title: t("relaunch.key") }
       : { title: several.note, ...(several.icon === undefined ? {} : { "aria-label": several.label }) };
-  const primary = several !== undefined && several.secondary !== true;
+  // The run of one test is the action its page leads to; that of several is too, unless another comes first.
+  const primary = several === undefined || several.secondary !== true;
   const running = launch !== undefined;
   const choose = environments.length > 1;
   const launchIt = (form: HTMLFormElement): void =>
@@ -72,7 +73,7 @@ export function TestRelaunch({
         </label>
       )}
       <button type="submit" className={primary ? "btn primary" : several?.icon === undefined ? "btn" : "btn iconed"} {...button} disabled={running || pending}>
-        {several?.icon !== undefined && <Icon name={several.icon} />}
+        {(several === undefined || several.icon !== undefined) && <Icon name={several?.icon ?? "play"} />}
         <span className="relaunch-label">{pending ? t("relaunch.pending") : (several?.label ?? t("relaunch.button"))}</span>
       </button>
       <span className="small" role="status">

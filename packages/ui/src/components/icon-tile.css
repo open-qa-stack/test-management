@@ -1,0 +1,11 @@
+.oq-icon-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: var(--radius-tile);
+  background: var(--primary-soft);
+  color: var(--primary);
+}

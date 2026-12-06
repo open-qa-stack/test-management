@@ -356,17 +356,17 @@ describe("the code of the console is covered in full", () => {
         await page.keyboard.press("v");
         await page.getByText("Validé : le test est entré dans main, commité ; rien n’a été poussé.").waitFor();
         await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
-        // A test the branch had already is validated without a commit, from a view narrowed to its domain.
+        // A test the branch had already is validated without a commit, from a view narrowed to the tests without remarks.
         instance.committed = false;
         const closing = { ...POLICY, id: "55555555-5555-4555-8555-555555555555", title: "Close a policy" };
         instance.queue = { ...instance.queue, tests: [...instance.queue.tests, closing] };
         instance.proposals.set(closing.id, { ...instance.proposals.get(POLICY.id)!, ...closing });
-        await page.goto("http://console.test/#/review?domain=policies");
+        await page.goto("http://console.test/#/review?remarks=without");
         await page.getByRole("link", { name: /Close a policy/ }).click();
         await page.getByRole("heading", { name: "Close a policy" }).waitFor();
         await page.keyboard.press("v");
         await page.getByText("Validé : main l’avait déjà tel que la conception l’a écrit.").waitFor();
-        await page.waitForURL(/#\/review\?domain=policies$/);
+        await page.waitForURL(new RegExp(`#/review\\?remarks=without&id=${POLICY.id}$`));
         // A decision the instance refuses says why, and leaves the test where it is.
         instance.refusal = "review_refused";
         await page.getByRole("button", { name: "Valider" }).click();
@@ -418,10 +418,27 @@ describe("the code of the console is covered in full", () => {
     }
   });
 
+  it("lets the review fit the width of a small phone: its list alone, then the test chosen under a link back to it", async () => {
+    const instance = new ReviewedInstance();
+    const page = await app().open(360, "#/review", instance.api);
+    try {
+      await page.getByRole("link", { name: /Edit the dates of a policy/ }).click();
+      await page.getByRole("heading", { name: "Edit the dates of a policy" }).waitFor();
+      assert.equal(await overflowOf(page), 0);
+      assert.deepEqual(await tooSmallOf(page), []);
+      await page.getByRole("link", { name: "2 tests" }).click();
+      await page.getByRole("link", { name: /A quote expires after thirty days/ }).waitFor();
+      assert.equal(await overflowOf(page), 0);
+      assert.deepEqual(await tooSmallOf(page), []);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("lets the screen of the tests, its long paths and its filter, fit the width of a small phone", async () => {
     const page = await app().open(360, "#/tests", new ListedInstance().api);
     try {
-      await page.locator(".tests-row").first().waitFor();
+      await page.locator(".tests-nav-list .oq-row").first().waitFor();
       assert.equal(await overflowOf(page), 0);
     } finally {
       await page.close();
@@ -434,12 +451,9 @@ describe("the code of the console is covered in full", () => {
       ["src/tests/test-page.tsx", "src/tests/use-relaunch.ts"],
       async (page) => {
         await page.goto("http://console.test/#/tests");
-        // The test is in a group the list folds when it holds no failure: it is unfolded first.
-        const group = page.locator("details.tests-group", { has: page.locator("a", { hasText: "Display the detail of a policy" }) });
-        if ((await group.getAttribute("open")) === null) await group.locator("summary").click();
         // A test of the list opens its preview, which leads to its page.
         await page.getByRole("link", { name: /Display the detail of a policy/ }).click();
-        await page.getByRole("link", { name: "Ouvrir la fiche" }).click();
+        await page.getByRole("link", { name: "Fiche", exact: true }).click();
         await page.waitForURL(/#\/tests\/view\?path=apps%2Fpolicy-management%2F/);
         await page.getByText("Open the policy of the customer", { exact: true }).waitFor();
         // A title saved closes its panel; a change the instance refuses keeps it open, with why.
@@ -455,12 +469,12 @@ describe("the code of the console is covered in full", () => {
         await page.keyboard.press("Escape");
         await page.getByRole("dialog").waitFor({ state: "detached" });
         instance.refusal = "launch_refused";
-        await page.getByRole("button", { name: "Relancer ce test" }).click();
+        await page.getByRole("button", { name: "Exécuter", exact: true }).click();
         await page.getByText("Les tests ne peuvent pas être lancés maintenant").waitFor();
-        await page.getByRole("button", { name: "Relancer ce test" }).click();
+        await page.getByRole("button", { name: "Exécuter", exact: true }).click();
         await page.getByText("Relance en cours").waitFor();
         instance.launches = { last: { ...instance.launches.running!, endedAt: "2026-11-20T10:02:00.000Z", execution: "e1" } };
-        await page.getByRole("button", { name: "Relancer ce test" }).and(page.locator(":enabled")).waitFor();
+        await page.getByRole("button", { name: "Exécuter", exact: true }).and(page.locator(":enabled")).waitFor();
         // The key R presses the button, but not while the person types in a panel nor with a modifier.
         instance.launches = {};
         await page.getByRole("link", { name: "Modifier le titre" }).click();
@@ -476,7 +490,7 @@ describe("the code of the console is covered in full", () => {
         instance.unconfigured = true;
         await page.goto("http://console.test/#/tests");
         await page.goBack();
-        await page.getByRole("button", { name: "Relancer ce test" }).waitFor();
+        await page.getByRole("button", { name: "Exécuter", exact: true }).waitFor();
         instance.unconfigured = false;
         // A test whose last run failed reports a defect, written from its failure; the defects then list it.
         const executions = instance.executions;
@@ -488,7 +502,8 @@ describe("the code of the console is covered in full", () => {
           text: "It passed before.",
         } as const;
         instance.executions = [{ ...latest!, results: [{ ...latest!.results[1]!, title: DETAIL_TEST.title, reading }] }, ...executions.slice(1)];
-        // The person confirms the reading of the agent in one press; then qualifies it otherwise, with why, once refused.
+        // What to do is folded under the failure; the person confirms the reading of the agent in one press; then qualifies it otherwise, with why, once refused.
+        await page.getByText("Que faire ?").click();
         await page.getByRole("button", { name: "Confirmer la lecture de l’agent" }).click();
         await page.getByText("Qualifié par la personne : Régression probable").waitFor();
         await page.getByRole("status").filter({ hasText: "Qualification enregistrée." }).waitFor();
@@ -552,8 +567,8 @@ describe("the code of the console is covered in full", () => {
         await page.getByText("Read its amounts", { exact: true }).waitFor();
         assert.equal(await overflowOf(page), 0, "the card fits a phone");
         assert.deepEqual(await tooSmallOf(page), [], "a finger reaches each action of the card");
-        // The code of the test is folded until the person opens it.
-        await page.getByText("Voir le code du test").click();
+        // The technical details of the test, its code among them, are folded until the person opens them.
+        await page.getByText("Détails techniques").click();
         await page.getByText('await expect(page.getByText("CHF 1,200.00")).toBeVisible();').waitFor();
         // On a phone, the panel of the title takes the whole screen; Enter saves the title, and the panel closes on the card read again.
         await page.getByRole("link", { name: "Modifier le titre" }).click();
@@ -805,7 +820,7 @@ describe("the code of the console is covered in full", () => {
     ];
     const page = await app().open(360, `#/tests/view?path=${encodeURIComponent(DETAIL)}`, instance.api);
     try {
-      await page.locator(".test-written").waitFor();
+      await page.locator(".oq-steps-ruled").waitFor();
       await page.getByText("Version 12").waitFor();
       assert.equal(await overflowOf(page), 0);
     } finally {
@@ -974,39 +989,57 @@ describe("the code of the console is covered in full", () => {
     const [screen] = await app().measure(
       ["src/tests/tests-page.tsx"],
       async (page) => {
-        await page.goto("http://console.test/#/tests?level=functional");
-        await page.getByText("Display the detail of a policy").waitFor();
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).fill("  edit  ");
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).press("Enter");
+        const search = page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" });
+        const grouping = page.getByRole("dialog").getByRole("combobox");
+        // The filters stand in a panel: the words searched narrow the list, which keeps its level.
+        await page.goto("http://console.test/#/tests?level=functional&panel=levels");
+        await page.getByText("Display the detail of a policy").first().waitFor();
+        await search.fill("  edit  ");
+        await search.press("Enter");
         await page.waitForURL(/#\/tests\?level=functional&q=edit$/);
         // The search narrows the list: the test it does not match goes, the one it matches stays.
         await page.getByText("Display the detail of a policy").waitFor({ state: "detached" });
-        await page.getByText("Compare the edit form of a policy").waitFor();
-        // What failed last is a filter away, and runs again from the head of the screen.
+        await page.getByText("Compare the edit form of a policy").first().waitFor();
+        // What failed last is a view of the tree away, and runs again from the head of the screen.
         const [latest] = EXECUTIONS;
         instance.executions = [{ ...latest!, results: [{ ...latest!.results[0]!, verdict: "failed" }] }];
         await page.goto("http://console.test/#/tests");
-        await page.getByRole("link", { name: "Échoués 1", exact: true }).click();
+        await page
+          .locator(".tests-nav-tree")
+          .getByRole("link", { name: /^Échoués/ })
+          .click();
         await page.waitForURL(/#\/tests\?outcome=failed$/);
-        await page.locator(".tests-row.failed").first().waitFor();
+        await page.locator(".tests-main .oq-outcome-icon-failed").first().waitFor();
         await page
           .getByRole("button", { name: /^Rejouer/ })
           .first()
           .waitFor();
         // The tests are grouped by domain, then by application again, which the address leaves out.
-        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.goto("http://console.test/#/tests?outcome=failed&panel=levels");
+        await grouping.selectOption("domain");
         await page.waitForURL(/#\/tests\?outcome=failed&group=domain$/);
-        await page.getByLabel("Grouper par").selectOption("application");
+        await page.goto("http://console.test/#/tests?outcome=failed&group=domain&panel=levels");
+        await grouping.selectOption("application");
         await page.waitForURL(/#\/tests\?outcome=failed$/);
         // Within an application, the tests are grouped by domain unless told otherwise, and the search keeps the application.
-        await page.goto("http://console.test/#/tests?app=policy-management");
-        await page.getByLabel("Grouper par").selectOption("application");
+        await page.goto("http://console.test/#/tests?app=policy-management&panel=levels");
+        await grouping.selectOption("application");
         await page.waitForURL(/#\/tests\?app=policy-management&group=application$/);
-        await page.getByLabel("Grouper par").selectOption("domain");
+        await page.goto("http://console.test/#/tests?app=policy-management&group=application&panel=levels");
+        await grouping.selectOption("domain");
         await page.waitForURL(/#\/tests\?app=policy-management$/);
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).fill("edit");
-        await page.getByRole("searchbox", { name: "Chercher un titre, un chemin ou un tag" }).press("Enter");
+        // Within a domain, by functionality.
+        await page.goto("http://console.test/#/tests?app=policy-management&domain=policies&panel=levels");
+        await grouping.selectOption("level");
+        await page.waitForURL(/#\/tests\?app=policy-management&domain=policies&group=level$/);
+        await page.goto("http://console.test/#/tests?app=policy-management&panel=levels");
+        await search.fill("edit");
+        await search.press("Enter");
         await page.waitForURL(/#\/tests\?app=policy-management&q=edit$/);
+        // A test previewed runs again on its own, and the folder the tree chose as a whole.
+        await page.goto(`http://console.test/#/tests?app=policy-management&test=${encodeURIComponent(DETAIL_TEST.path)}`);
+        await page.getByRole("button", { name: "Exécuter le dossier" }).waitFor();
+        await page.getByRole("button", { name: "Rejouer", exact: true }).waitFor();
         await page.goto("http://console.test/#/tests?outcome=failed");
         // Every test runs again from the head of the screen.
         await page.getByRole("button", { name: "Tout rejouer" }).click();

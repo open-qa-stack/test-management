@@ -1,0 +1,23 @@
+.oq-outcome-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+}
+
+.oq-outcome-icon-passed {
+  color: var(--ok-icon);
+}
+
+.oq-outcome-icon-flaky {
+  color: var(--warn);
+}
+
+/* A failure is a filled disc, its cross cut out of it. */
+.oq-outcome-icon-failed {
+  color: var(--on-brand);
+}
+
+.oq-outcome-icon-failed circle {
+  fill: var(--ko-icon);
+  stroke: none;
+}
