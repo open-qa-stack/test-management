@@ -671,7 +671,7 @@ describe("the stop of a session, in a browser", () => {
     const page = await app().open(390, SESSION, instance.api);
     try {
       await controlOf(page).click();
-      const confirmation = page.getByRole("region", { name: "Arrêter cette session ?" });
+      const confirmation = page.getByRole("dialog", { name: "Arrêter cette session ?" });
       await confirmation.waitFor();
       assert.equal(await focusedOf(page), "A: Annuler");
       assert.deepEqual([await overflowOf(page), await tooSmallOf(page)], [0, []]);
@@ -697,14 +697,14 @@ describe("the stop of a session, in a browser", () => {
     try {
       const stop = page.getByRole("button", { name: "Arrêter la session" });
       await stop.click();
-      await page.locator(".session-stop .btn.danger:disabled").waitFor();
+      await page.locator("dialog .oq-button-danger:disabled").waitFor();
       assert.deepEqual(instance.interrupted, []);
       release();
       await page.getByRole("status").filter({ hasText: "arrêt demandé…" }).waitFor();
       assert.deepEqual(instance.interrupted, [SESSION_ID]);
       assert.equal(await page.evaluate(() => window.location.hash), `${SESSION}?actions=on`);
       assert.equal(await focusedOf(page), "SPAN: arrêt demandé…");
-      assert.equal(await page.locator(".session-stop").count(), 0);
+      assert.equal(await page.locator("dialog").count(), 0);
       assert.match(await page.locator(".session-live").innerText(), /^En direct · /);
       instance.obey();
       await page.locator(".session-meta .oq-status", { hasText: "Interrompue" }).waitFor();
@@ -722,7 +722,7 @@ describe("the stop of a session, in a browser", () => {
     try {
       const stop = page.getByRole("button", { name: "Arrêter la session" });
       await stop.click();
-      const alert = page.locator(".session-stop").getByRole("alert");
+      const alert = page.locator("dialog").getByRole("alert");
       await alert.waitFor();
       assert.equal(
         await alert.innerText(),

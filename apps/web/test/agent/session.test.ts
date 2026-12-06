@@ -1332,7 +1332,7 @@ describe("the stop of a session", () => {
   });
 
   it("stops nothing by itself: the screen holds no button that stops until the address opens the confirmation", () => {
-    assert.doesNotMatch(screen(), /class="session-stop"/);
+    assert.doesNotMatch(screen(), /class="oq-dialog oq-overlay-plain"/);
     assert.deepEqual(pressed(), ["pause"]);
     assert.deepEqual(pressed({}, STOP), ["pause", "stop"]);
   });
@@ -1341,19 +1341,22 @@ describe("the stop of a session", () => {
     const html = screen(`?actions=on&stop=ask`);
     assert.match(
       html,
-      /<div class="session"><section class="session-stop" aria-labelledby="session-stop-title"><h2 id="session-stop-title" class="session-stop-title">Arrêter cette session \?<\/h2><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><div class="session-stop-actions"><a id="session-stop-cancel" class="btn" href="#\/agent\/sessions\/[^"?]+\?actions=on">Annuler<\/a><button type="button" class="btn danger">Arrêter la session<\/button><\/div><\/section><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now"/,
+      /<div class="session"><dialog class="oq-dialog oq-overlay-plain" aria-labelledby="session-stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark [^"]*"[^>]*>.*?<\/span><\/span><div class="oq-overlay-heading"><h2 class="oq-overlay-title" id="session-stop-title">Arrêter cette session \?<\/h2><\/div><\/header><div class="oq-overlay-body"><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><\/div><footer class="oq-overlay-foot"><a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/[^"?]+\?actions=on" id="session-stop-cancel"><span class="oq-button-label">Annuler<\/span><\/a><button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now"/,
     );
     assert.doesNotMatch(html, /role="alert"/);
-    assert.match(screen(STOP, liveOf(QUEUED, {}, ASKED)), /class="session-stop"/);
-    assert.match(screen(STOP, liveOf(RUNNING, { following: false, tick: 30 })), /class="session-stop"/);
+    assert.match(screen(STOP, liveOf(QUEUED, {}, ASKED)), /class="oq-dialog oq-overlay-plain"/);
+    assert.match(screen(STOP, liveOf(RUNNING, { following: false, tick: 30 })), /class="oq-dialog oq-overlay-plain"/);
   });
 
   it("cannot be asked twice while the request is on its way, and says why the instance refused, the button free to ask again", () => {
-    assert.match(stoppedWith({ state: "sending" }), /<button type="button" class="btn danger" disabled="">Arrêter la session<\/button>/);
+    assert.match(
+      stoppedWith({ state: "sending" }),
+      /<button class="oq-button oq-button-danger" type="button" disabled=""><span class="oq-button-label">Arrêter la session<\/span><\/button>/,
+    );
     const refused = stoppedWith({ state: "refused", message: "L’instance ne répond pas." });
     assert.match(
       refused,
-      /<button type="button" class="btn danger">Arrêter la session<\/button><\/div><p class="session-stop-refused" role="alert">L’instance ne répond pas\.<\/p><\/section>/,
+      /<p class="session-stop-refused" role="alert">L’instance ne répond pas\.<\/p><\/div><footer class="oq-overlay-foot">.*?<button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog>/,
     );
   });
 
@@ -1364,9 +1367,9 @@ describe("the stop of a session", () => {
         html,
         /<div class="actions"><a class="btn" href="[^"]+screen=on">.*?<\/a><button type="button" class="btn" aria-pressed="false">.*?<\/button><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/,
       );
-      assert.doesNotMatch(html, /class="session-stop"|Arrêter/);
+      assert.doesNotMatch(html, /oq-dialog|Arrêter/);
     }
-    assert.doesNotMatch(stoppedWith({ state: "asked" }, "", INTERRUPTED), /arrêt demandé|session-stop/);
+    assert.doesNotMatch(stoppedWith({ state: "asked" }, "", INTERRUPTED), /arrêt demandé|session-stop|oq-dialog/);
   });
 });
 

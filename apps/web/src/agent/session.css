@@ -60,38 +60,9 @@
   white-space: nowrap;
 }
 
-/*
- * The confirmation of a stop: a card under the bar, in the tone of what cannot be undone, which says what
- * stopping does before the way out and the button that stops.
- */
-.session-stop {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-row);
-  padding: var(--pad);
-  border: var(--hairline) solid var(--ko-line);
-  border-radius: var(--radius-card);
-  background: var(--ko-faint);
-}
-
-.session-stop-title {
-  margin: 0;
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
-  font-weight: var(--weight-strong);
-}
-
+/* The confirmation of a stop: what stopping does, and why the instance refused it when it did. */
 .session-stop-note {
-  max-width: var(--measure);
   margin: 0;
-  color: var(--text-2);
-}
-
-.session-stop-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--gap-row);
 }
 
 .session-stop-refused {
