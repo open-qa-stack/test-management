@@ -31,7 +31,9 @@ export const Link: Story = { args: { href: "#/executions", iconEnd: "arrow-right
 export const NewTab: Story = { args: { href: "#/executions/trace", newTab: true, icon: "external", children: "Ouvrir en grand" } };
 export const Submit: Story = { args: { variant: "primary", type: "submit", children: "Créer l’anomalie" } };
 /** A button at the foot of a panel, which submits the form of the panel from outside it. */
-export const SubmitFromOutside: Story = { args: { variant: "primary", type: "submit", form: "defect-report", children: "Créer l’anomalie" } };
+export const SubmitFromOutside: Story = {
+  args: { variant: "primary", type: "submit", form: "defect-report", id: "defect-send", children: "Créer l’anomalie" },
+};
 
 /** A button drawn with its icon alone, quiet in a bar, or framed when it stands on its own. */
 export const IconOnly: StoryObj<typeof IconButton> = {
@@ -40,6 +42,7 @@ export const IconOnly: StoryObj<typeof IconButton> = {
       <IconButton icon="close" label="Fermer" />
       <IconButton icon="fullscreen" label="Plein écran" framed onClick={() => undefined} />
       <IconButton icon="external" label="Ouvrir dans un onglet" framed href="#trace" newTab />
+      <IconButton icon="chevron-left" label="Revenir" href="#/tests" />
       <IconButton icon="arrow-up" label="Envoyer" primary type="submit" />
     </span>
   ),

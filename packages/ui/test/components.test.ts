@@ -23,7 +23,7 @@ describe("a button", () => {
   it("is a button that acts, of the kind a form asks for", () => {
     assert.match(storyHtml("button / Primary"), /^<button class="oq-button oq-button-primary" type="button"><svg/);
     assert.match(storyHtml("button / Submit"), /type="submit"/);
-    assert.match(storyHtml("button / SubmitFromOutside"), /type="submit" form="defect-report"/);
+    assert.match(storyHtml("button / SubmitFromOutside"), /type="submit" form="defect-report" id="defect-send"/);
     assert.match(storyHtml("button / Disabled"), /disabled=""/);
     assert.match(storyHtml("button / Small"), /oq-button-sm/);
     assert.match(storyHtml("button / Block"), /oq-button-block/);
@@ -44,6 +44,7 @@ describe("a button", () => {
       storyHtml("button / IconOnly"),
       /<a class="oq-icon-button oq-icon-button-framed" href="#trace" aria-label="Ouvrir dans un onglet" title="Ouvrir dans un onglet" target="_blank" rel="noreferrer">/,
     );
+    assert.match(storyHtml("button / IconOnly"), /<a class="oq-icon-button" href="#\/tests" aria-label="Revenir" title="Revenir"><svg/);
     assert.match(storyHtml("button / IconOnly"), /<button class="oq-icon-button oq-icon-button-primary" type="submit" aria-label="Envoyer"/);
   });
 });
@@ -82,6 +83,7 @@ describe("the search of a list", () => {
       storyHtml("field / SearchList"),
       /^<label class="oq-search"><svg[^>]*>.*<\/svg><input type="search" aria-label="Chercher" placeholder="Chercher" value="quote"\/><\/label>$/,
     );
+    assert.match(storyHtml("field / SearchAtRest"), /<input type="search" aria-label="Chercher" placeholder="Chercher" readOnly=""\/>/i);
   });
 });
 

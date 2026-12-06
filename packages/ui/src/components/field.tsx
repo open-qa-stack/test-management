@@ -291,10 +291,6 @@ export interface SearchFieldProps {
   readonly defaultValue?: string;
   /** What follows each word typed. */
   readonly onChange?: ChangeEventHandler<HTMLInputElement>;
-  /** Its name, in the form. */
-  readonly name?: string;
-  /** The form it belongs to, when it stands outside it. */
-  readonly form?: string;
 }
 
 /**
@@ -303,7 +299,7 @@ export interface SearchFieldProps {
  * @param props - What it searches, its words and what follows them.
  * @returns The field.
  */
-export function SearchField({ label, placeholder = label, defaultValue, onChange, name, form }: SearchFieldProps): ReactNode {
+export function SearchField({ label, placeholder = label, defaultValue, onChange }: SearchFieldProps): ReactNode {
   return (
     <label className="oq-search">
       <Icon name="search" size={12} />
@@ -313,8 +309,6 @@ export function SearchField({ label, placeholder = label, defaultValue, onChange
         placeholder={placeholder}
         {...(defaultValue === undefined ? {} : { defaultValue })}
         {...(onChange === undefined ? { readOnly: true } : { onChange })}
-        {...(name === undefined ? {} : { name })}
-        {...(form === undefined ? {} : { form })}
       />
     </label>
   );

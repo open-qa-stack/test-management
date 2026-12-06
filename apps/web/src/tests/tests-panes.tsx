@@ -121,8 +121,8 @@ export function TestsNav(props: TestsNavProps): ReactNode {
   const entries = entriesOf(props);
   const latest = tests
     .map(verdict)
-    .filter((last) => last?.verdict === "failed")
-    .reduce<LastVerdict | undefined>((found, last) => (found === undefined || (last !== undefined && last.ranAt > found.ranAt) ? last : found), undefined);
+    .filter((last): last is LastVerdict => last?.verdict === "failed")
+    .reduce<LastVerdict | undefined>((found, last) => (found === undefined || last.ranAt > found.ranAt ? last : found), undefined);
   const views = [
     {
       key: "failed",

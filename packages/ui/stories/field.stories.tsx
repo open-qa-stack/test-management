@@ -131,3 +131,6 @@ export const Search: StoryObj<typeof TextInput> = { render: () => <TextInput typ
 
 /** The search of a list, a magnifier before its words. */
 export const SearchList: StoryObj<typeof SearchField> = { render: () => <SearchField label="Chercher" defaultValue="quote" onChange={() => {}} /> };
+
+/** The search of a list a page draws before anything follows its words, which holds none yet. */
+export const SearchAtRest: StoryObj<typeof SearchField> = { render: () => <SearchField label="Chercher" /> };
