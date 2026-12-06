@@ -2545,6 +2545,14 @@
     "never": "never run",
     "lastRun": "last run on {{when}}",
     "history": "History",
+    "crumb": "Journey",
+    "allRuns": "See all",
+    "passage": {
+      "expected": "Passed",
+      "unexpected": "Failed",
+      "flaky": "Flaky",
+      "skipped": "Not run"
+    },
     "run": "Run",
     "runNote": "Runs the journey as it is, with no agent, against the environment chosen",
     "chain": {

@@ -13,10 +13,10 @@ import { shownAddresses, type Reaches } from "./journey-verdict.ts";
  * ends, runs it again on demand, asks whether each address of its applications answers, once per environment shown, and
  * opens the panel that adds a block to it when the route asks for it.
  *
- * @param props - The name of the project, the path of the journey, and where the console is.
+ * @param props - The path of the journey, and where the console is.
  * @returns The screen.
  */
-export function JourneyPage({ project, path, route }: { readonly project: string; readonly path: string; readonly route: Route }): ReactNode {
+export function JourneyPage({ path, route }: { readonly path: string; readonly route: Route }): ReactNode {
   const relaunch = useRelaunch([path]);
   const [retries, setRetries] = useState(0);
   const journey = usePolled(() => api.journey(path), `journey:${path}:${relaunch.endedAt}:${retries}`);
@@ -38,7 +38,6 @@ export function JourneyPage({ project, path, route }: { readonly project: string
   return (
     <>
       <JourneyScreen
-        project={project}
         path={path}
         {...(title === undefined ? {} : { title })}
         journey={journey}
