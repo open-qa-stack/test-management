@@ -235,6 +235,19 @@ describe("the panes of the screen of the tests", () => {
     assert.match(html, /<a class="oq-filter" href="#\/tests">Applications<\/a>/);
   });
 
+  it("says nothing of applications a repository of tests made by hand crosses none of, nor of tests never run once all ran", () => {
+    const html = screen("#/tests", { tests: [TESTS[3]!] }, [
+      { path: TESTS[3]!.path, title: TESTS[3]!.title, verdict: "passed", ranAt: "2026-11-27T19:40:00.000Z", environment: "local" },
+    ]);
+    assert.match(textOf(html), /^Tests 1 test Applications/);
+  });
+
+  it("dates the failures of a phone by the latest of them, whatever their order", () => {
+    const later = { ...VERDICTS[0]!, path: TESTS[0]!.path, title: TESTS[0]!.title, ranAt: "2026-11-28T08:15:00.000Z" };
+    const html = screen("#/tests", { tests: TESTS }, [later, VERDICTS[0]!]);
+    assert.match(textOf(from(html, '<div class="tests-nav-list">')), /Échoués depuis l’exécution du 28 nov\. à \d\d:15 2 2 tests échoués/);
+  });
+
   it("lists the same entries on cards for a phone, which opens the list only once something is chosen", () => {
     const html = screen("#/tests", { tests: TESTS }, VERDICTS);
     assert.match(html, /<div class="tests-layout rooted">/);

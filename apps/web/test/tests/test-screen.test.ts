@@ -94,6 +94,13 @@ describe("the card of a test", () => {
     assert.match(textOf(screen({ value: [] }, { value: TESTS }, HANDMADE.path)), /Ce que vérifie le test 0 étape Le fichier ne déclare aucune étape\. Détails/);
   });
 
+  it("says a test skipped last as not run, and names every application a test crosses", () => {
+    const crossing = { ...DETAIL, applications: ["policy-management", "customer-management"] };
+    const html = screen({ value: [ran("e4", 12, "skipped")] }, { value: [crossing] });
+    assert.match(html, /<span class="oq-outcome-icon oq-outcome-icon-not-run"[^>]*>.*?<\/span>Ignoré<\/span>/);
+    assert.match(textOf(html), / Applications policy-management customer-management /);
+  });
+
   it("opens on its last failure, then lists its executions, each leading to what came of it there", () => {
     const html = screen({ value: EXECUTIONS });
     const text = textOf(html);
