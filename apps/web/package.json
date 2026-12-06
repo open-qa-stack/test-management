@@ -56,7 +56,8 @@
       "src/agent/agent-view.tsx",
       "src/agent/agent-screen.tsx",
       "src/browser/use-browsable.ts",
-      "src/browser/use-forbidden.ts"
+      "src/browser/use-forbidden.ts",
+      "src/shell/palette-form.tsx"
     ]
   },
   "dependencies": {

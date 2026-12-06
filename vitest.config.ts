@@ -146,6 +146,7 @@ export default defineConfig({
         "**/src/campaigns/campaigns-page.tsx",
         "**/src/campaigns/schedules-page.tsx",
         "**/src/shell/more-page.tsx",
+        "**/src/shell/palette-form.tsx",
         "**/src/campaigns/campaign-page.tsx",
         "**/src/api/use-polled.ts",
         "**/src/browser/browser-page.tsx",

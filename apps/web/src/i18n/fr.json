@@ -56,6 +56,15 @@
       "review_other": "{{count}} tests à relire",
       "tests_one": "{{count}} test échoué",
       "tests_other": "{{count}} tests échoués"
+    },
+    "palette": {
+      "title": "Rechercher ou demander",
+      "open": "Rechercher…",
+      "placeholder": "Un écran, ou une demande aux agents…",
+      "ask": "Demander aux agents",
+      "screens": "Écrans",
+      "none": "Aucun écran ne correspond : Entrée en fait une demande aux agents.",
+      "words": "Un écran, ou une demande aux agents"
     }
   },
   "console": {
@@ -2060,7 +2069,8 @@
       "stepBefore": "Étape précédente",
       "stepAfter": "Étape suivante",
       "correct": "Demander une correction du test affiché",
-      "setAside": "Écarter le test affiché"
+      "setAside": "Écarter le test affiché",
+      "find": "Rechercher un écran, ou demander aux agents"
     },
     "keys": {
       "escape": "Échap",

@@ -1149,6 +1149,11 @@ describe("the code of the console is covered in full", () => {
         await page.keyboard.press("Escape");
         await page.waitForURL(/#\/applications\?add=application$/);
         await dialog.waitFor({ state: "detached" });
+        // A panel at the centre, as the palette is, gives its field the focus.
+        await page.evaluate(() => (window.location.hash = "#/applications?add=application&find=open"));
+        await page.getByRole("dialog", { name: "Rechercher ou demander" }).getByRole("searchbox").waitFor();
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "detached" });
         await page.getByRole("button", { name: "Enregistrer" }).click();
         await page.waitForURL(/#\/applications\/back-office$/);
         // A test account added and then dropped closes its panel; one saved from its panel closes it too.

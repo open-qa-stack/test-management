@@ -24,6 +24,7 @@ import { failingTests } from "./tests/failing-tests.ts";
 import { i18n, t } from "./i18n/i18n.ts";
 import { Console, documentTitleOf, isEntry, sessionAt, type ConsoleProps } from "./console.tsx";
 import { keepMenuFold, readMenuFold } from "./shell/menu-fold.ts";
+import { withPalette } from "./shell/palette.ts";
 import { withShortcuts } from "./shell/shortcuts-help.ts";
 import { hearShortcuts } from "./ui/shortcuts.ts";
 import { hrefTo, parseRoute } from "./routing/route.ts";
@@ -96,8 +97,17 @@ export function App(): ReactNode {
   // The words of a thread are those of the language it is read in: it is read again in another.
   const script = useMemo(() => (session === undefined || events === undefined ? undefined : scriptOf(session, events)), [session, events, spoken]);
 
-  // ? opens the help of the shortcuts over any screen.
+  // ? opens the help of the shortcuts over any screen, and ⌘K, or Ctrl+K, the palette.
   useEffect(() => hearShortcuts(document, { "?": () => (window.location.hash = withShortcuts(parseRoute(currentHash()), true)) }), []);
+  useEffect(() => {
+    const find = (event: KeyboardEvent): void => {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      window.location.hash = withPalette(parseRoute(currentHash()), true);
+    };
+    document.addEventListener("keydown", find);
+    return () => document.removeEventListener("keydown", find);
+  }, []);
   useEffect(() => sync.project(), [sync]);
   useEffect(() => sync.language(), [sync]);
   useEffect(() => sync.sessions(), [sync]);

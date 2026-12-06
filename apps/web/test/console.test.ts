@@ -97,7 +97,7 @@ describe("the console", () => {
 
   it("gives the entry of the agent the project and the sessions the API told", () => {
     const html = consoleAt("#/agent", { project: PROJECT, sessions: [COMPLETED] });
-    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Recette /);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Rechercher… ⌘K Recette /);
     assert.match(pageOf(html), /^Que doivent tester les agents \?/);
     assert.ok(linksOf(html).includes(SESSION));
     assert.match(pageOf(consoleAt("#/", { sessions: [] })), /Aucune session pour l’instant/);
@@ -335,7 +335,7 @@ describe("the console", () => {
     const told = { live: liveOf(), sessions: [RUNNING] };
     for (const from of ["#/agent", SESSION, "#/nowhere"]) {
       // The menu and the help of the shortcuts open over the screen they are on, wherever that leads.
-      for (const link of linksOf(consoleAt(from, told)).filter((href) => !/(nav|keys)=open$/.test(href))) {
+      for (const link of linksOf(consoleAt(from, told)).filter((href) => !/(nav|keys|find)=open$/.test(href))) {
         assert.doesNotMatch(consoleAt(link, told), /introuvable|Ouverture de la session/, `${link}, from ${from}`);
       }
     }

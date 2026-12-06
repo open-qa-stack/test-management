@@ -687,3 +687,20 @@ a.row:hover {
 .ph:empty {
   display: none;
 }
+
+/* A panel at the centre, as the palette is: from a tablet, a dialog at the top of the page, as wide as a column of reading. */
+@media (min-width: 720px) {
+  .side-panel.centred {
+    top: var(--space-12);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: min(var(--column-narrow), calc(100vw - 2 * var(--gutter)));
+    height: auto;
+    max-height: calc(100dvh - 2 * var(--space-12));
+    margin: 0 auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--elevation-overlay);
+  }
+}

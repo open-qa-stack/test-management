@@ -23,8 +23,8 @@ describe("the code of the console is covered in full", () => {
       if (request.path === "/api/reviews") return { status: 200, body: JSON.stringify({ tests: [], counts: { inReview: 3, setAside: 0, updates: 0 } }) };
       return instance.api(request);
     };
-    const [main, application] = await app().measure(
-      ["src/main.tsx", "src/app.tsx"],
+    const [main, application, palette] = await app().measure(
+      ["src/main.tsx", "src/app.tsx", "src/shell/palette-form.tsx"],
       async (page) => {
         await page.getByRole("status").filter({ hasText: "The folder of the sessions cannot be read." }).waitFor();
         instance.unlisted = false;
@@ -113,6 +113,23 @@ describe("the code of the console is covered in full", () => {
         assert.equal(await page.evaluate(() => window.localStorage.getItem("oqas.navigation")), "folded");
         await page.getByRole("button", { name: "Déplier le menu" }).click();
         await page.getByRole("button", { name: "Replier le menu" }).waitFor();
+        // ⌘K, or Ctrl+K, opens the palette, its field ready to be typed in; Shift with it, or K alone, does nothing.
+        await page.keyboard.press("Control+Shift+K");
+        await page.keyboard.press("k");
+        assert.equal(await page.getByRole("dialog").count(), 0);
+        await page.keyboard.press("Control+K");
+        const words = page.getByRole("dialog", { name: "Rechercher ou demander" }).getByRole("searchbox");
+        await words.waitFor();
+        assert.equal(await words.evaluate((field) => field === document.activeElement), true);
+        // Words found are shown; sent again, they are a request the entry of the agents opens written.
+        await words.fill("  ");
+        await words.press("Enter");
+        await words.fill("tests");
+        await words.press("Enter");
+        await page.waitForURL(/find=open&words=tests$/);
+        await page.getByRole("link", { name: /Demander aux agents/ }).waitFor();
+        await page.getByRole("dialog").getByRole("searchbox").press("Enter");
+        await page.waitForURL(/#\/agent\?request=tests$/);
       },
       counted,
     );
@@ -120,6 +137,8 @@ describe("the code of the console is covered in full", () => {
     assert.deepEqual(main!.uncovered, []);
     assert.ok(application!.lines.length > 20, "the application is in the build");
     assert.deepEqual(application!.uncovered, []);
+    assert.ok(palette!.lines.length > 5, "the field of the palette is in the build");
+    assert.deepEqual(palette!.uncovered, []);
   });
 
   it("runs every line of the screen of the agents in Chromium: the page of each application they drive, live, what a person comments on an element of it, to the end of the run", async () => {

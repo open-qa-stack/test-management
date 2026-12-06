@@ -47,10 +47,10 @@ function marked(hash: string): string[] {
 describe("the shell", () => {
   it("frames the page between the bar of a phone and the menu, the tabs of a phone after it", () => {
     const html = shell("#/");
-    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Recette Agent /);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Rechercher… ⌘K Recette Agent /);
     assert.match(
       html,
-      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><\/div><nav class="nav"/,
+      /^<div class="shell"><header class="top"><a class="brand" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" role="img" aria-label="Agents disponibles"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span>Open QA Stack<\/span><\/a><span class="top-project"><\/span><\/header><aside id="shell-sidebar" class="shell-sidebar"><div class="side-head"><a class="side-project" href="#\/agent"><span class="oq-mark oq-mark-md oq-mark-idle" aria-hidden="true"><span class="oq-mark-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8.5"><\/path><\/svg><\/span><span class="oq-mark-light"><\/span><\/span><span class="side-project-text"><b>Open QA Stack<\/b><small>Agents disponibles<\/small><\/span><\/a><\/div><a class="side-search" href="#\/\?find=open"/,
     );
     assert.match(html, /<\/aside><main class="shell-page"><p>page<\/p><\/main><nav class="tabs" aria-label="Onglets">.*<\/nav><\/div>$/);
   });
@@ -64,6 +64,7 @@ describe("the shell", () => {
     assert.deepEqual(linksOf(html), [
       "#/agent",
       "#/agent",
+      "#/?find=open",
       "#/agent",
       "#/browser",
       "#/discovery",
@@ -119,10 +120,13 @@ describe("the shell", () => {
     assert.match(open, /<a class="side-panel-close" href="#\/review\?id=a"/);
     assert.match(
       textOf(open.slice(open.indexOf("<dialog"))),
-      /^Raccourcis clavier Partout \? Ouvrir cette aide Échap Fermer le panneau ouvert Agent Ctrl Entrée Envoyer la demande \(⌘ \+ Entrée sur Mac\) Entrée Envoyer un message à une session Maj Entrée Aller à la ligne dans un message À relire J Test suivant K Test précédent V Valider le test affiché C Demander une correction du test affiché E Écarter le test affiché Fiche d’un test R Relancer le test Résultat d’une exécution ← Étape précédente → Étape suivante$/,
+      /^Raccourcis clavier Partout Ctrl K Rechercher un écran, ou demander aux agents \? Ouvrir cette aide Échap Fermer le panneau ouvert Agent Ctrl Entrée Envoyer la demande \(⌘ \+ Entrée sur Mac\) Entrée Envoyer un message à une session Maj Entrée Aller à la ligne dans un message À relire J Test suivant K Test précédent V Valider le test affiché C Demander une correction du test affiché E Écarter le test affiché Fiche d’un test R Relancer le test Résultat d’une exécution ← Étape précédente → Étape suivante$/,
     );
     await inEnglish();
-    assert.match(textOf(shell("#/?keys=open")), /Keyboard shortcuts Everywhere \? Open this help Esc Close the open panel Agent Ctrl Enter Send the request/);
+    assert.match(
+      textOf(shell("#/?keys=open")),
+      /Keyboard shortcuts Everywhere Ctrl K Search a screen, or ask the agents \? Open this help Esc Close the open panel Agent Ctrl Enter Send the request/,
+    );
   });
 
   it("has a button beside the mark of the menu that folds it to its icons and unfolds it, when it is given one, and none otherwise", () => {
@@ -148,7 +152,7 @@ describe("the shell", () => {
 
   it("names the project in the bar of a phone and over the menu, under the mark of its agents, once the API described it", () => {
     const html = shell("#/", { project: projectWith(2) });
-    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Recette Agent/);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Rechercher… ⌘K Recette Agent/);
     assert.match(html, /<span class="top-project">lakeside-tests<\/span>/);
     assert.match(html, /<span class="side-project-text"><b>lakeside-tests<\/b><small>Agents disponibles<\/small><\/span>/);
   });
@@ -156,7 +160,7 @@ describe("the shell", () => {
   it("names the console over the menu while the project has no name yet", () => {
     const html = shell("#/", { project: { applications: projectWith(2).applications } });
     assert.doesNotMatch(html, /undefined/);
-    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Recette Agent /);
+    assert.match(textOf(html), /^Open QA Stack Open QA Stack Agents disponibles Rechercher… ⌘K Recette Agent /);
   });
 
   it("is written in English when the console speaks it", async () => {
@@ -165,7 +169,7 @@ describe("the shell", () => {
     assert.match(text, /● Offline — the instance no longer answers; the page picks up by itself once it is back Open QA Stack lakeside-tests/);
     assert.match(
       text,
-      /lakeside-tests Agents available Testing Agent Browser Discovery To review Tests Blocks Executions Campaigns Defects Instance Applications/,
+      /lakeside-tests Agents available Search… ⌘K Testing Agent Browser Discovery To review Tests Blocks Executions Campaigns Defects Instance Applications/,
     );
     assert.match(text, /Keyboard shortcuts \? page Agent To review Tests Executions More$/);
   });

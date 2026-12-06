@@ -222,8 +222,29 @@
   border-top: var(--hairline) solid var(--line);
 }
 
-.side-help .oq-kbd {
+.side-help .oq-kbd,
+.side-search .oq-kbd {
   margin-left: auto;
+}
+
+/* The way to the palette, under the project: a field to press, which searches a screen or asks the agents. */
+.side-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--space-8));
+  margin: var(--space-2) var(--space-2) 0;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.side-search:hover {
+  color: var(--text);
 }
 
 /* The navigation lists its entries under the heading of their group, each named in full, the project over them. */
@@ -485,7 +506,7 @@
     clip-path: inset(50%);
   }
 
-  .folded .shell-sidebar :is(.grp, .side-project-text, .side-help .oq-kbd) {
+  .folded .shell-sidebar :is(.grp, .side-project-text, .side-help .oq-kbd, .side-search .oq-kbd) {
     display: none;
   }
 
@@ -527,4 +548,72 @@
     padding-top: var(--space-2);
     border-top: var(--hairline) solid var(--line);
   }
+}
+
+/* The palette: a field at the top of a dialog at the centre of the page, then what it finds, a row each. */
+.palette-form input {
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 var(--space-3);
+  border: var(--hairline) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-reading);
+}
+
+.palette-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hairline);
+}
+
+.palette-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: max(var(--tap), var(--row));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.palette-result:hover,
+.palette-result:focus-visible {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.palette-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}
+
+.palette-ask .palette-icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.palette-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.palette-text b {
+  font-weight: var(--weight-medium);
+}
+
+.palette-none {
+  margin: 0;
+  padding: 0 var(--space-3);
 }

@@ -56,6 +56,15 @@
       "review_other": "{{count}} tests to review",
       "tests_one": "{{count}} test failed",
       "tests_other": "{{count}} tests failed"
+    },
+    "palette": {
+      "title": "Search or ask",
+      "open": "Search…",
+      "placeholder": "A screen, or a request to the agents…",
+      "ask": "Ask the agents",
+      "screens": "Screens",
+      "none": "No screen matches: Enter makes it a request to the agents.",
+      "words": "A screen, or a request to the agents"
     }
   },
   "console": {
@@ -2060,7 +2069,8 @@
       "stepBefore": "Step before",
       "stepAfter": "Step after",
       "correct": "Ask for a correction of the test shown",
-      "setAside": "Set the test shown aside"
+      "setAside": "Set the test shown aside",
+      "find": "Search a screen, or ask the agents"
     },
     "keys": {
       "escape": "Esc",

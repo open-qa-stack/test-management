@@ -8,6 +8,9 @@ import { SidePanel } from "../ui/side-panel.tsx";
 import { HOME_PATH, type MenuCounts } from "./navigation.ts";
 import { NavigationList } from "./navigation-list.tsx";
 import { NavigationTabs } from "./navigation-tabs.tsx";
+import { isPaletteOpen, paletteWords, withPalette } from "./palette.ts";
+import { PaletteForm } from "./palette-form.tsx";
+import { PaletteResults } from "./palette-results.tsx";
 import { isShortcutsOpen, withShortcuts } from "./shortcuts-help.ts";
 import { ShortcutsList } from "./shortcuts-list.tsx";
 
@@ -46,8 +49,9 @@ export interface ShellProps {
  * at the top names the project beside the mark of the console, and on a screen of the navigation — not one under it,
  * which leads back to it — tabs at the bottom open the screens a person goes back to all day, and the screen that
  * lists the others. From a tablet the navigation is a menu at the left of the
- * page, under the mark: a button folds it to its icons, and one at its foot opens the help of the shortcuts, as `?`
- * does, in a panel its address keeps. A page that takes the whole window, as a trace does, has no navigation: it
+ * page, under the mark: a button folds it to its icons, one under it opens the palette that searches a screen or asks
+ * the agents, as ⌘K does, and one at its foot opens the help of the shortcuts, as `?` does, each in a panel its
+ * address keeps. A page that takes the whole window, as a trace does, has no navigation: it
  * leads back by itself. A project that has no name yet is not named.
  *
  * @param props - The route, the project and the page to frame.
@@ -109,6 +113,11 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
             </button>
           )}
         </div>
+        <a className="side-search" href={withPalette(route, true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+          <Icon name="search" />
+          <span className="nav-label">{t("shell.palette.open")}</span>
+          <Kbd>⌘K</Kbd>
+        </a>
         <NavigationList route={route} counts={counts} />
         <div className="side-foot">
           <a className="side-help" href={withShortcuts(route, true)} aria-haspopup="dialog" aria-keyshortcuts="?" title={t("shortcuts.title")}>
@@ -120,6 +129,12 @@ export function Shell({ route, project, unreachable = false, menu, bare = false,
       </aside>
       <main className="shell-page">{children}</main>
       {route.path.length <= 1 && <NavigationTabs route={route} counts={counts} />}
+      {isPaletteOpen(route) && (
+        <SidePanel id="shell-palette" title={t("shell.palette.title")} close={withPalette(route, false)} centred>
+          <PaletteForm words={paletteWords(route)} />
+          <PaletteResults words={paletteWords(route)} />
+        </SidePanel>
+      )}
       {isShortcutsOpen(route) && (
         <SidePanel id="shell-shortcuts" title={t("shortcuts.title")} close={withShortcuts(route, false)}>
           <ShortcutsList />

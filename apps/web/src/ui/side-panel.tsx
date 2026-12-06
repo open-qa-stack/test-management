@@ -14,6 +14,8 @@ export interface SidePanelProps {
   readonly children: ReactNode;
   /** What stays at its foot: what saves, or drops, what the person did in it. */
   readonly footer?: ReactNode;
+  /** Whether it stands at the top of the page, at the centre, as the palette does, rather than at its right. */
+  readonly centred?: boolean;
 }
 
 /** Goes back to the page under the panel when the person presses Escape. */
@@ -32,13 +34,17 @@ const leaveTo =
  * @param props - Its title, the link that closes it, what it holds and its foot.
  * @returns The panel.
  */
-export function SidePanel({ id, title, close, children, footer }: SidePanelProps): ReactNode {
+export function SidePanel({ id, title, close, children, footer, centred = false }: SidePanelProps): ReactNode {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (dialog.current?.open === false) dialog.current.showModal();
+    if (dialog.current?.open === false) {
+      dialog.current.showModal();
+      // A panel whose field is meant to be typed in at once, as the palette is, gives it the focus the dialog took.
+      dialog.current.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
   }, []);
   return (
-    <dialog ref={dialog} className="side-panel" aria-labelledby={id} onCancel={leaveTo(close)}>
+    <dialog ref={dialog} className={centred ? "side-panel centred" : "side-panel"} aria-labelledby={id} onCancel={leaveTo(close)}>
       <header className="side-panel-head">
         <h2 id={id}>{title}</h2>
         <a className="side-panel-close" href={close} aria-label={t("panel.close")}>
