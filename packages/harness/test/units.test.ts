@@ -183,13 +183,15 @@ describe("guarded tools", () => {
     assert.match(((await run({ other: "[1]" }, "c")) as { error: string }).error, /other/);
     await run("plain", "c");
     await run(null, "c");
+    // A schema that says nothing of a property leaves its text as it is.
+    const kept: unknown[] = [];
     const bare = guardTool(
-      { name: "b", description: "d", parameters: { type: "object" }, execute: (args) => Promise.resolve(given.push(args)) },
+      { name: "b", description: "d", parameters: { type: "object" }, execute: (args) => Promise.resolve(kept.push(args)) },
       () => undefined,
       new SessionImages(false),
     );
     await bare({ items: "[1]" }, "c");
-    assert.deepEqual(given.slice(1), [{ items: "[1]" }]);
+    assert.deepEqual(kept, [{ items: "[1]" }]);
   });
 });
 

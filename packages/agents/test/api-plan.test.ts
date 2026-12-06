@@ -60,7 +60,12 @@ async function judgedBy(stateJudge: StateJudge | undefined, ...calls: { method: 
     return new Response(answer.body === null ? null : JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
   };
   let screens: ScreenWatch | undefined;
-  const tools = apiTools([LEDGER], { environment: "local", env: { LEDGER_USER: "ada", LEDGER_PASSWORD: "s3cret" }, fetch: send as typeof fetch, number: () => screens!.nextNumber() });
+  const tools = apiTools([LEDGER], {
+    environment: "local",
+    env: { LEDGER_USER: "ada", LEDGER_PASSWORD: "s3cret" },
+    fetch: send as typeof fetch,
+    number: () => screens!.nextNumber(),
+  });
   screens = new ScreenWatch(["ledger"], tools);
   const call = (args: object) => (screens.tools().find((tool) => tool.name === "ledger_call_api") as ToolDefinition).execute(args);
   for (const args of calls) await call(args);
@@ -289,7 +294,10 @@ describe("the data a scenario of an API writes", () => {
     const told = await submitted(proposal, scenario({ steps: [signIn, read] }));
     assert.equal(typeof told, "string", text(told));
     // The same call without the password of an account is one that writes.
-    const { proposal: other } = await called({ method: "POST", path: "/auth", body: { email: "ada", password: "guess" } }, { method: "GET", path: "/customers/c1" });
+    const { proposal: other } = await called(
+      { method: "POST", path: "/auth", body: { email: "ada", password: "guess" } },
+      { method: "GET", path: "/customers/c1" },
+    );
     assert.deepEqual(codes(await submitted(other, scenario({ steps: [signIn, read] }))), ["API-EFFECT"]);
   });
 

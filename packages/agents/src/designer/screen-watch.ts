@@ -1,5 +1,15 @@
 import type { PlannedScenario, ToolDefinition } from "@open-qa-stack/domain";
-import { changingName, destructiveName, placeholdersOf, referenceOf, scopedToolName, type SpecLocator, type Target, type TargetMatch, type TargetScope } from "@open-qa-stack/tools";
+import {
+  changingName,
+  destructiveName,
+  placeholdersOf,
+  referenceOf,
+  scopedToolName,
+  type SpecLocator,
+  type Target,
+  type TargetMatch,
+  type TargetScope,
+} from "@open-qa-stack/tools";
 import { screenRoute } from "../application-explorer/screen-trail.ts";
 import { toolsBySource } from "./knowledge-map.ts";
 import { nextMoment } from "./moments.ts";
