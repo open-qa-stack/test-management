@@ -1544,35 +1544,35 @@
     "noneInView": "No test in this view.",
     "launchedBy": "Run by the session “{{request}}”",
     "bySession": "Run by an agent session",
-    "seeSession": "See the session →",
+    "seeSession": "See the session",
     "noSession": "The session that ran it is no longer kept.",
-    "version": "Version of the test repository: {{commit}}",
-    "noVersion": "Version of the test repository not kept.",
     "noTest": "No test ran in this execution.",
-    "forCampaign": "Launched for a campaign →",
+    "forCampaign": "Launched for a campaign",
     "manual": "Launched by hand, with no agent.",
     "bySchedule": "Launched by a schedule, with no agent.",
-    "first": "First run of these tests.",
+    "first": "first run of these tests",
     "search": "Search a test",
     "noMatch": "No test matches this search.",
     "columns": {
       "result": "Result",
-      "change": "Since its last run",
+      "change": "Since the last run",
       "test": "Test",
-      "domain": "Domain",
-      "duration": "Duration"
+      "duration": "Duration",
+      "application": "Application"
     },
     "tiles": {
       "passed": "Passed",
       "percent": "{{percent}}%",
       "failed": "Failed",
-      "new_one": "{{count}} of them new",
-      "new_other": "{{count}} of them new",
+      "new_one": "{{count}} new",
+      "new_other": "{{count}} new",
       "skipped": "Skipped",
       "fixed": "Fixed",
-      "fixedNote": "since their last run",
+      "fixedNote": "since the last run",
       "duration": "Duration"
-    }
+    },
+    "seeCampaign": "See the campaign",
+    "commit": "commit {{commit}}"
   },
   "result": {
     "card": "Card of the test",

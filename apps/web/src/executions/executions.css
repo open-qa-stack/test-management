@@ -141,14 +141,6 @@
   font-size: var(--type-small);
 }
 
-/* The lists that narrow the executions, side by side, each under its name. */
-.exec-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block: var(--space-3);
-}
-
 /* The launch that runs, above the executions kept, and how far it went. */
 .exec-running {
   display: flex;
@@ -172,22 +164,71 @@
   align-items: center;
 }
 
-/* Where a test failed and why, under its title. */
-.exec-failure {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
+/* Where a test failed and why, under its title: the step in words, then the reason as code on the tint of a failure. */
+.exec-failure-step {
   color: var(--text-2);
+  font-size: var(--type-small);
 }
 
-.exec-failure-step {
+.exec-failure-why {
+  align-self: flex-start;
+  padding: var(--stroke) var(--space-2);
+  border-radius: var(--radius-badge);
+  background: var(--ko-soft);
   color: var(--ko);
-  font-weight: var(--weight-strong);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  overflow-wrap: anywhere;
 }
 
 .exec-summary {
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-6);
+}
+
+/* What came of the tests of an execution, under its title: its badge, then how many ran and how long, apart by dots. */
+.exec-head-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--text-3);
+}
+
+.exec-head-meta > span:not(:first-child, :nth-child(2))::before {
+  content: "· ";
+}
+
+/* What ran the execution, on its card: the mark of the agent, what ran it and where, then the way to it. */
+.exec-origin {
+  display: flex;
+  gap: var(--space-3-5);
+  align-items: center;
+}
+
+.exec-origin-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.exec-origin-title {
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exec-origin-facts {
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.exec-origin-link {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
 }
 
 .exec-counts {
@@ -201,45 +242,58 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
   gap: var(--space-3);
-  margin: 0;
 }
 
-.exec-tile {
-  padding: var(--space-3) var(--space-4);
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--elevation-rest);
+/* The views of the tests of an execution, then the search that narrows them, at the right on a wide screen. */
+.exec-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
-.exec-tile dd {
-  display: grid;
-  margin: 0;
-}
-
-.exec-figure {
-  font-size: var(--type-title);
-  letter-spacing: var(--tracking-title);
-  line-height: var(--leading-title);
-  font-variant-numeric: tabular-nums;
-}
-
-/* What passed and what failed take the tone of their outcome, the other figures the colour of the text. */
-.exec-tile:nth-child(1) .exec-figure {
-  color: var(--ok);
-}
-
-.exec-tile:nth-child(2) .exec-figure {
-  color: var(--ko);
+.exec-search {
+  flex: 1 1 var(--column-search);
+  max-width: var(--column-search);
+  margin-left: auto;
 }
 
 /* The tests of an execution: a table on a wide screen, its cells one after the other on a phone. */
 .exec-result-line {
+  display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-3-5) var(--space-1);
+  border-top: var(--hairline) solid var(--line);
+  color: var(--text);
+  text-decoration: none;
 }
 
-.exec-result-line > div {
+.exec-result-line:hover .exec-result-title {
+  color: var(--primary);
+}
+
+.exec-result-test {
+  display: flex;
   flex: 1 0 100%;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.exec-result-title {
+  font-weight: var(--weight-medium);
+}
+
+.exec-change,
+.exec-seconds {
+  font-size: var(--type-small);
+}
+
+.exec-change-still,
+.exec-seconds {
+  color: var(--text-3);
 }
 
 .exec-result-line > :empty {
@@ -328,17 +382,27 @@
 
   .exec-result-line {
     display: grid;
-    grid-template-columns: 7rem 11rem minmax(0, 1fr) 10rem 5rem;
-    gap: var(--space-3);
+    grid-template-columns: 6rem 9.5rem minmax(0, 1fr) 10.5rem 3.5rem;
   }
 
   .exec-result-line > :empty {
     display: block;
   }
 
+  .exec-result-test {
+    flex-basis: auto;
+  }
+
   .exec-result-head {
-    padding: var(--space-2) var(--inset);
-    border-bottom: var(--hairline) solid var(--line);
+    display: grid;
+    padding-block: 0 var(--space-2-5);
+    border-top: 0;
+    color: var(--text-3);
+    font-size: var(--type-caption);
+  }
+
+  .exec-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 

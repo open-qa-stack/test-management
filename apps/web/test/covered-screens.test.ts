@@ -874,7 +874,7 @@ describe("the code of the console is covered in full", () => {
       await page.locator(".exec-card").first().waitFor();
       assert.equal(await overflowOf(page), 0);
       await page.goto(`http://console.test/#/executions/view?id=${EXECUTIONS[0]!.id}`);
-      await page.locator(".tests-row").first().waitFor();
+      await page.locator(".exec-result-line:not(.exec-result-head)").first().waitFor();
       assert.equal(await overflowOf(page), 0);
     } finally {
       await page.close();
@@ -888,9 +888,10 @@ describe("the code of the console is covered in full", () => {
     ] as const) {
       const page = await app().open(width, "#/executions", new ListedInstance().api);
       try {
-        const card = page.locator(".exec-card").first();
-        const what = (await card.locator(".exec-card-what").boundingBox())!;
-        const result = (await card.locator(".exec-card-result").boundingBox())!;
+        const card = page.locator(".exec-card", { has: page.locator(".exec-card-score") }).first();
+        await card.waitFor();
+        const what = (await card.locator(".exec-card-head").boundingBox())!;
+        const result = (await card.locator(".exec-card-score").boundingBox())!;
         assert.equal(result.x >= what.x + what.width && result.y < what.y + what.height, beside, `${width} ${JSON.stringify({ what, result })}`);
         assert.equal(await overflowOf(page), 0);
       } finally {
