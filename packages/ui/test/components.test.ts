@@ -172,7 +172,7 @@ describe("a panel and a dialog", () => {
 describe("a notice", () => {
   it("is an alert when something failed, a status otherwise", () => {
     const notices = storyHtml("states / Notices");
-    assert.match(notices, /oq-notice oq-notice-ko" role="alert"/);
+    assert.match(notices, /oq-notice oq-notice-ko" role="alert"><span class="oq-outcome-icon oq-outcome-icon-ko" aria-hidden="true">/);
     assert.match(notices, /oq-notice oq-notice-warn" role="status"/);
   });
 });

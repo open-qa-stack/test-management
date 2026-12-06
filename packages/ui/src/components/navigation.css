@@ -36,6 +36,11 @@
   color: var(--text-3);
 }
 
+/* A count follows the label of its filter after a middle dot, as in “Ouvertes · 2”. */
+.oq-filter-count::before {
+  content: "· ";
+}
+
 /* The rule that parts the filters of a row from the lists that narrow further. */
 .oq-filters-rule {
   align-self: center;

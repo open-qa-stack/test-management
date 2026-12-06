@@ -35,6 +35,8 @@ export interface NoticeProps {
   /** Its tone: a failure to read, a warning, or a fact. */
   readonly tone: "ko" | "warn" | "info";
   readonly children: ReactNode;
+  /** What stands before its words, such as the icon of a failure. */
+  readonly leading?: ReactNode;
   /** What it offers to do, at its right end. */
   readonly action?: ReactNode;
 }
@@ -42,12 +44,13 @@ export interface NoticeProps {
 /**
  * A line across a page that tells what a person should know before the rest: failures found, a warning.
  *
- * @param props - The tone, the words and the action.
+ * @param props - The tone, what leads it, the words and the action.
  * @returns The notice.
  */
-export function Notice({ tone, children, action }: NoticeProps): ReactNode {
+export function Notice({ tone, children, leading, action }: NoticeProps): ReactNode {
   return (
     <div className={`oq-notice oq-notice-${tone}`} role={tone === "ko" ? "alert" : "status"}>
+      {leading}
       <span className="oq-notice-text">{children}</span>
       {action}
     </div>
