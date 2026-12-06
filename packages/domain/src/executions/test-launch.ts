@@ -51,24 +51,6 @@ export interface EndedLaunch extends TestLaunch {
   readonly execution?: string;
   /** Why it kept no execution: the runner wrote no report, or the store refused it. */
   readonly failure?: string;
-  /** What came of the cleanups of the tests it ran, one per database; left out when none had one. */
-  readonly cleanups?: readonly LaunchCleanup[];
-}
-
-/** What came of the cleanups of the tests of a launch in one database, run together in one transaction. */
-export interface LaunchCleanup {
-  /** The PostgreSQL knowledge source, by its identifier. */
-  readonly source: string;
-  /** The paths of the tests whose cleanup ran. */
-  readonly tests: readonly string[];
-  /** Whether it was kept: every table held again the rows it held before the tests ran. */
-  readonly committed: boolean;
-  /** How many rows the statements deleted or updated, when they ran. */
-  readonly rows?: number;
-  /** Each table that did not hold the rows of before the tests, as `schema.table`, with its counts before and after. */
-  readonly drift?: readonly { readonly table: string; readonly before: number; readonly after: number }[];
-  /** Why nothing was kept, when the cleanup could not run. */
-  readonly reason?: string;
 }
 
 /** The launches of tests of the instance, as `GET /executions/launch` answers: the one that runs, and the last one that ended. */
