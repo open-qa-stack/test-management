@@ -189,6 +189,7 @@
   border: var(--hairline) solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--elevation-rest);
 }
 
 .exec-tile dd {
@@ -197,7 +198,19 @@
 }
 
 .exec-figure {
-  font-size: var(--type-heading);
+  font-size: var(--type-title);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What passed and what failed take the tone of their outcome, the other figures the colour of the text. */
+.exec-tile:nth-child(1) .exec-figure {
+  color: var(--ok);
+}
+
+.exec-tile:nth-child(2) .exec-figure {
+  color: var(--ko);
 }
 
 /* The tests of an execution: a table on a wide screen, its cells one after the other on a phone. */
@@ -586,4 +599,9 @@
     padding: var(--pad);
     border-top: var(--hairline) solid var(--line);
   }
+}
+
+/* The search of the results of an execution takes its own height in the column of the page, whatever basis it takes in a row. */
+.content > .tests-search {
+  flex: none;
 }
