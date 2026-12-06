@@ -17,8 +17,7 @@ export const DEFAULT_CHARTER: readonly CharterRule[] = Object.freeze([
   },
   {
     id: "PW-LOC-02",
-    statement:
-      'Never locate an element by a CSS class, an XPath expression or its position in the page structure. The whole page, page.locator("body"), is the one exception: a visual test compares it.',
+    statement: "Never locate an element by a CSS class, an XPath expression or its position in the page structure.",
     rationale: "Selectors tied to the structure of the page break whenever its markup changes, without any change for the user.",
     source: "https://playwright.dev/docs/other-locators",
     example: `await page.getByTestId("policy-summary").getByRole("link", { name: "Details" }).click();`,
