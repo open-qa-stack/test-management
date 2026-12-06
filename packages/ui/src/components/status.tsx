@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "./icon.tsx";
+import { Icon } from "../foundations/icon.tsx";
 
 /** The colour family of a status: what it says of the thing it marks. */
 export type StatusTone = "ok" | "ko" | "warn" | "ai" | "info" | "neutral" | "outline";

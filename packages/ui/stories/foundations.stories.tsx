@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import semantic from "../src/tokens/semantic.css?raw";
+import semantic from "../src/foundations/tokens/semantic.css?raw";
 
 /** The tokens of the second tier, read from their sheet, so that the catalogue never drifts from it. */
 const TOKENS = [...semantic.matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1]!).filter((name, rank, all) => all.indexOf(name) === rank);

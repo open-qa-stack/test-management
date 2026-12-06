@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, IconButton } from "./button.tsx";
+import { Button, IconButton } from "../components/button.tsx";
 
 /** What a view of another tool, set in the page, needs. */
 export interface EmbeddedViewProps {

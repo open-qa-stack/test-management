@@ -9,8 +9,8 @@ import { chromium, type Browser } from "playwright-core";
 
 const APP = new URL("../", import.meta.url);
 /** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
-const PRIMITIVES = new URL("../../../packages/ui/src/tokens/primitives.css", import.meta.url);
-const SEMANTIC = new URL("../../../packages/ui/src/tokens/semantic.css", import.meta.url);
+const PRIMITIVES = new URL("../../../packages/ui/src/foundations/tokens/primitives.css", import.meta.url);
+const SEMANTIC = new URL("../../../packages/ui/src/foundations/tokens/semantic.css", import.meta.url);
 /** A file of the console the scan of the colours leaves out: the tokens, were the console to hold its own again. */
 const TOKENS = "src/tokens.css";
 

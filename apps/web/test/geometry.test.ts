@@ -6,9 +6,11 @@ const SOURCES = new URL("../src/", import.meta.url);
 /** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
 /** The semantic names, which the console reads: a family of tokens is one of them, never of the primitives under them. */
 const SEMANTIC_NAMES = new Set(
-  [...readFileSync(new URL("../../../packages/ui/src/tokens/semantic.css", import.meta.url), "utf8").matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!),
+  [...readFileSync(new URL("../../../packages/ui/src/foundations/tokens/semantic.css", import.meta.url), "utf8").matchAll(/(--[\w-]+)\s*:/g)].map(
+    (match) => match[1]!,
+  ),
 );
-const TOKEN_SHEETS = ["primitives.css", "semantic.css"].map((sheet) => new URL(`../../../packages/ui/src/tokens/${sheet}`, import.meta.url));
+const TOKEN_SHEETS = ["primitives.css", "semantic.css"].map((sheet) => new URL(`../../../packages/ui/src/foundations/tokens/${sheet}`, import.meta.url));
 
 /** The step of the spacing scale, in CSS pixels, which names each of its steps. */
 const GRID = 4;

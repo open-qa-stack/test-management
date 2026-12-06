@@ -15,9 +15,17 @@ The components of the console, each in the states it can take, with the checks o
 
 ## The tiers of the tokens
 
-1. `src/tokens/primitives.css`: the raw values, named after what they are (`--stone-50`, `--size-4`). Every colour of the system is written there and nowhere else.
-2. `src/tokens/semantic.css`: what a value does (`--surface`, `--primary`, `--space-4`, `--radius-card`), read from the first tier. Components and screens read these, and only these.
+1. `src/foundations/tokens/primitives.css`: the raw values, named after what they are (`--stone-50`, `--size-4`). Every colour of the system is written there and nowhere else.
+2. `src/foundations/tokens/semantic.css`: what a value does (`--surface`, `--primary`, `--space-4`, `--radius-card`), read from the first tier. Components and screens read these, and only these.
 3. The components, under `src/components/`, each a React component and its sheet, with classes prefixed `oq-`. A component takes its words as props: the design system holds no text of its own.
+
+The code stands in three tiers, each built on those under it alone, which a test holds:
+
+- **Foundations** (`src/foundations/`): the tokens, the icons and the marks.
+- **Components** (`src/components/`): the parts of a screen, which know nothing of what the console is about.
+- **Patterns** (`src/patterns/`): the arrangements of components that recur from screen to screen, as the head of a page or an empty state.
+
+What knows about sessions, tests or executions stays in the console.
 
 The tests of the package hold these rules: no colour outside the primitives, no custom property declared outside the tokens, no length in a component that is not a token, a story for every component, and no violation of accessibility in any story.
 

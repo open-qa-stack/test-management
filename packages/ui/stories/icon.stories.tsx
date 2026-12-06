@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Icon, type IconName } from "../src/index.ts";
-import source from "../src/components/icon.tsx?raw";
+import source from "../src/foundations/icon.tsx?raw";
 
 /** The names of the icons, read from their source, so that the gallery never drifts from it. */
 const NAMES = [...source.slice(source.indexOf("const DRAWINGS"), source.indexOf("} as const")).matchAll(/^\s+"?([\w-]+)"?:/gm)].map(

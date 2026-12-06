@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 const SOURCES = new URL("../src/", import.meta.url);
-const PRIMITIVES = "tokens/primitives.css";
-const SEMANTIC = "tokens/semantic.css";
+const PRIMITIVES = "foundations/tokens/primitives.css";
+const SEMANTIC = "foundations/tokens/semantic.css";
 
 /** Every file of the sources, by its path from `src/`. */
 const FILES = (readdirSync(SOURCES, { recursive: true }) as string[]).filter((path) => /\.(css|tsx?)$/.test(path)).map((path) => path.replaceAll("\\", "/"));
@@ -19,7 +19,9 @@ const declared = (path: string): Set<string> => new Set([...read(path).matchAll(
 const used = (path: string): string[] => [...read(path).matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!);
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\(/gi;
-const COMPONENT_SHEETS = FILES.filter((path) => path.startsWith("components/") && path.endsWith(".css"));
+const COMPONENT_SHEETS = FILES.filter(
+  (path) => !path.startsWith("foundations/tokens/") && path.endsWith(".css") && path !== "base.css" && path !== "styles.css",
+);
 
 describe("the tiers of the tokens", () => {
   it("write every colour in the primitives, and nowhere else", () => {
@@ -28,7 +30,8 @@ describe("the tiers of the tokens", () => {
   });
 
   it("declare custom properties in the tokens alone", () => {
-    for (const path of FILES.filter((file) => !file.startsWith("tokens/"))) assert.deepEqual([...declared(path)], [], `${path} declares a custom property`);
+    for (const path of FILES.filter((file) => !file.startsWith("foundations/tokens/")))
+      assert.deepEqual([...declared(path)], [], `${path} declares a custom property`);
   });
 
   it("read in the semantic tier only what the two tiers declare", () => {

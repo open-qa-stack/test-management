@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "./icon.tsx";
+import { Icon, type IconName } from "../foundations/icon.tsx";
 
 /** What a button does on its screen: the one action it leads to, another, a quiet one, or one that destroys. */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";

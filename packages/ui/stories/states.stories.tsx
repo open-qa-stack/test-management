@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, EmptyState, Notice } from "../src/index.ts";
 
 const meta = {
-  title: "Components/Empty state",
+  title: "Patterns/Empty state",
   component: EmptyState,
   args: {
     title: "Aucune campagne pour l’instant",

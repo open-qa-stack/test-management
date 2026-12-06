@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "./icon.tsx";
+import { Icon } from "../foundations/icon.tsx";
 
 /** What a row of a list needs. */
 export interface ListRowProps {

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, MetaLine, OutcomeBadge, PageHeader, Tag } from "../src/index.ts";
 
 const meta = {
-  title: "Components/Page header",
+  title: "Patterns/Page header",
   component: PageHeader,
   parameters: { layout: "fullscreen" },
   args: { title: "Exécutions", meta: "Les exécutions des tests, la plus récente d’abord." },

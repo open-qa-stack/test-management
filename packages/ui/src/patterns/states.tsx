@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Mark, type MarkState } from "./mark.tsx";
+import { Mark, type MarkState } from "../foundations/mark.tsx";
 
 /** What an empty state needs. */
 export interface EmptyStateProps {
