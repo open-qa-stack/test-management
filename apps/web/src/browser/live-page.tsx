@@ -181,7 +181,7 @@ export function LivePage({
       api.closeBrowser(id).then(() => api.openBrowser(application, environment)),
       (opened) => (window.location.hash = browserHref(opened.id)),
     );
-  const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
+  const shown = applications.value?.find(({ id: application }) => application === browser?.application);
   return (
     <LiveScreen
       project={project}
@@ -189,7 +189,8 @@ export function LivePage({
       gone={gone}
       state={state}
       steps={steps}
-      accounts={accounts}
+      {...(shown === undefined ? {} : { name: shown.name })}
+      accounts={shown?.accounts ?? []}
       {...(armed === undefined ? {} : { armed })}
       pending={pending > 0}
       {...(refusal === undefined ? {} : { refusal })}
@@ -240,6 +241,7 @@ export function LivePage({
           window.location.hash = askHref(id);
         },
         close: () => ask(api.closeBrowser(id), () => (window.location.hash = browserHref())),
+        fullScreen: () => void document.querySelector(".oq-browser")!.requestFullscreen(),
       }}
     />
   );

@@ -2451,6 +2451,8 @@
       "record": "Record",
       "stop": "Stop recording",
       "close": "Close the browser",
+      "newTab": "Open in a new tab",
+      "fullScreen": "Full screen",
       "credential": "Insert a credential…",
       "credentialField": {
         "username": "{{account}} · user name",

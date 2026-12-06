@@ -22,6 +22,8 @@ export interface BrowserWindowProps {
   readonly onBack?: () => void;
   readonly onForward?: () => void;
   readonly onReload?: () => void;
+  /** What stands at the right of the address: opening the page elsewhere, in full screen. */
+  readonly actions?: ReactNode;
   /** Whether the moves and the address cannot be used now. */
   readonly disabled?: boolean;
   /** The page, shown live. */
@@ -43,6 +45,7 @@ export function BrowserWindow({
   onBack,
   onForward,
   onReload,
+  actions,
   disabled = false,
   children,
 }: BrowserWindowProps): ReactNode {
@@ -56,6 +59,7 @@ export function BrowserWindow({
           <Icon name="lock" size={13} />
           <input key={address} name="address" aria-label={addressLabel} defaultValue={address} readOnly={onAddress === undefined} disabled={disabled} />
         </form>
+        {actions}
       </div>
       <div className="oq-browser-page">{children}</div>
     </section>

@@ -256,6 +256,10 @@ describe("the screens of the browser are covered in full", () => {
         // Another application opens in place of the one shown, whose browser closes first.
         await page.getByRole("button", { name: "Changer d’application" }).click();
         await assertEventually(() => closings === 1 && open.length === 1);
+        // The window of the browser goes full screen.
+        await page.getByRole("button", { name: "Plein écran" }).click();
+        await page.waitForFunction(() => document.fullscreenElement?.className === "oq-browser");
+        await page.evaluate(() => document.exitFullscreen());
 
         // Where the page moved, a step recorded and the closing come with the events of the browser.
         events = [

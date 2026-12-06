@@ -2451,6 +2451,8 @@
       "record": "Enregistrer",
       "stop": "Arrêter l’enregistrement",
       "close": "Fermer le navigateur",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "fullScreen": "Plein écran",
       "credential": "Insérer un identifiant…",
       "credentialField": {
         "username": "{{account}} · identifiant",

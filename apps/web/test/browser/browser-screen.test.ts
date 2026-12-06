@@ -285,9 +285,11 @@ describe("the screen of a browser open", () => {
   it("shows its bar, where its stream is, its page, and the steps recorded", () => {
     const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }), side: createElement("p", { id: "side" }) });
     assert.match(html, /<div class="browser-side"><p id="side"><\/p>/);
+    assert.match(html, /href="#\/browser\?id=b-1" target="_blank"/);
+    assert.match(textOf(live({ name: "Shop" })), /En direct Shop · local/);
     assert.match(
       textOf(html),
-      /Navigateur Fermer le navigateur .* Étapes enregistrées 1\. Quotes .* En direct shop · local Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions$/,
+      /Navigateur Fermer le navigateur .* Étapes enregistrées 1\. Quotes .* En direct shop · local Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Ouvrir dans un nouvel onglet$/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -298,24 +300,27 @@ describe("the screen of a browser open", () => {
     const html = live({ browser: IDLE, state: "reconnecting" });
     assert.match(
       textOf(html),
-      /Étapes enregistrées Lancez « Enregistrer » .* Connexion perdue, nouvelle tentative… shop · local Enregistrer Demander aux agents Interdire aux agents Interdictions$/,
+      /Étapes enregistrées Lancez « Enregistrer » .* Connexion perdue, nouvelle tentative… shop · local Enregistrer Demander aux agents Interdire aux agents Interdictions Ouvrir dans un nouvel onglet$/,
     );
     assert.doesNotMatch(textOf(html), /Insérer un identifiant/);
     assert.match(
       textOf(live({ pending: true, armed: { account: "agent", field: "password" }, refusal: "The page changed." })),
-      /Geste en cours… shop · local .* Interdictions Cliquez le champ à remplir avec agent · mot de passe\. Annuler The page changed\.$/,
+      /Geste en cours… shop · local .* Interdictions Cliquez le champ à remplir avec agent · mot de passe\. Annuler The page changed\. Ouvrir dans un nouvel onglet$/,
     );
     assert.match(textOf(live()), /Étapes enregistrées Geste en cours… En direct/);
   });
 
   it("says a replay is under way, that it went to the end, or at which step it stopped and why, with a link to ask the agents for a test of it", () => {
-    assert.match(textOf(live({ replay: { pending: true } })), /Interdictions Rejeu de l’enregistrement…$/);
+    assert.match(textOf(live({ replay: { pending: true } })), /Interdictions Rejeu de l’enregistrement… Ouvrir dans un nouvel onglet$/);
     assert.match(
       textOf(live({ replay: { browser: BROWSER, replayed: 3, of: 3, recording: "r-1" } })),
-      /Interdictions Enregistrement rejoué jusqu’au bout : 3 étapes\.$/,
+      /Interdictions Enregistrement rejoué jusqu’au bout : 3 étapes\. Ouvrir dans un nouvel onglet$/,
     );
     const stopped = live({ replay: { browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No such button." }, recording: "r-1" } });
-    assert.match(textOf(stopped), /Interdictions Rejeu arrêté à l’étape 2 sur 3 : No such button\. Demander aux agents un test de cette étape$/);
+    assert.match(
+      textOf(stopped),
+      /Interdictions Rejeu arrêté à l’étape 2 sur 3 : No such button\. Demander aux agents un test de cette étape Ouvrir dans un nouvel onglet$/,
+    );
     assert.match(stopped, /href="#\/browser\?recording=r-1&amp;step=2&amp;stopped=No\+such\+button\."/);
     assert.match(stopped, /role="alert"/);
   });
@@ -354,6 +359,7 @@ describe("what the person does on the screens of the browsers", () => {
       close: () => done.push("close"),
       designate: (designating) => done.push(["designate", designating]),
       askPage: () => done.push("askPage"),
+      fullScreen: () => done.push("fullScreen"),
     };
     const screen = (browser: SharedBrowser, designating: Designating = "forbid") =>
       createElement(LiveScreen, {
@@ -388,6 +394,7 @@ describe("what the person does on the screens of the browsers", () => {
       "back",
       "forward",
       "reload",
+      "fullScreen",
       "close",
       "stop",
       ["designate", "expect"],
@@ -398,6 +405,7 @@ describe("what the person does on the screens of the browsers", () => {
       "back",
       "forward",
       "reload",
+      "fullScreen",
       ["goto", "/second"],
       ["arm", { account: "agent", field: "password" }],
       ["arm", { account: "agent", field: "username" }],

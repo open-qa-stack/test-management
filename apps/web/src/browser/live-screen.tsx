@@ -1,6 +1,6 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import type { RecordedStep, Replay, SharedBrowser } from "@open-qa-stack/domain/sessions";
-import { BrowserWindow, Button, Card, Status, type StatusTone } from "@open-qa-stack/ui";
+import { BrowserWindow, Button, Card, IconButton, Status, type StatusTone } from "@open-qa-stack/ui";
 import type { StreamState } from "../api/event-stream.ts";
 import { t } from "../i18n/i18n.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
@@ -39,6 +39,8 @@ export interface LiveControls {
   /** Asks the agents something of the page whole, with no element designated. */
   readonly askPage: () => void;
   readonly close: () => void;
+  /** Puts the window of the browser in full screen. */
+  readonly fullScreen: () => void;
 }
 
 /** Where the replay of a recording on a browser is: under way, or what it did, with the recording. */
@@ -77,6 +79,8 @@ export interface LiveScreenProps {
   readonly state: StreamState;
   /** The steps of the recording under way, in order. */
   readonly steps: readonly RecordedStep[];
+  /** The name of its application, as the configuration gives it; its identifier when none is told. */
+  readonly name?: string;
   /** The test accounts of its application. */
   readonly accounts: readonly string[];
   /** The credential the next click fills, when the person chose one. */
@@ -175,6 +179,7 @@ export function LiveScreen({
   gone,
   state,
   steps,
+  name,
   accounts,
   armed,
   pending,
@@ -187,7 +192,7 @@ export function LiveScreen({
   side,
   controls,
 }: LiveScreenProps): ReactNode {
-  const title = browser === undefined ? t("browser.title") : `${browser.application} · ${browser.environment}`;
+  const title = browser === undefined ? t("browser.title") : `${name ?? browser.application} · ${browser.environment}`;
   const crumbs = [{ label: project }, { label: t("browser.title"), href: browserHref() }, { label: title }];
   if (browser === undefined)
     return (
@@ -290,6 +295,14 @@ export function LiveScreen({
             onForward={() => controls?.history("forward")}
             onReload={() => controls?.history("reload")}
             disabled={off}
+            actions={
+              <>
+                <Button size="sm" variant="ghost" icon="external" href={browserHref(browser.id)} newTab>
+                  {t("browser.live.newTab")}
+                </Button>
+                <IconButton icon="fullscreen" label={t("browser.live.fullScreen")} disabled={off} onClick={() => controls?.fullScreen()} />
+              </>
+            }
           >
             <div className="browser-stage">{stage}</div>
           </BrowserWindow>

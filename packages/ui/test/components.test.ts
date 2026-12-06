@@ -267,6 +267,7 @@ describe("what leads elsewhere", () => {
   it("draws the window of a browser with its moves and its address, to use or to read only", () => {
     const [used, read] = storyHtml("overlays / Browser").split('<section class="oq-browser">').slice(1);
     assert.match(used!, /aria-label="Précédente"/);
+    assert.match(used!, /<\/form><button class="oq-icon-button" type="button" aria-label="Plein écran"/);
     assert.match(used!, /<input aria-label="Adresse" name="address" value="http:\/\/localhost:3000\/quotes"\/>/);
     assert.match(read!, /<button class="oq-icon-button" type="button" disabled="" aria-label="Recharger"/);
     assert.match(read!, /readOnly="" disabled=""/);

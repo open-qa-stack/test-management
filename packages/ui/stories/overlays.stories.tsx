@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BrowserWindow, Button, Dialog, EmbeddedView, Field, Mark, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
+import { BrowserWindow, Button, IconButton, Dialog, EmbeddedView, Field, Mark, SelectionBar, SidePanel, TextInput } from "../src/index.ts";
 
 const meta = {
   title: "Components/Overlays",
@@ -123,6 +123,7 @@ export const Browser: StoryObj<typeof BrowserWindow> = {
         onBack={() => undefined}
         onForward={() => undefined}
         onReload={() => undefined}
+        actions={<IconButton icon="fullscreen" label="Plein écran" />}
       >
         <div style={{ height: "var(--size-12)" }} />
       </BrowserWindow>
