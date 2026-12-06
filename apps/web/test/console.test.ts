@@ -90,7 +90,7 @@ describe("the console", () => {
   it("opens on the entry of the agent, at the home and at its own address", () => {
     for (const hash of ["", "#/", "#/agent", "#/agent?show=talk"]) {
       const html = consoleAt(hash);
-      assert.match(pageOf(html), /^Qu’est-ce qu’on teste \? .* Démarrer une session .* Lecture des sessions…$/, hash);
+      assert.match(pageOf(html), /^Que doivent tester les agents \? .* Démarrer une session .* Lecture des sessions…$/, hash);
       assert.match(html, /^<div class="shell"><header class="top">/, hash);
     }
   });
@@ -98,7 +98,7 @@ describe("the console", () => {
   it("gives the entry of the agent the project and the sessions the API told", () => {
     const html = consoleAt("#/agent", { project: PROJECT, sessions: [COMPLETED] });
     assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Recette /);
-    assert.match(pageOf(html), /^Qu’est-ce qu’on teste \?/);
+    assert.match(pageOf(html), /^Que doivent tester les agents \?/);
     assert.ok(linksOf(html).includes(SESSION));
     assert.match(pageOf(consoleAt("#/", { sessions: [] })), /Aucune session pour l’instant/);
   });
@@ -106,7 +106,7 @@ describe("the console", () => {
   it("gives the entry of the agent where the opening of a session is, and what opens one", () => {
     assert.match(
       consoleAt("#/agent", { opening: { state: "sending" } }),
-      /<button type="submit" class="btn primary" disabled="" aria-keyshortcuts="[^"]+">Ouverture…<\/button>/,
+      /<button type="submit" class="btn primary agent-home-send" disabled="" aria-keyshortcuts="[^"]+"><svg [^>]*>.*?<\/svg><span class="agent-home-send-label">Ouverture…<\/span><\/button>/,
     );
     assert.match(consoleAt("#/", { opening: { state: "refused", message: "Demande vide." } }), /role="alert">Demande vide\.<\/span>/);
     assert.match(consoleAt("#/agent", { onOpen: () => undefined }), /<form class="agent-home-prompt">/);

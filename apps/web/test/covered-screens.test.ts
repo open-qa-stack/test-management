@@ -634,7 +634,7 @@ describe("the code of the console is covered in full", () => {
       async (page) => {
         // The console speaks the language of the configuration it read first; the page of the campaigns then reads none.
         await page.goto("http://console.test/#/agent");
-        await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+        await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
         instance.unconfigured = true;
         instance.untested = true;
         await page.evaluate(() => (window.location.hash = "#/campaigns"));

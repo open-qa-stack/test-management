@@ -120,9 +120,9 @@
     "scope": "limitée à {{scope}}"
   },
   "home": {
-    "title": "Qu’est-ce qu’on teste ?",
+    "title": "Que doivent tester les agents ?",
     "requestLabel": "Dites aux agents quoi tester",
-    "requestPlaceholder": "Une règle, un ticket, un écran, un parcours…",
+    "requestPlaceholder": "Décrivez un parcours, une exigence, un bogue à couvrir…",
     "sending": "Ouverture…",
     "start": "Démarrer une session",
     "sessions": "Sessions",
@@ -133,7 +133,7 @@
     "running": "Session en cours",
     "unasked": "Session sans demande",
     "mapping": "Cartographie des connaissances",
-    "startFrom": "Repartir de l’existant",
+    "startFrom": "Suggestions d’après l’état de la recette",
     "ways": {
       "failing": {
         "title_one": "Corriger le test échoué",
@@ -154,8 +154,9 @@
         "note_other": "{{count}} domaines cartographiés dans Découverte."
       }
     },
-    "interactive": "Me poser les questions des agents",
-    "interactiveHint": "Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place."
+    "interactive": "Me poser les questions",
+    "interactiveHint": "Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place.",
+    "lead": "Ils conçoivent, écrivent et exécutent les tests sur une branche dédiée. Vous gardez la main tout du long."
   },
   "session": {
     "screen": {

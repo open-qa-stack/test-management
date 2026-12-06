@@ -96,7 +96,7 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("alert").waitFor();
         instance.down = false;
         await page.goto("http://console.test/#/agent");
-        await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+        await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
         await page.getByRole("textbox", { name: "Dites aux agents quoi tester" }).fill("   ");
         await page
           .locator("form.agent-home-prompt")
@@ -436,7 +436,7 @@ describe("the code of the console is covered in full", () => {
         instance.unconfigured = true;
         const refused = page.waitForResponse((response) => response.url().endsWith("/api/configuration") && response.status() === 500);
         await page.goto("http://console.test/#/agent");
-        await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+        await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
         await refused;
         await page.evaluate(() => new Promise((settled) => requestAnimationFrame(settled)));
         assert.equal(await page.locator(".scope-picker").count(), 0);

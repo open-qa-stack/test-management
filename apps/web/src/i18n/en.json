@@ -120,9 +120,9 @@
     "scope": "kept to {{scope}}"
   },
   "home": {
-    "title": "What do we test?",
+    "title": "What should the agents test?",
     "requestLabel": "Tell the agents what to test",
-    "requestPlaceholder": "A rule, a ticket, a screen, a journey…",
+    "requestPlaceholder": "Describe a journey, a requirement, a bug to cover…",
     "sending": "Opening…",
     "start": "Start a session",
     "sessions": "Sessions",
@@ -133,7 +133,7 @@
     "running": "Session in progress",
     "unasked": "Session without a request",
     "mapping": "Mapping of the knowledge",
-    "startFrom": "Start from what exists",
+    "startFrom": "Suggestions from where the testing stands",
     "ways": {
       "failing": {
         "title_one": "Fix the failed test",
@@ -154,8 +154,9 @@
         "note_other": "{{count}} domains mapped in Discovery."
       }
     },
-    "interactive": "Ask me the questions of the agents",
-    "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place."
+    "interactive": "Ask me their questions",
+    "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place.",
+    "lead": "They design, write and run the tests on a branch of their own. You keep a hand on them all along."
   },
   "session": {
     "screen": {

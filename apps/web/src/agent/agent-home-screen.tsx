@@ -5,7 +5,7 @@ import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon } from "../ui/icon.tsx";
+import { Icon, type IconName } from "@open-qa-stack/ui";
 import { Page } from "../ui/page.tsx";
 import { testsHref } from "../tests/tests-screen.tsx";
 import type { Opening } from "./console-state.ts";
@@ -42,30 +42,33 @@ export interface Existing {
 }
 
 /**
- * Where a person can start from what the project holds: the tests that failed last, the tests the agents wrote that
- * wait for a decision, and the domains the cartography found; each that holds nothing is left out.
+ * What the agents can be asked from where the testing stands: the tests that failed last, the tests the agents wrote
+ * that wait for a decision, and the domains the cartography found; each that holds nothing is left out.
  */
 function StartFrom({ existing }: { readonly existing: Existing }): ReactNode {
   const ways = [
-    { count: existing.failing, key: "failing", tone: "ko", href: testsHref({ outcome: "failed" }) },
-    { count: existing.toReview, key: "review", tone: "ai", href: hrefTo("/review") },
-    { count: existing.domains, key: "domains", tone: "info", href: hrefTo("/discovery") },
-  ] as const;
+    { count: existing.failing, key: "failing", icon: "play", href: testsHref({ outcome: "failed" }) },
+    { count: existing.toReview, key: "review", icon: "review", href: hrefTo("/review") },
+    { count: existing.domains, key: "domains", icon: "discovery", href: hrefTo("/discovery") },
+  ] as const satisfies readonly { readonly count: number; readonly key: string; readonly icon: IconName; readonly href: string }[];
   const shown = ways.filter(({ count }) => count > 0);
   if (shown.length === 0) return null;
   return (
     <section className="agent-home-start" aria-labelledby="agent-home-start">
-      <h2 id="agent-home-start" className="grp">
+      <h2 id="agent-home-start" className="agent-home-heading">
         {t("home.startFrom")}
       </h2>
       <div className="agent-home-ways">
-        {shown.map(({ count, key, tone, href }) => (
-          <a key={key} className={`agent-home-way ${tone}`} href={href}>
+        {shown.map(({ count, key, icon, href }) => (
+          <a key={key} className="agent-home-way" href={href}>
+            <span className="agent-home-way-icon">
+              <Icon name={icon} />
+            </span>
             <span className="agent-home-way-text">
               <b>{t(`home.ways.${key}.title`, { count })}</b>
               <span className="small muted">{t(`home.ways.${key}.note`, { count })}</span>
             </span>
-            <Icon name="chevron" />
+            <Icon name="arrow-right" />
           </a>
         ))}
       </div>
@@ -113,9 +116,12 @@ export function AgentHomeScreen({ project, sessions, unlisted, opening, request,
   return (
     <Page crumbs={[{ label: project }, { label: t("console.titles.entry") }]}>
       <div className="agent-home">
-        <h1 className="agent-home-title" tabIndex={-1}>
-          {t("home.title")}
-        </h1>
+        <div className="agent-home-head">
+          <h1 className="agent-home-title" tabIndex={-1}>
+            {t("home.title")}
+          </h1>
+          <p className="agent-home-lead">{t("home.lead")}</p>
+        </div>
         <RequestForm
           opening={opening}
           {...(request === undefined ? {} : { request })}
@@ -124,7 +130,7 @@ export function AgentHomeScreen({ project, sessions, unlisted, opening, request,
         />
         {existing !== undefined && <StartFrom existing={existing} />}
         <section className="agent-home-sessions" aria-labelledby="agent-home-sessions">
-          <h2 id="agent-home-sessions" className="grp">
+          <h2 id="agent-home-sessions" className="agent-home-heading">
             {t("home.sessions")}
             {sessions !== undefined && sessions.length > 0 && ` · ${sessions.length}`}
             {live.length > 0 && <span className="agent-home-live"> · {t("home.live", { count: live.length })}</span>}

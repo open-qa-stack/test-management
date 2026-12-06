@@ -18,7 +18,7 @@ describe("the console in a browser", () => {
       assert.equal(new URL(page.url()).hash, `#/agent/sessions/${SESSION_ID}`);
       assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov., 14:44 En direct");
       await page.goBack();
-      await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
     } finally {
       await page.close();
     }
@@ -112,7 +112,7 @@ describe("the console in a browser", () => {
     instance.language = "en";
     const page = await app().open(360, "#/agent", instance.api);
     try {
-      await page.getByRole("heading", { name: "What do we test?" }).waitFor();
+      await page.getByRole("heading", { name: "What should the agents test?" }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
       assert.equal(await overflowOf(page), 0, "the entry in English");
       await page.goto(`http://console.test/${SESSION}`);
@@ -126,7 +126,7 @@ describe("the console in a browser", () => {
     }
     const french = await app().open(360, "#/agent", new PlayedInstance().api);
     try {
-      await french.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await french.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
       assert.equal(await french.evaluate(() => document.documentElement.lang), "fr");
     } finally {
       await french.close();
@@ -155,9 +155,9 @@ describe("the console in a browser", () => {
       await page.goBack();
       await page.goBack();
       await page.goBack();
-      await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
       assert.equal(await page.title(), "Agent · Open QA Stack");
-      assert.equal(await focused(), "H1: Qu’est-ce qu’on teste ?");
+      assert.equal(await focused(), "H1: Que doivent tester les agents ?");
     } finally {
       await page.close();
     }

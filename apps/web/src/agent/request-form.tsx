@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Icon, Kbd } from "@open-qa-stack/ui";
 import { t } from "../i18n/i18n.ts";
 import type { Opening } from "./console-state.ts";
 import type { ScopeChoices } from "./scope-choices.ts";
@@ -28,8 +29,8 @@ function startOnKeys(event: KeyboardEvent<HTMLTextAreaElement>): void {
 }
 
 /**
- * The request that opens a session: its field, what of the project to keep the session to, and the button that sends
- * it, which waits for a word. While the request is on its way nothing else can be sent; a refusal is said beside the button.
+ * The request that opens a session: its field, then a bar under it with what of the project to keep the session to,
+ * whether the agents ask their questions, and the button that sends it, which waits for a word. While the request is on its way nothing else can be sent; a refusal is said beside the button.
  *
  * @param props - Where the opening is, the request the address writes, what opens the session, and the choices of its scope.
  * @returns The form.
@@ -56,24 +57,31 @@ export function RequestForm({ opening, request, onOpen, choices }: RequestFormPr
         onChange={(event) => setBlank(event.currentTarget.value.trim() === "")}
         onKeyDown={startOnKeys}
       />
-      {choices !== undefined && <ScopePicker choices={choices} disabled={sending} />}
-      <label className="check agent-home-interactive">
-        <input type="checkbox" name="interactive" disabled={sending} aria-describedby="agent-home-interactive-hint" />
-        <span>{t("home.interactive")}</span>
-      </label>
-      <span id="agent-home-interactive-hint" className="field-hint">
-        {t("home.interactiveHint")}
-      </span>
-      <div className="agent-home-actions">
-        {opening.state === "refused" && (
-          <span className="small agent-home-refused" role="alert">
-            {opening.message}
+      <div className="agent-home-toolbar">
+        {choices !== undefined && <ScopePicker choices={choices} disabled={sending} />}
+        <label className="agent-home-interactive" title={t("home.interactiveHint")}>
+          <input type="checkbox" name="interactive" disabled={sending} aria-describedby="agent-home-interactive-hint" />
+          <span>{t("home.interactive")}</span>
+        </label>
+        <span id="agent-home-interactive-hint" className="sr-only">
+          {t("home.interactiveHint")}
+        </span>
+        <span className="agent-home-submit">
+          <span className="agent-home-keys" aria-hidden="true">
+            <Kbd>⌘</Kbd>
+            <Kbd>↵</Kbd>
           </span>
-        )}
-        <button type="submit" className="btn primary" disabled={sending || blank} aria-keyshortcuts="Control+Enter Meta+Enter">
-          {t(sending ? "home.sending" : "home.start")}
-        </button>
+          <button type="submit" className="btn primary agent-home-send" disabled={sending || blank} aria-keyshortcuts="Control+Enter Meta+Enter">
+            <Icon name="send" />
+            <span className="agent-home-send-label">{t(sending ? "home.sending" : "home.start")}</span>
+          </button>
+        </span>
       </div>
+      {opening.state === "refused" && (
+        <span className="small agent-home-refused" role="alert">
+          {opening.message}
+        </span>
+      )}
     </form>
   );
 }

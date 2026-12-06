@@ -48,25 +48,31 @@ describe("the entry of the agent", () => {
     const html = home();
     assert.match(
       textOf(html),
-      /^Qu’est-ce qu’on teste \? Dites aux agents quoi tester Me poser les questions des agents Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place\. Démarrer une session Sessions /,
+      /^Que doivent tester les agents \? Ils conçoivent, écrivent et exécutent les tests sur une branche dédiée\. Vous gardez la main tout du long\. Dites aux agents quoi tester Me poser les questions Quand un agent hésite, il vous demande d’abord, dix minutes au plus ; sans réponse, l’Arbitre tranche à votre place\. ⌘ ↵ Démarrer une session Sessions /,
     );
-    assert.match(html, /<h1 class="agent-home-title" tabindex="-1">Qu’est-ce qu’on teste \?<\/h1><form class="agent-home-prompt">/);
+    assert.match(
+      html,
+      /<h1 class="agent-home-title" tabindex="-1">Que doivent tester les agents \?<\/h1><p class="agent-home-lead">.*?<\/p><\/div><form class="agent-home-prompt">/,
+    );
   });
 
   it("offers a form that opens a session: a labelled request, required, and a button to send it, idle while the request is empty", () => {
     const html = home();
     assert.match(html, /<label class="sr-only" for="agent-home-request">Dites aux agents quoi tester<\/label>/);
     assert.match(html, /<textarea id="agent-home-request" name="request" required="" placeholder="[^"]+"><\/textarea>/);
-    assert.match(html, /<button type="submit" class="btn primary" disabled="" aria-keyshortcuts="Control\+Enter Meta\+Enter">Démarrer une session<\/button>/);
+    assert.match(
+      html,
+      /<button type="submit" class="btn primary agent-home-send" disabled="" aria-keyshortcuts="Control\+Enter Meta\+Enter"><svg [^>]*>.*?<\/svg><span class="agent-home-send-label">Démarrer une session<\/span><\/button>/,
+    );
     assert.doesNotMatch(html, /role="alert"|Ouverture…/);
   });
 
   it("lets the request the address writes be sent at once, but not one of blanks", () => {
     assert.match(
       home([], { request: "tester la recherche" }),
-      /<button type="submit" class="btn primary" aria-keyshortcuts="[^"]+">Démarrer une session<\/button>/,
+      /<button type="submit" class="btn primary agent-home-send" aria-keyshortcuts="[^"]+"><svg [^>]*>.*?<\/svg><span class="agent-home-send-label">Démarrer une session<\/span><\/button>/,
     );
-    assert.match(home([], { request: "   " }), /<button type="submit" class="btn primary" disabled=""/);
+    assert.match(home([], { request: "   " }), /<button type="submit" class="btn primary agent-home-send" disabled=""/);
   });
 
   it("asks under the request what of the project to keep the session to, once the configuration was read", () => {
@@ -88,16 +94,16 @@ describe("the entry of the agent", () => {
   it("locks the form and says it opens the session while the request is sent", () => {
     const html = home([], { opening: { state: "sending" } });
     assert.match(html, /<textarea id="agent-home-request" name="request" required="" disabled="" /);
-    assert.match(html, /<button type="submit" class="btn primary" disabled="" aria-keyshortcuts="[^"]+">Ouverture…<\/button>/);
+    assert.match(
+      html,
+      /<button type="submit" class="btn primary agent-home-send" disabled="" aria-keyshortcuts="[^"]+"><svg [^>]*>.*?<\/svg><span class="agent-home-send-label">Ouverture…<\/span><\/button>/,
+    );
     assert.doesNotMatch(html, /Démarrer une session|role="alert"/);
   });
 
   it("says why the instance refused to open a session, and lets the person ask again", () => {
     const html = home([], { request: "tester la recherche", opening: { state: "refused", message: "Une session est déjà en cours." } });
-    assert.match(
-      html,
-      /<span class="small agent-home-refused" role="alert">Une session est déjà en cours\.<\/span><button type="submit" class="btn primary" aria-keyshortcuts/,
-    );
+    assert.match(html, /<\/button><\/span><\/div><span class="small agent-home-refused" role="alert">Une session est déjà en cours\.<\/span><\/form>/);
     assert.doesNotMatch(html, /disabled/);
   });
 
@@ -126,12 +132,12 @@ describe("the entry of the agent", () => {
     const html = home([], { existing: { failing: 12, toReview: 1, domains: 11 } });
     assert.match(
       textOf(html),
-      /Démarrer une session Repartir de l’existant Corriger les 12 tests échoués Leur dernier passage a échoué\. Relire le nouveau test Écrit par les agents, en attente de votre décision\. Couvrir un domaine 11 domaines cartographiés dans Découverte\. Sessions/,
+      /Démarrer une session Suggestions d’après l’état de la recette Corriger les 12 tests échoués Leur dernier passage a échoué\. Relire le nouveau test Écrit par les agents, en attente de votre décision\. Couvrir un domaine 11 domaines cartographiés dans Découverte\. Sessions/,
     );
     assert.deepEqual(linksOf(html), ["#/tests?outcome=failed", "#/review", "#/discovery"]);
-    assert.match(html, /<a class="agent-home-way ko" href="#\/tests\?outcome=failed">/);
+    assert.match(html, /<a class="agent-home-way" href="#\/tests\?outcome=failed"><span class="agent-home-way-icon"><svg/);
     assert.deepEqual(linksOf(home([], { existing: { failing: 0, toReview: 2, domains: 0 } })), ["#/review"]);
-    assert.doesNotMatch(home([], { existing: { failing: 0, toReview: 0, domains: 0 } }), /Repartir/);
+    assert.doesNotMatch(home([], { existing: { failing: 0, toReview: 0, domains: 0 } }), /Suggestions/);
   });
 
   it("lists a session per row, with what was asked, its facts and its state", () => {
