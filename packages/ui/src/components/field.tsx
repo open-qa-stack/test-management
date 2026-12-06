@@ -60,7 +60,11 @@ export interface TextInputProps extends ControlProps {
   /** Whether its value is code, an address or a name, set in the monospaced face. */
   readonly code?: boolean;
   /** The kind of text it takes. */
-  readonly type?: "text" | "search" | "url" | "email" | "time";
+  readonly type?: "text" | "search" | "url" | "email" | "time" | "date";
+  /** Whether the form cannot be sent while it is empty. */
+  readonly required?: boolean;
+  /** The most characters it takes. */
+  readonly maxLength?: number;
 }
 
 /** The attributes every control shares. */
@@ -76,14 +80,16 @@ function controlAttributes({ id, describedBy, name, disabled = false }: ControlP
 /**
  * A line of text.
  *
- * @param props - Its value, its placeholder and its kind.
+ * @param props - Its value, its placeholder, its kind and what it takes.
  * @returns The input.
  */
-export function TextInput({ defaultValue, placeholder, code = false, type = "text", ...control }: TextInputProps): ReactNode {
+export function TextInput({ defaultValue, placeholder, code = false, type = "text", required = false, maxLength, ...control }: TextInputProps): ReactNode {
   return (
     <input
       className={code ? "oq-input oq-input-code" : "oq-input"}
       type={type}
+      required={required}
+      {...(maxLength === undefined ? {} : { maxLength })}
       {...(defaultValue === undefined ? {} : { defaultValue })}
       {...(placeholder === undefined ? {} : { placeholder })}
       {...controlAttributes(control)}
@@ -97,19 +103,22 @@ export interface TextAreaProps extends ControlProps {
   readonly placeholder?: string;
   /** How many lines it shows. */
   readonly rows?: number;
+  /** The most characters it takes. */
+  readonly maxLength?: number;
 }
 
 /**
  * Lines of text, such as a request to the agents or a description.
  *
- * @param props - Its value, its placeholder and its height.
+ * @param props - Its value, its placeholder, its height and how much it takes.
  * @returns The text area.
  */
-export function TextArea({ defaultValue, placeholder, rows = 4, ...control }: TextAreaProps): ReactNode {
+export function TextArea({ defaultValue, placeholder, rows = 4, maxLength, ...control }: TextAreaProps): ReactNode {
   return (
     <textarea
       className="oq-input oq-textarea"
       rows={rows}
+      {...(maxLength === undefined ? {} : { maxLength })}
       {...(defaultValue === undefined ? {} : { defaultValue })}
       {...(placeholder === undefined ? {} : { placeholder })}
       {...controlAttributes(control)}

@@ -25,6 +25,8 @@ export interface ActionButtonProps extends ButtonBase {
   readonly href?: undefined;
   /** The kind of the button in a form; a plain button by default. */
   readonly type?: "button" | "submit" | "reset";
+  /** The identifier of the form it submits, when it stands outside it, as at the foot of a panel. */
+  readonly form?: string;
   /** Whether it cannot be pressed now. */
   readonly disabled?: boolean;
   /** What it does when pressed. */
@@ -74,9 +76,15 @@ export function Button(props: ButtonProps): ReactNode {
       </a>
     );
   }
-  const { type = "button", disabled = false, onClick } = props;
+  const { type = "button", form, disabled = false, onClick } = props;
   return (
-    <button className={classOf(props)} type={type} disabled={disabled} {...(onClick === undefined ? {} : { onClick })}>
+    <button
+      className={classOf(props)}
+      type={type}
+      {...(form === undefined ? {} : { form })}
+      disabled={disabled}
+      {...(onClick === undefined ? {} : { onClick })}
+    >
       <Label {...props} />
     </button>
   );

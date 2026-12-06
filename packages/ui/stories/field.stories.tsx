@@ -33,6 +33,15 @@ export const Invalid: Story = {
     children: (ids) => <TextInput id={ids.id} {...(ids.describedBy === undefined ? {} : { describedBy: ids.describedBy })} />,
   },
 };
+/** A text the form cannot be sent without, and lines bounded in length. */
+export const Required: Story = {
+  render: () => (
+    <>
+      <Field label="Nom">{(ids) => <TextInput id={ids.id} name="name" required maxLength={200} />}</Field>
+      <Field label="Objectif">{(ids) => <TextArea id={ids.id} name="objective" rows={3} maxLength={500} />}</Field>
+    </>
+  ),
+};
 export const Disabled: Story = { args: { children: (ids) => <TextInput id={ids.id} disabled defaultValue="local" /> } };
 export const Area: Story = {
   args: {

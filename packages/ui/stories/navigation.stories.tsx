@@ -79,3 +79,6 @@ export const StepsDown: StoryObj<typeof Steps> = { render: () => <Steps label="C
 
 /** The steps of an assistant, across its head. */
 export const StepsAcross: StoryObj<typeof Steps> = { render: () => <Steps label="Étapes de la mise en place" direction="across" steps={STEPS} /> };
+
+/** The steps of what an empty page makes, side by side as tiles. */
+export const StepsTiles: StoryObj<typeof Steps> = { render: () => <Steps label="Comment se fait une campagne" direction="tiles" steps={STEPS} /> };

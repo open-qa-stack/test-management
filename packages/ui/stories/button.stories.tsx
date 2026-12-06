@@ -30,6 +30,8 @@ export const Link: Story = { args: { href: "#/executions", iconEnd: "arrow-right
 /** A view opened in full, in a new tab. */
 export const NewTab: Story = { args: { href: "#/executions/trace", newTab: true, icon: "external", children: "Ouvrir en grand" } };
 export const Submit: Story = { args: { variant: "primary", type: "submit", children: "Créer l’anomalie" } };
+/** A button at the foot of a panel, which submits the form of the panel from outside it. */
+export const SubmitFromOutside: Story = { args: { variant: "primary", type: "submit", form: "defect-report", children: "Créer l’anomalie" } };
 
 /** A button drawn with its icon alone, quiet in a bar, or framed when it stands on its own. */
 export const IconOnly: StoryObj<typeof IconButton> = {

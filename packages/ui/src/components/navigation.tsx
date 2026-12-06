@@ -146,8 +146,8 @@ export interface Step {
 export interface StepsProps {
   readonly steps: readonly Step[];
   readonly label: string;
-  /** Whether the steps run across, as the head of an assistant, or down, as a note. */
-  readonly direction?: "across" | "down";
+  /** Whether the steps run across, as the head of an assistant, down, as a note, or side by side as tiles, as the empty page of what they make. */
+  readonly direction?: "across" | "down" | "tiles";
 }
 
 /**

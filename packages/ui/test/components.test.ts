@@ -23,6 +23,7 @@ describe("a button", () => {
   it("is a button that acts, of the kind a form asks for", () => {
     assert.match(storyHtml("button / Primary"), /^<button class="oq-button oq-button-primary" type="button"><svg/);
     assert.match(storyHtml("button / Submit"), /type="submit"/);
+    assert.match(storyHtml("button / SubmitFromOutside"), /type="submit" form="defect-report"/);
     assert.match(storyHtml("button / Disabled"), /disabled=""/);
     assert.match(storyHtml("button / Small"), /oq-button-sm/);
     assert.match(storyHtml("button / Block"), /oq-button-block/);
@@ -49,6 +50,11 @@ describe("a field", () => {
     assert.match(hinted, new RegExp(`id="${id}" aria-describedby="${id}-note"`));
     assert.match(storyHtml("field / Invalid"), /oq-field oq-field-invalid/);
     assert.doesNotMatch(storyHtml("field / Text"), /aria-describedby/);
+  });
+
+  it("asks for a text the form needs, and bounds what a text takes", () => {
+    assert.match(storyHtml("field / Required"), /<input class="oq-input" type="text" required="" maxLength="200" id="[^"]+" name="name"\/>/);
+    assert.match(storyHtml("field / Required"), /<textarea class="oq-input oq-textarea" rows="3" maxLength="500"/);
   });
 
   it("holds a text, lines of text, a choice, a box or a card to choose", () => {
@@ -102,6 +108,7 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("navigation / FilterRow"), /href="#\/watch" aria-current="true">À regarder<span class="oq-filter-count">3/);
     assert.match(storyHtml("navigation / TabRow"), /aria-current="page"/);
     assert.match(storyHtml("navigation / StepsAcross"), /oq-steps oq-steps-across/);
+    assert.match(storyHtml("navigation / StepsTiles"), /<ol class="oq-steps oq-steps-tiles" aria-label="Comment se fait une campagne">/);
     assert.match(storyHtml("navigation / StepsDown"), /aria-current="step"/);
     assert.match(storyHtml("navigation / Segments"), /name="group" checked="" value="apps"/);
   });

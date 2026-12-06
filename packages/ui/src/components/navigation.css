@@ -186,6 +186,31 @@
   display: none;
 }
 
+/* Steps side by side as tiles, each numbered on a raised square; one under the other on a phone. */
+.oq-steps-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--measure) / 3), 1fr));
+}
+
+.oq-steps-tiles > .oq-step {
+  padding: var(--space-3-5) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.oq-steps-tiles .oq-step-number {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
+}
+
+.oq-steps-tiles .oq-step-title {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
 .oq-step {
   display: flex;
   gap: var(--space-3);
