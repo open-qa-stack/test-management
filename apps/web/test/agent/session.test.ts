@@ -288,20 +288,20 @@ describe("the thread of a session", () => {
     assert.equal(ended, "Cette session n’a laissé aucun événement Elle s’est arrêtée avant que ses agents ne commencent.");
   });
 
-  it("is a labelled region: what opened the session, then its phases, each on a line, the one that goes on open", () => {
+  it("is a labelled region: what opened the session, then its phases, each on a line of a card, the one that goes on open", () => {
     const html = thread();
     assert.match(
       html,
-      /^<section class="thread" aria-label="Fil de la session"><details class="phase done"><summary><span class="phase-mark done" role="img" aria-label="Terminée">/,
+      /^<section class="thread" aria-label="Fil de la session"><section class="oq-card oq-card-none" aria-label="Phases de la session"><div class="phases"><details class="phase done"><summary><span class="phase-mark done" role="img" aria-label="Terminée"><svg/,
     );
     assert.match(html, /<details class="phase current" open=""><summary><span class="spinner" role="img" aria-label="En cours"><\/span>/);
     assert.doesNotMatch(html, /class="working"/);
   });
 
-  it("shows what the person asked as their own bubble, said to be theirs to who cannot see it", () => {
+  it("shows what the person asked as their own bubble, said to be theirs to who cannot see it, and when", () => {
     assert.match(
       thread(),
-      /<div class="thread-item"><div class="request"><span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><\/div>/,
+      /<div class="thread-item"><div class="asked"><div class="request"><span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><span class="sent-status">Vous · 14:44:09<\/span><\/div><\/div>/,
     );
   });
 
@@ -309,7 +309,7 @@ describe("the thread of a session", () => {
     const events = EVENTS.map((event) => (event.type === "user_message" ? { ...event, context: "The person shows the agents a page." } : event));
     assert.match(
       thread(liveOf(RUNNING, {}, events)),
-      /<span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><details class="request-context"><summary>Contexte transmis aux agents<\/summary><pre>The person shows the agents a page\.<\/pre><\/details>/,
+      /<span class="sr-only">Votre demande : <\/span>tester la recherche d&#x27;un client<\/div><span class="sent-status">Vous · 14:44:09<\/span><\/div><details class="request-context"><summary>Contexte transmis aux agents<\/summary><pre>The person shows the agents a page\.<\/pre><\/details>/,
     );
   });
 
@@ -322,7 +322,7 @@ describe("the thread of a session", () => {
     const delivered = thread(liveOf(RUNNING, {}, CORRECTED));
     assert.match(delivered, /sans le profil<\/div><span class="sent-status">remis à Rédacteur<\/span><\/div><\/div>/);
     assert.equal(countOf(delivered, /Votre demande : /g), 1);
-    assert.equal(countOf(delivered, /class="sent-status"/g), 1);
+    assert.equal(countOf(delivered, /class="sent"/g), 1);
   });
 
   it("tells in a replay where a message was at that moment: waiting until the replay reaches its delivery", () => {
@@ -367,7 +367,7 @@ describe("the thread of a session", () => {
     assert.match(text, /Rédacteur écrit et joue les tests Playwright 14:44:19 I write the test now\. A joué le test$/);
     assert.match(
       html,
-      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span>.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
+      /<article class="turn"><span class="oq-monogram oq-monogram-sm oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span>.*?<\/span><div class="turn-body"><header class="turn-head"><a class="turn-agent" [^>]*>Planificateur<\/a><span class="turn-role">explore l’application et propose le plan<\/span><span class="turn-at">14:44:11<\/span><\/header>/,
     );
   });
 
@@ -446,11 +446,11 @@ describe("the thread of a session", () => {
   it("makes the picture of an agent pulse while one of its steps is going", () => {
     assert.match(
       thread(),
-      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-writer" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
+      /<article class="turn"><span class="oq-monogram oq-monogram-sm oq-monogram-role-writer" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
     );
     assert.match(
       thread(replayAt(REASONING, 2)),
-      /<article class="turn"><span class="oq-monogram oq-monogram-md oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
+      /<article class="turn"><span class="oq-monogram oq-monogram-sm oq-monogram-role-(?:intake|planner)" aria-hidden="true"><span class="oq-monogram-face" data-initials="[A-Z]"><\/span><span class="oq-monogram-light oq-monogram-light-busy"><\/span>/,
     );
     assert.doesNotMatch(
       thread(liveOf(COMPLETED)),
@@ -1258,11 +1258,11 @@ describe("the panel of a look", () => {
 });
 
 describe("the composer of a session", () => {
-  it("is a form: a field of several lines labelled for who cannot see it, and a button that sends, named « Envoyer »", () => {
+  it("is a form: a field labelled for who cannot see it, then the keys that send and a button that sends, named « Envoyer »", () => {
     const html = composer();
     assert.match(
       html,
-      /^<form class="composer"><div class="composer-field"><label class="sr-only" for="composer-message">Écrivez aux agents : préciser, corriger, ajouter un scénario<\/label><textarea id="composer-message" name="message" rows="2" placeholder="Écrivez aux agents : préciser, corriger, ajouter un scénario…"><\/textarea><button type="submit" class="btn primary"><svg width="16" height="16" [^>]*><path d="M4 12l16-8-6 16-3-7z"\/><\/svg><span class="btn-label">Envoyer<\/span><\/button><\/div><\/form>$/,
+      /^<form class="composer"><div class="composer-field"><label class="sr-only" for="composer-message">Écrivez aux agents : préciser, corriger, ajouter un scénario<\/label><textarea id="composer-message" name="message" rows="1" placeholder="Écrivez aux agents : préciser, corriger, ajouter un scénario…"><\/textarea><div class="composer-bar"><span class="composer-keys" aria-hidden="true"><kbd class="oq-kbd">⌘<\/kbd><kbd class="oq-kbd">↵<\/kbd><\/span><button class="oq-icon-button oq-icon-button-primary" type="submit" aria-label="Envoyer" title="Envoyer"><svg [^>]*><path d="M12 19V5M6 11l6-6 6 6"\/><\/svg><\/button><\/div><\/div><\/form>$/,
     );
     assert.doesNotMatch(html, /disabled|role="alert"/);
   });
@@ -1271,15 +1271,15 @@ describe("the composer of a session", () => {
     const html = composer({ state: "idle" }, true);
     assert.match(
       html,
-      /<label class="sr-only" for="composer-message">Dites aux agents quoi faire ensuite : corriger un test, ajouter un scénario…<\/label><textarea id="composer-message" name="message" rows="2" placeholder="Dites aux agents quoi faire ensuite : corriger un test, ajouter un scénario…">/,
+      /<label class="sr-only" for="composer-message">Dites aux agents quoi faire ensuite : corriger un test, ajouter un scénario…<\/label><textarea id="composer-message" name="message" rows="1" placeholder="Dites aux agents quoi faire ensuite : corriger un test, ajouter un scénario…">/,
     );
-    assert.match(html, /<span class="btn-label">Poursuivre<\/span>/);
+    assert.match(html, /aria-label="Poursuivre"/);
   });
 
   it("lets nothing be written nor sent while a message is on its way", () => {
     const html = composer({ state: "sending" });
-    assert.match(html, /<textarea id="composer-message" name="message" rows="2" disabled=""/);
-    assert.match(html, /<button type="submit" class="btn primary" disabled="">/);
+    assert.match(html, /<textarea id="composer-message" name="message" rows="1" disabled=""/);
+    assert.match(html, /<button class="oq-icon-button oq-icon-button-primary" type="submit" disabled=""/);
   });
 
   it("says under the field why the instance refused a message, as an alert the field is described by, and takes messages again", () => {
@@ -1332,7 +1332,7 @@ describe("the stop of a session", () => {
   });
 
   it("stops nothing by itself: the screen holds no button that stops until the address opens the confirmation", () => {
-    assert.doesNotMatch(screen(), /class="session-stop"/);
+    assert.doesNotMatch(screen(), /class="oq-dialog oq-overlay-plain"/);
     assert.deepEqual(pressed(), ["pause"]);
     assert.deepEqual(pressed({}, STOP), ["pause", "stop"]);
   });
@@ -1341,19 +1341,22 @@ describe("the stop of a session", () => {
     const html = screen(`?actions=on&stop=ask`);
     assert.match(
       html,
-      /<div class="session"><section class="session-stop" aria-labelledby="session-stop-title"><h2 id="session-stop-title" class="session-stop-title">Arrêter cette session \?<\/h2><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><div class="session-stop-actions"><a id="session-stop-cancel" class="btn" href="#\/agent\/sessions\/[^"?]+\?actions=on">Annuler<\/a><button type="button" class="btn danger">Arrêter la session<\/button><\/div><\/section><section class="summary live"/,
+      /<div class="session"><dialog class="oq-dialog oq-overlay-plain" aria-labelledby="session-stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark [^"]*"[^>]*>.*?<\/span><\/span><div class="oq-overlay-heading"><h2 class="oq-overlay-title" id="session-stop-title">Arrêter cette session \?<\/h2><\/div><\/header><div class="oq-overlay-body"><p class="session-stop-note">Ses agents s’arrêtent dès qu’ils rendent la main, et la session ne reprend pas\. Ce qu’ils ont écrit reste dans le dépôt de tests\.<\/p><\/div><footer class="oq-overlay-foot"><a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/[^"?]+\?actions=on" id="session-stop-cancel"><span class="oq-button-label">Annuler<\/span><\/a><button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now"/,
     );
     assert.doesNotMatch(html, /role="alert"/);
-    assert.match(screen(STOP, liveOf(QUEUED, {}, ASKED)), /class="session-stop"/);
-    assert.match(screen(STOP, liveOf(RUNNING, { following: false, tick: 30 })), /class="session-stop"/);
+    assert.match(screen(STOP, liveOf(QUEUED, {}, ASKED)), /class="oq-dialog oq-overlay-plain"/);
+    assert.match(screen(STOP, liveOf(RUNNING, { following: false, tick: 30 })), /class="oq-dialog oq-overlay-plain"/);
   });
 
   it("cannot be asked twice while the request is on its way, and says why the instance refused, the button free to ask again", () => {
-    assert.match(stoppedWith({ state: "sending" }), /<button type="button" class="btn danger" disabled="">Arrêter la session<\/button>/);
+    assert.match(
+      stoppedWith({ state: "sending" }),
+      /<button class="oq-button oq-button-danger" type="button" disabled=""><span class="oq-button-label">Arrêter la session<\/span><\/button>/,
+    );
     const refused = stoppedWith({ state: "refused", message: "L’instance ne répond pas." });
     assert.match(
       refused,
-      /<button type="button" class="btn danger">Arrêter la session<\/button><\/div><p class="session-stop-refused" role="alert">L’instance ne répond pas\.<\/p><\/section>/,
+      /<p class="session-stop-refused" role="alert">L’instance ne répond pas\.<\/p><\/div><footer class="oq-overlay-foot">.*?<button class="oq-button oq-button-danger" type="button"><span class="oq-button-label">Arrêter la session<\/span><\/button><\/footer><\/dialog>/,
     );
   });
 
@@ -1364,9 +1367,9 @@ describe("the stop of a session", () => {
         html,
         /<div class="actions"><a class="btn" href="[^"]+screen=on">.*?<\/a><button type="button" class="btn" aria-pressed="false">.*?<\/button><span id="session-stop" class="session-stopping" role="status" tabindex="-1">arrêt demandé…<\/span><\/div>/,
       );
-      assert.doesNotMatch(html, /class="session-stop"|Arrêter/);
+      assert.doesNotMatch(html, /oq-dialog|Arrêter/);
     }
-    assert.doesNotMatch(stoppedWith({ state: "asked" }, "", INTERRUPTED), /arrêt demandé|session-stop/);
+    assert.doesNotMatch(stoppedWith({ state: "asked" }, "", INTERRUPTED), /arrêt demandé|session-stop|oq-dialog/);
   });
 });
 
@@ -1385,7 +1388,7 @@ describe("the screen of a session", () => {
   it("shows in its composer where the message sent is, and ties its form and its field to what sends it", () => {
     const live = liveOf();
     assert.match(screen("", { ...live, saying: { state: "sending" } }), /<textarea [^>]*disabled=""/);
-    assert.match(textOf(screen("", { ...live, saying: { state: "refused", message: "L’instance ne répond pas." } })), /Envoyer L’instance ne répond pas\.$/);
+    assert.match(textOf(screen("", { ...live, saying: { state: "refused", message: "L’instance ne répond pas." } })), /⌘ ↵ L’instance ne répond pas\.$/);
     const calls: string[] = [];
     const controls: SessionControls = { ...NO_CONTROLS, say: () => calls.push("say"), sayOnEnter: () => calls.push("sayOnEnter") };
     const element = screenOf("", { ...live, controls });
@@ -1396,19 +1399,23 @@ describe("the screen of a session", () => {
 
   it("is headed by its day and its hour, its state and what was asked, and leads back to the sessions of the project", () => {
     const html = screen("", liveOf(RUNNING, {}, ASKED));
-    assert.match(textOf(html), /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\., 14:44 Session du 15 nov\., 14:44 En direct /);
-    assert.match(html, /<h1 tabindex="-1">Session du 15 nov\., 14:44 <span class="oq-status oq-tone-info">/);
-    assert.match(html, /<p class="page-hint"><span class="session-request">tester la recherche d&#x27;un client<\/span><\/p>/);
+    assert.match(textOf(html), /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\. à 14:44 Session du 15 nov\. à 14:44 /);
+    assert.match(html, /<h1 tabindex="-1">Session du 15 nov\. à 14:44<\/h1>/);
+    assert.match(
+      html,
+      /<p class="page-hint"><span class="session-meta"><span class="session-live">En direct · 24.s<\/span><span class="session-request">tester la recherche d&#x27;un client<\/span><\/span><\/p>/,
+    );
     assert.equal(linksOf(html)[0], "#/agent");
     const { request: _asked, ...unasked } = RUNNING;
-    assert.doesNotMatch(screen("", liveOf(unasked)), /page-hint/);
+    assert.doesNotMatch(screen("", liveOf(unasked)), /session-request/);
+    assert.match(screen("", liveOf(COMPLETED)), /<span class="session-meta"><span class="oq-status oq-tone-ok">Réussi<\/span>/);
   });
 
   it("sums up a session whose agents work: who works and on what, how long, the tests of its pass, its level, its actions, and the state of its phases", () => {
     const html = screen();
     assert.match(
       html,
-      /<div class="content"><div class="session"><section class="summary live" aria-label="Bilan de la session"><p class="summary-now" role="status">/,
+      /<div class="content"><div class="session"><section class="oq-card oq-card-none" aria-label="Bilan de la session"><p class="summary-now" role="status">/,
     );
     assert.match(
       textOf(html),
@@ -1452,13 +1459,42 @@ describe("the screen of a session", () => {
     const html = screen("", liveOf(COMPLETED));
     assert.match(
       textOf(html),
-      /Tests clos par le harnais 1 1 \/ 1 test réussi Durée 1 min 54 s 14:44 → \d\d:\d\d Travail des agents 3 actions 50 requêtes au modèle Branche du dépôt de tests oqas\/design-20261115T144408Z/,
+      /Tests clos 1 1 \/ 1 test réussi Durée 1 min 54 s 14:44 → \d\d:\d\d Travail des agents 3 actions · 50 requêtes au modèle Branche du dépôt de tests oqas\/design-20261115T144408Z/,
     );
     assert.match(html, /<button type="button" class="btn ghost sm copy-button" aria-label="Copier le nom de la branche">/);
-    assert.doesNotMatch(html, /summary-banner|summary live/);
+    assert.match(
+      html,
+      /<div class="oq-stat oq-stat-flush"><span class="oq-stat-label">Tests clos<\/span><span class="oq-stat-line"><span class="oq-stat-value">1<\/span><span class="oq-stat-beside"><span class="oq-outcome-bar oq-outcome-bar-sm" role="img" aria-label="1 \/ 1 test réussi">/,
+    );
+    assert.doesNotMatch(html, /summary-banner|summary-now|oq-text-ko/);
     const untold = textOf(screen("", liveOf({ ...RUNNING, state: "completed" })));
-    assert.match(untold, /Tests clos par le harnais 0 Travail des agents 3 actions Configuration/);
+    assert.match(untold, /Tests clos 0 Travail des agents 3 actions Configuration/);
     assert.match(textOf(screen("", liveOf(STOPPED))), /Durée 42 s .* 3 requêtes au modèle Configuration/);
+  });
+
+  it("says the failures of an ended session in its tone, and calls it to the tests that failed and to their review", () => {
+    const verdicts = ["passed", "failed", "failed", "blocked", "indeterminate"] as const;
+    const failing: Session = {
+      ...COMPLETED,
+      result: { ...COMPLETED.result!, outcome: "failed", tests: verdicts.map((verdict, rank) => ({ id: `t${rank}`, verdict, reason: "" })) },
+    };
+    const html = screen("", liveOf(failing));
+    assert.match(html, /<span class="session-meta"><span class="oq-status oq-status-outcome oq-tone-ko"><svg [^>]*>.*?<\/svg>2 échoués<\/span>/);
+    assert.match(
+      html,
+      /role="img" aria-label="2 échoués · 1 bloqué · 1 indéterminé">.*?<span class="oq-stat-note oq-text-ko">2 échoués · 1 bloqué · 1 indéterminé<\/span>/,
+    );
+    assert.match(
+      html,
+      /<section class="oq-card oq-card-none" aria-label="2 tests échouent au premier passage"><div class="failure-call"><span class="oq-mark oq-mark-md oq-mark-failing" aria-hidden="true">/,
+    );
+    assert.match(
+      textOf(html),
+      /2 tests échouent au premier passage Le bilan, au bas de la conversation, dit pourquoi chacun a échoué\. Voir les tests échoués Relire les 5 tests Conversation/,
+    );
+    assert.ok(linksOf(html).includes("#/tests?outcome=failed") && linksOf(html).includes("#/review"));
+    assert.doesNotMatch(screen("", liveOf(COMPLETED)), /failure-call/);
+    assert.doesNotMatch(screen("", liveOf({ ...failing, state: "running" })), /failure-call/);
   });
 
   it("says why a session stopped without ending, and that what was closed before is kept", () => {
@@ -1475,7 +1511,7 @@ describe("the screen of a session", () => {
     const interrupted = screen("", liveOf(INTERRUPTED));
     assert.match(
       interrupted,
-      /<div class="actions"><button type="button" class="btn"><svg [^>]*>.*?<\/svg> Rejouer<\/button><button type="button" class="btn primary">Reprendre la session<\/button><\/div>/,
+      /<div class="actions"><button class="oq-button oq-button-secondary" type="button"><svg [^>]*>.*?<\/svg><span class="oq-button-label">Rejouer pas à pas<\/span><\/button><button type="button" class="btn primary">Reprendre la session<\/button><\/div>/,
     );
     assert.doesNotMatch(screen("", liveOf(COMPLETED)), /Reprendre la session/);
     assert.match(
@@ -1503,7 +1539,10 @@ describe("the screen of a session", () => {
   });
 
   it("offers no replay of a session that has no event", () => {
-    assert.match(screen("", liveWith([], COMPLETED)), /<button type="button" class="btn" disabled=""><svg [^>]*>.*?<\/svg> Rejouer/);
+    assert.match(
+      screen("", liveWith([], COMPLETED)),
+      /<button class="oq-button oq-button-secondary" type="button" disabled=""><svg [^>]*>.*?<\/svg><span class="oq-button-label">Rejouer pas à pas/,
+    );
   });
 
   it("replays a session at the pace asked: stopped or going, its speed, and how far it is", () => {
@@ -1552,10 +1591,16 @@ describe("the screen of a session", () => {
 
   it("shows the verdicts and hides the actions by default; two switches change it, and every link keeps what the address asks", () => {
     const html = screen();
-    assert.match(html, /<div class="conversation-head"><h2>Conversation<\/h2><div class="conversation-view" role="group" aria-label="Afficher aussi">/);
-    assert.match(html, new RegExp(`<a class="chip on" href="${ADDRESS}\\?verdicts=off" role="switch" aria-checked="true"><svg [^>]*>.*?</svg>Verdicts</a>`));
-    assert.match(html, new RegExp(`<a class="chip" href="${ADDRESS}\\?actions=on" role="switch" aria-checked="false"><svg [^>]*>.*?</svg>Actions</a>`));
-    assert.match(html, new RegExp(`<a class="btn sm" href="${ADDRESS}\\?open=all">Tout déplier</a>`));
+    assert.match(
+      html,
+      /<div class="conversation-head"><h2>Conversation<\/h2><span class="conversation-also" aria-hidden="true">Afficher aussi<\/span><span class="oq-filters" role="group" aria-label="Afficher aussi">/,
+    );
+    assert.match(html, new RegExp(`<a class="oq-filter oq-filter-sm" href="${ADDRESS}\\?verdicts=off" role="switch" aria-checked="true">Verdicts</a>`));
+    assert.match(html, new RegExp(`<a class="oq-filter oq-filter-sm" href="${ADDRESS}\\?actions=on" role="switch" aria-checked="false">Actions</a>`));
+    assert.match(
+      html,
+      new RegExp(`<a class="oq-button oq-button-secondary oq-button-sm" href="${ADDRESS}\\?open=all"><span class="oq-button-label">Tout déplier</span></a>`),
+    );
     assert.doesNotMatch(html, /class="act-line/);
     const both = screen("?verdicts=off&actions=on");
     assert.match(both, /class="act-line/);
@@ -1575,7 +1620,10 @@ describe("the screen of a session", () => {
   it("opens every phase when asked, and offers to fold them back", () => {
     const html = screen("?open=all");
     assert.equal(countOf(html, /<details class="phase [a-z]+" open="">/g), 2);
-    assert.match(html, new RegExp(`<a class="btn sm" href="${ADDRESS}">Tout replier</a>`));
+    assert.match(
+      html,
+      new RegExp(`<a class="oq-button oq-button-secondary oq-button-sm" href="${ADDRESS}"><span class="oq-button-label">Tout replier</span></a>`),
+    );
     assert.ok(linksOf(html).includes(`${ADDRESS}?actions=on&open=all`));
     assert.equal(countOf(screen(), /<details class="phase [a-z]+" open="">/g), 1);
   });

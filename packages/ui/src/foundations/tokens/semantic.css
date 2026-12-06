@@ -130,6 +130,8 @@
   --tap: var(--size-11);
   --badge: var(--size-5-5);
   --control: var(--size-11);
+  /* A small control, beside a title: a switch of a view, the button that unfolds a list. */
+  --control-sm: var(--size-7-5);
   --row: var(--size-12);
   --bar: var(--size-14);
   --picture: var(--size-8);
@@ -166,6 +168,8 @@
   --sidebar: 248px;
   --rail: var(--size-14);
   --column: 848px;
+  /* The column of the thread of a session, under its summary. */
+  --column-thread: 904px;
   /* The narrower column of a page that asks one thing, as the entry of the agent. */
   --column-narrow: 760px;
   --drawer: clamp(420px, 38vw, 560px);

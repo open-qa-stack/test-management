@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Filters, Segmented, Steps, Tabs } from "../src/index.ts";
+import { Filters, Segmented, Steps, Tabs, Toggles } from "../src/index.ts";
 
 const meta = {
   title: "Components/Navigation",
@@ -19,6 +19,19 @@ type Story = StoryObj<typeof meta>;
 
 /** The filters of a list: each an address, the one in force filled with ink. */
 export const FilterRow: Story = {};
+
+/** What a view shows besides its content, each switch on its own. */
+export const Switches: StoryObj<typeof Toggles> = {
+  render: () => (
+    <Toggles
+      label="Afficher aussi"
+      items={[
+        { label: "Verdicts", href: "#/session?verdicts=off", on: true },
+        { label: "Actions", href: "#/session?actions=on", on: false },
+      ]}
+    />
+  ),
+};
 
 /** The views of a page. */
 /** Filters drawn as segments, as the few ways a tree ranges what it holds. */

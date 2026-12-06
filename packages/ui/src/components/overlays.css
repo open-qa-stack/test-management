@@ -68,6 +68,28 @@
   overflow-y: auto;
 }
 
+.oq-overlay-leading {
+  display: flex;
+  flex: none;
+}
+
+/* A short question: no hairline between its head, its words and its buttons, which stand close to what they answer. */
+.oq-overlay-plain .oq-overlay-head {
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.oq-overlay-plain .oq-overlay-body {
+  padding-block: var(--space-3) 0;
+  color: var(--text-2);
+}
+
+.oq-overlay-plain .oq-overlay-foot {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: 0;
+}
+
 .oq-overlay-foot {
   display: flex;
   justify-content: flex-end;

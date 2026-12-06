@@ -24,10 +24,16 @@
   color: var(--text);
 }
 
-.oq-filter[aria-current="true"] {
+.oq-filter[aria-current="true"],
+.oq-filter[aria-checked="true"] {
   background: var(--text);
   box-shadow: none;
   color: var(--surface);
+}
+
+/* A switch of a view, beside its title: as high as a small control. */
+.oq-filter-sm {
+  min-height: max(var(--tap), var(--control-sm));
 }
 
 .oq-filter-count {

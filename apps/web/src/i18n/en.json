@@ -205,7 +205,7 @@
     "holdAgents": "Pause the agents",
     "releaseAgents": "Let the agents act again",
     "reconnecting": "connection to the stream lost, trying again…",
-    "replay": "Replay",
+    "replay": "Replay step by step",
     "pause": "Pause",
     "resume": "Resume",
     "nextVerdict": "Go to the next verdict",
@@ -215,7 +215,7 @@
     "backToLive": "Back to live",
     "showAll": "Show everything",
     "unfollow": "Stop following {{name}}",
-    "title": "Session of {{day}}, {{hour}}",
+    "title": "Session of {{day}} at {{hour}}",
     "pickUp": "Resume the session",
     "pickUpText": "Pick up where the session stopped.",
     "conversation": "Conversation",
@@ -225,7 +225,16 @@
       "actions": "Actions"
     },
     "unfoldAll": "Unfold all",
-    "foldAll": "Fold all"
+    "foldAll": "Fold all",
+    "failures": {
+      "title_one": "{{count}} test fails at its first run",
+      "title_other": "{{count}} tests fail at their first run",
+      "note": "The summary, at the bottom of the conversation, says why each one failed.",
+      "see": "See the failed tests",
+      "review_one": "Review the test",
+      "review_other": "Review the {{count}} tests"
+    },
+    "you": "You · {{at}}"
   },
   "speakers": {
     "user": {
@@ -307,7 +316,8 @@
     "toolFailed": "An action of the agent did not succeed",
     "summary": "Summary",
     "otherCount_one": "{{count}} without a verdict",
-    "otherCount_other": "{{count}} without a verdict"
+    "otherCount_other": "{{count}} without a verdict",
+    "phases": "Phases of the session"
   },
   "count": {
     "sources_one": "{{count}} source",
@@ -2201,7 +2211,7 @@
   },
   "summary": {
     "label": "Summary of the session",
-    "tests": "Tests the harness closed",
+    "tests": "Closed tests",
     "duration": "Duration",
     "work": "Work of the agents",
     "branch": "Branch of the test repository",
@@ -2214,7 +2224,11 @@
     "planned_one": "of {{count}} planned",
     "planned_other": "of {{count}} planned",
     "level": "Level",
-    "rank": "{{rank}} of {{count}}"
+    "rank": "{{rank}} of {{count}}",
+    "actionsWord_one": "action",
+    "actionsWord_other": "actions",
+    "workNote_one": "action · {{requests}} requests to the model",
+    "workNote_other": "actions · {{requests}} requests to the model"
   },
   "phases": {
     "label": "State of the phases",

@@ -190,8 +190,10 @@ describe("what an agent had before its eyes", () => {
         const thread = await page.locator(".thread").boundingBox();
         const title = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(thread !== null && title !== null);
-        assert.ok(thread.width <= 860, `${width}: a column of ${thread.width} px`);
-        const edges = await page.locator(".summary, .conversation-head, .composer").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
+        assert.ok(thread.width <= 904, `${width}: a column of ${thread.width} px`);
+        const edges = await page
+          .locator('[aria-label="Bilan de la session"], .conversation-head, .composer')
+          .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
         assert.deepEqual(edges, [title.x, title.x, title.x], `${width}: one left edge`);
         assert.equal(thread.x, title.x, `${width}: the thread starts where the title does`);
         assert.equal(await overflowOf(page), 0, `${width}`);
@@ -341,7 +343,7 @@ describe("the thread of a session", () => {
     }
   });
 
-  it("starts what an agent did and what the harness says on one keyline, beside the pictures, at every width, and ends every time on one edge", async () => {
+  it("starts what an agent did and what the harness says on one keyline, beside the pictures, at every width, and ends every time but a turn's on one edge", async () => {
     for (const [width, keyline] of [
       [390, 44],
       [1440, 44],
@@ -371,9 +373,14 @@ describe("the thread of a session", () => {
         );
         assert.deepEqual(await lefts(".act-line, .thinking svg, .lead"), [phase.x + keyline + 16], `${width}: what a surface holds is set in by one padding`);
         const ends = await page
-          .locator(".turn-head .turn-at, .brief .turn-at, .verdict .turn-at, .result-card .turn-at, .act-time")
+          .locator(".brief .turn-at, .verdict .turn-at, .result-card .turn-at, .act-time")
           .evaluateAll((all) => [...new Set(all.filter((one) => one.getClientRects().length > 0).map((one) => one.getBoundingClientRect().right))]);
         assert.deepEqual(ends, [phase.right - 16], `${width}: one right edge for the times`);
+        const [name, time] = await page
+          .locator(".turn-head")
+          .first()
+          .evaluate((head) => [head.querySelector(".turn-agent")!.getBoundingClientRect().right, head.querySelector(".turn-at")!.getBoundingClientRect().left]);
+        assert.equal(time! - name!, 8, `${width}: the time of a turn follows the name of its agent`);
       } finally {
         await page.close();
       }
@@ -414,7 +421,7 @@ describe("the thread of a session", () => {
       const page = await app().open(width, SESSION, new PlayedInstance().api);
       try {
         await page.getByText("I write the test now.").waitFor();
-        const tops = await page.locator(".summary-fact").evaluateAll((all) => all.map((fact) => fact.getBoundingClientRect().top));
+        const tops = await page.locator(".summary-facts > .oq-stat").evaluateAll((all) => all.map((fact) => fact.getBoundingClientRect().top));
         assert.equal(tops.length, 4);
         assert.equal(new Set(tops).size, rows, `${width}`);
         assert.equal(await overflowOf(page), 0, `${width}`);
@@ -471,7 +478,7 @@ describe("what the person says to the agents while they work", () => {
       instance.deliver(1, "writer");
       await sent.getByText("remis à Rédacteur").waitFor();
       assert.match(await sent.locator(".request").innerText(), /^Votre message :\s+sans le profil$/);
-      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov., 14:44 En direct");
+      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov. à 14:44");
       assert.equal(await page.title(), "tester la recherche d'un client · Open QA Stack");
     } finally {
       await page.close();
@@ -546,7 +553,7 @@ describe("what the person says to the agents while they work", () => {
       await page.reload();
       await next.fill("corriger le test en échec");
       await page.getByRole("button", { name: "Poursuivre" }).click();
-      await page.locator("h1 .oq-status", { hasText: "En direct" }).waitFor();
+      await page.locator(".session-live", { hasText: "En direct" }).waitFor();
       assert.deepEqual(instance.resumedWith, [{ text: "corriger le test en échec" }]);
       // The session is live again before its stream told the request of the new turn: the thread is read once it did.
       await page.locator(".thread-item", { hasText: "corriger le test en échec" }).waitFor();
@@ -664,7 +671,7 @@ describe("the stop of a session, in a browser", () => {
     const page = await app().open(390, SESSION, instance.api);
     try {
       await controlOf(page).click();
-      const confirmation = page.getByRole("region", { name: "Arrêter cette session ?" });
+      const confirmation = page.getByRole("dialog", { name: "Arrêter cette session ?" });
       await confirmation.waitFor();
       assert.equal(await focusedOf(page), "A: Annuler");
       assert.deepEqual([await overflowOf(page), await tooSmallOf(page)], [0, []]);
@@ -690,17 +697,17 @@ describe("the stop of a session, in a browser", () => {
     try {
       const stop = page.getByRole("button", { name: "Arrêter la session" });
       await stop.click();
-      await page.locator(".session-stop .btn.danger:disabled").waitFor();
+      await page.locator("dialog .oq-button-danger:disabled").waitFor();
       assert.deepEqual(instance.interrupted, []);
       release();
       await page.getByRole("status").filter({ hasText: "arrêt demandé…" }).waitFor();
       assert.deepEqual(instance.interrupted, [SESSION_ID]);
       assert.equal(await page.evaluate(() => window.location.hash), `${SESSION}?actions=on`);
       assert.equal(await focusedOf(page), "SPAN: arrêt demandé…");
-      assert.equal(await page.locator(".session-stop").count(), 0);
-      assert.equal(await page.locator("h1 .oq-status").innerText(), "En direct");
+      assert.equal(await page.locator("dialog").count(), 0);
+      assert.match(await page.locator(".session-live").innerText(), /^En direct · /);
       instance.obey();
-      await page.locator("h1 .oq-status", { hasText: "Interrompue" }).waitFor();
+      await page.locator(".session-meta .oq-status", { hasText: "Interrompue" }).waitFor();
       await controlOf(page).waitFor({ state: "detached" });
       await page.getByRole("button", { name: "Poursuivre" }).waitFor();
     } finally {
@@ -715,7 +722,7 @@ describe("the stop of a session, in a browser", () => {
     try {
       const stop = page.getByRole("button", { name: "Arrêter la session" });
       await stop.click();
-      const alert = page.locator(".session-stop").getByRole("alert");
+      const alert = page.locator("dialog").getByRole("alert");
       await alert.waitFor();
       assert.equal(
         await alert.innerText(),

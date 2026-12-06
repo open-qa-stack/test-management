@@ -39,6 +39,7 @@ describe("a button", () => {
   it("drawn with its icon alone, is named by its label", () => {
     assert.match(storyHtml("button / IconOnly"), /aria-label="Fermer" title="Fermer"/);
     assert.match(storyHtml("button / IconOnly"), /oq-icon-button oq-icon-button-framed/);
+    assert.match(storyHtml("button / IconOnly"), /<button class="oq-icon-button oq-icon-button-primary" type="submit" aria-label="Envoyer"/);
   });
 });
 
@@ -162,6 +163,13 @@ describe("the icon of an outcome", () => {
   });
 });
 
+describe("a card", () => {
+  it("is a region its label names when it has no title", () => {
+    assert.match(storyHtml("card / Labelled"), /^<section class="oq-card oq-card-md" aria-label="Bilan de la session">/);
+    assert.doesNotMatch(storyHtml("card / Plain"), /aria-label/);
+  });
+});
+
 describe("what leads elsewhere", () => {
   it("makes a whole card a link when it leads somewhere, and a section otherwise", () => {
     assert.match(storyHtml("card / Link"), /^<a class="oq-card oq-card-md oq-card-link" href="#\/applications\/policy-management"><header/);
@@ -174,6 +182,8 @@ describe("what leads elsewhere", () => {
     assert.match(storyHtml("navigation / StepsAcross"), /oq-steps oq-steps-across/);
     assert.match(storyHtml("navigation / StepsDown"), /aria-current="step"/);
     assert.match(storyHtml("navigation / Segments"), /name="group" checked="" value="apps"/);
+    assert.match(storyHtml("navigation / Switches"), /role="group" aria-label="Afficher aussi"/);
+    assert.match(storyHtml("navigation / Switches"), /href="#\/session\?verdicts=off" role="switch" aria-checked="true">Verdicts/);
     assert.match(
       storyHtml("navigation / FilterSegments"),
       /^<nav class="oq-filters oq-filters-segmented" aria-label="Ranger les tests par"><a class="oq-filter" href="#\/tests" aria-current="true">/,
@@ -233,6 +243,13 @@ describe("the figures", () => {
     assert.match(storyHtml("figures / Progresses"), /aria-valuenow="35"/);
     assert.match(storyHtml("figures / Progresses"), /oq-progress-running/);
   });
+
+  it("stand flush in a row, a bar beside the figure and the note in the tone it tells", () => {
+    const row = storyHtml("figures / FlushRow");
+    assert.match(row, /^<div style="[^"]*"><div class="oq-stat oq-stat-flush">/);
+    assert.match(row, /<span class="oq-stat-line"><span class="oq-stat-value">34<\/span><span class="oq-stat-beside"><span class="oq-outcome-bar/);
+    assert.match(row, /<span class="oq-stat-note oq-text-ko">3 échoués<\/span>/);
+  });
 });
 
 describe("a panel and a dialog", () => {
@@ -243,6 +260,14 @@ describe("a panel and a dialog", () => {
     assert.match(panel, /<footer class="oq-overlay-foot">/);
     assert.doesNotMatch(storyHtml("overlays / PanelBare"), /oq-overlay-foot|oq-overlay-description/);
     assert.match(storyHtml("overlays / Confirmation"), /<dialog class="oq-dialog" open=""/);
+    const question = storyHtml("overlays / Question");
+    assert.match(
+      question,
+      /^<div [^>]*><dialog class="oq-dialog oq-overlay-plain" open="" aria-labelledby="stop-title"><header class="oq-overlay-head"><span class="oq-overlay-leading"><span class="oq-mark /,
+    );
+    assert.match(question, /<a class="oq-button oq-button-secondary" href="#\/agent\/sessions\/s" id="stop-cancel">/);
+    assert.doesNotMatch(question, /oq-icon-button|aria-label="Fermer"/);
+    assert.match(question, /<h2 class="oq-overlay-title" id="stop-title">Arrêter cette session \?<\/h2>/);
   });
 });
 

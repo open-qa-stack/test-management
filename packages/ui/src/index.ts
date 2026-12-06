@@ -21,7 +21,7 @@ export {
   type SearchFieldProps,
 } from "./components/field.tsx";
 export { OutcomeBar, Progress, Stat, type OutcomeBarProps, type StatProps } from "./components/figures.tsx";
-export { Filters, Segmented, Steps, Tabs, type FilterItem, type Step } from "./components/navigation.tsx";
+export { Filters, Segmented, Steps, Tabs, Toggles, type FilterItem, type Step, type ToggleItem } from "./components/navigation.tsx";
 export { Dialog, SelectionBar, SidePanel, type OverlayProps } from "./components/overlays.tsx";
 export { Facts, ListRow, type ListRowProps } from "./components/rows.tsx";
 export { Table, type TableColumn, type TableLine, type TableProps } from "./components/table.tsx";

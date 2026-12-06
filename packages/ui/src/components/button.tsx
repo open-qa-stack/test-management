@@ -16,6 +16,8 @@ interface ButtonBase {
   readonly iconEnd?: IconName;
   /** Whether it takes the width of what holds it. */
   readonly block?: boolean;
+  /** Its identifier, for the page to give it the focus. */
+  readonly id?: string;
   /** Its label. */
   readonly children: ReactNode;
 }
@@ -69,14 +71,25 @@ export function Button(props: ButtonProps): ReactNode {
   if (props.href !== undefined) {
     const { href, newTab = false } = props;
     return (
-      <a className={classOf(props)} href={href} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}>
+      <a
+        className={classOf(props)}
+        href={href}
+        {...(props.id === undefined ? {} : { id: props.id })}
+        {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}
+      >
         <Label {...props} />
       </a>
     );
   }
   const { type = "button", disabled = false, onClick } = props;
   return (
-    <button className={classOf(props)} type={type} disabled={disabled} {...(onClick === undefined ? {} : { onClick })}>
+    <button
+      className={classOf(props)}
+      type={type}
+      disabled={disabled}
+      {...(props.id === undefined ? {} : { id: props.id })}
+      {...(onClick === undefined ? {} : { onClick })}
+    >
       <Label {...props} />
     </button>
   );
@@ -92,19 +105,28 @@ export interface IconButtonProps {
   readonly onClick?: () => void;
   /** Whether it stands on its own, with the look of a secondary button, rather than quiet in a bar. */
   readonly framed?: boolean;
+  /** Whether it is the one action of what holds it, in the primary colour, as the button that sends a message. */
+  readonly primary?: boolean;
+  /** The kind of the button in a form; a plain button by default. */
+  readonly type?: "button" | "submit";
+  /** Whether it cannot be pressed now. */
+  readonly disabled?: boolean;
 }
 
 /**
- * A square button drawn with its icon alone, named for assistive technologies by its label.
+ * A square button drawn with its icon alone, named for assistive technologies by its label: quiet in a bar, framed
+ * on its own, or in the primary colour as the one action of what holds it.
  *
- * @param props - The icon, the label, and what it does.
+ * @param props - The icon, the label, its look, and what it does.
  * @returns The button.
  */
-export function IconButton({ icon, label, onClick, framed = false }: IconButtonProps): ReactNode {
+export function IconButton({ icon, label, onClick, framed = false, primary = false, type = "button", disabled = false }: IconButtonProps): ReactNode {
+  const look = primary ? " oq-icon-button-primary" : framed ? " oq-icon-button-framed" : "";
   return (
     <button
-      className={framed ? "oq-icon-button oq-icon-button-framed" : "oq-icon-button"}
-      type="button"
+      className={`oq-icon-button${look}`}
+      type={type}
+      disabled={disabled}
       aria-label={label}
       title={label}
       {...(onClick === undefined ? {} : { onClick })}

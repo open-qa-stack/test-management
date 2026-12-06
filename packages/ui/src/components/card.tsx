@@ -14,6 +14,8 @@ export interface CardProps {
   readonly emphasis?: boolean;
   /** Its identifier, for a link to lead to it. */
   readonly id?: string;
+  /** What it holds, which makes it a region assistive technologies name, when it has no title to name it. */
+  readonly label?: string;
   /** Where it leads, for a card that is a link as a whole, as an application among the others. */
   readonly href?: string;
   /** Its content. */
@@ -21,18 +23,24 @@ export interface CardProps {
 }
 
 /**
- * A white surface resting on the sheet, with a header when it has a title; a link as a whole when it leads somewhere.
+ * A white surface resting on the sheet, with a header when it has a title, or named by its label when it has none; a link
+ * as a whole when it leads somewhere.
  *
  * @param props - The header, the content and how the card stands.
  * @returns The card.
  */
-export function Card({ title, description, actions, padding = "md", emphasis = false, id, href, children }: CardProps): ReactNode {
+export function Card({ title, description, actions, padding = "md", emphasis = false, id, label, href, children }: CardProps): ReactNode {
   const classes = ["oq-card", `oq-card-${padding}`, emphasis ? "oq-card-emphasis" : "", href === undefined ? "" : "oq-card-link"]
     .filter((part) => part !== "")
     .join(" ");
   const Frame = href === undefined ? "section" : "a";
   return (
-    <Frame className={classes} {...(id === undefined ? {} : { id })} {...(href === undefined ? {} : { href })}>
+    <Frame
+      className={classes}
+      {...(id === undefined ? {} : { id })}
+      {...(label === undefined ? {} : { "aria-label": label })}
+      {...(href === undefined ? {} : { href })}
+    >
       {title !== undefined && (
         <header className="oq-card-header">
           <div className="oq-card-heading">
