@@ -1,9 +1,9 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { ScopeStep } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { levelName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
-import { Badge } from "../ui/badge.tsx";
 
 /**
  * What the session works on, at the head of its thread: the levels of the pyramid of tests asked, which alone are
@@ -26,9 +26,9 @@ export function ScopeCard({ step }: { readonly step: ScopeStep }): ReactNode {
           <dt>{t("scope.levels")}</dt>
           <dd className="badges">
             {step.levels.map((level) => (
-              <Badge key={level} tone="info">
+              <Status key={level} tone="info">
                 {levelName(level)}
-              </Badge>
+              </Status>
             ))}
           </dd>
         </div>

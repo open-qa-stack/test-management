@@ -150,7 +150,7 @@ export function DesignCard({ design }: { readonly design: OqasConfig["design"] }
 export function LanguageCard({ config }: { readonly config: OqasConfig }): ReactNode {
   return (
     <Card id="config-languages" title={t("configuration.settings.languages.title")} hint={t("configuration.settings.languages.hint")}>
-      <div className="config-body config-fields">
+      <div className="config-body config-fields config-pair">
         <ChoiceField
           pointer="/language"
           label={t("configuration.settings.languages.language")}

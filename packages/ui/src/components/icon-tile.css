@@ -1,0 +1,20 @@
+.oq-icon-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: var(--radius-tile);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* A neutral tile, at the size of a monogram, for a thing with no colour of its own. */
+.oq-icon-tile-neutral {
+  width: var(--picture);
+  height: var(--picture);
+  border-radius: var(--radius-card);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}

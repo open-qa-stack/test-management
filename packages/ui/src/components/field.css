@@ -1,0 +1,280 @@
+.oq-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.oq-field-label {
+  font-weight: var(--weight-medium);
+}
+
+.oq-field-note {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-field-invalid .oq-field-note {
+  color: var(--ko);
+}
+
+.oq-input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--hairline) var(--field-line);
+  color: var(--text);
+}
+
+.oq-input::placeholder {
+  color: var(--text-3);
+}
+
+.oq-input:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--hairline) var(--primary),
+    var(--halo);
+}
+
+.oq-field-invalid .oq-input {
+  box-shadow: 0 0 0 var(--hairline) var(--ko);
+}
+
+.oq-input-code {
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+}
+
+.oq-textarea {
+  min-height: auto;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+.oq-select {
+  position: relative;
+  display: block;
+}
+
+.oq-select select {
+  appearance: none;
+  padding-right: var(--space-8);
+}
+
+.oq-select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-right: var(--stroke) solid var(--text-3);
+  border-bottom: var(--stroke) solid var(--text-3);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
+
+.oq-check,
+.oq-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.oq-check input,
+.oq-radio-card input {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: var(--space-1) 0 0;
+  accent-color: var(--primary);
+}
+
+.oq-check-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.oq-check-label {
+  font-weight: var(--weight-medium);
+}
+
+.oq-check-description {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.oq-radio-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+.oq-radio-card:has(input:checked) {
+  box-shadow: 0 0 0 var(--stroke) var(--primary);
+}
+
+/* A compact card: its words centred, its round out of sight but still pressed by the keyboard, the card framed when it has the focus. */
+.oq-radio-card-compact {
+  position: relative;
+  justify-content: center;
+  padding: var(--space-2) var(--space-2);
+  text-align: center;
+}
+
+.oq-radio-card-compact input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oq-radio-card-compact .oq-check-text {
+  align-items: center;
+}
+
+.oq-radio-card-compact:has(input:focus-visible) {
+  outline: var(--stroke) solid var(--primary);
+  outline-offset: var(--stroke);
+}
+
+.oq-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding: var(--space-4-5);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-choice-card:hover {
+  box-shadow:
+    0 0 0 var(--hairline) var(--field-line),
+    var(--elevation-rest);
+}
+
+.oq-choice-card-on,
+.oq-choice-card-on:hover {
+  box-shadow:
+    0 0 0 var(--stroke) var(--primary),
+    var(--elevation-rest);
+}
+
+.oq-choice-pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  cursor: pointer;
+}
+
+.oq-choice-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+}
+
+.oq-choice-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-reading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-reading);
+}
+
+/* The box is drawn beside the input, which stays in the form and takes the focus, unseen. */
+.oq-choice-input {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  opacity: 0;
+}
+
+.oq-choice-box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-badge);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 calc(var(--hairline) * 1.5) var(--line);
+  color: transparent;
+}
+
+.oq-choice-input:checked + .oq-choice-box {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--on-brand);
+}
+
+.oq-choice-input:focus-visible + .oq-choice-box {
+  box-shadow:
+    inset 0 0 0 calc(var(--hairline) * 1.5) var(--line),
+    var(--halo);
+}
+
+.oq-choice-description {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-body);
+}
+
+.oq-choice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.oq-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(100%, calc(var(--column-narrow) / 2.75));
+  min-height: var(--row);
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text-3);
+}
+
+.oq-search:focus-within {
+  box-shadow:
+    0 0 0 var(--hairline) var(--primary),
+    var(--halo);
+}
+
+.oq-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.oq-search input::placeholder {
+  color: var(--text-3);
+}

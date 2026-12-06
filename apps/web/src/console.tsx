@@ -5,6 +5,7 @@ import type { Opening } from "./agent/console-state.ts";
 import type { LiveSession } from "./agent/live-session.ts";
 import { SessionScreen } from "./agent/session-screen.tsx";
 import { CampaignPage } from "./campaigns/campaign-page.tsx";
+import { isCampaignStatus } from "./campaigns/campaigns-screen.tsx";
 import { CampaignsPage } from "./campaigns/campaigns-page.tsx";
 import { ApplicationsPage } from "./applications/applications-page.tsx";
 import { ConfigurationPage } from "./configuration/configuration-page.tsx";
@@ -16,6 +17,7 @@ import { isExecutionView, type ExecutionView } from "./executions/execution-view
 import { executionsHref, isExecutionsSize, type ExecutionsFilter } from "./executions/executions-paths.ts";
 import { ExecutionsPage } from "./executions/executions-page.tsx";
 import { LaunchPage } from "./executions/launch-page.tsx";
+import { isLaunchScope, type LaunchScope } from "./executions/launch-selection.ts";
 import { ResultPage } from "./executions/result-page.tsx";
 import { TracePage } from "./executions/trace-page.tsx";
 import { KnowledgePage } from "./knowledge/knowledge-page.tsx";
@@ -31,9 +33,10 @@ import { MorePage } from "./shell/more-page.tsx";
 import { hrefTo, type Route } from "./routing/route.ts";
 import { t } from "./i18n/i18n.ts";
 import { nameApplications } from "./applications/application-names.ts";
+import { busyOf } from "./shell/agents-mark.tsx";
 import { Shell, type ShellMenu } from "./shell/shell.tsx";
 import type { MenuCounts } from "./shell/navigation.ts";
-import { EmptyState } from "./ui/empty-state.tsx";
+import { EmptyState } from "@open-qa-stack/ui";
 import { Page } from "./ui/page.tsx";
 
 /** What the console is drawn from. */
@@ -84,11 +87,11 @@ type Shown =
         | "memory"
         | "more"
         | "campaigns"
-        | "running"
         | "no_session"
         | "nowhere";
     }
   | { readonly screen: "campaign"; readonly id: string }
+  | { readonly screen: "running"; readonly scope?: LaunchScope }
   | { readonly screen: "executions"; readonly filter: ExecutionsFilter; readonly before?: string }
   | { readonly screen: "execution"; readonly id: string; readonly view?: ExecutionView; readonly search?: string }
   | { readonly screen: "result"; readonly id: string; readonly path: string; readonly step?: number }
@@ -162,7 +165,7 @@ export function isTrace(route: Route): boolean {
 function executionsShown(part: string | undefined, query: Route["query"]): Shown | undefined {
   const { id, path, before, view, q: search } = query;
   if (part === undefined) return { screen: "executions", filter: filterOf(query), ...(given(before) ? { before } : {}) };
-  if (part === "running") return { screen: "running" };
+  if (part === "running") return { screen: "running", ...(isLaunchScope(query["scope"]) ? { scope: query["scope"] } : {}) };
   if (part === "view" && given(id)) return { screen: "execution", id, ...(isExecutionView(view) ? { view } : {}), ...(given(search) ? { search } : {}) };
   if (part === "result" && given(id) && given(path)) return { screen: "result", id, path, ...stepOf(query["step"]) };
   if (part === "trace" && given(id) && given(path)) return { screen: "trace", id, path };
@@ -217,13 +220,13 @@ function Screen(props: ConsoleProps): ReactNode {
   // Every screen names an application as the project does; drawing the screen again names it anew.
   nameApplications(project?.applications ?? []);
   const shown = shownOf(props);
-  const back = <a href={hrefTo("/agent")}>{t("console.back")}</a>;
   switch (shown.screen) {
     case "entry":
       return (
         <AgentHomePage
           project={name}
           opening={opening}
+          all={route.query["sessions"] === "all"}
           {...(route.query["request"] === undefined ? {} : { request: route.query["request"] })}
           {...(sessions === undefined ? {} : { sessions })}
           {...(unlisted === undefined ? {} : { unlisted })}
@@ -255,11 +258,17 @@ function Screen(props: ConsoleProps): ReactNode {
     case "more":
       return <MorePage project={name} />;
     case "journey":
-      return <JourneyPage key={shown.path} project={name} path={shown.path} route={route} />;
+      return <JourneyPage key={shown.path} path={shown.path} route={route} />;
     case "test":
       return <TestPage key={shown.path} project={name} path={shown.path} route={route} />;
     case "campaigns":
-      return <CampaignsPage project={name} />;
+      return (
+        <CampaignsPage
+          project={name}
+          panel={route.query["panel"] === "plan" || route.query["panel"] === "schedule" ? route.query["panel"] : undefined}
+          status={isCampaignStatus(route.query["status"]) ? route.query["status"] : undefined}
+        />
+      );
     case "campaign":
       return <CampaignPage key={shown.id} project={name} id={shown.id} />;
     case "executions":
@@ -273,7 +282,7 @@ function Screen(props: ConsoleProps): ReactNode {
         />
       );
     case "running":
-      return <LaunchPage project={name} />;
+      return <LaunchPage project={name} {...(shown.scope === undefined ? {} : { scope: shown.scope })} />;
     case "execution":
       return (
         <ExecutionPage
@@ -307,9 +316,19 @@ function Screen(props: ConsoleProps): ReactNode {
           : [{ label: name }, { label: titleOf(shown.screen) }];
       return (
         <Page crumbs={crumbs} title={titleOf(shown.screen)}>
-          <EmptyState title={t(`console.${words}.title`)} action={back}>
-            {t(`console.${words}.body`)}
-          </EmptyState>
+          <div className="console-notice">
+            <EmptyState
+              state={shown.screen === "opening" ? "busy" : "empty"}
+              title={t(`console.${words}.title`)}
+              actions={
+                <a className={shown.screen === "no_session" ? "btn primary" : "btn"} href={hrefTo("/agent")}>
+                  {t("console.back")}
+                </a>
+              }
+            >
+              {t(`console.${words}.body`)}
+            </EmptyState>
+          </div>
         </Page>
       );
     }
@@ -323,11 +342,12 @@ function Screen(props: ConsoleProps): ReactNode {
  * @returns The console.
  */
 export function Console(props: ConsoleProps): ReactNode {
-  const { route, project, unreachable = false, menu, counts } = props;
+  const { route, project, unreachable = false, menu, counts, sessions } = props;
   return (
     <Shell
       route={route}
       unreachable={unreachable}
+      busy={busyOf(sessions)}
       bare={isTrace(route)}
       {...(project === undefined ? {} : { project })}
       {...(menu === undefined ? {} : { menu })}

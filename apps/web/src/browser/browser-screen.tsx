@@ -1,11 +1,12 @@
+import { Card as DsCard, Icon, Status } from "@open-qa-stack/ui";
 import type { FormEvent, ReactNode } from "react";
 import type { RecordingSummary, SharedBrowser } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
+import { ApplicationMark } from "../applications/application-mark.tsx";
 import { APPLICATIONS } from "../applications/application-paths.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
@@ -36,13 +37,21 @@ export interface BrowserScreenProps {
   readonly controls?: OpeningControls;
 }
 
-/** The form that opens a browser on an application in one of its environments; what to do first when none has a user interface. */
-function Opening({
+/**
+ * The form that opens a browser on an application in one of its environments; what to do first when none has a user
+ * interface. Beside a browser open, it opens another in its place, the one shown chosen.
+ *
+ * @param props - The applications, how a browser is opened, and the one shown, when one is.
+ * @returns The form.
+ */
+export function Opening({
   applications,
   controls,
+  shown,
 }: {
   readonly applications: readonly BrowsableApplication[];
   readonly controls: OpeningControls | undefined;
+  readonly shown?: { readonly application: string; readonly environment: string };
 }): ReactNode {
   if (applications.length === 0)
     return (
@@ -52,26 +61,32 @@ function Opening({
     );
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const [application = "", environment = ""] = (event.currentTarget.elements.namedItem("target") as HTMLSelectElement).value.split(SEPARATOR);
+    const [application = "", environment = ""] = (event.currentTarget.elements.namedItem("target") as RadioNodeList | HTMLInputElement).value.split(SEPARATOR);
     controls?.open(application, environment);
   };
   return (
-    <Card title={t("browser.open.title")} hint={t("browser.open.hint")}>
+    <DsCard title={t("browser.open.title")} description={t("browser.open.hint")}>
       <form className="browser-open" onSubmit={submit}>
-        <label>
-          <span className="small muted">{t("browser.open.target")}</span>
-          <select name="target">
-            {applications.flatMap(({ id, name, environments }) =>
-              environments.map((environment) => (
-                <option key={`${id}${SEPARATOR}${environment}`} value={`${id}${SEPARATOR}${environment}`}>
-                  {name} · {environment}
-                </option>
-              )),
-            )}
-          </select>
-        </label>
+        <fieldset className="browser-targets">
+          <legend className="sr-only">{t("browser.open.target")}</legend>
+          {applications.flatMap(({ id, name, environments }, rank) =>
+            environments.map((environment, index) => (
+              <label key={`${id}${SEPARATOR}${environment}`} className="browser-target">
+                <input
+                  type="radio"
+                  name="target"
+                  value={`${id}${SEPARATOR}${environment}`}
+                  defaultChecked={shown === undefined ? rank === 0 && index === 0 : shown.application === id && shown.environment === environment}
+                />
+                <ApplicationMark id={id} size="sm" />
+                <span className="browser-target-name">{name}</span>
+                <span className="small muted">{environment}</span>
+              </label>
+            )),
+          )}
+        </fieldset>
         <button type="submit" className="btn primary" disabled={controls === undefined || controls.pending === true}>
-          {controls?.pending === true ? t("browser.open.opening") : t("browser.open.submit")}
+          {controls?.pending === true ? t("browser.open.opening") : shown === undefined ? t("browser.open.submit") : t("browser.open.change")}
         </button>
       </form>
       {controls?.refusal !== undefined && (
@@ -79,7 +94,7 @@ function Opening({
           {controls.refusal}
         </p>
       )}
-    </Card>
+    </DsCard>
   );
 }
 
@@ -97,7 +112,7 @@ function Opened({ browsers }: { readonly browsers: readonly SharedBrowser[] }): 
               <span className="muted small">
                 {page.title || page.url} — {t("browser.opened.since", { date: dateText(openedAt) })}
               </span>{" "}
-              {recording !== undefined && <Badge tone="ko">{t("browser.opened.recording")}</Badge>}
+              {recording !== undefined && <Status tone="ko">{t("browser.opened.recording")}</Status>}
             </span>
             <a className="btn sm" href={browserHref(id)}>
               {t("browser.opened.show")}
@@ -113,14 +128,16 @@ function Opened({ browsers }: { readonly browsers: readonly SharedBrowser[] }): 
 function Recordings({ recordings }: { readonly recordings: readonly RecordingSummary[] }): ReactNode {
   if (recordings.length === 0)
     return (
-      <Card title={t("browser.recordings.title")}>
-        <p className="muted small">
-          <strong>{t("browser.recordings.none")}</strong> — {t("browser.recordings.noneNote")}
+      <DsCard title={t("browser.recordings.title")} description={t("browser.recordings.hint")}>
+        <p className="browser-none">
+          <Icon name="record" size={16} />
+          <span>{t("browser.recordings.none")}</span>
+          <span className="small">{t("browser.recordings.noneNote")}</span>
         </p>
-      </Card>
+      </DsCard>
     );
   return (
-    <Card title={t("browser.recordings.title")} className="tbl">
+    <Card title={t("browser.recordings.title")} hint={t("browser.recordings.hint")} className="tbl">
       <table>
         <thead>
           <tr>
@@ -182,9 +199,17 @@ export function BrowserScreen({ project, applications, browsers, recordings, con
         </p>
       )}
       <div className="browser-home">
-        <Opening applications={applications.value} controls={controls} />
-        {browsers.value.length > 0 && <Opened browsers={browsers.value} />}
-        <Recordings recordings={recordings.value} />
+        <div className="browser-side">
+          <Opening applications={applications.value} controls={controls} />
+          <Recordings recordings={recordings.value} />
+        </div>
+        <div className="browser-stage">
+          {browsers.value.length > 0 ? (
+            <Opened browsers={browsers.value} />
+          ) : (
+            <EmptyState title={t("browser.closed.title")}>{t("browser.closed.note")}</EmptyState>
+          )}
+        </div>
       </div>
     </Page>
   );

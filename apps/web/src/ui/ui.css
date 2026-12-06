@@ -40,11 +40,15 @@
    * From a tablet the title and what the page is for stand at the left, its actions at the right of both.
    * The title keeps room to be read: when the actions do not fit beside it on one line, they wrap.
    */
+  /* From a tablet the head of a page is a white band over the sheet, its title at the left, its actions at the right. */
   .ph {
     display: grid;
     grid-template-columns: minmax(min(16rem, 100%), 1fr) minmax(0, max-content);
-    align-items: start;
-    padding-top: 0;
+    align-items: end;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--hairline) solid var(--line-soft);
+    background: var(--surface);
   }
 
   .ph > .crumb {
@@ -123,6 +127,7 @@
   color: var(--text);
   font-size: var(--type-title);
   font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
 }
@@ -171,7 +176,7 @@
   flex-basis: 100%;
   max-width: var(--measure);
   margin: var(--gap-line) 0 0;
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
@@ -191,10 +196,11 @@
   gap: var(--space-2);
   min-width: var(--control);
   min-height: var(--control);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   border: var(--hairline) solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
+  box-shadow: var(--elevation-rest);
   color: var(--text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -206,15 +212,17 @@
   background: var(--surface-soft);
 }
 
+/* The one action a screen leads to, in the blue of the mark. */
 .btn.primary {
-  border-color: var(--brand-navy);
-  background: var(--brand-navy);
+  border-color: var(--primary);
+  background: var(--primary);
   color: var(--on-brand);
 }
 
 .btn.primary:hover {
-  border-color: var(--primary);
-  background: var(--primary);
+  border-color: var(--link-hover);
+  background: var(--link-hover);
+  color: var(--on-brand);
 }
 
 /* What cannot be undone: in the tone of a failure, outlined rather than filled, so that it does not call to be pressed. */
@@ -231,6 +239,7 @@
 .btn.ghost {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--text-2);
 }
 
@@ -270,71 +279,8 @@ a.chip {
 }
 
 .chip.on {
-  background: var(--brand-navy);
-  color: var(--on-brand);
-}
-
-/* A badge: a dot and a word in a pill, a line of caption and a step of the grid high. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: calc(var(--leading-caption) + var(--space-1));
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
-  line-height: var(--leading-caption);
-  white-space: nowrap;
-}
-
-.badge::before {
-  content: "";
-  flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: currentColor;
-}
-
-.badge.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.badge.ko {
-  background: var(--ko-soft);
-  color: var(--ko);
-}
-
-.badge.warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.badge.ai {
-  background: var(--ai-soft);
-  color: var(--ai);
-}
-
-.badge.info {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.badge.neutral {
-  background: var(--neutral-soft);
-  color: var(--neutral);
-}
-
-.badge.outline {
-  border: var(--hairline) solid var(--line);
-  background: var(--surface);
-  color: var(--text-3);
-}
-
-.badge.sq {
-  border-radius: var(--radius-inner);
+  background: var(--text);
+  color: var(--surface);
 }
 
 /* A card rests on the page: a hairline, the least shadow, and rows that reach its edges. */
@@ -385,7 +331,8 @@ label.tile:hover {
 /* A tile picked: its edge and its ground say so, the box it holds too. */
 .tile:has(input:checked) {
   border-color: var(--primary);
-  background: var(--primary-soft);
+  background: var(--primary-faint);
+  box-shadow: 0 0 0 var(--hairline) var(--primary);
 }
 
 .tile-head {
@@ -400,7 +347,7 @@ label.tile:hover {
   width: var(--space-4);
   height: var(--space-4);
   margin: 0;
-  accent-color: var(--brand-navy);
+  accent-color: var(--primary);
 }
 
 .tile-head b {
@@ -432,8 +379,7 @@ label.tile:hover {
 
 /* The header of a card reads as a sentence, its title then its hint: on a narrow screen it wraps as text does. */
 .hd {
-  padding: var(--space-3) var(--inset);
-  border-bottom: var(--hairline) solid var(--line-soft);
+  padding: var(--space-4) var(--inset) var(--space-2);
   font-weight: var(--weight-strong);
 }
 
@@ -492,7 +438,9 @@ a.row:hover {
 }
 
 .state b {
-  color: var(--text-2);
+  color: var(--text);
+  font-size: var(--type-heading);
+  line-height: var(--leading-heading);
 }
 
 .state a {
@@ -502,9 +450,19 @@ a.row:hover {
 }
 
 @media (min-width: 1100px) {
+  /* On a desktop what the page is for runs on beside its actions, as wide as the band, six pixels under the title. */
   .ph {
-    row-gap: var(--space-2);
-    padding-top: var(--space-2);
+    row-gap: var(--space-1-5);
+    padding-top: var(--space-5);
+  }
+
+  .ph > .page-hint {
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .content {
+    padding-top: var(--space-6);
   }
 }
 
@@ -533,7 +491,7 @@ a.row:hover {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
   line-height: var(--leading-reading);
 }
 
@@ -584,6 +542,18 @@ a.row:hover {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--gutter);
   border-bottom: var(--hairline) solid var(--line);
+}
+
+.side-panel-title {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.side-panel-hint {
+  margin: 0;
+  color: var(--text-3);
 }
 
 .side-panel-head h2 {
@@ -651,12 +621,39 @@ a.row:hover {
   }
 }
 
+/* From a tablet, a panel is a sheet that floats at the right of the page, off its edges, its actions at its foot on the right. */
 @media (min-width: 720px) {
   .side-panel {
-    left: auto;
-    width: var(--drawer);
-    border-left: var(--hairline) solid var(--line);
-    box-shadow: var(--elevation-raised);
+    inset: var(--space-2) var(--space-2) var(--space-2) auto;
+    width: min(calc(2 * var(--sidebar) - var(--space-4)), calc(100vw - 2 * var(--space-2)));
+    height: auto;
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--elevation-overlay);
+  }
+
+  .side-panel:not(.centred) .side-panel-head {
+    align-items: flex-start;
+    padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5);
+  }
+
+  .side-panel:not(.centred) .side-panel-body {
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  .side-panel:not(.centred) .side-panel-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3-5) var(--space-5);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .side-panel-foot .save-bar {
+    flex: 1;
+    justify-content: flex-end;
+    padding: 0;
+    border-top: 0;
   }
 }
 
@@ -670,4 +667,37 @@ a.row:hover {
   from {
     transform: translateX(var(--space-6));
   }
+}
+
+/* A page that opens on its content, without a title, has no head to show. */
+.ph:empty {
+  display: none;
+}
+
+/* A panel at the centre, as the palette is: from a tablet, a dialog at the top of the page, as wide as a column of reading. */
+@media (min-width: 720px) {
+  .side-panel.centred {
+    top: var(--space-12);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: min(var(--column-narrow), calc(100vw - 2 * var(--gutter)));
+    height: auto;
+    max-height: calc(100dvh - 2 * var(--space-12));
+    margin: 0 auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--elevation-overlay);
+  }
+}
+
+/* What stands in place of a screen, a session or an address that leads nowhere: a card at the centre of the page. */
+.console-notice {
+  max-width: var(--column-narrow);
+  margin: var(--space-6) auto 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
 }

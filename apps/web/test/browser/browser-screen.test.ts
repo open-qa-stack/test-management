@@ -3,7 +3,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, it } from "vitest";
 import type { OqasConfig, RecordedStep, SharedBrowser, StepMark } from "@open-qa-stack/domain/sessions";
 import { askHref, browsableApplications, browserHref, forbiddenHref, recordingHref, recordingTraceSrc, replayHref } from "../../src/browser/browser-paths.ts";
-import { BrowserScreen, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
+import { BrowserScreen, Opening, type BrowserScreenProps } from "../../src/browser/browser-screen.tsx";
 import { ForbiddenPanel, type ForbiddenPanelProps } from "../../src/browser/forbidden-panel.tsx";
 import { LiveScreen, type Designating, type LiveScreenProps } from "../../src/browser/live-screen.tsx";
 import { AskPanel, type AskPanelProps } from "../../src/browser/ask-panel.tsx";
@@ -70,11 +70,21 @@ describe("the screen of the browsers", () => {
     const html = home({ controls: { open: () => assert.fail("nothing is opened"), refusal: "The page did not load." } });
     assert.match(
       textOf(html),
-      /Ouvrir un navigateur · Sur l’interface d’une application, dans un de ses environnements\. Application et environnement Shop · local Shop · staging Ouvrir The page did not load\./,
+      /Ouvrir un navigateur Sur l’interface d’une application, dans un de ses environnements\. Application et environnement Shop local Shop staging Ouvrir The page did not load\. .* Aucun navigateur ouvert Choisissez une application/,
     );
-    assert.match(html, /<option value="shop\nlocal">/);
+    assert.match(html, /<input type="radio" name="target" checked="" value="shop\nlocal"\/>/);
+    assert.match(html, /<input type="radio" name="target" value="shop\nstaging"\/>/);
     assert.match(textOf(home({ controls: { open: () => undefined, pending: true } })), /Ouverture…/);
     assert.match(home(), /<button type="submit" class="btn primary" disabled="">/);
+  });
+
+  it("beside a browser open, opens another in its place, the one shown chosen", () => {
+    const html = render(
+      createElement(Opening, { applications: APPLICATIONS, controls: { open: () => undefined }, shown: { application: "shop", environment: "staging" } }),
+    );
+    assert.match(html, /<input type="radio" name="target" value="shop\nlocal"\/>/);
+    assert.match(html, /<input type="radio" name="target" checked="" value="shop\nstaging"\/>/);
+    assert.match(textOf(html), /Changer d’application$/);
   });
 
   it("says what to do first when no application has a user interface", () => {
@@ -89,10 +99,19 @@ describe("the screen of the browsers", () => {
       recordings: { value: [SUMMARY] },
     });
     assert.match(textOf(html), /Navigateurs ouverts shop · local Quotes — ouvert .* enregistre Reprendre shop · local http:\/\/x\/ — ouvert .* Reprendre/);
-    assert.match(textOf(html), /Enregistrements Enregistré le Application Étapes .* shop · local 2 étapes Voir les étapes Ouvrir la trace$/);
-    assert.deepEqual(linksOf(html).slice(0, 2), ["#/browser?id=b-1", "#/browser?id=b-2"]);
+    assert.match(
+      textOf(html),
+      /Enregistrements · Chaque geste devient une étape avec son code Playwright Enregistré le Application Étapes .* shop · local 2 étapes Voir les étapes Ouvrir la trace Navigateurs ouverts/,
+    );
+    assert.deepEqual(
+      linksOf(html).filter((link) => link.includes("?id=")),
+      ["#/browser?id=b-1", "#/browser?id=b-2"],
+    );
     assert.ok(linksOf(html).includes("#/browser?recording=r-1"));
-    assert.match(textOf(home()), /Enregistrements Aucun enregistrement pour l’instant — Ouvrez un navigateur/);
+    assert.match(
+      textOf(home()),
+      /Enregistrements Chaque geste devient une étape avec son code Playwright Aucun enregistrement pour l’instant Ouvrez un navigateur puis « Enregistrer »\./,
+    );
   });
 });
 
@@ -264,10 +283,13 @@ describe("the screen of a browser open", () => {
   });
 
   it("shows its bar, where its stream is, its page, and the steps recorded", () => {
-    const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }) });
+    const html = live({ accounts: ["agent"], steps: RECORDING.steps, stage: createElement("div", { id: "stage" }), side: createElement("p", { id: "side" }) });
+    assert.match(html, /<div class="browser-side"><p id="side"><\/p>/);
+    assert.match(html, /href="#\/browser\?id=b-1" target="_blank"/);
+    assert.match(textOf(live({ name: "Shop" })), /En direct Shop · local/);
     assert.match(
       textOf(html),
-      /shop · local Précédente Suivante Recharger Aller Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Fermer le navigateur En direct Étapes enregistrées 1\. Quotes/,
+      /Navigateur Fermer le navigateur .* Étapes enregistrées 1\. Quotes .* En direct shop · local Insérer un identifiant… agent · identifiant agent · mot de passe Arrêter l’enregistrement Vérifier une valeur Demander aux agents Interdire aux agents Interdictions Ouvrir dans un nouvel onglet$/,
     );
     assert.match(html, /value="http:\/\/localhost:3000\/quotes"/);
     assert.match(html, /<div id="stage"><\/div>/);
@@ -278,24 +300,27 @@ describe("the screen of a browser open", () => {
     const html = live({ browser: IDLE, state: "reconnecting" });
     assert.match(
       textOf(html),
-      /Enregistrer Demander aux agents Interdire aux agents Interdictions Fermer le navigateur Connexion perdue, nouvelle tentative… Étapes enregistrées Lancez « Enregistrer »/,
+      /Étapes enregistrées Lancez « Enregistrer » .* Connexion perdue, nouvelle tentative… shop · local Enregistrer Demander aux agents Interdire aux agents Interdictions Ouvrir dans un nouvel onglet$/,
     );
     assert.doesNotMatch(textOf(html), /Insérer un identifiant/);
     assert.match(
       textOf(live({ pending: true, armed: { account: "agent", field: "password" }, refusal: "The page changed." })),
-      /Geste en cours… Cliquez le champ à remplir avec agent · mot de passe\. Annuler The page changed\./,
+      /Geste en cours… shop · local .* Interdictions Cliquez le champ à remplir avec agent · mot de passe\. Annuler The page changed\. Ouvrir dans un nouvel onglet$/,
     );
-    assert.match(textOf(live()), /Étapes enregistrées Geste en cours…$/);
+    assert.match(textOf(live()), /Étapes enregistrées Geste en cours… En direct/);
   });
 
   it("says a replay is under way, that it went to the end, or at which step it stopped and why, with a link to ask the agents for a test of it", () => {
-    assert.match(textOf(live({ replay: { pending: true } })), /En direct Rejeu de l’enregistrement… Étapes/);
+    assert.match(textOf(live({ replay: { pending: true } })), /Interdictions Rejeu de l’enregistrement… Ouvrir dans un nouvel onglet$/);
     assert.match(
       textOf(live({ replay: { browser: BROWSER, replayed: 3, of: 3, recording: "r-1" } })),
-      /En direct Enregistrement rejoué jusqu’au bout : 3 étapes\. Étapes/,
+      /Interdictions Enregistrement rejoué jusqu’au bout : 3 étapes\. Ouvrir dans un nouvel onglet$/,
     );
     const stopped = live({ replay: { browser: BROWSER, replayed: 1, of: 3, failure: { step: 2, reason: "No such button." }, recording: "r-1" } });
-    assert.match(textOf(stopped), /En direct Rejeu arrêté à l’étape 2 sur 3 : No such button\. Demander aux agents un test de cette étape Étapes/);
+    assert.match(
+      textOf(stopped),
+      /Interdictions Rejeu arrêté à l’étape 2 sur 3 : No such button\. Demander aux agents un test de cette étape Ouvrir dans un nouvel onglet$/,
+    );
     assert.match(stopped, /href="#\/browser\?recording=r-1&amp;step=2&amp;stopped=No\+such\+button\."/);
     assert.match(stopped, /role="alert"/);
   });
@@ -334,6 +359,7 @@ describe("what the person does on the screens of the browsers", () => {
       close: () => done.push("close"),
       designate: (designating) => done.push(["designate", designating]),
       askPage: () => done.push("askPage"),
+      fullScreen: () => done.push("fullScreen"),
     };
     const screen = (browser: SharedBrowser, designating: Designating = "forbid") =>
       createElement(LiveScreen, {
@@ -358,26 +384,28 @@ describe("what the person does on the screens of the browsers", () => {
       assert.equal(target.value, "");
     }
     assert.deepEqual(done, [
-      "back",
-      "forward",
-      "reload",
+      "close",
       "record",
       ["designate", "ask"],
       ["designate", "forbid"],
-      "close",
       "askPage",
       ["designate", undefined],
       ["arm", undefined],
       "back",
       "forward",
       "reload",
+      "fullScreen",
+      "close",
       "stop",
       ["designate", "expect"],
       ["designate", "ask"],
       ["designate", "forbid"],
-      "close",
       ["designate", undefined],
       ["arm", undefined],
+      "back",
+      "forward",
+      "reload",
+      "fullScreen",
       ["goto", "/second"],
       ["arm", { account: "agent", field: "password" }],
       ["arm", { account: "agent", field: "username" }],
@@ -391,10 +419,7 @@ describe("what the agents are forbidden, from the screen of a browser", () => {
 
   it("counts the areas of the application in the bar, leads to their panel, and asks for the element while the person designates it", () => {
     const html = live({ forbidden: 2, designating: "forbid", panel: createElement("aside", { id: "panel" }) });
-    assert.match(
-      textOf(html),
-      /Demander aux agents Interdire aux agents 2 interdictions Fermer le navigateur En direct Cliquez l’élément ou la zone à interdire aux agents\. Annuler/,
-    );
+    assert.match(textOf(html), /Demander aux agents Interdire aux agents 2 interdictions Cliquez l’élément ou la zone à interdire aux agents\. Annuler/);
     assert.ok(linksOf(html).includes(forbiddenHref("b-1")));
     assert.equal(askHref("b 1"), "#/browser?id=b+1&panel=ask");
     assert.match(html, /<aside id="panel"><\/aside>/);

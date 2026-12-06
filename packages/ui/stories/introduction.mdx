@@ -1,0 +1,39 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# Open QA Stack · design system
+
+The components of the console, each in the states it can take, with the checks of accessibility run on every story.
+
+## Principles
+
+- **Functional first.** The console is read by people who test business software: plain words, one primary action per screen, a figure only where it asks a person to act.
+- **Premium by restraint.** A warm sheet, white surfaces resting on it, one blue kept for the mark and for the action a screen leads to. States speak through a colour _and_ an icon or a word, never a colour alone.
+- **One mark.** The mark is the face of the agents: a card stacks behind it for each task at work, only while work goes on, and a light tells the state. It appears once in the menu, and on the pages where the agents speak or where nothing is to be shown yet.
+- **Addresses, not state.** A filter, a tab, a view is a link: every state of a screen can be linked to.
+
+## The tiers of the tokens
+
+1. `src/foundations/tokens/primitives.css`: the raw values, named after what they are (`--stone-50`, `--size-4`). Every colour of the system is written there and nowhere else.
+2. `src/foundations/tokens/semantic.css`: what a value does (`--surface`, `--primary`, `--space-4`, `--radius-card`), read from the first tier. Components and screens read these, and only these.
+3. The components, under `src/components/`, each a React component and its sheet, with classes prefixed `oq-`. A component takes its words as props: the design system holds no text of its own.
+
+The code stands in three tiers, each built on those under it alone, which a test holds:
+
+- **Foundations** (`src/foundations/`): the tokens, the icons and the marks.
+- **Components** (`src/components/`): the parts of a screen, which know nothing of what the console is about.
+- **Patterns** (`src/patterns/`): the arrangements of components that recur from screen to screen, as the head of a page or an empty state.
+
+What knows about sessions, tests or executions stays in the console.
+
+The tests of the package hold these rules: no colour outside the primitives, no custom property declared outside the tokens, no length in a component that is not a token, a story for every component, and no violation of accessibility in any story.
+
+## Using it
+
+```ts
+import "@open-qa-stack/ui/styles.css";
+import { Button, Card, PageHeader } from "@open-qa-stack/ui";
+```
+
+`pnpm --filter @open-qa-stack/ui storybook` serves this catalogue; `pnpm --filter @open-qa-stack/ui build` builds it into `dist/`.

@@ -53,7 +53,7 @@ export function ReviewCorrect({
     </>
   );
   return (
-    <SidePanel id="review-correct-title" title={t("review.correct.title", { title: proposal.title })} close={close} footer={footer}>
+    <SidePanel id="review-correct-title" title={t("review.correct.title")} hint={proposal.title} close={close} footer={footer}>
       <form id={FORM} className="review-set-aside" onSubmit={onSubmit}>
         <p>{t("review.correct.intro")}</p>
         <div className="config-field">

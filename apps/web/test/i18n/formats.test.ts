@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { dateText, dayText, durationText, elapsedText, momentText, sizeText } from "../../src/i18n/formats.ts";
+import { calendarText, dateText, dayText, durationText, elapsedText, momentText, sizeText } from "../../src/i18n/formats.ts";
 import { speaking } from "./in-language.ts";
 
 /** A text with its spaces folded, the no-break ones a language writes between a number and its unit included. */
@@ -73,10 +73,21 @@ describe("the day of a session", () => {
 });
 
 describe("a date of the console", () => {
-  it("is written to the minute, its month abbreviated, as each language writes it", async () => {
-    assert.match(folded(dateText("2026-11-18T09:12:00.000Z")), /^18 nov\. 2026, \d\d:\d\d$/);
+  it("is written to the minute, its month abbreviated, its year only when it is not that of the moment of writing, as each language writes it", async () => {
+    const now = new Date("2026-12-06T12:00:00.000Z");
+    assert.match(folded(dateText("2026-11-18T09:12:00.000Z", now)), /^18 nov\. à \d\d:\d\d$/);
+    assert.match(folded(dateText("2025-11-18T09:12:00.000Z", now)), /^18 nov\. 2025 à \d\d:\d\d$/);
     await inEnglish();
-    assert.match(folded(dateText("2026-11-18T09:12:00.000Z")), /^Nov 18, 2026, \d{1,2}:\d\d [AP]M$/);
+    assert.match(folded(dateText("2026-11-18T09:12:00.000Z", now)), /^Nov 18 at \d{1,2}:\d\d [AP]M$/);
+    assert.match(folded(dateText("2025-11-18T09:12:00.000Z", now)), /^Nov 18, 2025 at \d{1,2}:\d\d [AP]M$/);
+  });
+});
+
+describe("a day of the calendar", () => {
+  it("is written with its month abbreviated, its year only when it is not that of the moment of writing", () => {
+    const now = new Date("2026-12-06T12:00:00.000Z");
+    assert.equal(folded(calendarText("2026-12-01", now)), "1 déc.");
+    assert.equal(folded(calendarText("2025-12-01", now)), "1 déc. 2025");
   });
 });
 

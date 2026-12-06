@@ -2,16 +2,16 @@ import type { Session } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { levelName, statusName, type Status } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
-import type { BadgeTone } from "../ui/badge.tsx";
+import type { StatusTone } from "@open-qa-stack/ui";
 
 /** How the state of a session reads, and its colour family. */
 export interface StateLabel {
-  readonly tone: BadgeTone;
+  readonly tone: StatusTone;
   readonly label: string;
 }
 
 /** The colour family of each way a session ended; a later version of the API may tell another. */
-const OUTCOMES: Readonly<Record<string, readonly [BadgeTone, Status]>> = {
+const OUTCOMES: Readonly<Record<string, readonly [StatusTone, Status]>> = {
   passed: ["ok", "passed"],
   failed: ["ko", "failed"],
   inconclusive: ["warn", "indeterminate"],

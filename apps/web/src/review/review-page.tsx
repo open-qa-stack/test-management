@@ -62,8 +62,9 @@ export function ReviewPage({ project, route }: { readonly project: string; reado
     kept.then((told) => {
       setDeciding({ pending: false, told });
       setDecided((count) => count + 1);
-      // The test leaves the view: the next one is shown, and the panel closes.
-      window.location.hash = reviewHref({ view: place.view, ...(place.domain === undefined ? {} : { domain: place.domain }) });
+      // The test leaves the view: the one after it is shown, or else the first of the others, and the panel closes.
+      const next = tests[tests.indexOf(shown) + 1] ?? tests.find((test) => test !== shown);
+      window.location.hash = reviewHref({ view: place.view, remarks: place.remarks, id: next?.id });
     }, refused);
   };
   const controls: ReviewControls = {

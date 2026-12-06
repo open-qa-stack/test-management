@@ -1,0 +1,22 @@
+/* The whole of the design system, in the order its tiers build on one another: the foundations, the base, the components, then the patterns. */
+@import "./foundations/tokens/primitives.css";
+@import "./foundations/tokens/semantic.css";
+@import "./base.css";
+@import "./foundations/mark.css";
+@import "./foundations/swatch.css";
+@import "./components/button.css";
+@import "./components/status.css";
+@import "./components/card.css";
+@import "./components/field.css";
+@import "./components/navigation.css";
+@import "./components/figures.css";
+@import "./components/rows.css";
+@import "./components/table.css";
+@import "./components/icon-tile.css";
+@import "./components/outcome-icon.css";
+@import "./components/tree.css";
+@import "./components/disclosure.css";
+@import "./components/overlays.css";
+@import "./patterns/page-header.css";
+@import "./patterns/states.css";
+@import "./patterns/browser-window.css";

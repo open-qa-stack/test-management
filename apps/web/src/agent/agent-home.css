@@ -1,41 +1,53 @@
-/* The entry of the agent: the request that opens a session, and the sessions of the project. */
+/* The entry of the agent: the request that opens a session, the suggestions, and the sessions of the project. */
 
 .agent-home {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: var(--column);
+  max-width: var(--column-narrow);
   margin: 0 auto;
+}
+
+.agent-home-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-line);
 }
 
 .agent-home-title {
   margin: 0;
-  color: var(--brand-navy);
+  color: var(--text);
   font-size: var(--type-display);
   font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
   line-height: var(--leading-display);
 }
 
-/* The frame of the request: a panel, whose button takes the radius its padding leaves. */
+.agent-home-lead {
+  margin: 0;
+  color: var(--text-3);
+}
+
+/* The request: a white card raised off the sheet, its field above, the bar of what goes with it under. */
 .agent-home-prompt {
   display: flex;
   flex-direction: column;
   gap: var(--gap-row);
   padding: var(--inset-panel);
-  border: var(--hairline) solid var(--field-line);
+  border: var(--hairline) solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--elevation-rest);
+  box-shadow: var(--elevation-raised);
 }
 
 /* The form shows the focus of its field, which has no outline of its own. */
 .agent-home-prompt:focus-within {
-  border-color: var(--primary);
-  box-shadow: var(--halo);
+  border-color: var(--primary-line);
+  box-shadow: var(--elevation-raised), var(--halo);
 }
 
-/* At 16 px a phone does not zoom on the field when it takes the focus; the field shows three lines, set in as the text of a card is. */
+/* At 16 px a phone does not zoom on the field when it takes the focus; the field shows three lines. */
 .agent-home-prompt textarea {
   min-height: calc(3 * var(--leading-reading) + 2 * var(--space-2));
   padding: var(--space-2);
@@ -43,7 +55,7 @@
   outline: 0;
   background: transparent;
   color: var(--text);
-  font-size: var(--type-reading);
+  font-size: var(--type-field);
   line-height: var(--leading-reading);
   resize: none;
 }
@@ -53,30 +65,64 @@
   opacity: 1;
 }
 
-/* The button that starts a session takes the width of a phone, and stands at the right from a tablet. */
-.agent-home-actions {
+/* Under the field, what goes with the request, then the button that sends it. */
+.agent-home-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-2);
 }
 
-.agent-home-actions .btn {
+/* Whether the agents ask their questions: a pill to tick, as the parts of the scope are. */
+.agent-home-interactive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--space-8));
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.agent-home-interactive:has(input:checked) {
+  border-color: var(--primary-line);
+  background: var(--primary-faint);
+  color: var(--primary);
+}
+
+.agent-home-interactive input {
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* The keys that send the request and its button stay together, at the right end of the bar, on its last line. */
+.agent-home-submit {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.agent-home-keys {
+  display: none;
+  gap: var(--space-1);
+}
+
+.agent-home-send {
   flex: 1 1 100%;
   min-height: var(--tap);
 }
 
 .agent-home-refused {
-  flex: 1;
-  min-width: 12em;
   padding-left: var(--space-2);
   color: var(--ko);
-}
-
-/* A session of the list: as every row, its state goes under its facts on a phone, beside them once a line holds both. */
-.run-row.live {
-  background: var(--primary-faint);
 }
 
 /* What came of a session: the bar of the verdicts of its tests and their words, then its state. */
@@ -87,110 +133,86 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.session-result {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* A session of the list: what was asked, on two lines at most, beside its state. */
-.agent-home-session {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-1) var(--space-2);
-  margin-bottom: var(--gap-line);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.agent-home-request {
-  display: -webkit-box;
-  flex: 1 1 16em;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-/* Where to start from what the project holds: a card a way, side by side as far as the width goes. */
-.agent-home-start {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.agent-home-start .grp {
+/* The headings of the page are sentences, set as the title of a card. */
+.agent-home-heading {
   margin: 0;
+  color: var(--text);
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-body);
+}
+
+/* The suggestions: a card each, an icon on the faint blue, what to ask and why, and the arrow that leads there. */
+.agent-home-start,
+.agent-home-sessions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* The heading of the sessions, and the link to all of them at its right end. */
+.agent-home-sessions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.agent-home-all {
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
 }
 
 .agent-home-ways {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
-  overflow: hidden;
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  gap: var(--space-2);
 }
 
-/* On a phone the ways to start from are the rows of one card, each with the way to it at its end. */
 .agent-home-way {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
-  padding: var(--space-3) var(--pad);
-  border-bottom: var(--hairline) solid var(--line-soft);
+  gap: var(--space-3);
+  min-height: var(--row);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--elevation-rest);
   color: var(--text);
   text-decoration: none;
 }
 
-.agent-home-way:last-child {
-  border-bottom: 0;
+.agent-home-way:hover {
+  border-color: var(--field-line);
+  color: var(--text);
+}
+
+.agent-home-way-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .agent-home-way-text {
-  display: grid;
+  display: flex;
   flex: 1;
-  gap: var(--space-1);
+  flex-direction: column;
   min-width: 0;
+}
+
+.agent-home-way-text b {
+  font-weight: var(--weight-medium);
 }
 
 .agent-home-way > svg {
   flex: none;
-  color: var(--text-3);
-  transform: rotate(-90deg);
-}
-
-/* The sessions: under their label, a card each. */
-.agent-home-sessions {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.agent-home-sessions .grp {
-  margin: 0;
-}
-
-.agent-home-way b::before {
-  content: "";
-  display: inline-block;
-  width: var(--space-2);
-  height: var(--space-2);
-  margin-right: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  vertical-align: middle;
-}
-
-.agent-home-way.ko b::before {
-  background: var(--ko);
-}
-
-.agent-home-way.ai b::before {
-  background: var(--ai);
+  color: var(--field-line);
 }
 
 @media (min-width: 720px) {
@@ -204,47 +226,55 @@
     align-items: center;
   }
 
+  /* From a tablet the parts of the scope stand in the bar as pills, the word that heads them read by a screen reader alone. */
   .scope-picker .scope-head {
-    display: block;
-    flex: none;
-  }
-
-  .scope-label {
-    font-size: var(--type-caption);
-    font-weight: var(--weight-strong);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
-
-  .scope-picker .scope-summary,
-  .scope-picker .scope-edit {
-    display: none;
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .scope-picker .scope-parts {
     display: flex;
-    flex: 1 1 0;
+    flex: none;
     min-width: 0;
   }
 
-  .agent-home-actions .btn.primary {
+  .agent-home-keys {
+    display: inline-flex;
+  }
+
+  .agent-home-submit {
     flex: none;
   }
 
-  /* From a tablet the ways to start from stand side by side, each a card of its own. */
-  .agent-home .agent-home-ways {
-    gap: var(--space-3);
-    border: 0;
-    background: none;
+  /* The parts of the scope stand in the bar itself, beside whether the agents ask, before the button that sends. */
+  .agent-home-toolbar .scope-picker,
+  .agent-home-toolbar .scope-parts {
+    display: contents;
   }
 
-  .agent-home-ways .agent-home-way {
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-card);
+  .agent-home-interactive {
+    white-space: nowrap;
   }
 
-  .agent-home-ways .agent-home-way > svg {
-    display: none;
+  /* The button that sends the request is round, its words read by a screen reader. */
+  .agent-home-send {
+    flex: none;
+    width: var(--control);
+    min-width: var(--control);
+    min-height: var(--control);
+    padding: 0;
+    border-radius: var(--radius-tile);
+  }
+
+  .agent-home-send-label {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -255,9 +285,6 @@
 .scope-picker {
   display: grid;
   gap: var(--space-2);
-  margin: 0 calc(-1 * var(--inset-panel));
-  padding: var(--space-3) var(--inset-panel) 0;
-  border-top: var(--hairline) solid var(--line-soft);
 }
 
 .scope-head {
@@ -324,8 +351,9 @@
 
 /* A part of the scope reads as a control: outlined, on the surface, its value in bold. */
 .scope-chip {
-  min-height: calc(var(--space-8) + var(--space-3));
-  border: var(--hairline) solid var(--field-line);
+  min-height: max(var(--tap), var(--space-8));
+  padding-inline: var(--space-2);
+  border: var(--hairline) solid var(--line);
   background: var(--surface);
   color: var(--text-2);
 }

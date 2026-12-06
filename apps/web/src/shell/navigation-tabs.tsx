@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { hrefTo, type Route } from "../routing/route.ts";
 import { t } from "../i18n/i18n.ts";
-import { Icon } from "../ui/icon.tsx";
+import { Icon } from "@open-qa-stack/ui";
+import { EntryCountOf } from "./navigation-item.tsx";
 import { countOf, isAt, isAtMore, MORE_PATH, TABS, type MenuCounts } from "./navigation.ts";
 
 /**
@@ -22,7 +23,7 @@ export function NavigationTabs({ route, counts }: { readonly route: Route; reado
           <a key={entry.key} href={hrefTo(entry.path)} className={active ? "on" : undefined} aria-current={active ? "page" : undefined}>
             <span className="tab-icon">
               <Icon name={entry.icon} />
-              {count !== undefined && count.value > 0 && <span className={`nav-count ${count.tone}`}>{count.value}</span>}
+              <EntryCountOf entry={entry} count={count} />
             </span>
             <span className="tab-label">{t(`shell.entries.${entry.key}`)}</span>
           </a>

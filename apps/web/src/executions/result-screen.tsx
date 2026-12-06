@@ -1,18 +1,19 @@
+import { Button, Card, Icon, IconButton, OutcomeBadge, Status, Tag } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
-import type { QaView, ResultReading, TestReading } from "@open-qa-stack/domain/sessions";
+import type { LaunchRequest, QaView, RepositoryTest, ResultReading, TestReading } from "@open-qa-stack/domain/sessions";
 import { API_BASE } from "../api/api-client.ts";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { statusName, type Status } from "../i18n/vocabulary.ts";
+import { levelName, statusName, type Status as StatusWord } from "../i18n/vocabulary.ts";
+import { ApplicationLabel } from "../applications/application-label.tsx";
+import { TestRelaunch, type RelaunchState } from "../tests/test-relaunch.tsx";
 import { hrefTo } from "../routing/route.ts";
-import { FailureReadingNote } from "../tests/failure-reading-note.tsx";
 import { testHref } from "../tests/tests-paths.ts";
-import { Badge } from "../ui/badge.tsx";
-import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
-import { EXECUTIONS_PATH, executionHref, traceHref } from "./executions-paths.ts";
+import { EXECUTIONS_PATH, executionHref, traceHref, traceViewerSrc } from "./executions-paths.ts";
+import { ResultAnalysis } from "./result-analysis.tsx";
 import { Comparison, numbered, outcomeText, reportHref, StepRows, type NumberedStep, type Place } from "./test-run.tsx";
 
 /** The address of the capture of a step in the run of an execution, as the instance serves it. */
@@ -36,6 +37,12 @@ export interface ResultScreenProps {
   readonly reading?: ResultReading | undefined;
   /** What keeps the run as a recording, which a static rendering of the screen has none of. */
   readonly recorder?: RecordControls;
+  /** The tests of the repository, which tell the level and the applications of this one; none until they are read. */
+  readonly tests?: readonly RepositoryTest[];
+  /** Where the relaunch of the test stands, when the screen offers it. */
+  readonly relaunch?: RelaunchState;
+  /** Runs the test again, against the environment chosen, if any. */
+  readonly onRelaunch?: (where: Pick<LaunchRequest, "environment">) => void;
 }
 
 /** How a person keeps the run of a test as a recording, to replay it, ask the agents from it or make a block of it. */
@@ -73,58 +80,123 @@ export function stepBeside(view: QaView, asked: number | undefined, by: -1 | 1):
 }
 
 /** The status of each way Playwright says a test ended, as every screen names it. */
-const STATUSES: Readonly<Record<QaView["status"], Status>> = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
+const STATUSES: Readonly<Record<QaView["status"], StatusWord>> = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
 
-/** What the head of the screen tells: how the test ended, where, what the analyst read of it, and what keeps it as a recording. */
-interface OutcomeProps {
+/** The tone of each way Playwright says a test ended, for those a badge of an outcome does not draw. */
+const TONES = { flaky: "warn", skipped: "neutral" } as const;
+
+/** How the test ended, as a badge: an outcome with its icon for a failure or a success, a status otherwise. */
+function OutcomeOf({ view }: { readonly view: QaView }): ReactNode {
+  const status = STATUSES[view.status];
+  if (status === "failed" || status === "passed") return <OutcomeBadge outcome={status}>{statusName(status)}</OutcomeBadge>;
+  return <Status tone={TONES[view.status as keyof typeof TONES]}>{statusName(status)}</Status>;
+}
+
+/** What the head of the screen tells of the test, under its title: how it ended, its level, the applications it goes through. */
+function Facts({ view, test }: { readonly view: QaView; readonly test: RepositoryTest | undefined }): ReactNode {
+  return (
+    <span className="result-facts">
+      <OutcomeOf view={view} />
+      {test?.level !== undefined && <Tag>{levelName(test.level)}</Tag>}
+      {test?.applications.map((application) => (
+        <ApplicationLabel key={application} id={application} />
+      ))}
+    </span>
+  );
+}
+
+/** What the card of what happened tells: how the test ended, where, what it expected and found, and what to do of it. */
+interface HappenedProps {
   readonly view: QaView;
   readonly place: Place;
   readonly traced: boolean;
-  readonly reading: ResultReading | undefined;
   readonly recorder: RecordControls | undefined;
 }
 
 /**
- * How the test ended in the execution, at the head of the screen: where it failed and what it expected and received,
- * in the tone of the failure, with what the analyst read of it, or how it went through its steps; then its trace,
- * the action a person takes first, what keeps its run as a recording, and the report of a defect when it failed.
+ * What happened, on the first card: where the test failed, in the tone of the failure, what it expected and received;
+ * or how it went through its steps; then what keeps its run as a recording, and the report of a defect when it failed.
  */
-function Outcome({ view, place, traced, reading, recorder }: OutcomeProps): ReactNode {
+function Happened({ view, place, traced, recorder }: HappenedProps): ReactNode {
   const failed = view.status === "unexpected";
-  const tone = failed ? "ko" : view.status === "flaky" ? "warn" : view.status === "skipped" ? "neutral" : "ok";
   return (
-    <section className={`run-outcome ${tone}`} aria-label={t("result.outcome")}>
-      <header className="run-outcome-head">
-        <Badge tone={tone}>{statusName(STATUSES[view.status])}</Badge>
-        <b>{outcomeText(view)}</b>
-      </header>
-      {view.failedStep !== undefined && <Comparison expected={view.expected} received={view.received} />}
-      <FailureReadingNote reading={reading} />
-      {(traced || failed) && (
-        <div className="run-outcome-actions">
-          {traced && (
-            <>
-              <a className="btn primary" href={traceHref(place.id, place.path)}>
-                {t("trace.openPlaywright")}
-              </a>
-              <button type="button" className="btn" disabled={recorder === undefined || recorder.pending === true} onClick={recorder?.record}>
+    <Card padding="lg">
+      <section className="result-happened" aria-label={t("result.outcome")}>
+        <span className="result-happened-label">{t("result.happened")}</span>
+        <b className={failed ? "result-happened-title oq-text-ko" : "result-happened-title"}>{outcomeText(view)}</b>
+        {view.failedStep !== undefined && <Comparison expected={view.expected} received={view.received} />}
+        {(traced || failed) && (
+          <div className="result-actions">
+            {failed && <Button href={reportHref(place.path)}>{t("result.report")}</Button>}
+            {traced && (
+              <Button disabled={recorder === undefined || recorder.pending === true} {...(recorder === undefined ? {} : { onClick: recorder.record })}>
                 {recorder?.pending === true ? t("result.recording.pending") : t("result.recording.action")}
-              </button>
-            </>
-          )}
-          {failed && (
-            <a className="btn" href={reportHref(place.path)}>
-              {t("result.report")}
-            </a>
-          )}
+              </Button>
+            )}
+          </div>
+        )}
+        {recorder?.refusal !== undefined && (
+          <p className="result-refusal" role="alert">
+            {recorder.refusal}
+          </p>
+        )}
+      </section>
+    </Card>
+  );
+}
+
+/** The trace of the run, on a card, embedded, to open over the whole window or in a tab of its own. */
+function Trace({ place, title }: { readonly place: Place; readonly title: string }): ReactNode {
+  const src = traceViewerSrc(place.id, place.path);
+  return (
+    <Card
+      padding="lg"
+      title={t("result.trace.title")}
+      description={t("result.trace.note")}
+      actions={
+        <span className="result-trace-actions">
+          <Button icon="expand" href={traceHref(place.id, place.path)}>
+            {t("result.trace.open")}
+          </Button>
+          <IconButton icon="external" label={t("trace.newTab")} href={src} newTab framed />
+        </span>
+      }
+    >
+      <iframe className="result-trace-frame" src={src} title={t("trace.frame", { title })} loading="lazy" />
+      <span className="result-trace-phone">
+        <Button icon="expand" href={src} newTab block>
+          {t("result.trace.openTab")}
+        </Button>
+      </span>
+    </Card>
+  );
+}
+
+/** The steps of the test, on a card: the way it goes when it goes through several applications, its steps otherwise. */
+function Journey({
+  view,
+  place,
+  shown,
+  test,
+}: {
+  readonly view: QaView;
+  readonly place: Place;
+  readonly shown: number | undefined;
+  readonly test: RepositoryTest | undefined;
+}): ReactNode {
+  const steps = numbered(view);
+  const applications = test?.applications.length ?? 0;
+  const facts = [t("tests.steps", { count: steps.length }), ...(applications > 1 ? [t("result.applications", { count: applications })] : [])].join(" · ");
+  return (
+    <Card padding="lg" title={applications > 1 ? t("result.journey") : t("test.steps")} actions={<span className="result-journey-facts">{facts}</span>}>
+      {steps.length === 0 ? (
+        <EmptyState title={t("test.noStep")} />
+      ) : (
+        <div className="result-steps">
+          <StepRows view={view} place={place} shown={shown} />
         </div>
       )}
-      {recorder?.refusal !== undefined && (
-        <p className="browser-refusal small" role="alert">
-          {recorder.refusal}
-        </p>
-      )}
-    </section>
+    </Card>
   );
 }
 
@@ -132,7 +204,7 @@ function Outcome({ view, place, traced, reading, recorder }: OutcomeProps): Reac
 function Screen({ step, place }: { readonly step: NumberedStep; readonly place: Place }): ReactNode {
   const src = captureSrc(place.id, place.path, step.number);
   return (
-    <Card title={t("test.screenAt", { number: step.number })}>
+    <Card padding="none" title={t("test.screenAt", { number: step.number })}>
       {step.capture === undefined ? (
         <p className="test-compare small muted">{t("test.noCapture")}</p>
       ) : (
@@ -155,12 +227,12 @@ function Exchange({ step }: { readonly step: NumberedStep }): ReactNode {
   const { method, url, status, body } = step.exchange!;
   const address = new URL(url);
   return (
-    <Card title={t("result.exchangeAt", { number: step.number })}>
+    <Card padding="none" title={t("result.exchangeAt", { number: step.number })}>
       <p className="row test-exchange-call">
         <span className="grow mono">
           <b>{method}</b> {`${address.pathname}${address.search}`}
         </span>
-        <Badge tone="outline">{t("result.status", { status })}</Badge>
+        <Status tone="outline">{t("result.status", { status })}</Status>
       </p>
       {body === undefined ? (
         <p className="test-compare small muted">{t("result.noBody")}</p>
@@ -178,12 +250,16 @@ function Details({ view, path }: { readonly view: QaView; readonly path: string 
   const { error, stack, stdout, stderr, trace, errorContext } = view.details;
   const files = [path, ...[trace, errorContext, ...view.details.screenshots].filter((file) => file !== undefined)];
   return (
-    <details className="test-details">
-      <summary>{t("technicalDetails")}</summary>
+    <details className="result-details">
+      <summary>
+        <Icon name="chevron-right" size={16} />
+        <span className="result-details-title">{t("technicalDetails")}</span>
+        <span className="result-details-note">{t("result.detailsNote")}</span>
+      </summary>
       {error !== undefined && <pre className="mono">{error}</pre>}
       {stack !== undefined && <pre className="mono">{stack}</pre>}
       {[...stdout, ...stderr].length > 0 && <pre className="mono">{[...stdout, ...stderr].join("")}</pre>}
-      <ul className="small mono">
+      <ul className="mono">
         {files.map((file) => (
           <li key={file}>{file}</li>
         ))}
@@ -192,28 +268,46 @@ function Details({ view, path }: { readonly view: QaView; readonly path: string 
   );
 }
 
-/** The test read in steps: how it ended, what it expected and found, its steps, the page at one of them, and its details. */
-function Reading({ asked, ...outcome }: OutcomeProps & { readonly asked: number | undefined }): ReactNode {
-  const { place, view } = outcome;
+/** The test read in steps: what happened, what the analyst read of it, its trace, its steps, the page at one of them, and its details. */
+function Reading({
+  asked,
+  reading,
+  test,
+  title,
+  ...happened
+}: HappenedProps & {
+  readonly asked: number | undefined;
+  readonly reading: ResultReading | undefined;
+  readonly test: RepositoryTest | undefined;
+  readonly title: string;
+}): ReactNode {
+  const { place, view, traced } = happened;
   const steps = numbered(view);
   const shown = shownStep(view, asked);
   const step = steps.find((candidate) => candidate.number === shown);
   return (
-    <>
-      <Outcome {...outcome} />
-      <div className="test-reading">
-        <Card
-          title={t("test.steps")}
-          hint={t("tests.steps", { count: steps.length })}
-          {...(steps.length > 1 ? { aside: <span className="keys small muted">{t("test.stepKeys")}</span> } : {})}
-        >
-          {steps.length === 0 && <EmptyState title={t("test.noStep")} />}
-          <StepRows view={view} place={place} {...(shown === undefined ? {} : { shown })} />
-        </Card>
+    <div className="result-layout">
+      <div className="result-main">
+        <div className="result-part result-part-happened">
+          <Happened {...happened} />
+        </div>
+        {reading !== undefined && (
+          <div className="result-part result-part-analysis">
+            <ResultAnalysis reading={reading} />
+          </div>
+        )}
+        <div className="result-part result-part-steps">
+          <Journey view={view} place={place} shown={shown} test={test} />
+        </div>
+        <div className="result-part result-part-details">
+          <Details view={view} path={place.path} />
+        </div>
+      </div>
+      <div className="result-part result-side">
+        {traced && <Trace place={place} title={title} />}
         {step !== undefined && (step.exchange === undefined ? <Screen step={step} place={place} /> : <Exchange step={step} />)}
       </div>
-      <Details view={view} path={place.path} />
-    </>
+    </div>
   );
 }
 
@@ -229,26 +323,36 @@ function Reading({ asked, ...outcome }: OutcomeProps & { readonly asked: number 
  * what the instance told, what the analyst read, and what keeps the run as a recording.
  * @returns The screen.
  */
-export function ResultScreen({ project, id, path, step, state, reading: read, recorder }: ResultScreenProps): ReactNode {
+export function ResultScreen({ project, id, path, step, state, reading: read, recorder, tests = [], relaunch, onRelaunch }: ResultScreenProps): ReactNode {
   const reading = state.value;
-  const title = reading?.view?.id.split(" › ").at(-1) ?? path;
+  const view = reading?.view;
+  const title = view?.id.split(" › ").at(-1) ?? path;
+  const test = view === undefined ? undefined : tests.find((candidate) => candidate.path === path && view.id.endsWith(candidate.title));
   const ran = reading?.ranAt === undefined ? id : dateText(reading.ranAt);
   return (
     <Page
       crumbs={[{ label: project }, { label: t("executions.title"), href: hrefTo(EXECUTIONS_PATH) }, { label: ran, href: executionHref(id) }, { label: title }]}
       title={title}
+      {...(view === undefined ? {} : { hint: <Facts view={view} test={test} /> })}
+      actions={
+        <span className="result-head-actions">
+          <Button variant="ghost" href={testHref(path)}>
+            {t("result.card")}
+          </Button>
+          {relaunch !== undefined && onRelaunch !== undefined && (
+            <TestRelaunch state={relaunch} onLaunch={onRelaunch} several={{ label: t("result.replay"), note: t("result.replayNote"), secondary: true }} />
+          )}
+        </span>
+      }
     >
-      <p className="small">
-        <a href={testHref(path)}>{t("result.card")}</a>
-      </p>
       {reading === undefined ? (
         <EmptyState title={t("test.reading")}>
           <span role="status">{state.unread ?? t("test.readingNote")}</span>
         </EmptyState>
-      ) : reading.view === undefined ? (
+      ) : view === undefined ? (
         <EmptyState title={t("result.gone")}>{t("result.goneNote")}</EmptyState>
       ) : (
-        <Reading place={{ id, path }} view={reading.view} asked={step} traced={reading.traced === true} reading={read} recorder={recorder} />
+        <Reading place={{ id, path }} view={view} asked={step} traced={reading.traced === true} reading={read} recorder={recorder} test={test} title={title} />
       )}
     </Page>
   );

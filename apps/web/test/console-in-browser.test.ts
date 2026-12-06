@@ -16,9 +16,9 @@ describe("the console in a browser", () => {
       await page.getByRole("link", { name: /tester la recherche d'un client/ }).click();
       await page.getByText("I write the test now.").waitFor();
       assert.equal(new URL(page.url()).hash, `#/agent/sessions/${SESSION_ID}`);
-      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov., 14:44 En direct");
+      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov. à 14:44");
       await page.goBack();
-      await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
     } finally {
       await page.close();
     }
@@ -27,7 +27,8 @@ describe("the console in a browser", () => {
   it("fills the thread while the agents work, each event once, then shows the verdict when the session completes", async () => {
     const instance = new PlayedInstance();
     instance.happened = 6;
-    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}`, instance.api);
+    // The reasonings of the agents show among their actions.
+    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}?actions=on`, instance.api);
     try {
       const reasoning = page.locator(".thinking-text", { hasText: "I should open the application first." });
       await reasoning.waitFor({ state: "attached" });
@@ -64,7 +65,7 @@ describe("the console in a browser", () => {
     const instance = new PlayedInstance();
     instance.happened = 6;
     instance.streamDown = true;
-    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}`, instance.api);
+    const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}?actions=on`, instance.api);
     try {
       await page.getByText("connexion au flux interrompue, nouvelle tentative…").waitFor();
       assert.equal(await page.locator(".thinking-text").count(), 0);
@@ -89,7 +90,7 @@ describe("the console in a browser", () => {
     const page = await app().open(1280, `#/agent/sessions/${SESSION_ID}`, instance.api);
     try {
       await page.getByText("I write the test now.").waitFor();
-      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov., 14:44 En direct");
+      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov. à 14:44");
       await page.getByRole("link", { name: "Agent", exact: true }).first().click();
       await page.getByText("Aucune session pour l’instant").waitFor();
     } finally {
@@ -112,7 +113,7 @@ describe("the console in a browser", () => {
     instance.language = "en";
     const page = await app().open(360, "#/agent", instance.api);
     try {
-      await page.getByRole("heading", { name: "What do we test?" }).waitFor();
+      await page.getByRole("heading", { name: "What should the agents test?" }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
       assert.equal(await overflowOf(page), 0, "the entry in English");
       await page.goto(`http://console.test/${SESSION}`);
@@ -126,7 +127,7 @@ describe("the console in a browser", () => {
     }
     const french = await app().open(360, "#/agent", new PlayedInstance().api);
     try {
-      await french.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await french.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
       assert.equal(await french.evaluate(() => document.documentElement.lang), "fr");
     } finally {
       await french.close();
@@ -144,7 +145,7 @@ describe("the console in a browser", () => {
       await link.click();
       await page.getByText("I write the test now.").waitFor();
       assert.equal(await page.title(), "tester la recherche d'un client · Open QA Stack");
-      assert.equal(await focused(), "H1: Session du 15 nov., 14:44 En direct");
+      assert.equal(await focused(), "H1: Session du 15 nov. à 14:44");
       await page.getByRole("switch", { name: "Actions" }).click();
       await page.waitForURL(/actions=on/);
       assert.equal(await focused(), "A: Actions");
@@ -155,9 +156,9 @@ describe("the console in a browser", () => {
       await page.goBack();
       await page.goBack();
       await page.goBack();
-      await page.getByRole("heading", { name: "Qu’est-ce qu’on teste ?" }).waitFor();
+      await page.getByRole("heading", { name: "Que doivent tester les agents ?" }).waitFor();
       assert.equal(await page.title(), "Agent · Open QA Stack");
-      assert.equal(await focused(), "H1: Qu’est-ce qu’on teste ?");
+      assert.equal(await focused(), "H1: Agent");
     } finally {
       await page.close();
     }
@@ -173,7 +174,7 @@ describe("the console in a browser", () => {
       assert.equal(new URL(page.url()).hash, `#/agent/sessions/${OPENED_ID}`);
       assert.deepEqual(instance.asked, [{ environment: "local", request: "vérifier le changement d'adresse" }]);
       await page.locator(".thread .request", { hasText: "vérifier le changement d'adresse" }).waitFor();
-      assert.equal(await page.locator("h1 .badge").innerText(), "En file");
+      assert.equal(await page.locator(".session-meta > :first-child").innerText(), "En file");
       assert.equal(await page.getByRole("status").filter({ hasText: "travaille" }).count(), 0);
       assert.equal(await page.getByRole("textbox", { name: "Écrivez aux agents : préciser, corriger, ajouter un scénario" }).isEnabled(), true);
     } finally {
@@ -208,7 +209,7 @@ describe("the console in a browser", () => {
     const page = await app().open(1280, "#/agent", instance.api);
     try {
       const field = page.getByRole("textbox", { name: "Écrivez aux agents : préciser, corriger, ajouter un scénario" });
-      const state = page.locator("h1 .badge");
+      const state = page.locator(".session-meta > :first-child");
       const working = page.getByRole("status").filter({ hasText: "Planificateur travaille" });
       await page.getByRole("textbox", { name: "Dites aux agents quoi tester" }).fill("vérifier le changement d'adresse");
       await page.getByRole("button", { name: "Démarrer une session" }).click();
@@ -248,7 +249,7 @@ describe("the console in a browser", () => {
       await page.getByRole("link", { name: "Revenir aux sessions" }).click();
       const row = page.getByRole("link", { name: /vérifier le changement d'adresse/ });
       await row.waitFor();
-      assert.match(await row.innerText(), /vérifier le changement d'adresse\s+En file\s+.*en attente d’un agent$/);
+      assert.match(await row.innerText(), /vérifier le changement d'adresse\s+.*en attente d’un agent\s+En file$/);
       assert.equal(new URL(page.url()).hash, "#/agent");
     } finally {
       await page.close();
@@ -432,9 +433,10 @@ describe("the knowledge in a browser", () => {
           assert.deepEqual(box, { x: 0, y: 0, width, height }, "the panel covers the phone");
           assert.deepEqual(await tooSmallOf(page), [], `panel at ${width}`);
         } else {
-          assert.equal(box.x + box.width, width, "the panel holds to the right edge");
+          // From a tablet, the panel is a sheet that floats 8 px off the edges of the page, at its right.
+          assert.equal(box.x + box.width, width - 8, "the panel holds to the right edge");
           assert.ok(box.width < width / 2, `the panel is ${box.width} px wide`);
-          assert.deepEqual([box.y, box.height], [0, height]);
+          assert.deepEqual([box.y, box.height], [8, height - 16]);
         }
         assert.equal(await overflowOf(page), 0, `panel at ${width}`);
       } finally {

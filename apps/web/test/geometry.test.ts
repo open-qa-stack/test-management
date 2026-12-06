@@ -3,14 +3,20 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 const SOURCES = new URL("../src/", import.meta.url);
-const TOKENS = "tokens.css";
+/** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
+/** The semantic names, which the console reads: a family of tokens is one of them, never of the primitives under them. */
+const SEMANTIC_NAMES = new Set(
+  [...readFileSync(new URL("../../../packages/ui/src/foundations/tokens/semantic.css", import.meta.url), "utf8").matchAll(/(--[\w-]+)\s*:/g)].map(
+    (match) => match[1]!,
+  ),
+);
+const TOKEN_SHEETS = ["primitives.css", "semantic.css"].map((sheet) => new URL(`../../../packages/ui/src/foundations/tokens/${sheet}`, import.meta.url));
 
-/** The step of the grid every length of the console is a multiple of, in CSS pixels. */
+/** The step of the spacing scale, in CSS pixels, which names each of its steps. */
 const GRID = 4;
 
-/** The size the type scale grows from, and the ratio between two of its steps: a major second. */
-const TYPE_BASE = 14;
-const TYPE_RATIO = 1.125;
+/** The half step every length the sheets space and size with keeps to: the premium boards draw on it. */
+const HALF_GRID = GRID / 2;
 
 /** The widths at which the tokens are read: a phone, then each width from which a sheet adds to its rules. */
 const WIDTHS = [0, 720, 1100];
@@ -81,7 +87,7 @@ function offences(css: string): string[] {
  * @returns Each token with its value.
  */
 function tokensAt(width: number): Map<string, string> {
-  const css = readFileSync(new URL(TOKENS, SOURCES), "utf8");
+  const css = TOKEN_SHEETS.map((sheet) => readFileSync(sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
   const blocks = [...css.matchAll(/(?:@media \(min-width: (\d+)px\) \{\s*)?:root\s*\{([^}]*)\}/g)];
   return new Map(blocks.filter(([, from]) => Number(from ?? 0) <= width).flatMap(([, , block]) => declarations(block!)));
 }
@@ -97,7 +103,7 @@ function pixels(tokens: ReadonlyMap<string, string>, name: string): number {
   const terms = (tokens.get(name) ?? "").replace(/^calc\((.*)\)$/, "$1").split(" + ");
   return terms.reduce((sum, term) => {
     const token = /^var\((--[\w-]+)\)$/.exec(term);
-    return sum + (token ? pixels(tokens, token[1]!) : /^\d+px$/.test(term) ? parseInt(term, 10) : Number.NaN);
+    return sum + (token ? pixels(tokens, token[1]!) : /^\d+(?:\.\d+)?px$/.test(term) ? parseFloat(term) : Number.NaN);
   }, 0);
 }
 
@@ -109,15 +115,13 @@ function pixels(tokens: ReadonlyMap<string, string>, name: string): number {
  * @returns The names of the family.
  */
 function family(tokens: ReadonlyMap<string, string>, prefix: string): string[] {
-  return [...tokens.keys()].filter((name) => name.startsWith(prefix));
+  return [...tokens.keys()].filter((name) => name.startsWith(prefix) && SEMANTIC_NAMES.has(name));
 }
 
 describe("the geometry of the console comes from its tokens", () => {
   it("writes no raw length, radius, type size, line height, weight, line or shadow in a sheet, and declares no token outside the tokens file", () => {
     assert.deepEqual(
-      sheets()
-        .filter((sheet) => sheet !== TOKENS)
-        .flatMap((sheet) => offences(readFileSync(new URL(sheet, SOURCES), "utf8")).map((offence) => `${sheet} — ${offence}`)),
+      sheets().flatMap((sheet) => offences(readFileSync(new URL(sheet, SOURCES), "utf8")).map((offence) => `${sheet} — ${offence}`)),
       [],
     );
   });
@@ -164,29 +168,28 @@ describe("the geometry of the console comes from its tokens", () => {
       "review/review.css",
       "shell/shell.css",
       "tests/tests.css",
-      TOKENS,
       "ui/ui.css",
     ]);
   });
 });
 
 describe("the scale of the console holds its rules", () => {
-  it("names each step of the spacing scale after its count of 4 px", () => {
+  it("names each step of the spacing scale after its count of 4 px, a half step written with a dash", () => {
     const tokens = tokensAt(0);
     const steps = family(tokens, "--space-");
     assert.ok(steps.length > 0);
     assert.deepEqual(
       steps.map((name) => pixels(tokens, name)),
-      steps.map((name) => Number(name.slice("--space-".length)) * GRID),
+      steps.map((name) => Number(name.slice("--space-".length).replace("-", ".")) * GRID),
     );
   });
 
-  it("keeps on the grid, at every width, what the sheets space and size with", () => {
+  it("keeps on the half grid, at every width, what the sheets space and size with", () => {
     for (const width of WIDTHS) {
       const tokens = tokensAt(width);
       const lengths = [...family(tokens, "--gap-"), ...family(tokens, "--picture"), ...family(tokens, "--column")];
       for (const name of [...lengths, "--gutter", "--pad", "--tap", "--control", "--row", "--bar", "--keyline", "--sidebar"]) {
-        assert.equal(pixels(tokens, name) % GRID, 0, `${name} at ${width} px: ${tokens.get(name)}`);
+        assert.equal(pixels(tokens, name) % HALF_GRID, 0, `${name} at ${width} px: ${tokens.get(name)}`);
       }
     }
   });
@@ -206,34 +209,44 @@ describe("the scale of the console holds its rules", () => {
     }
   });
 
-  it("orders the radii from the least to the pill, each the one above less the padding of what holds it", () => {
+  it("rounds each kind of surface by a radius of its own, the pill the roundest, a control in a panel two steps from its edge", () => {
     const tokens = tokensAt(0);
     const radii = family(tokens, "--radius-");
-    assert.deepEqual(radii, ["--radius-inner", "--radius-control", "--radius-card", "--radius-panel", "--radius-pill"]);
-    const [inner, control, card, panel, pill] = radii.map((name) => pixels(tokens, name)) as [number, number, number, number, number];
+    assert.deepEqual(radii, [
+      "--radius-inner",
+      "--radius-control",
+      "--radius-card",
+      "--radius-panel",
+      "--radius-sheet",
+      "--radius-tile",
+      "--radius-badge",
+      "--radius-swatch",
+      "--radius-tree",
+      "--radius-callout",
+      "--radius-pill",
+    ]);
+    const [pill, ...others] = [radii.at(-1)!, ...radii.slice(0, -1)].map((name) => pixels(tokens, name));
     assert.deepEqual(
-      [inner, control, card, panel].filter((radius, index, all) => radius % GRID !== 0 || radius <= (all[index - 1] ?? 0)),
+      others.filter((radius) => !(radius > 0)),
       [],
     );
-    assert.ok(pill > panel);
-    assert.equal(panel - pixels(tokens, "--space-2"), control, "a control in a panel, two steps from its edge");
-    assert.equal(control - pixels(tokens, "--space-1"), inner, "what a row holds, one step from its edge");
+    assert.ok(others.every((radius) => pill! > radius));
+    assert.equal(pixels(tokens, "--radius-panel") - pixels(tokens, "--space-2"), pixels(tokens, "--radius-control"), "a control in a panel");
+    assert.equal(pixels(tokens, "--radius-control") - pixels(tokens, "--space-1"), pixels(tokens, "--radius-inner"), "what a row holds");
   });
 
-  it("takes every size of the text from one modular scale, in rising order, with a line on the grid for each", () => {
+  it("sets every size of the text in rising order, with a line on the half grid and room to breathe for each", () => {
     const tokens = tokensAt(0);
     const sizes = family(tokens, "--type-");
-    const scale = new Set(Array.from({ length: 16 }, (_, step) => Math.round(TYPE_BASE * TYPE_RATIO ** (step - 4))));
     assert.deepEqual(
       sizes,
-      ["caption", "small", "body", "reading", "heading", "title", "display"].map((role) => `--type-${role}`),
+      ["caption", "label", "small", "body-tight", "body", "reading", "field", "subheading", "heading", "title", "display"].map((role) => `--type-${role}`),
     );
     for (const [index, name] of sizes.entries()) {
       const size = pixels(tokens, name);
       const line = pixels(tokens, name.replace("--type-", "--leading-"));
-      assert.ok(scale.has(size), `${name}: ${size} px is not ${TYPE_BASE} px times a power of ${TYPE_RATIO}`);
       assert.ok(index === 0 || size > pixels(tokens, sizes[index - 1]!), `${name} is larger than the role before`);
-      assert.ok(line % GRID === 0 && line >= size * 1.2, `${name}: a line of ${line} px for ${size} px`);
+      assert.ok(line % HALF_GRID === 0 && line >= size * 1.2, `${name}: a line of ${line} px for ${size} px`);
     }
     assert.equal(family(tokens, "--leading-").length, sizes.length);
   });
@@ -248,7 +261,7 @@ describe("the scale of the console holds its rules", () => {
       const line = pixels(tokens, "--row") - 2 * pixels(tokens, "--hairline");
       assert.ok(pixels(tokens, "--tap") >= 44 && pixels(tokens, "--control") >= 44 && line >= 44, `${width}`);
     }
-    for (const width of WIDTHS) assert.ok(pixels(tokensAt(width), "--type-reading") >= 16, `${width}`);
+    for (const width of WIDTHS) assert.ok(pixels(tokensAt(width), "--type-field") >= 16, `${width}`);
   });
 
   it("changes at a wider screen only tokens a phone declares", () => {

@@ -1,0 +1,381 @@
+.oq-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.oq-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--chip));
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* A filter on or off is a button, drawn as the links of its row. */
+button.oq-filter {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.oq-filter:hover {
+  color: var(--text);
+}
+
+.oq-filter[aria-current="true"],
+.oq-filter[aria-checked="true"],
+.oq-filter-on {
+  background: var(--text);
+  box-shadow: none;
+  color: var(--surface);
+}
+
+/* A switch of a view, beside its title: as high as a small control. */
+.oq-filter-sm {
+  min-height: max(var(--tap), var(--control-sm));
+}
+
+.oq-filter-count {
+  color: var(--text-3);
+}
+
+/* A count follows the label of its filter after a middle dot, as in “Ouvertes · 2”. */
+.oq-filter-count::before {
+  content: "· ";
+}
+
+/* The rule that parts the filters of a row from the lists that narrow further. */
+.oq-filters-rule {
+  align-self: center;
+  width: var(--hairline);
+  height: var(--space-5);
+  margin: 0 var(--space-1);
+  background: var(--line);
+}
+
+/* A list of choices drawn as a filter: the native control spans it, its chevron drawn over the end. */
+.oq-filter-select {
+  position: relative;
+  padding: 0;
+}
+
+.oq-filter-select select {
+  field-sizing: content;
+  min-height: max(var(--tap), var(--chip));
+  padding: 0 calc(var(--space-2-5) + var(--space-3) + var(--space-1-5)) 0 var(--space-2-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.oq-filter-select select:focus-visible {
+  outline: var(--stroke) solid var(--primary);
+}
+
+.oq-filter-select svg {
+  position: absolute;
+  right: var(--space-2-5);
+  pointer-events: none;
+}
+
+.oq-filter[aria-current="true"] .oq-filter-count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Filters drawn as the segments of one control: the one in force raised on the others. */
+.oq-filters-segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+}
+
+.oq-filters-segmented .oq-filter {
+  min-height: max(var(--tap), var(--segment));
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-badge);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-3);
+  font-size: var(--type-label);
+}
+
+.oq-filters-segmented .oq-filter[aria-current="true"] {
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text);
+}
+
+.oq-tabs {
+  display: flex;
+  gap: var(--space-6);
+  padding: 0 var(--gutter);
+  border-bottom: var(--hairline) solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.oq-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tab);
+  margin-bottom: calc(-1 * var(--hairline));
+  border-bottom: var(--stroke) solid transparent;
+  color: var(--text-3);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.oq-tab:hover {
+  color: var(--text);
+}
+
+.oq-tab[aria-current="page"] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.oq-tab-count {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+}
+
+.oq-segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: var(--hairline);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--line-soft);
+}
+
+.oq-segment input {
+  position: absolute;
+  opacity: 0;
+}
+
+.oq-segment span {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--tap) - 2 * var(--hairline));
+  padding: 0 var(--space-3);
+  border-radius: calc(var(--radius-control) - var(--hairline));
+  color: var(--text-3);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.oq-segment input:checked + span {
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text);
+}
+
+.oq-segment input:focus-visible + span {
+  outline: var(--stroke) solid var(--primary);
+}
+
+.oq-steps {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oq-steps-down {
+  flex-direction: column;
+}
+
+.oq-steps-across > .oq-step {
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--space-1) solid var(--line);
+}
+
+.oq-steps-across > .oq-step-done,
+.oq-steps-across > .oq-step-current {
+  border-top-color: var(--primary);
+}
+
+.oq-steps-across .oq-step-number {
+  display: none;
+}
+
+.oq-step {
+  padding: var(--space-3-5) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.oq-steps-tiles .oq-step-number {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
+}
+
+.oq-steps-tiles .oq-step-title {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.oq-step {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.oq-step-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+}
+
+.oq-step-current .oq-step-number {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.oq-step-failed .oq-step-number {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+/* Steps on cards of their own, side by side from a tablet: each its number on a tile, then what it says. */
+.oq-steps-cards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: var(--cards-flow);
+  gap: var(--space-3-5);
+}
+
+.oq-steps-cards > .oq-step {
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-4-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-steps-cards .oq-step-number {
+  width: var(--numeral);
+  height: var(--numeral);
+  border-radius: var(--radius-tile);
+  font-size: var(--type-body);
+}
+
+.oq-steps-cards .oq-step-text {
+  gap: var(--space-1-5);
+  padding-top: var(--space-1);
+}
+
+.oq-steps-cards .oq-step-title {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.oq-steps-cards .oq-step-description {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+/* Steps told on several lines, ruled off one from another. */
+.oq-steps-ruled {
+  gap: 0;
+}
+
+.oq-steps-ruled > .oq-step {
+  padding: var(--space-3-5) 0;
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.oq-steps-ruled .oq-step-number {
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: var(--radius-tree);
+  font-size: var(--type-label);
+}
+
+.oq-steps-ruled .oq-step-text {
+  gap: var(--space-0-75);
+  min-width: 0;
+}
+
+.oq-steps-ruled .oq-step-trailing {
+  flex: none;
+  margin-left: auto;
+}
+
+.oq-step-description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-75);
+  color: var(--text-2);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.oq-step-done .oq-step-number {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.oq-step-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.oq-step-title {
+  font-weight: var(--weight-medium);
+}
+
+.oq-step-todo .oq-step-title {
+  color: var(--text-3);
+}
+
+.oq-step-current .oq-step-title {
+  font-weight: var(--weight-strong);
+}
+
+.oq-step-description {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}

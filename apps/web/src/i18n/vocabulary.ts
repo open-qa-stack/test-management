@@ -30,6 +30,16 @@ export function levelName(level: string): string {
 }
 
 /**
+ * Names what a test tests, the same on every screen: an API, the look of a page, or else what a person does on the web.
+ *
+ * @param kind - What its tags or its plan say it tests, if they say.
+ * @returns Its name.
+ */
+export function kindName(kind: string | undefined): string {
+  return kind === "api" ? t("tests.types.api") : kind === "visual" ? t("tests.visual") : t("tests.types.web");
+}
+
+/**
  * Says what a level of the pyramid covers.
  *
  * @param level - The level.

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { describe, it } from "vitest";
-import { Badge } from "../../src/ui/badge.tsx";
 import { Card } from "../../src/ui/card.tsx";
 import { EmptyState } from "../../src/ui/empty-state.tsx";
 import { Icon } from "../../src/ui/icon.tsx";
@@ -20,14 +19,6 @@ describe("the components of the console", () => {
   it("draws the line of an icon 1.5 px thick on the screen at every size", () => {
     const strokes = ([12, 16, 20, 24] as const).map((size) => /stroke-width="([^"]+)"/.exec(render(createElement(Icon, { name: "export", size })))![1]);
     assert.deepEqual(strokes, ["3", "2.25", "1.8", "1.5"]);
-  });
-
-  it("shows a badge in its tone, square when asked", () => {
-    assert.equal(render(createElement(Badge, { tone: "ok", children: "réussi" })), '<span class="badge ok">réussi</span>');
-    assert.equal(
-      render(createElement(Badge, { tone: "info", square: true, children: "Policy Management" })),
-      '<span class="badge info sq">Policy Management</span>',
-    );
   });
 
   it("frames a card with its header when it has a title", () => {

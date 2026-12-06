@@ -1,0 +1,248 @@
+/*
+ * The mark is drawn in em: each size sets the side of its face as the size of its font, and every part of it
+ * follows, the cards a step of an eighth further each, the light at the top right corner.
+ */
+.oq-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1.375em;
+  height: 1.375em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.oq-mark-sm {
+  font-size: var(--mark-sm);
+}
+
+.oq-mark-md {
+  font-size: var(--mark-md);
+}
+
+.oq-mark-lg {
+  font-size: var(--mark-lg);
+}
+
+.oq-mark-xl {
+  font-size: var(--mark-xl);
+}
+
+.oq-mark-face,
+.oq-mark-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1em;
+  height: 1em;
+  border-radius: 0.33em;
+  box-shadow: 0 0 0 0.08em var(--surface);
+}
+
+.oq-mark-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 95% 8%, var(--mark-violet), transparent 65%), radial-gradient(circle at 12% 98%, var(--mark-teal), transparent 60%),
+    radial-gradient(circle at 85% 100%, var(--mark-cyan), transparent 45%), var(--brand-navy);
+}
+
+.oq-mark-face svg {
+  width: 0.66em;
+  height: 0.66em;
+  fill: none;
+  stroke: var(--on-brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Each card stands an eighth further down and to the right, and paler, than the one in front of it. */
+.oq-mark-card:nth-child(1) {
+  transform: translate(0.125em, 0.125em);
+  background: var(--primary-line);
+}
+
+.oq-mark-card:nth-child(2) {
+  transform: translate(0.25em, 0.25em);
+  background: var(--primary-tint);
+}
+
+.oq-mark-card:nth-child(3) {
+  transform: translate(0.375em, 0.375em);
+  background: var(--primary-soft);
+}
+
+.oq-mark-card.oq-mark-card-waiting {
+  background: var(--warn-line);
+}
+
+.oq-mark-light {
+  position: absolute;
+  top: -0.15em;
+  left: 0.72em;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: var(--radius-pill);
+  background: var(--ok);
+  box-shadow: 0 0 0 0.08em var(--surface);
+}
+
+.oq-mark-busy .oq-mark-light {
+  background: var(--primary);
+}
+
+.oq-mark-waiting .oq-mark-light {
+  background: var(--warn);
+}
+
+.oq-mark-failing .oq-mark-light {
+  background: var(--ko);
+}
+
+.oq-mark-empty .oq-mark-face {
+  background: var(--neutral-soft);
+  box-shadow: inset 0 0 0 0.04em var(--field-line);
+}
+
+.oq-mark-empty .oq-mark-face svg {
+  stroke: var(--text-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oq-mark-busy .oq-mark-light,
+  .oq-mark-waiting .oq-mark-light {
+    animation: oq-mark-pulse var(--motion-calm) ease-in-out infinite;
+  }
+
+  .oq-mark-busy .oq-mark-card {
+    animation: oq-mark-settle var(--motion-calm) ease-in-out infinite;
+  }
+}
+
+@keyframes oq-mark-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The cards breathe towards the face and back, slowly: the stack reads as work going on, never as a fidget. */
+@keyframes oq-mark-settle {
+  50% {
+    translate: -0.04em -0.04em;
+  }
+}
+
+.oq-monogram {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.oq-monogram-face::before {
+  content: attr(data-initials);
+}
+
+.oq-monogram-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 33%;
+  color: var(--on-brand);
+  font-weight: var(--weight-strong);
+  letter-spacing: 0;
+}
+
+.oq-monogram-sm .oq-monogram-face {
+  width: var(--monogram-sm);
+  height: var(--monogram-sm);
+  font-size: var(--type-caption);
+}
+
+.oq-monogram-md .oq-monogram-face {
+  width: var(--monogram-md);
+  height: var(--monogram-md);
+  font-size: var(--type-small);
+}
+
+.oq-monogram-lg .oq-monogram-face {
+  width: var(--monogram-lg);
+  height: var(--monogram-lg);
+  font-size: var(--type-reading);
+}
+
+.oq-monogram-role-intake .oq-monogram-face {
+  background: linear-gradient(135deg, var(--role-intake), var(--role-intake-light));
+}
+
+.oq-monogram-role-planner .oq-monogram-face {
+  background: linear-gradient(135deg, var(--role-planner), var(--role-planner-light));
+}
+
+.oq-monogram-role-writer .oq-monogram-face {
+  background: linear-gradient(135deg, var(--role-writer), var(--role-writer-light));
+}
+
+.oq-monogram-role-reviewer .oq-monogram-face {
+  background: linear-gradient(135deg, var(--role-reviewer), var(--role-reviewer-light));
+}
+
+/* The harness is no agent: it wears the neutral grey, flat. */
+.oq-monogram-role-harness .oq-monogram-face {
+  background: var(--neutral);
+}
+
+.oq-monogram-category-1 .oq-monogram-face {
+  background: var(--category-1);
+}
+
+.oq-monogram-category-2 .oq-monogram-face {
+  background: var(--category-2);
+}
+
+.oq-monogram-category-3 .oq-monogram-face {
+  background: var(--category-3);
+}
+
+.oq-monogram-category-4 .oq-monogram-face {
+  background: var(--category-4);
+}
+
+.oq-monogram-category-5 .oq-monogram-face {
+  background: var(--category-5);
+}
+
+.oq-monogram-category-6 .oq-monogram-face {
+  background: var(--category-6);
+}
+
+.oq-monogram-person .oq-monogram-face {
+  background: var(--text);
+}
+
+.oq-monogram-light {
+  position: absolute;
+  top: calc(-1 * var(--hairline));
+  right: calc(-1 * var(--hairline));
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 var(--stroke) var(--surface);
+}
+
+.oq-monogram-light-ok {
+  background: var(--ok);
+}
+
+.oq-monogram-light-ko {
+  background: var(--ko);
+}
+
+.oq-monogram-light-busy {
+  background: var(--primary);
+}
+
+.oq-monogram-light-waiting {
+  background: var(--warn);
+}

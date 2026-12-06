@@ -1,18 +1,17 @@
+import { Card, Filters, OutcomeBadge } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { CampaignOverview, Execution, ExecutionResult, LaunchRequest, RepositoryTest, Session } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
-import { TechnicalDetails } from "../ui/technical-details.tsx";
+import { SpeakerMark } from "../agent/speaker-mark.tsx";
 import { hrefTo } from "../routing/route.ts";
 import { TestRelaunch, type RelaunchState } from "../tests/test-relaunch.tsx";
-import { Badge } from "../ui/badge.tsx";
-import { Card } from "../ui/card.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
-import { domainsOf, ExecutionResults } from "./execution-results.tsx";
+import { ExecutionResults, repositoryTestsOf } from "./execution-results.tsx";
 import { ExecutionTiles } from "./execution-tiles.tsx";
-import { environmentText, requestOf } from "./execution-text.ts";
+import { environmentText, executionDuration, requestOf } from "./execution-text.ts";
 import { EXECUTION_VIEWS, openingView, shownIn, type ExecutionView } from "./execution-view.ts";
 import { EXECUTIONS_PATH, executionHref } from "./executions-paths.ts";
 import { campaignHref } from "../campaigns/campaigns-paths.ts";
@@ -59,26 +58,55 @@ export function failedPaths(execution: Execution | undefined): readonly string[]
 /** Whether none of the tests the execution ran had run before, against its environment, as far as the instance knows. */
 const isFirst = ({ results }: Execution): boolean => results.length > 0 && results.every(({ previous }) => previous === undefined);
 
-/** Where the execution comes from. */
-function Origin({ execution, sessions }: { readonly execution: Execution; readonly sessions: readonly Session[] }): ReactNode {
+/** What ran the execution, in a line, and where it leads: the session that ran it, or the campaign it was launched for. */
+function originOf(
+  execution: Execution,
+  sessions: readonly Session[],
+): { readonly text: string; readonly link?: { readonly href: string; readonly label: string } } {
+  if (execution.campaignId !== undefined)
+    return { text: t("execution.forCampaign"), link: { href: campaignHref(execution.campaignId), label: t("execution.seeCampaign") } };
+  if (execution.origin === "manual") return { text: t("execution.manual") };
+  if (execution.origin === "schedule") return { text: t("execution.bySchedule") };
+  if (execution.sessionId === undefined) return { text: t("execution.noSession") };
   const request = requestOf(execution, sessions);
+  return {
+    text: request === undefined ? t("execution.bySession") : t("execution.launchedBy", { request }),
+    link: { href: hrefTo(`/agent/sessions/${execution.sessionId}`), label: t("execution.seeSession") },
+  };
+}
+
+/** Where the execution comes from, on a card: what ran it, against which environment, at which version of the tests, whether they ran for the first time, and the way to what ran it. */
+function Origin({
+  execution,
+  sessions,
+  campaigns,
+}: {
+  readonly execution: Execution;
+  readonly sessions: readonly Session[];
+  readonly campaigns: readonly CampaignOverview[];
+}): ReactNode {
+  const { text, link } = originOf(execution, sessions);
+  const where = environmentText(execution, campaigns);
+  const facts = [
+    where === undefined ? undefined : t("executions.environment", { name: where }),
+    execution.commit === undefined ? undefined : t("execution.commit", { commit: execution.commit.slice(0, 7) }),
+    isFirst(execution) ? t("execution.first") : undefined,
+  ].filter((fact) => fact !== undefined);
   return (
-    <div className="grow small muted">
-      {execution.campaignId !== undefined ? (
-        <a href={campaignHref(execution.campaignId)}>{t("execution.forCampaign")}</a>
-      ) : execution.origin === "manual" ? (
-        <div>{t("execution.manual")}</div>
-      ) : execution.origin === "schedule" ? (
-        <div>{t("execution.bySchedule")}</div>
-      ) : execution.sessionId === undefined ? (
-        <div>{t("execution.noSession")}</div>
-      ) : (
-        <div>
-          {request === undefined ? t("execution.bySession") : t("execution.launchedBy", { request })}{" "}
-          <a href={hrefTo(`/agent/sessions/${execution.sessionId}`)}>{t("execution.seeSession")}</a>
-        </div>
-      )}
-    </div>
+    <Card>
+      <div className="exec-origin">
+        {execution.sessionId !== undefined && execution.campaignId === undefined && <SpeakerMark speaker="writer" size="sm" />}
+        <span className="exec-origin-text">
+          <span className="exec-origin-title">{text}</span>
+          {facts.length > 0 && <span className="exec-origin-facts">{facts.join(" · ")}</span>}
+        </span>
+        {link !== undefined && (
+          <a className="exec-origin-link" href={link.href}>
+            {link.label}
+          </a>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -86,21 +114,49 @@ function Origin({ execution, sessions }: { readonly execution: Execution; readon
 const firstOf = (environment: string | undefined, declared: readonly string[]): readonly string[] =>
   declared.toSorted((left, right) => Number(right === environment) - Number(left === environment));
 
-/** The views of the execution, each with how many tests it shows, the one shown marked. */
-function Views({ execution, shown, search }: { readonly execution: Execution; readonly shown: ExecutionView; readonly search: string }): ReactNode {
+/** The views of the execution, each with how many tests it shows, the one shown marked, then the search that narrows them. */
+function Views({
+  execution,
+  shown,
+  search,
+  onSearch,
+}: {
+  readonly execution: Execution;
+  readonly shown: ExecutionView;
+  readonly search: string;
+  readonly onSearch: FormEventHandler<HTMLFormElement> | undefined;
+}): ReactNode {
   return (
-    <nav className="exec-views" aria-label={t("execution.views.label")}>
-      {EXECUTION_VIEWS.map((view) => (
-        <a
-          key={view}
-          className={view === shown ? "chip on" : "chip"}
-          href={executionHref(execution.id, view, search)}
-          aria-current={view === shown ? "page" : undefined}
-        >
-          {t(`execution.views.${view}`)} · {shownIn(execution.results, view).length}
-        </a>
-      ))}
-    </nav>
+    <div className="exec-views">
+      <Filters
+        label={t("execution.views.label")}
+        items={EXECUTION_VIEWS.map((view) => ({
+          label: t(`execution.views.${view}`),
+          count: shownIn(execution.results, view).length,
+          href: executionHref(execution.id, view, search),
+          current: view === shown,
+        }))}
+      />
+      <form className="exec-search" role="search" onSubmit={onSearch}>
+        <input className="oq-input" type="search" name="q" defaultValue={search} aria-label={t("execution.search")} placeholder={t("execution.search")} />
+      </form>
+    </div>
+  );
+}
+
+/** What came of the tests of the execution, in a line under its title: whether one failed, how many ran, and how long they took. */
+function Summary({ execution }: { readonly execution: Execution }): ReactNode {
+  const failures = failuresOf(execution).length;
+  return (
+    <span className="exec-head-meta">
+      {failures > 0 ? (
+        <OutcomeBadge outcome="failed">{t("executions.failures", { count: failures })}</OutcomeBadge>
+      ) : (
+        <OutcomeBadge outcome="passed">{t("executions.sound")}</OutcomeBadge>
+      )}
+      <span>{t("executions.tests", { count: execution.results.length })}</span>
+      <span>{executionDuration(execution)}</span>
+    </span>
   );
 }
 
@@ -125,7 +181,6 @@ export function ExecutionScreen({
   onRelaunch,
 }: ExecutionScreenProps): ReactNode {
   const execution = state.value;
-  const where = execution === undefined ? undefined : environmentText(execution, campaigns);
   const shown = view ?? openingView(execution?.results ?? []);
   // The failures of a campaign are launched from it, so that their execution belongs to it.
   const failures = execution === undefined || execution.campaignId !== undefined ? 0 : failuresOf(execution).length;
@@ -139,6 +194,7 @@ export function ExecutionScreen({
         { label: execution === undefined ? id : dateText(execution.ranAt) },
       ]}
       title={title}
+      {...(execution === undefined ? {} : { hint: <Summary execution={execution} /> })}
       {...(failures === 0
         ? {}
         : {
@@ -157,26 +213,10 @@ export function ExecutionScreen({
         </EmptyState>
       ) : (
         <>
-          <ExecutionTiles execution={execution} />
-          <Card>
-            <div className="row exec-summary">
-              {where !== undefined && <Badge tone="outline">{where}</Badge>}
-              {isFirst(execution) && <span className="small">{t("execution.first")}</span>}
-              <Origin execution={execution} sessions={sessions} />
-            </div>
-          </Card>
-          {execution.results.length > 0 && (
-            <>
-              <Views execution={execution} shown={shown} search={search} />
-              <form className="tests-search" role="search" onSubmit={onSearch}>
-                <input type="search" name="q" defaultValue={search} aria-label={t("execution.search")} placeholder={t("execution.search")} />
-              </form>
-            </>
-          )}
-          <ExecutionResults execution={execution} view={shown} search={search} domainOf={domainsOf(tests)} />
-          <TechnicalDetails>
-            {execution.commit === undefined ? t("execution.noVersion") : t("execution.version", { commit: execution.commit.slice(0, 7) })}
-          </TechnicalDetails>
+          <Origin execution={execution} sessions={sessions} campaigns={campaigns} />
+          <ExecutionTiles execution={execution} shown={shown} search={search} />
+          {execution.results.length > 0 && <Views execution={execution} shown={shown} search={search} onSearch={onSearch} />}
+          <ExecutionResults execution={execution} view={shown} search={search} testOf={repositoryTestsOf(tests)} />
         </>
       )}
     </Page>

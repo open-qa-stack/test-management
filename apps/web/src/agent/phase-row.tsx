@@ -1,14 +1,15 @@
+import { Icon as Glyph } from "@open-qa-stack/ui";
 import type { ReactNode, SyntheticEvent } from "react";
 import { t } from "../i18n/i18n.ts";
 import { Icon } from "../ui/icon.tsx";
 import { opensByItself, type PhaseFamily, type PhaseState, type PhaseView } from "./session-phases.ts";
 
-/** The mark of the state of a phase. */
-export function PhaseMark({ state }: { readonly state: PhaseState }): ReactNode {
+/** The mark of the state of a phase: a tick on the line of the summary, a ticked circle at the head of its row. */
+export function PhaseMark({ state, circled = false }: { readonly state: PhaseState; readonly circled?: boolean }): ReactNode {
   if (state === "current") return <span className="spinner" role="img" aria-label={t("phases.states.current")} />;
   return (
     <span className={`phase-mark ${state}`} role="img" aria-label={t(`phases.states.${state}`)}>
-      <Icon name={state === "done" ? "check" : "pause"} />
+      {state === "done" && circled ? <Glyph name="passed" /> : <Icon name={state === "done" ? "check" : "pause"} />}
     </span>
   );
 }
@@ -19,17 +20,39 @@ export function PhaseMark({ state }: { readonly state: PhaseState }): ReactNode 
  * @param phase - The family of the phase, and the title of its pass.
  * @returns Its title.
  */
-export function phaseTitle(phase: { readonly family: PhaseFamily; readonly title: string }): string {
+export function phaseTitle(phase: { readonly family: PhaseFamily; readonly title: string; readonly parts?: readonly PhaseView[] }): string {
+  if (phase.parts !== undefined) return t("phases.preparation");
   return phase.family === "cartography" ? t("phases.cartography") : phase.title;
 }
 
-/** What came of a phase, in a few words: that it goes on or stopped, the sources the cartography read, the tests a plan wrote. */
+/** The name of a part of the preparation, as its line lists it: `cartographie`. */
+function partName(part: PhaseView): string {
+  const title = phaseTitle(part);
+  return title.charAt(0).toLocaleLowerCase() + title.slice(1);
+}
+
+/**
+ * What came of a phase, in a few words: that it goes on or stopped, what the preparation went through, that the
+ * reception reworded the request once its agent spoke, the sources the cartography read, the tests a plan wrote.
+ */
 function resultOf(phase: PhaseView, sources: number, tally: string | undefined): string | undefined {
   if (phase.state === "current") return t("phases.states.current");
   if (phase.state === "interrupted") return t("phases.states.interrupted");
+  if (phase.parts !== undefined) return phase.parts.map(partName).join(", ");
+  if (phase.family === "reception") return phase.turns.some((turn) => turn.kind === "agent") ? t("phases.reformulated") : undefined;
   if (phase.family === "cartography") return t("facts.sourcesRead", { count: sources });
   if (phase.family === "plan") return phase.written === 0 ? t("phases.noTest") : t("phases.written", { count: phase.written });
   return phase.family === "summary" ? tally : undefined;
+}
+
+/** A time to the minute, as a line of the thread tells it: `23:52` for `23:52:08`. */
+function minuteOf(at: string): string {
+  return at.slice(0, 5);
+}
+
+/** When a phase ran, to the minute: one time for a phase of one step, its start and its end otherwise. */
+function spanOf(phase: PhaseView): string {
+  return phase.from === phase.to ? minuteOf(phase.from) : `${minuteOf(phase.from)} → ${minuteOf(phase.to)}`;
 }
 
 /** What a row of a phase needs. */
@@ -67,12 +90,12 @@ export function PhaseRow({ phase, sources, tally, allOpen, forced, unfolded, onU
   return (
     <details className={`phase ${phase.state}`} open={open} onToggle={toggled}>
       <summary>
-        <PhaseMark state={phase.state} />
+        <PhaseMark state={phase.state} circled />
         <span className="phase-what">
           <b className="phase-title">{phaseTitle(phase)}</b>
           {result !== "" && <span className="phase-result">{result}</span>}
         </span>
-        <span className="phase-at">{phase.from === phase.to ? phase.from : `${phase.from} → ${phase.to}`}</span>
+        <span className="phase-at">{spanOf(phase)}</span>
         <Icon name="chevron" />
       </summary>
       <div className="phase-turns">{children}</div>

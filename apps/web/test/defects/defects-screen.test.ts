@@ -48,20 +48,26 @@ describe("the defects reported from tests that failed", () => {
     const html = screen("#/defects", { value: DEFECTS }, CONTROLS);
     assert.match(
       textOf(html),
-      /Ouvertes 1 À rejouer 1 Fermées 2 Réf\. Titre Sévérité État Test lié Campagne touchée Signalée le Gestes D-3 The premium shows 0 S1 · bloquante à traiter Display the detail of a policy — 26 nov\. 2026, \d\d:00 Marquer corrigée Fermer$/,
+      /rejouer\. Ouvertes 1 À rejouer 1 Fermées 2 Réf\. Titre · test lié Sévérité État Signalée le Gestes D-3 The premium shows 0 Display the detail of a policy S1 · bloquante à traiter 26 nov\. Marquer corrigée Fermer$/,
     );
     assert.ok(linksOf(html).includes("#/tests/view?path=apps%2Fpolicy-management%2Ftests%2Fpolicies%2Fpolicy-detail%2Fpolicy-detail.spec.ts"));
     assert.match(
       textOf(screen("#/defects?view=to_replay", { value: DEFECTS }, CONTROLS)),
-      /D-2 The dates are swapped S3 · mineure corrigée · à rejouer .* Fermer Rouvrir$/,
+      /D-2 The dates are swapped .* S3 · mineure corrigée · à rejouer .* Fermer Rouvrir$/,
     );
     assert.match(
       textOf(screen("#/defects?view=closed", { value: DEFECTS }, CONTROLS)),
-      /D-1 The name is cut S4 · cosmétique corrigée · rejouée au vert .* Fermer Rouvrir D-0 A typo S2 · majeure fermée .* Rouvrir$/,
+      /D-1 The name is cut .* S4 · cosmétique corrigée · rejouée au vert .* Fermer Rouvrir D-0 A typo .* S2 · majeure fermée .* Rouvrir$/,
     );
     // Without what makes them, or while one is under way, the gestures wait; a refusal says why.
-    assert.match(screen("#/defects"), /<button type="button" class="btn sm" disabled="">Marquer corrigée<\/button>/);
-    assert.match(screen("#/defects", { value: DEFECTS }, { ...CONTROLS, pending: "D-3" }), /<button type="button" class="btn sm" disabled="">Fermer<\/button>/);
+    assert.match(
+      screen("#/defects"),
+      /<button class="oq-button oq-button-secondary oq-button-sm" type="button" disabled=""><span class="oq-button-label">Marquer corrigée<\/span><\/button>/,
+    );
+    assert.match(
+      screen("#/defects", { value: DEFECTS }, { ...CONTROLS, pending: "D-3" }),
+      /<button class="oq-button oq-button-secondary oq-button-sm" type="button" disabled=""><span class="oq-button-label">Fermer<\/span><\/button>/,
+    );
     assert.match(
       textOf(screen("#/defects", { value: DEFECTS }, { ...CONTROLS, refusal: "L’instance ne garde plus cette anomalie." })),
       /rejouer\. L’instance ne garde plus cette anomalie\. Ouvertes/,
@@ -75,30 +81,43 @@ describe("the defects reported from tests that failed", () => {
       { id: "c2", name: "Nightly" },
     ];
     const html = screen("#/defects", { value: { ...DEFECTS, items: [{ ...first!, blocks }, ...others] } }, CONTROLS);
-    assert.match(textOf(html), /Display the detail of a policy Release 4\.2 · empêche de passer , Nightly · empêche de passer 26 nov/);
+    assert.match(textOf(html), /Display the detail of a policy Release 4\.2 · empêche de passer Nightly · empêche de passer S1 · bloquante à traiter 26 nov/);
     assert.ok(
       ["#/campaigns/view?id=c1", "#/campaigns/view?id=c2"].every((link) => linksOf(html).includes(link)),
       linksOf(html).join(" "),
     );
   });
 
-  it("say when a view holds none", () => {
+  it("say when a view holds none, as tabs over a card until a defect is reported, as filters over it then", () => {
     const none = { items: [], counts: { open: 0, toReplay: 0, closed: 0 } };
-    assert.match(textOf(screen("#/defects", { value: none })), /Aucune anomalie ouverte Une anomalie se signale depuis la fiche d’un test en échec\.$/);
+    const html = screen("#/defects", { value: none });
+    assert.match(
+      textOf(html),
+      /rejouer\. Ouvertes 0 À rejouer 0 Fermées 0 Aucune anomalie ouverte Une anomalie se signale depuis un test en échec, quand l’analyse montre que l’application est en cause\.$/,
+    );
+    assert.match(html, /<nav class="oq-tabs" aria-label="Vues des anomalies"><a class="oq-tab" href="#\/defects" aria-current="page">/);
+    assert.match(
+      screen("#/defects?view=closed", { value: { ...DEFECTS, items: DEFECTS.items.slice(0, 1) } }),
+      /<nav class="oq-filters" aria-label="Vues des anomalies">/,
+    );
     assert.match(textOf(screen("#/defects?view=to_replay", { value: none })), /Rien à rejouer /);
     assert.match(textOf(screen("#/defects?view=closed", { value: none })), /Aucune anomalie fermée /);
   });
 
-  it("lead from the open view without a defect to the tests that failed, as of the latest execution", () => {
+  it("lead from the open view without a defect to the tests that failed, as of the latest execution, and tell them over the defects once there are some", () => {
     const none = { items: [], counts: { open: 0, toReplay: 0, closed: 0 } };
     const failing = { count: 12, ranAt: "2026-11-27T19:42:00.000Z" };
     const html = screen("#/defects", { value: none }, CONTROLS, failing);
     assert.match(
       textOf(html),
-      /Aucune anomalie ouverte Une anomalie se signale depuis la fiche d’un test en échec\. 12 tests ont échoué, depuis l’exécution du 27 nov\. 2026, 19:42\. Voir les 12 tests échoués$/,
+      /Aucune anomalie ouverte, mais 12 tests ont échoué Depuis l’exécution du 27 nov\.(?: 2026)? à 19:42\. Une anomalie se signale depuis un test en échec, quand l’analyse montre que l’application est en cause\. Voir les 12 tests échoués$/,
     );
+    assert.match(html, /oq-mark-failing/);
     assert.deepEqual(linksOf(html).at(-1), "#/tests?outcome=failed");
-    assert.match(textOf(screen("#/defects", { value: none }, CONTROLS, { ...failing, count: 1 })), /Un test a échoué, .* Voir le test échoué$/);
+    assert.match(textOf(screen("#/defects", { value: none }, CONTROLS, { ...failing, count: 1 })), /mais un test a échoué .* Voir le test échoué$/);
+    const told = screen("#/defects", { value: DEFECTS }, CONTROLS, failing);
+    assert.match(textOf(told), /rejouer\. 12 tests ont échoué, depuis l’exécution du 27 nov\.(?: 2026)? à 19:42\. Voir les 12 tests échoués Ouvertes 1 /);
+    assert.match(told, /<div class="oq-notice oq-notice-ko" role="alert"><span class="oq-outcome-icon oq-outcome-icon-failed" aria-hidden="true">/);
     // The other views say nothing of the tests that failed.
     assert.doesNotMatch(textOf(screen("#/defects?view=closed", { value: none }, CONTROLS, failing)), /échoué/);
   });

@@ -8,30 +8,34 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "playwright-core";
 
 const APP = new URL("../", import.meta.url);
+/** The tokens of the design system the console draws with: its primitives, then the semantic names the console reads. */
+const PRIMITIVES = new URL("../../../packages/ui/src/foundations/tokens/primitives.css", import.meta.url);
+const SEMANTIC = new URL("../../../packages/ui/src/foundations/tokens/semantic.css", import.meta.url);
+/** A file of the console the scan of the colours leaves out: the tokens, were the console to hold its own again. */
 const TOKENS = "src/tokens.css";
 
 /** The reference tokens of the design, by name, with their values: its colours, then its geometry — the scale of its spacing, its radii, its type — as a phone needs it. */
 const REFERENCE_TOKENS = {
-  "--sheet": "#f6f7fa",
+  "--sheet": "#f5f4f1",
   "--surface": "#fff",
-  "--line": "#e3e6eb",
-  "--line-soft": "#eef0f3",
-  "--text": "#1a1d23",
-  "--text-2": "#4b5563",
-  "--text-3": "#6b7280",
+  "--line": "#e6e3dc",
+  "--line-soft": "#efede8",
+  "--text": "#1b1a17",
+  "--text-2": "#47443d",
+  "--text-3": "#6b675e",
   "--primary": "#2458d6",
   "--primary-soft": "#eef2fb",
   "--primary-line": "#c9d6f5",
-  "--ok": "#147a3a",
-  "--ok-soft": "#e4f5ea",
-  "--ko": "#b91c1c",
-  "--ko-soft": "#fde8e8",
+  "--ok": "#15803d",
+  "--ok-soft": "#ecfdf3",
+  "--ko": "#c0262d",
+  "--ko-soft": "#fef2f2",
   "--warn": "#8a5a12",
   "--warn-soft": "#fdf0dc",
   "--ai": "#6d28d9",
   "--ai-soft": "#f1ecfd",
-  "--neutral": "#5b6472",
-  "--neutral-soft": "#eef0f3",
+  "--neutral": "#5f5b52",
+  "--neutral-soft": "#efede8",
   "--brand-navy": "#16357f",
   "--brand-violet": "#5b3fd6",
   "--brand-teal": "#0f766e",
@@ -62,7 +66,7 @@ const REFERENCE_TOKENS = {
   "--keyline": "calc(var(--picture) + var(--space-3))",
   "--sidebar": "248px",
   "--column": "848px",
-  "--column-narrow": "768px",
+  "--column-narrow": "760px",
   "--drawer": "clamp(420px, 38vw, 560px)",
   "--measure": "64ch",
   "--measure-wide": "96ch",
@@ -72,19 +76,20 @@ const REFERENCE_TOKENS = {
   "--radius-panel": "16px",
   "--radius-pill": "999px",
   "--type-caption": "11px",
-  "--type-small": "12px",
-  "--type-body": "14px",
-  "--type-reading": "16px",
+  "--type-small": "12.5px",
+  "--type-body": "13.5px",
+  "--type-reading": "15px",
+  "--type-field": "16px",
   "--type-heading": "18px",
-  "--type-title": "22px",
-  "--type-display": "28px",
+  "--type-title": "24px",
+  "--type-display": "26px",
   "--leading-caption": "16px",
   "--leading-small": "16px",
   "--leading-body": "20px",
   "--leading-reading": "24px",
   "--leading-heading": "24px",
-  "--leading-title": "28px",
-  "--leading-display": "36px",
+  "--leading-title": "30px",
+  "--leading-display": "32px",
   "--weight-regular": "400",
   "--weight-medium": "500",
   "--weight-strong": "600",
@@ -95,12 +100,12 @@ const REFERENCE_TOKENS = {
 /** The colours of the design beyond the reference tokens: hover states, faint backgrounds, borders, the lights of the mark, rings and shadows. */
 const SECONDARY_COLOURS = [
   "#1a44ad",
-  "#fafbfc",
-  "#d6dae1",
+  "#fafaf8",
+  "#eeece6",
+  "#d8d4cb",
   "#f3dfb8",
   "#dfe6f7",
   "#fff5f5",
-  "#f1b8b8",
   "#f4f7fe",
   "#7c5cf2",
   "#1fc7b6",
@@ -127,10 +132,17 @@ function declarations(css: string): [property: string, value: string][] {
   return [...css.matchAll(/(--[\w-]+|[a-z-]+)\s*:\s*([^;{}]+)(?=[;}])/g)].map((m) => [m[1]!, m[2]!.trim()]);
 }
 
-function rootDeclarations(): Map<string, string> {
-  const root = /:root\s*\{([^}]*)\}/.exec(read(TOKENS));
-  assert.ok(root, `${TOKENS} declares :root`);
+/** The declarations of the first block `:root` of a sheet. */
+function rootOf(sheet: URL): Map<string, string> {
+  const root = /:root\s*\{([^}]*)\}/.exec(readFileSync(sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""));
+  assert.ok(root, `${sheet.pathname} declares :root`);
   return new Map(declarations(root[1]!));
+}
+
+/** The semantic tokens at the root, each that reads a primitive alone given the value of that primitive. */
+function rootDeclarations(): Map<string, string> {
+  const primitives = rootOf(PRIMITIVES);
+  return new Map([...rootOf(SEMANTIC)].map(([name, value]) => [name, primitives.get(/^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? "") ?? value]));
 }
 
 function literalColours(text: string): string[] {

@@ -1,12 +1,12 @@
+import { Button, Card, EmptyState as Empty, Filters, Notice, OutcomeIcon, Status, Tabs, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { defectMovesFrom, type DefectList, type DefectStage, type DefectStatus, type ListedDefect } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
-import { dateText } from "../i18n/formats.ts";
+import { dateText, dayText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { testHref } from "../tests/tests-paths.ts";
 import { testsHref } from "../tests/tests-screen.tsx";
 import { campaignHref } from "../campaigns/campaigns-paths.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
 import { DEFECT_VIEWS, defectsHref, type DefectView } from "./defects-paths.ts";
@@ -15,10 +15,10 @@ import { DEFECT_VIEWS, defectsHref, type DefectView } from "./defects-paths.ts";
 const IN_VIEW: Readonly<Record<DefectView, readonly DefectStage[]>> = { open: ["open"], to_replay: ["to_replay"], closed: ["replayed", "closed"] };
 
 /** The tone of the badge of each stage. */
-const STAGE_TONES: Readonly<Record<DefectStage, BadgeTone>> = { open: "ko", to_replay: "warn", replayed: "ok", closed: "neutral" };
+const STAGE_TONES: Readonly<Record<DefectStage, StatusTone>> = { open: "ko", to_replay: "warn", replayed: "ok", closed: "neutral" };
 
 /** The tone of the badge of each severity: the more serious, the louder. */
-const SEVERITY_TONES = { S1: "ko", S2: "warn", S3: "info", S4: "neutral" } as const;
+export const SEVERITY_TONES = { S1: "ko", S2: "warn", S3: "info", S4: "neutral" } as const;
 
 /** What the person does of a defect, which a static rendering of the screen has none of. */
 export interface DefectsControls {
@@ -47,65 +47,67 @@ export interface FailingTests {
   readonly ranAt: string;
 }
 
-/** What a view says when it holds no defect; the open one leads to the tests that failed, which a defect is reported from. */
+/** What a view says when it holds no defect, in a card; the open one says how many tests failed, which a defect is reported from, and leads to them. */
 function NoDefect({ view, failing }: { readonly view: DefectView; readonly failing: FailingTests | undefined }): ReactNode {
-  const leads = view === "open" && failing !== undefined;
+  if (view !== "open" || failing === undefined)
+    return (
+      <Card>
+        <Empty title={t(`defects.empty.${view}`)}>{t(`defects.emptyNote.${view}`)}</Empty>
+      </Card>
+    );
   return (
-    <div className="card defects-empty">
-      <h2>{t(`defects.empty.${view}`)}</h2>
-      <p>
-        {t(`defects.emptyNote.${view}`)}
-        {leads && <> {t("defects.failing", { count: failing.count, date: dateText(failing.ranAt) })}</>}
-      </p>
-      {leads && (
-        <a className="btn primary" href={testsHref({ outcome: "failed" })}>
-          {t("defects.seeFailing", { count: failing.count })}
-        </a>
-      )}
-    </div>
+    <Card>
+      <Empty
+        state="failing"
+        title={t("defects.emptyFailing", { count: failing.count })}
+        actions={
+          <Button variant="primary" href={testsHref({ outcome: "failed" })}>
+            {t("defects.seeFailing", { count: failing.count })}
+          </Button>
+        }
+      >
+        {t("defects.since", { date: dateText(failing.ranAt) })} {t("defects.emptyNote.open")}
+      </Empty>
+    </Card>
   );
 }
 
 /**
- * A defect of the table: its reference, its title, its severity, where it stands, its test, the campaigns it keeps from
- * passing, when it was reported, and what can be done of it.
+ * A defect of the table: its reference, its title over its test and the campaigns it keeps from passing, its
+ * severity, where it stands, the day it was reported, and what can be done of it.
  */
 function Row({ defect, controls }: { readonly defect: ListedDefect; readonly controls: DefectsControls | undefined }): ReactNode {
   return (
     <tr>
-      <td className="mono">{defect.id}</td>
-      <td>{defect.title}</td>
+      <td className="defects-reference">{defect.id}</td>
       <td>
-        <Badge tone={SEVERITY_TONES[defect.severity]}>{t(`defects.severities.${defect.severity}`)}</Badge>
+        <span className="defects-title">{defect.title}</span>
+        <a className="defects-test" href={testHref(defect.test.path)}>
+          {defect.test.title}
+        </a>
+        {defect.blocks?.map(({ id, name }) => (
+          <a key={id} className="defects-test" href={campaignHref(id)}>
+            {name} · {t("defects.blocks")}
+          </a>
+        ))}
       </td>
       <td>
-        <Badge tone={STAGE_TONES[defect.stage]}>{t(`defects.stages.${defect.stage}`)}</Badge>
+        <Status tone={SEVERITY_TONES[defect.severity]}>{t(`defects.severities.${defect.severity}`)}</Status>
       </td>
       <td>
-        <a href={testHref(defect.test.path)}>{defect.test.title}</a>
+        <Status tone={STAGE_TONES[defect.stage]}>{t(`defects.stages.${defect.stage}`)}</Status>
       </td>
-      <td>
-        {defect.blocks === undefined
-          ? "—"
-          : defect.blocks.map(({ id, name }, rank) => (
-              <span key={id}>
-                {rank > 0 && ", "}
-                <a href={campaignHref(id)}>{name}</a> · {t("defects.blocks")}
-              </span>
-            ))}
-      </td>
-      <td className="small muted">{dateText(defect.openedAt)}</td>
+      <td className="defects-opened">{dayText(defect.openedAt)}</td>
       <td className="defects-gestures">
         {defectMovesFrom(defect.status).map((status) => (
-          <button
+          <Button
             key={status}
-            type="button"
-            className="btn sm"
+            size="sm"
             disabled={controls === undefined || controls.pending !== undefined}
             onClick={() => controls?.change(defect.id, status)}
           >
             {t(`defects.gestures.${status}`)}
-          </button>
+          </Button>
         ))}
       </td>
     </tr>
@@ -115,7 +117,8 @@ function Row({ defect, controls }: { readonly defect: ListedDefect; readonly con
 /**
  * The screen of the defects reported from tests that failed, kept by the instance: those to deal with, those fixed whose
  * test is to run again, and those closed or whose test passed since, each view with how many it holds, as the address
- * keeps it. A defect is reported from the card of a test that failed.
+ * keeps it. Until a defect is reported, the views are tabs over a card that says what to do; then a notice tells the
+ * tests that failed, over filters and the table. A defect is reported from the card of a test that failed.
  *
  * @param props - The name of the project, the view, what the instance told, and what the gestures do.
  * @returns The screen.
@@ -134,33 +137,36 @@ export function DefectsScreen({ project, view, defects, controls, failing }: Def
   const { items, counts } = defects.value;
   const shown = items.filter(({ stage }) => IN_VIEW[view].includes(stage));
   const counted: Readonly<Record<DefectView, number>> = { open: counts.open, to_replay: counts.toReplay, closed: counts.closed };
+  const views = DEFECT_VIEWS.map((known) => ({ label: t(`defects.view.${known}`), count: counted[known], href: defectsHref(known), current: known === view }));
+  const none = items.length === 0;
   return (
-    <Page crumbs={crumbs} title={title} hint={t("defects.lead")}>
-      {(defects.unread ?? controls?.refusal) !== undefined && (
-        <p className="defects-unread small" role="alert">
-          {controls?.refusal ?? defects.unread}
-        </p>
+    <Page crumbs={crumbs} title={title} hint={t("defects.lead")} {...(none ? { entity: <Tabs label={t("defects.views")} items={views} /> } : {})}>
+      {(defects.unread ?? controls?.refusal) !== undefined && <Notice tone="ko">{controls?.refusal ?? defects.unread}</Notice>}
+      {!none && failing !== undefined && (
+        <Notice
+          tone="ko"
+          leading={<OutcomeIcon outcome="failed" />}
+          action={
+            <a className="defects-failing" href={testsHref({ outcome: "failed" })}>
+              {t("defects.seeFailing", { count: failing.count })}
+            </a>
+          }
+        >
+          {t("defects.failing", { count: failing.count, date: dateText(failing.ranAt) })}
+        </Notice>
       )}
-      <nav className="defects-views" aria-label={t("defects.views")}>
-        {DEFECT_VIEWS.map((known) => (
-          <a key={known} className={known === view ? "chip on" : "chip"} href={defectsHref(known)} aria-current={known === view ? "page" : undefined}>
-            {t(`defects.view.${known}`)} <span className="muted">{counted[known]}</span>
-          </a>
-        ))}
-      </nav>
+      {!none && <Filters label={t("defects.views")} items={views} />}
       {shown.length === 0 ? (
-        <NoDefect view={view} failing={failing} />
+        <NoDefect view={view} failing={none ? failing : undefined} />
       ) : (
-        <div className="card defects-table">
-          <table>
+        <Card padding="none">
+          <table className="defects-table">
             <thead>
               <tr>
                 <th scope="col">{t("defects.columns.reference")}</th>
                 <th scope="col">{t("defects.columns.title")}</th>
                 <th scope="col">{t("defects.columns.severity")}</th>
                 <th scope="col">{t("defects.columns.stage")}</th>
-                <th scope="col">{t("defects.columns.test")}</th>
-                <th scope="col">{t("defects.columns.campaign")}</th>
                 <th scope="col">{t("defects.columns.opened")}</th>
                 <th scope="col">
                   <span className="sr-only">{t("defects.columns.gestures")}</span>
@@ -173,7 +179,7 @@ export function DefectsScreen({ project, view, defects, controls, failing }: Def
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
     </Page>
   );

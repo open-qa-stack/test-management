@@ -1,8 +1,8 @@
+import { Status } from "@open-qa-stack/ui";
 import { useContext, type ReactNode } from "react";
 import type { CharterRuleView, OqasConfig } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
 import { withPanel, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { SidePanel } from "../ui/side-panel.tsx";
@@ -167,9 +167,9 @@ export function CharterCard({ charter, rules, route, footer }: CharterCardProps)
           statement={rule.statement}
           badge={
             disabled.has(rule.id) ? (
-              <Badge tone="warn">{t("configuration.charter.disabled")}</Badge>
+              <Status tone="warn">{t("configuration.charter.disabled")}</Status>
             ) : (
-              <Badge tone="ok">{t("configuration.charter.applied")}</Badge>
+              <Status tone="ok">{t("configuration.charter.applied")}</Status>
             )
           }
         />
@@ -181,7 +181,7 @@ export function CharterCard({ charter, rules, route, footer }: CharterCardProps)
           panel={`added-rule:${at}`}
           id={rule.id === "" ? t("configuration.charter.newRule") : rule.id}
           statement={rule.statement}
-          badge={<Badge tone="info">{t("configuration.charter.team")}</Badge>}
+          badge={<Status tone="info">{t("configuration.charter.team")}</Status>}
         />
       ))}
       <div className="config-actions">

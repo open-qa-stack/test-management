@@ -70,7 +70,8 @@
                   "@open-qa-stack/domain"
                 ]
               },
-              "@open-qa-stack/web": { "directory": "apps/web", "dependsOn": ["@open-qa-stack/domain"] }
+              "@open-qa-stack/ui": { "directory": "packages/ui", "dependsOn": [], "external": ["react", "react/jsx-runtime"] },
+              "@open-qa-stack/web": { "directory": "apps/web", "dependsOn": ["@open-qa-stack/domain", "@open-qa-stack/ui"] }
             }
           }
         ]

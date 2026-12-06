@@ -43,25 +43,32 @@ const html = (changes: Partial<ComposerProps> = {}): string => render(createElem
 const event = (value: string, checked = false) => ({ currentTarget: { value, checked } }) as unknown as ChangeEvent<HTMLInputElement & HTMLSelectElement>;
 
 describe("the composition of a planned campaign", () => {
-  it("lists the tests of the repository, each ticked when it is chosen, with its level, domain and applications by their names, and how many are chosen", () => {
+  it("lists the tests of the repository, each ticked when it is chosen, with its domain and feature, its level and its applications by their names, and how many are chosen", () => {
     nameApplications([{ id: "a", name: "Shop" }]);
     const text = textOf(html());
     nameApplications([]);
     assert.match(
       text,
-      /^Tests de la campagne 1 choisis sur 2 Filtrer par mots Niveau tous Vérification rapide Domaine tous home Application tous Shop Tag tous @level-smoke Seulement la sélection 2 tests affichés/,
+      /^Tests de la campagne Ils restent modifiables jusqu’à ce que vous les figiez 1 choisi sur 2 Niveau : tous Niveau : Vérification rapide Domaine : tous Domaine : home Application : toutes Application : Shop Tag : tous Tag : @level-smoke Seulement la sélection Cocher les 2 affichés /,
     );
-    assert.match(text, /Open the home Vérification rapide home Shop Place an order Shop Sélection enregistrée\. Enregistrer la sélection \(1 test\)$/);
-    assert.match(html(), /<label class="row campaign-composer-test ticked"><input type="checkbox" checked=""\/>/);
+    assert.match(text, /Open the home home Vérification rapide Shop Place an order Shop Sélection enregistrée\. Enregistrer la sélection \(1 test\)$/);
+    assert.match(html(), /<label class="campaign-pick ticked"><input type="checkbox" checked=""\/>/);
+    assert.match(html(), /<input class="oq-input campaign-composer-words" type="search" aria-label="Filtrer par mots"/);
+    // Once every test shown is ticked, the same button unticks them.
+    assert.match(textOf(html({ chosen: new Set([testKey(HOME), testKey(ORDER)]) })), / Décocher les 2 affichés /);
   });
 
-  it("says the choice changed until it is kept, and that it is being kept", () => {
+  it("says the choice changed until it is kept, and that it is being kept, beside what fixes the tests", () => {
     assert.match(textOf(html({ changed: true })), /Sélection modifiée, pas encore enregistrée\. Enregistrer la sélection/);
-    assert.match(html({ changed: true, saving: true }), /disabled="">Enregistrement…<\/button>/);
+    assert.match(html({ changed: true, saving: true }), /disabled=""><span class="oq-button-label">Enregistrement…<\/span><\/button>/);
+    assert.match(
+      html({ fix: "Figer" }),
+      /<span class="oq-selection-actions"><button[^>]*><span class="oq-button-label">Enregistrer la sélection \(1 test\)<\/span><\/button>Figer<\/span>/,
+    );
   });
 
   it("says no test matches the filters, the repository holds none, or it reads them", () => {
-    assert.match(textOf(html({ filter: { ...EVERY_TEST, words: "nothing" } })), /0 test affiché .* Aucun test ne correspond à ces filtres\./);
+    assert.match(textOf(html({ filter: { ...EVERY_TEST, words: "nothing" } })), / Aucun test ne correspond à ces filtres\. /);
     assert.match(textOf(html({ tests: { value: [] } })), /^Aucun test dans le dépôt/);
     assert.match(textOf(html({ tests: {} })), /^Lecture des tests du dépôt Ils apparaissent/);
     assert.match(textOf(html({ tests: { unread: "Down." } })), /Down\.$/);
@@ -75,8 +82,8 @@ describe("the composition of a planned campaign", () => {
     const selects = elementsOf(node, "select");
     for (const [rank, select] of selects.entries()) (select["onChange"] as (event: unknown) => void)(event(rank === 0 ? "smoke" : ""));
     const boxes = elementsOf(node, "input").filter((input) => input["type"] === "checkbox");
-    (boxes[0]!["onChange"] as (event: unknown) => void)(event("", true));
-    (boxes[1]!["onChange"] as (event: unknown) => void)(event("", false));
+    (boxes[0]!["onChange"] as (event: unknown) => void)(event("", false));
+    // The filter of the choice, then the button that ticks those shown, then the one that keeps the choice.
     for (const button of elementsOf(node, "button")) (button["onClick"] as () => void)();
     const filters = told.filter((said) => (said as unknown[])[0] === "filter").map((said) => (said as [string, CompositionFilter])[1]);
     assert.deepEqual(filters, [
@@ -89,7 +96,7 @@ describe("the composition of a planned campaign", () => {
     ]);
     assert.deepEqual(
       told.filter((said) => (said as unknown[])[0] !== "filter"),
-      [["tick", [testKey(HOME)], false], ["tick", [testKey(HOME), testKey(ORDER)], true], ["tick", [testKey(HOME), testKey(ORDER)], false], ["save"]],
+      [["tick", [testKey(HOME)], false], ["tick", [testKey(HOME), testKey(ORDER)], true], ["save"]],
     );
   });
 });

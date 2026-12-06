@@ -1,7 +1,7 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { VerdictStep } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
-import { Badge } from "../ui/badge.tsx";
 import type { ShownStep } from "./playback.ts";
 import { harnessText } from "./harness-words.ts";
 import { SpeakerMark } from "./speaker-mark.tsx";
@@ -33,9 +33,9 @@ export function RefusalGroup({ items, unfolded, onUnfold }: RefusalGroupProps): 
     <details className="refusals">
       <summary>
         <SpeakerMark speaker="harness" size="sm" />
-        <Badge tone="ko">
+        <Status tone="ko">
           {steps.length > 1 ? t("thread.refusals", { count: steps.length }) : t(first.code === undefined ? "verdict.error" : "verdict.refused")}
-        </Badge>
+        </Status>
         {first.code !== undefined && <span className="verdict-code">{first.code}</span>}
         <span className="refusals-what">{what}</span>
         {scenarios.length > 0 && <span className="refusals-scenarios">{scenarios.join(", ")}</span>}

@@ -57,28 +57,12 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap);
-  color: var(--brand-navy);
+  color: var(--text);
   font-size: var(--type-reading);
   font-weight: var(--weight-strong);
   line-height: var(--leading-reading);
   text-decoration: none;
   white-space: nowrap;
-}
-
-/* The mark: a rounded square of deep blue under its lights, and a white tick. */
-.brand i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-control);
-  background:
-    radial-gradient(circle at 95% 8%, var(--mark-violet), transparent 65%), radial-gradient(circle at 12% 98%, var(--mark-teal), transparent 60%),
-    radial-gradient(circle at 85% 100%, var(--mark-cyan), transparent 45%), var(--brand-navy);
-  color: var(--on-brand);
-  font-size: var(--type-small);
-  font-style: normal;
 }
 
 /* In the bar of a phone the mark alone stands for the console, which its name names to a screen reader: the bar keeps the room. */
@@ -88,7 +72,7 @@
   min-width: var(--tap);
 }
 
-.top .brand span {
+.top .brand > span:not(.oq-mark) {
   position: absolute;
   width: var(--hairline);
   height: var(--hairline);
@@ -109,50 +93,70 @@
   white-space: nowrap;
 }
 
-/* The help lists the keys of each shortcut beside what it does, under the part of the console it is for. */
+/* The help lists what each shortcut does beside its keys, under the part of the console it is for: in a dialog at the
+   centre, two columns of groups from a tablet. */
+.shortcuts-group {
+  break-inside: avoid;
+}
+
 .shortcuts-group + .shortcuts-group {
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .shortcuts-group h3 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--type-reading);
+  margin: 0 0 var(--space-1);
+  color: var(--text-3);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-caption);
+  text-transform: uppercase;
 }
 
 .shortcuts {
   display: grid;
-  gap: var(--space-2);
   margin: 0;
 }
 
 .shortcut {
-  display: grid;
-  grid-template-columns: minmax(7rem, auto) 1fr;
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
-  align-items: baseline;
+  min-height: calc(var(--space-6) + var(--space-1-5));
 }
 
 .shortcut dt {
   display: flex;
+  flex: none;
+  order: 1;
   gap: var(--space-1);
 }
 
 .shortcut dd {
+  flex: 1;
+  min-width: 0;
   margin: 0;
 }
 
-.shortcut kbd {
-  min-width: 1.75em;
-  padding: 0 var(--space-1);
-  border: var(--hairline) solid var(--field-line);
-  border-radius: var(--radius-control);
-  background: var(--neutral-soft);
-  font-family: inherit;
-  font-size: var(--type-small);
-  text-align: center;
+@media (min-width: 720px) {
+  .side-panel.centred:has(.shortcuts-group) {
+    top: calc(var(--space-12) * 4);
+    width: min(calc(var(--column-narrow) - 2 * var(--space-12) - var(--space-6)), calc(100vw - 2 * var(--gutter)));
+  }
+
+  .side-panel.centred:has(.shortcuts-group) .side-panel-head {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  }
+
+  .side-panel-body:has(> .shortcuts-group) {
+    display: block;
+    padding: var(--space-5);
+    column-count: 2;
+    column-gap: var(--space-6);
+  }
 }
 
-/* The button that folds the menu, beside the mark: the menu it folds exists only from a tablet. */
+/* The button that folds the menu, at its foot beside the help: the menu it folds exists only from a tablet. */
 .menu-toggle {
   flex: none;
   display: inline-flex;
@@ -183,30 +187,108 @@
   min-width: 0;
 }
 
-/* The mark heads the menu, beside the button that folds it; the help of the shortcuts stands at its foot. */
+/* The mark heads the menu over the name of the project; the help of the shortcuts and the button that folds the menu stand at its foot. */
 .side-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
   min-height: var(--bar);
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: var(--space-3-5) var(--space-3) var(--space-2);
 }
 
-/* The name of the console gives way before the button that folds the menu, which a finger still presses whole. */
-.side-head .brand {
+/* The project, under the mark of its agents: its name, and in words what the agents are at. */
+.side-project {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
+  min-height: max(var(--tap), var(--space-8) + var(--space-2));
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.side-project-text {
+  flex: 1;
+}
+
+/* The two arrows at its end, as the board draws them. */
+.side-project-sort {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+}
+
+.side-project:hover {
+  background: var(--neutral-soft);
+  color: var(--text);
+}
+
+.side-project-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.side-head .brand span {
+.side-project-text b,
+.side-project-text small {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-project-text small {
+  color: var(--text-3);
+  font-size: var(--type-small);
+  line-height: var(--leading-small);
+}
+
+.side-project-text small.busy {
+  color: var(--primary);
 }
 
 .side-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-top: auto;
   padding: var(--space-2);
   border-top: var(--hairline) solid var(--line);
+}
+
+.side-foot .side-help {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-foot svg {
+  flex: none;
+}
+
+.side-help .oq-kbd,
+.side-search .oq-kbd {
+  margin-left: auto;
+}
+
+/* The way to the palette, under the project: a field to press, which searches a screen or asks the agents. */
+.side-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--space-8));
+  margin: var(--space-2) var(--space-2) 0;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--elevation-rest);
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.side-search:hover {
+  color: var(--text);
 }
 
 /* The navigation lists its entries under the heading of their group, each named in full, the project over them. */
@@ -220,7 +302,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: calc(var(--space-8) + var(--space-3));
+  min-height: max(var(--tap), var(--space-8));
   padding: 0 var(--space-3);
   font-size: var(--type-body);
   border-radius: var(--radius-control);
@@ -239,75 +321,22 @@
   background: var(--neutral-soft);
 }
 
+/* The entry the console is under stands on a white card, lifted off the frame. */
 .nav a.on {
-  background: var(--primary-soft);
-  color: var(--brand-navy);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+  color: var(--text);
   font-weight: var(--weight-strong);
 }
 
-/* How many things wait behind an entry: a pill at its end, in the tone of what it counts. */
-.nav-count {
+.nav a .oq-count {
   margin-left: auto;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
-  line-height: var(--leading-caption);
-}
-
-.nav-count.ai {
-  background: var(--ai-soft);
-  color: var(--ai);
-}
-
-.nav-count.ko {
-  background: var(--ko-soft);
-  color: var(--ko);
 }
 
 .nav svg {
   flex: none;
-}
-
-/* The project: a row of the sidebar, whose picture takes the radius its padding leaves. */
-.proj {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-soft);
-}
-
-.proj b {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.proj small {
-  display: block;
-  color: var(--text-3);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-caption);
-}
-
-.proj-avatar {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-inner);
-  background: var(--brand-navy);
-  color: var(--on-brand);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
 }
 
 /* The heading of a group stands apart from the group before, and close to its own entries. */
@@ -356,16 +385,15 @@
   display: inline-flex;
 }
 
-.tab-icon .nav-count {
+.tab-icon .oq-count {
   position: absolute;
   top: calc(-1 * var(--space-2));
   left: var(--space-3);
-  margin: 0;
-  background: var(--ai);
+  background: var(--primary);
   color: var(--on-brand);
 }
 
-.tab-icon .nav-count.ko {
+.tab-icon .oq-count-ko {
   background: var(--ko);
 }
 
@@ -376,10 +404,18 @@
   white-space: nowrap;
 }
 
+/* The tab of the screen in view reads in ink, in bold: no tint, as a phone marks its own. */
 .tabs a.on {
-  background: var(--primary-soft);
-  color: var(--brand-navy);
+  color: var(--text);
   font-weight: var(--weight-strong);
+}
+
+/* On a phone the bar of a selection takes the width of the page, over the tabs, which stay at the bottom of the screen. */
+@media (max-width: 719.98px) {
+  .shell:has(> .tabs) .oq-selection-bar {
+    bottom: calc(var(--bar) + var(--space-4));
+    width: 100%;
+  }
 }
 
 .shell-page {
@@ -402,14 +438,29 @@
 }
 
 /* The screen of the other entries: a list of rows under the heading of each group, as a phone lists its settings. */
+.more-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.more-group + .more-group {
+  margin-top: var(--space-2);
+}
+
 .more-group .grp {
   margin: 0;
+  padding: 0 var(--space-1);
+  color: var(--text-2);
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .more-list {
   display: grid;
   border: var(--hairline) solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   overflow: hidden;
 }
@@ -417,12 +468,24 @@
 .more-link {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-3-5);
   min-height: var(--bar);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-4) 0 var(--space-3-5);
   color: var(--text);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   text-decoration: none;
+}
+
+/* Each entry leads with its icon on a soft tile, as a phone lists its settings. */
+.more-tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-8) + 2 * var(--hairline));
+  height: calc(var(--space-8) + 2 * var(--hairline));
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
 }
 
 .more-link + .more-link {
@@ -448,11 +511,11 @@
 }
 
 .more-link svg {
-  color: var(--brand-navy);
+  color: var(--text-2);
 }
 
 /* Its last icon points to where the row leads. */
-.more-link svg:last-child {
+.more-link > svg:last-child {
   color: var(--text-3);
   transform: rotate(-90deg);
 }
@@ -472,6 +535,16 @@
     display: none;
   }
 
+  /* The menu and the page stand on the frame, the page on a sheet of its own, lifted off it. */
+  .shell {
+    background: var(--sheet);
+  }
+
+  /* On the frame, the mark and its cards stand apart from it by a line of its colour. */
+  .shell-sidebar :is(.oq-mark-face, .oq-mark-card, .oq-mark-light) {
+    box-shadow: 0 0 0 var(--stroke) var(--sheet);
+  }
+
   /* The menu stays in sight while a long page scrolls. */
   .shell-sidebar {
     grid-area: 2 / 1;
@@ -481,7 +554,7 @@
     display: flex;
     flex-direction: column;
     height: 100dvh;
-    border-right: var(--hairline) solid var(--line);
+    background: transparent;
   }
 
   .shell-sidebar .nav {
@@ -491,6 +564,11 @@
 
   .shell-page {
     grid-area: 2 / 2;
+    margin: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-radius: var(--radius-sheet);
+    background: var(--sheet);
+    box-shadow: var(--elevation-sheet);
+    overflow: clip;
   }
 
   /*
@@ -509,14 +587,22 @@
     clip-path: inset(50%);
   }
 
-  .folded .shell-sidebar :is(.proj, .grp, .brand span) {
+  .folded .shell-sidebar :is(.grp, .side-project-text, .side-project-sort, .side-help .oq-kbd, .side-search .oq-kbd) {
     display: none;
   }
 
   .folded .side-head {
-    flex-direction: column;
     justify-content: center;
     padding: var(--space-2) 0;
+  }
+
+  .folded .side-foot {
+    flex-direction: column;
+  }
+
+  .folded .side-project {
+    flex: none;
+    padding: 0;
   }
 
   .folded .shell-sidebar :is(.nav a, .side-help) {
@@ -526,7 +612,7 @@
   }
 
   /* Folded, an entry keeps its count as a dot at its corner, which its label names to a screen reader with the rest. */
-  .folded .nav-count {
+  .folded .nav .oq-count {
     position: absolute;
     top: var(--space-1);
     right: var(--space-1);
@@ -538,11 +624,11 @@
     font-size: 0;
   }
 
-  .folded .nav-count.ai {
-    background: var(--ai);
+  .folded .nav .oq-count-primary {
+    background: var(--primary);
   }
 
-  .folded .nav-count.ko {
+  .folded .nav .oq-count-ko {
     background: var(--ko);
   }
 
@@ -551,4 +637,167 @@
     padding-top: var(--space-2);
     border-top: var(--hairline) solid var(--line);
   }
+}
+
+/* The palette: a field at the top of a dialog at the centre of the page, then what it finds, a row each. */
+.palette-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-3);
+}
+
+.palette-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--row);
+  padding: 0 var(--space-3);
+  border: var(--hairline) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-field);
+}
+
+.palette-form > svg,
+.palette-escape,
+.palette-keys {
+  display: none;
+}
+
+/* From a tablet, the palette has no head: its field opens it, bare, between a magnifier and the key that closes it,
+   and its keys stand at its foot. */
+@media (min-width: 720px) {
+  .side-panel.centred:has(.palette-form) .side-panel-head {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .side-panel.centred:has(.palette-form) {
+    top: calc(var(--space-12) * 2.5);
+    width: min(calc(var(--column-narrow) - 2 * var(--space-12) - var(--space-3)), calc(100vw - 2 * var(--gutter)));
+    max-height: calc(100dvh - 3 * var(--space-12));
+  }
+
+  .side-panel.centred:has(.palette-form) .side-panel-body {
+    gap: 0;
+    padding: 0;
+  }
+
+  .palette-form {
+    padding: var(--space-4) var(--space-4-5);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .palette-form > svg,
+  .palette-escape {
+    display: flex;
+    flex: none;
+  }
+
+  .palette-form input {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    font-size: var(--type-field);
+  }
+
+  .palette-escape {
+    text-decoration: none;
+  }
+
+  .palette-results {
+    padding: var(--space-1-5) var(--space-2) var(--space-2);
+  }
+
+  .palette-keys {
+    display: flex;
+    gap: var(--space-4);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: var(--space-2-5) var(--space-4-5);
+    border-top: var(--hairline) solid var(--line);
+    background: var(--sheet);
+    color: var(--text-3);
+    font-size: var(--type-small);
+  }
+
+  .palette-keys > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+.palette-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hairline);
+}
+
+.palette-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: max(var(--tap), var(--row));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-tile);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.palette-result:hover,
+.palette-result:focus-visible {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.palette-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  border-radius: var(--radius-control);
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}
+
+.palette-ask .palette-icon {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.palette-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.palette-text b {
+  font-weight: var(--weight-medium);
+}
+
+.palette-results .grp {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+}
+
+/* The request to the agents, first once words are written, is the row that Enter takes. */
+.palette-ask {
+  background: var(--primary-soft);
+}
+
+.palette-ask .palette-text b {
+  font-weight: var(--weight-strong);
+}
+
+.palette-none {
+  margin: 0;
+  padding: 0 var(--space-3);
 }

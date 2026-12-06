@@ -1,6 +1,6 @@
+import { Status } from "@open-qa-stack/ui";
 import type { MouseEventHandler, ReactNode } from "react";
 import type { FileState, OqasConfig, RevisionSummary } from "@open-qa-stack/domain/sessions";
-import { Badge } from "../ui/badge.tsx";
 import { Card } from "../ui/card.tsx";
 import { dateText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
@@ -24,7 +24,7 @@ export function HistoryCard({ revisions }: { readonly revisions: readonly Revisi
                 {originText(revision.origin)} · <time dateTime={revision.recordedAt}>{dateText(revision.recordedAt)}</time>
               </div>
             </div>
-            {index === 0 && <Badge tone="ok">{t("configuration.records.inForce")}</Badge>}
+            {index === 0 && <Status tone="ok">{t("configuration.records.inForce")}</Status>}
           </li>
         ))}
       </ol>

@@ -1,3 +1,4 @@
+import { Card as DsCard, Icon, IconTile, ListRow, Status, Tag, type IconName, type StatusTone } from "@open-qa-stack/ui";
 import type { FormEventHandler, MouseEventHandler, ReactNode } from "react";
 import {
   DOCUMENT_EXTENSIONS,
@@ -19,7 +20,7 @@ import { EditContext } from "../configuration/configuration-edit.ts";
 import { rankIn } from "../configuration/use-item-pages.ts";
 import type { ConfigurationControls } from "../configuration/configuration-screen.tsx";
 import type { ConfigurationState } from "../configuration/configuration-state.ts";
-import { AddSourceButtons } from "../configuration/knowledge-card.tsx";
+import { AddSourceButtons, kindOf } from "../configuration/knowledge-card.tsx";
 import { TechnicalDetails } from "../ui/technical-details.tsx";
 import { kindName, sourceName } from "./source-name.ts";
 import { nameIn } from "../applications/application-names.ts";
@@ -27,9 +28,8 @@ import { errorText } from "../configuration/configuration-words.ts";
 import { dateText, sizeText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
-import { Icon } from "../ui/icon.tsx";
 import { Card } from "../ui/card.tsx";
+import { SidePanel } from "../ui/side-panel.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page, type Crumb } from "../ui/page.tsx";
 import type { KnowledgeState, Refusal } from "./knowledge-state.ts";
@@ -105,7 +105,20 @@ function narrowing({ environment, api }: Attachment): string | undefined {
   return environment === undefined ? undefined : [environment, api].filter((part) => part !== undefined).join(" › ");
 }
 
-/** A source in the list of an application: what it is, where it is read from, how many documents it holds, and its mapping while it is not done. */
+/** The icon of each kind of source, on its tile. */
+const KIND_ICONS: Readonly<Record<ReturnType<typeof kindOf>, IconName>> = {
+  openapi: "document",
+  postgresql: "database",
+  document: "folder",
+  stored: "folder",
+  "source-code": "code",
+  logs: "data",
+};
+
+/**
+ * A source in the list of an application: its kind on a tile, what it is and its identifier, the environment it is
+ * attached to, how many documents it holds, its mapping while it is not done, and the word that opens it.
+ */
 function SourceRow({
   source,
   attachment,
@@ -120,23 +133,27 @@ function SourceRow({
   readonly mapped?: MappedSource;
 }): ReactNode {
   return (
-    <a className="row knowledge-row" href={hrefTo(sourcePath(source.id))}>
-      <div className="grow">
-        <span className="knowledge-id">{kindName(source)}</span>
-        <div className="small muted mono">{source.id}</div>
-      </div>
-      {attachment?.environment !== undefined && <span className="small muted">{attachment.environment}</span>}
-      {documents !== undefined && <Badge tone="outline">{t("knowledge.documentCount", { count: documents.length })}</Badge>}
-      {mapped !== undefined && mapped.state !== "mapped" && <Badge tone={MAPPING_TONES[mapped.state]}>{t(`knowledge.mapping.${mapped.state}`)}</Badge>}
-      <span className="knowledge-go" aria-hidden="true">
-        <Icon name="chevron" size={16} />
-      </span>
-    </a>
+    <ListRow
+      flush
+      chevron={false}
+      href={hrefTo(sourcePath(source.id))}
+      leading={<IconTile name={KIND_ICONS[kindOf(source)]} tone="neutral" />}
+      title={kindName(source)}
+      description={<span className="mono">{source.id}</span>}
+      trailing={
+        <>
+          {attachment?.environment !== undefined && <Tag>{attachment.environment}</Tag>}
+          {documents !== undefined && <Status tone="outline">{t("knowledge.documentCount", { count: documents.length })}</Status>}
+          {mapped !== undefined && mapped.state !== "mapped" && <Status tone={MAPPING_TONES[mapped.state]}>{t(`knowledge.mapping.${mapped.state}`)}</Status>}
+          <span className="knowledge-open">{t("knowledge.open")}</span>
+        </>
+      }
+    />
   );
 }
 
 /** The tone of the badge of where the cartography of a source stands. */
-export const MAPPING_TONES: Readonly<Record<MappingState, BadgeTone>> = { waiting: "outline", mapping: "ai", mapped: "ok", truncated: "warn" };
+export const MAPPING_TONES: Readonly<Record<MappingState, StatusTone>> = { waiting: "outline", mapping: "ai", mapped: "ok", truncated: "warn" };
 
 /** Where the knowledge base stands: written, when, and whether in part; or not yet. */
 export function KnowledgeBaseLine({ mapping }: { readonly mapping: CartographyState | undefined }): ReactNode {
@@ -153,40 +170,56 @@ export function KnowledgeBaseLine({ mapping }: { readonly mapping: CartographySt
   );
 }
 
-/** Where the cartography stands, in a word: none yet, every source read into the knowledge base, or some left to read. */
-function mappingTitle(mapping: CartographyState): string {
+/** Where the cartography stands: none yet, every source read into the knowledge base, or some left to read. */
+function mappingStage(mapping: CartographyState): "none" | "done" | "behind" {
   const { knowledgeBase, sources } = mapping;
-  if (knowledgeBase === undefined) return t("knowledge.mapping.title.none");
-  const done = knowledgeBase.status === "complete" && sources.every(({ state }) => state === "mapped");
-  return t(done ? "knowledge.mapping.title.done" : "knowledge.mapping.title.behind");
+  if (knowledgeBase === undefined) return "none";
+  return knowledgeBase.status === "complete" && sources.every(({ state }) => state === "mapped") ? "done" : "behind";
 }
 
-/** The cartography of the knowledge: where it stands and when the knowledge base was written, then the button that maps it all again. */
+/** The cartography of the knowledge: a tick once it is done, where it stands and when the knowledge base was written, then the button that maps it all again. */
 function MappingCard({ state, controls }: { readonly state: KnowledgeState; readonly controls: KnowledgeControls }): ReactNode {
   return (
-    <section className="card knowledge-mapping">
-      <div className="knowledge-mapping-text">
-        {state.mapping !== undefined && <b>{mappingTitle(state.mapping)}</b>}
-        <KnowledgeBaseLine mapping={state.mapping} />
+    <DsCard>
+      <div className="knowledge-mapping">
+        {state.mapping !== undefined && mappingStage(state.mapping) === "done" && (
+          <span className="knowledge-mapping-icon">
+            <Icon name="passed" size={20} />
+          </span>
+        )}
+        <div className="knowledge-mapping-text">
+          {state.mapping !== undefined && <b>{t(`knowledge.mapping.title.${mappingStage(state.mapping)}`)}</b>}
+          <KnowledgeBaseLine mapping={state.mapping} />
+        </div>
+        <RemapButton remap={state.remap} onRemap={controls.remap} />
       </div>
-      <RemapButton remap={state.remap} onRemap={controls.remap} />
-    </section>
+    </DsCard>
   );
 }
 
-/** The source the person adds: the kinds to choose from, then the source of the kind chosen, to fill in and save. */
+/** The identifier of the title of the sheet that adds a source, which names it. */
+const ADDER_TITLE = "knowledge-add-title";
+
+/**
+ * The source the person adds, in a sheet over the sources: the kinds to choose from, then the source of the kind
+ * chosen, to fill in and save.
+ */
 function Adder({ route, editing, controls }: { readonly route: Route; readonly editing: ConfigurationState; readonly controls: KnowledgeControls }): ReactNode {
   const rank = inForceCount(editing);
-  if (editing.draft !== undefined && editing.draft.knowledge.length > rank)
-    return <SourceEditor state={editing} controls={controls.edit} rank={rank} route={route} removable />;
+  const chosen = editing.draft !== undefined && editing.draft.knowledge.length > rank;
   return (
-    <Card title={t("knowledge.add")} hint={t("knowledge.addHint")}>
-      <div className="config-body">
-        <EditContext.Provider value={{ change: controls.edit.change, click: controls.edit.click, errors: [], values: {} }}>
-          <AddSourceButtons />
-        </EditContext.Provider>
-      </div>
-    </Card>
+    <SidePanel id={ADDER_TITLE} className="form-sheet" title={t("knowledge.add")} hint={t("knowledge.addHint")} close={hrefTo(KNOWLEDGE)}>
+      {chosen ? (
+        <SourceEditor state={editing} controls={controls.edit} rank={rank} route={route} removable />
+      ) : (
+        <fieldset className="config-group">
+          <legend>{t("knowledge.kind")}</legend>
+          <EditContext.Provider value={{ change: controls.edit.change, click: controls.edit.click, errors: [], values: {} }}>
+            <AddSourceButtons />
+          </EditContext.Provider>
+        </fieldset>
+      )}
+    </SidePanel>
   );
 }
 
@@ -211,7 +244,7 @@ function Overview({ project, route, state, editing, controls }: KnowledgeScreenP
     <Page
       crumbs={[{ label: project }, { label: title }]}
       title={title}
-      {...(adding ? {} : { invite: action })}
+      invite={action}
       {...(state.read && sources.length > 0 ? { hint: t("knowledge.lead") } : {})}
     >
       {adding && <Adder route={route} editing={editing} controls={controls} />}
@@ -243,7 +276,7 @@ function ProjectSources({ sources, state }: { readonly sources: readonly Knowled
   const wide = sources.filter(isProjectWide);
   if (wide.length === 0) return null;
   return (
-    <Card title={t("knowledge.project")} hint={t("knowledge.projectHint")}>
+    <DsCard title={t("knowledge.project")} description={t("knowledge.projectHint")}>
       {wide.map((source) => (
         <SourceRow
           key={source.id}
@@ -252,7 +285,7 @@ function ProjectSources({ sources, state }: { readonly sources: readonly Knowled
           {...mappedOf(state.mapping, source.id)}
         />
       ))}
-    </Card>
+    </DsCard>
   );
 }
 
@@ -272,7 +305,7 @@ function ApplicationSources({
       .map((attachment) => ({ source, attachment })),
   );
   return (
-    <Card title={application.name} aside={t("knowledge.sourceCount", { count: attached.length })} className="knowledge-group">
+    <DsCard title={application.name} actions={<span className="small muted">{t("knowledge.sourceCount", { count: attached.length })}</span>}>
       {attached.length === 0 && <EmptyState title={t("knowledge.noSource")} />}
       {attached.map(({ source, attachment }, index) => (
         <SourceRow
@@ -283,7 +316,7 @@ function ApplicationSources({
           {...mappedOf(state.mapping, source.id)}
         />
       ))}
-    </Card>
+    </DsCard>
   );
 }
 

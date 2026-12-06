@@ -30,12 +30,12 @@ describe("the words of the console", () => {
 
   it("are those of the language set, a regional variant read as its language, and English for a language without words", async () => {
     await inEnglish();
-    assert.equal(t("home.title"), "What do we test?");
+    assert.equal(t("home.title"), "What should the agents test?");
     assert.equal(locale(), "en");
     await i18n.changeLanguage("fr-CA");
-    assert.equal([locale(), t("home.title")].join(" "), "fr Qu’est-ce qu’on teste ?");
+    assert.equal([locale(), t("home.title")].join(" "), "fr Que doivent tester les agents ?");
     await i18n.changeLanguage("de");
-    assert.equal([locale(), t("home.title")].join(" "), "en What do we test?");
+    assert.equal([locale(), t("home.title")].join(" "), "en What should the agents test?");
   });
 
   it("count in the singular or the plural as each language has it: French in the singular below two", async () => {

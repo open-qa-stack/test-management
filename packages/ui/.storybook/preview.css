@@ -1,0 +1,4 @@
+/* The stories stand on the sheet of the console. */
+body {
+  background: var(--sheet);
+}

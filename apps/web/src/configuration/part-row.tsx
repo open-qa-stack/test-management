@@ -1,6 +1,6 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { t } from "../i18n/i18n.ts";
-import { Badge } from "../ui/badge.tsx";
 
 /** What the row of a part of an item is drawn from. */
 export interface PartRowProps {
@@ -28,7 +28,7 @@ export function PartRow({ name, facts, wrong, href }: PartRowProps): ReactNode {
         <b>{name}</b>
         {facts !== undefined && <div className="small muted">{facts}</div>}
       </div>
-      {wrong && <Badge tone="ko">{t("configuration.application.toFix")}</Badge>}
+      {wrong && <Status tone="ko">{t("configuration.application.toFix")}</Status>}
       <a className="btn sm" href={href} aria-label={t("configuration.application.editPart", { name })}>
         {t("configuration.application.edit")}
       </a>

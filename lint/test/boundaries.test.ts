@@ -43,6 +43,9 @@ const ALLOWED: readonly (readonly [Short, Short])[] = [
   ["web", "domain"],
 ];
 
+/** The packages beside the nine a source may also import: the console draws with the design system. */
+const ALSO_ALLOWED: Partial<Record<Short, readonly string[]>> = { web: ["@open-qa-stack/ui"] };
+
 const SHORTS = Object.keys(PACKAGES) as Short[];
 const COUPLES = SHORTS.flatMap((source) => SHORTS.filter((target) => target !== source).map((target) => [source, target] as const));
 const REFUSED = COUPLES.filter(([source, target]) => !ALLOWED.some(([s, t]) => s === source && t === target));
@@ -55,7 +58,7 @@ const coupleFile = (source: Short, target: Short): string => `${sources(source)}
 const entry = (source: Short, target: Short): string => `${name(target)}${source === "web" && target === "domain" ? "/sessions" : ""}`;
 const byName = (specifier: string): string => `// The package imported by its name.\nimport { value } from "${specifier}";\nexport const used = value;\n`;
 const allowedOf = (source: Short): string => {
-  const allowed = ALLOWED.filter(([s]) => s === source).map(([, t]) => name(t));
+  const allowed = [...ALLOWED.filter(([s]) => s === source).map(([, t]) => name(t)), ...(ALSO_ALLOWED[source] ?? [])];
   return allowed.length === 0 ? "none" : allowed.join(", ");
 };
 const forbidden = (file: string, line: number, source: string, target: string, allowed: string, rule = "package-boundaries", column = 1): string =>

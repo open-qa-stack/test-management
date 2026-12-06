@@ -120,6 +120,7 @@ describe("the screens of the browser are covered in full", () => {
     const marks: unknown[] = [];
     const replays: unknown[] = [];
     let cuts = 0;
+    let closings = 0;
     const titles: string[] = [];
     const api: Api = (request) => {
       const answer = (value: unknown): ApiAnswer => ({ body: JSON.stringify(value) });
@@ -190,6 +191,7 @@ describe("the screens of the browser are covered in full", () => {
       }
       if (request.path === "/api/browsers/b-1/recording") return answer(request.method === "POST" ? BROWSER : RECORDING);
       if (request.path === "/api/browsers/b-1") {
+        closings += 1;
         open = [];
         return { status: 204, body: "" };
       }
@@ -244,13 +246,20 @@ describe("the screens of the browser are covered in full", () => {
         await page.getByRole("button", { name: "Suivante" }).click();
         await page.getByText("There is no page forward.").waitFor();
         await page.getByLabel("Adresse").fill("/claims");
-        await page.getByRole("button", { name: "Aller" }).click();
+        await page.getByLabel("Adresse").press("Enter");
         const kinds = (): string[] => gestures.map(({ kind }) => kind);
         assert.ok(
           gestures.slice(sent).every(({ kind }) => kind !== "click"),
           "a click on no node of the page sends nothing",
         );
         await assertEventually(() => ["click", "credential", "type", "press", "scroll", "back", "forward", "goto"].every((kind) => kinds().includes(kind)));
+        // Another application opens in place of the one shown, whose browser closes first.
+        await page.getByRole("button", { name: "Changer d’application" }).click();
+        await assertEventually(() => closings === 1 && open.length === 1);
+        // The window of the browser goes full screen.
+        await page.getByRole("button", { name: "Plein écran" }).click();
+        await page.waitForFunction(() => document.fullscreenElement?.className === "oq-browser");
+        await page.evaluate(() => document.exitFullscreen());
 
         // Where the page moved, a step recorded and the closing come with the events of the browser.
         events = [

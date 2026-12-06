@@ -90,15 +90,15 @@ describe("the console", () => {
   it("opens on the entry of the agent, at the home and at its own address", () => {
     for (const hash of ["", "#/", "#/agent", "#/agent?show=talk"]) {
       const html = consoleAt(hash);
-      assert.match(pageOf(html), /^Qu’est-ce qu’on teste \? .* Démarrer une session .* Lecture des sessions…$/, hash);
+      assert.match(pageOf(html), /^Agent Historique des sessions Que doivent tester les agents \? .* Démarrer une session .* Lecture des sessions…$/, hash);
       assert.match(html, /^<div class="shell"><header class="top">/, hash);
     }
   });
 
   it("gives the entry of the agent the project and the sessions the API told", () => {
     const html = consoleAt("#/agent", { project: PROJECT, sessions: [COMPLETED] });
-    assert.match(textOf(html), /^✓ Open QA Stack lakeside-tests ✓ Open QA Stack LA lakeside-tests 1 application · projet/);
-    assert.match(pageOf(html), /^Qu’est-ce qu’on teste \?/);
+    assert.match(textOf(html), /^Open QA Stack lakeside-tests lakeside-tests Agents disponibles Rechercher… ⌘K Recette /);
+    assert.match(pageOf(html), /^Agent Historique des sessions Que doivent tester les agents \?/);
     assert.ok(linksOf(html).includes(SESSION));
     assert.match(pageOf(consoleAt("#/", { sessions: [] })), /Aucune session pour l’instant/);
   });
@@ -106,7 +106,7 @@ describe("the console", () => {
   it("gives the entry of the agent where the opening of a session is, and what opens one", () => {
     assert.match(
       consoleAt("#/agent", { opening: { state: "sending" } }),
-      /<button type="submit" class="btn primary" disabled="" aria-keyshortcuts="[^"]+">Ouverture…<\/button>/,
+      /<button type="submit" class="btn primary agent-home-send" disabled="" aria-keyshortcuts="[^"]+"><svg [^>]*>.*?<\/svg><span class="agent-home-send-label">Ouverture…<\/span><\/button>/,
     );
     assert.match(consoleAt("#/", { opening: { state: "refused", message: "Demande vide." } }), /role="alert">Demande vide\.<\/span>/);
     assert.match(consoleAt("#/agent", { onOpen: () => undefined }), /<form class="agent-home-prompt">/);
@@ -123,10 +123,13 @@ describe("the console", () => {
         project: { name: "lakeside-tests", applications: [] },
         ...(sessions === undefined ? {} : { sessions }),
       });
-      assert.match(pageOf(html), /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\., 14:44 Session du 15 nov\., 14:44 En direct/);
+      assert.match(
+        pageOf(html),
+        /^Agent lakeside-tests \/ Agent \/ Session du 15 nov\. à 14:44 Session du 15 nov\. à 14:44 Voir le navigateur .* En direct · /,
+      );
       assert.match(html, /<section class="thread" aria-label="Fil de la session">/);
     }
-    assert.match(pageOf(consoleAt(`${SESSION}?show=talk`, { live: liveOf(COMPLETED) })), /^Agent Projet \/ Agent \/ Session du 15 nov\., 14:44 /);
+    assert.match(pageOf(consoleAt(`${SESSION}?show=talk`, { live: liveOf(COMPLETED) })), /^Agent Projet \/ Agent \/ Session du 15 nov\. à 14:44 /);
   });
 
   it("names the project by a word of its own while the instance has none", () => {
@@ -187,14 +190,17 @@ describe("the console", () => {
   it("shows a journey at its address, which reads it from the instance, and none without a path", () => {
     assert.match(
       pageOf(consoleAt("#/blocks/journey?path=journeys%2Fquote.spec.ts", { project: PROJECT })),
-      /^Blocs lakeside-tests \/ Blocs \/ journeys\/quote\.spec\.ts .* Lecture du parcours/,
+      /^Blocs Blocs \/ Parcours journeys\/quote\.spec\.ts .* Lecture du parcours/,
     );
     assert.equal(documentTitleOf({ route: at("#/blocks/journey?path=journeys%2Fquote.spec.ts") }), "Parcours · Open QA Stack");
     for (const hash of ["#/blocks/journey", "#/blocks/journey?path=", "#/blocks/journey/more"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/);
   });
 
   it("shows the executions at their address, which lists them from the instance", () => {
-    assert.equal(pageOf(consoleAt("#/executions", { project: PROJECT })), "Exécutions Lecture des exécutions Elles apparaissent dès que l’instance a répondu.");
+    assert.equal(
+      pageOf(consoleAt("#/executions", { project: PROJECT })),
+      "Exécutions Lancer une exécution Lecture des exécutions Elles apparaissent dès que l’instance a répondu.",
+    );
     assert.equal(documentTitleOf({ route: at("#/executions") }), "Exécutions · Open QA Stack");
     // A page is narrowed to an outcome and a period the console knows, and starts after the execution the address names.
     for (const query of [
@@ -228,14 +234,25 @@ describe("the console", () => {
     assert.match(consoleAt("#/agent?request=Repair+it", { project: PROJECT }), /<textarea [^>]*>Repair it<\/textarea>/);
   });
 
-  it("shows the execution that runs at its address", () => {
-    assert.match(pageOf(consoleAt("#/executions/running", { project: PROJECT })), /Exécution en cours Lecture de l’exécution/);
-    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Exécution en cours · Open QA Stack");
+  it("shows the launch of tests at its address, with the tests the address names", () => {
+    assert.match(
+      pageOf(consoleAt("#/executions/running", { project: PROJECT })),
+      /Lancer une exécution Les tests du dépôt, joués tels quels sur un environnement\. Lecture des tests du dépôt/,
+    );
+    assert.match(pageOf(consoleAt("#/executions/running?scope=failing", { project: PROJECT })), /Lancer une exécution/);
+    assert.equal(documentTitleOf({ route: at("#/executions/running") }), "Lancer une exécution · Open QA Stack");
   });
 
   it("shows the campaigns and one campaign at their addresses, which read them from the instance", () => {
-    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes .* Planifier une campagne .* Lecture des campagnes/);
+    assert.match(pageOf(consoleAt("#/campaigns", { project: PROJECT })), /^Campagnes Planifier une campagne .* Lecture des campagnes/);
     assert.equal(documentTitleOf({ route: at("#/campaigns") }), "Campagnes · Open QA Stack");
+    // The address opens the panel that plans a campaign or the one that schedules a launch, and narrows to a state it knows.
+    const plan = consoleAt("#/campaigns?panel=plan&status=ready", { project: PROJECT });
+    const schedule = consoleAt("#/campaigns?panel=schedule&status=elsewhere", { project: PROJECT });
+    assert.match(pageOf(plan), /Planifier une campagne Elle reste modifiable jusqu’à ce que ses tests soient figés\./);
+    assert.doesNotMatch(pageOf(plan), /Nom du lancement/);
+    assert.match(pageOf(schedule), /Planifier un lancement Des tests qui se lancent seuls, .* Nom du lancement/);
+    assert.equal(pageOf(schedule), pageOf(consoleAt("#/campaigns?panel=schedule", { project: PROJECT })), "a state it does not know narrows nothing");
     assert.equal(
       pageOf(consoleAt("#/campaigns/view?id=c1", { project: PROJECT })),
       "Campagnes lakeside-tests / Campagnes / c1 c1 Lecture de la campagne Elle apparaît dès que l’instance a répondu.",
@@ -261,7 +278,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/executions/result?id=e1&path=a.spec.ts") }), "Résultat d’un test · Open QA Stack");
     // The trace of a test in an execution has its own screen, over the whole window; an address that does not name both leads nowhere.
     const trace = consoleAt("#/executions/trace?id=e1&path=apps%2Fshop%2Forders.spec.ts", { project: PROJECT });
-    assert.match(pageOf(trace), /^Résultat Trace · apps\/shop\/orders\.spec\.ts e1 Lecture du test/);
+    assert.match(pageOf(trace), /^Résultat apps\/shop\/orders\.spec\.ts e1 Revenir au résultat Lecture du test/);
     assert.match(trace, /^<div class="shell bare"><main class="shell-page"><div class="trace-screen">/);
     assert.equal(documentTitleOf({ route: at("#/executions/trace?id=e1&path=a.spec.ts") }), "Trace d’un test · Open QA Stack");
     for (const hash of ["#/executions/trace?id=e1", "#/executions/trace?path=a.spec.ts"]) assert.match(pageOf(consoleAt(hash)), /Page introuvable/, hash);
@@ -291,7 +308,7 @@ describe("the console", () => {
     assert.equal(documentTitleOf({ route: at("#/applications/shop") }), "Applications · Open QA Stack");
     assert.match(
       pageOf(consoleAt("#/applications/shop", { project: PROJECT, onConfigured: () => undefined })),
-      /^Applications lakeside-tests \/ Applications \/ shop shop Lecture/,
+      /^Applications Lecture de la configuration .* shop Ce que les agents savent de l’application Lecture/,
     );
     assert.match(pageOf(consoleAt("#/applications/shop/more")), /Page introuvable/);
     // Told what reads the project again once a change is saved, the screen shows the same until one is.
@@ -299,11 +316,14 @@ describe("the console", () => {
   });
 
   it("gives the menu what it counts, once the application read it", () => {
-    assert.match(consoleAt("#/agent", { counts: { review: 2, tests: 5 } }), /<span class="nav-count ai">2<\/span>.*<span class="nav-count ko">5<\/span>/s);
+    assert.match(
+      consoleAt("#/agent", { counts: { review: 2, tests: 5 } }),
+      /<span class="oq-count oq-count-primary" title="2 tests à relire">.*<span class="oq-count oq-count-ko" title="5 tests échoués">/s,
+    );
   });
 
   it("shows the other entries at their address, which the tabs of a phone lead to", () => {
-    assert.match(pageOf(consoleAt("#/more", { project: PROJECT })), /^Plus \S+ Travail Navigateur Référentiel Découverte /);
+    assert.match(pageOf(consoleAt("#/more", { project: PROJECT })), /^Plus \S+ Recette Navigateur Découverte /);
     assert.equal(documentTitleOf({ route: at("#/more") }), "Plus · Open QA Stack");
     assert.match(pageOf(consoleAt("#/more/nowhere")), /Page introuvable/);
   });
@@ -332,7 +352,7 @@ describe("the console", () => {
     const told = { live: liveOf(), sessions: [RUNNING] };
     for (const from of ["#/agent", SESSION, "#/nowhere"]) {
       // The menu and the help of the shortcuts open over the screen they are on, wherever that leads.
-      for (const link of linksOf(consoleAt(from, told)).filter((href) => !/(nav|keys)=open$/.test(href))) {
+      for (const link of linksOf(consoleAt(from, told)).filter((href) => !/(nav|keys|find)=open$/.test(href))) {
         assert.doesNotMatch(consoleAt(link, told), /introuvable|Ouverture de la session/, `${link}, from ${from}`);
       }
     }

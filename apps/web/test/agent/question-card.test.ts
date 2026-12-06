@@ -15,7 +15,7 @@ describe("the card of a question of an agent", () => {
       textOf(html),
       /^Rédacteur pose une question 14:44:07 Spec or screen\? spec screen En attente d’une réponse : la vôtre, ou celle de l’Arbitre\.$/,
     );
-    assert.match(html, /<form><input type="hidden" name="message" value="spec"\/><button type="submit" class="btn sm">spec<\/button><\/form>/);
+    assert.match(html, /<form><input type="hidden" name="message" value="spec"\/><button type="submit" class="btn sm primary">spec<\/button><\/form>/);
   });
 
   it("lists the answers it proposes without buttons where nothing may be sent, and none when it proposes none", () => {
@@ -35,6 +35,12 @@ describe("the card of a question of an agent", () => {
     assert.match(
       textOf(render(createElement(QuestionCard, { step: { ...ASKED, role: "planner", answer: { text: "Yes.", by: "person" } } }))),
       /^Planificateur pose une question .* Votre réponse : Yes\.$/,
+    );
+    // An agent the console does not picture is marked by the state of its question: waiting, then answered.
+    assert.match(render(createElement(QuestionCard, { step: { ...ASKED, role: "auditor" } })), /<span class="act-state warn" aria-hidden="true">/);
+    assert.match(
+      render(createElement(QuestionCard, { step: { ...ASKED, role: "auditor", answer: { text: "Yes.", by: "person" } } })),
+      /<section class="result-card question"><header><div class="lead"><span class="act-state ok" aria-hidden="true">/,
     );
   });
 });

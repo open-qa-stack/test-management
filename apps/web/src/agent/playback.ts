@@ -198,12 +198,14 @@ export const DEFAULT_VIEW: ThreadView = { verdicts: true, actions: false };
  * @returns Whether the step shows. The start of a pass always does, what the session works on, the delivery of a
  * message, which only says where a message shown is, and what the session produced. What is said — by the person,
  * the agents and the harness, its notes included — shows unless another speaker is followed; a verdict, of the
- * harness or of a reviewer alike, and the plan it accepted, when the verdicts do; an action when the actions do.
+ * harness or of a reviewer alike, and the plan it accepted, when the verdicts do; an action, the reasoning of an agent
+ * and what the harness hands to an agent, when the actions do: the conversation reads as what the agents say.
  */
 export function shows(step: Step, view: ThreadView, speaker?: Speaker): boolean {
   if (step.kind === "pass" || step.kind === "delivery" || step.kind === "scope" || step.kind === "outcome") return true;
   if (speaker !== undefined && fromOf(step) !== speaker) return false;
   if (step.kind === "verdict" || step.kind === "review" || step.kind === "plan") return view.verdicts;
   if (step.kind === "tool") return view.actions;
+  if (step.kind === "say" && (step.thinking === true || step.from === "harness")) return view.actions;
   return true;
 }

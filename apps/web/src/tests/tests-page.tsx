@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
 import { parseRoute, type Route } from "../routing/route.ts";
-import { testsHref, TestsScreen, verdictOf, type TestsControls } from "./tests-screen.tsx";
+import { shownTests, testsHref, TestsScreen, verdictOf, type TestsControls } from "./tests-screen.tsx";
 import { INITIAL_TESTS, testsAfter } from "./tests-state.ts";
 import { TestsSync } from "./tests-sync.ts";
 import { useRelaunch } from "./use-relaunch.ts";
@@ -24,19 +24,28 @@ export function TestsPage({ project, route }: { readonly project: string; readon
   const relaunch = useRelaunch(failing);
   // Every file of the repository runs again: the launch names them all, so that it is told apart from that of the failures.
   const relaunchAll = useRelaunch([...new Set((state.tests ?? []).map((test) => test.path))]);
+  // The files of the folder the tree chose, and that of the test previewed, run again on their own.
+  const folder = useRelaunch([...new Set(shownTests(state.tests ?? [], route, verdicts).map((test) => test.path))]);
+  const previewed = useRelaunch(
+    (state.tests ?? [])
+      .filter((test) => test.path === route.query["test"])
+      .map((test) => test.path)
+      .slice(0, 1),
+  );
   const controls: TestsControls = {
     search: (event) => {
       event.preventDefault();
       const words = (event.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
       // The address is read when the person acts: a filter chosen just before may not be drawn yet.
-      const { level, outcome, type, group } = parseRoute(window.location.hash).query;
-      window.location.hash = testsHref({ level, outcome, type, group, search: words });
+      const { app, domain, level, outcome, type, group, by } = parseRoute(window.location.hash).query;
+      window.location.hash = testsHref({ app, domain, level, outcome, type, group, by, search: words });
     },
     group: (event) => {
-      const { level, outcome, type, q: search } = parseRoute(window.location.hash).query;
-      // Grouped by application unless told otherwise, which the address leaves out.
-      const group = event.currentTarget.value === "application" ? undefined : event.currentTarget.value;
-      window.location.hash = testsHref({ level, outcome, type, search, group });
+      const { app, domain, level, outcome, type, q: search, by } = parseRoute(window.location.hash).query;
+      // Grouped by functionality within a domain, by domain within an application, by application otherwise, unless told otherwise, which the address leaves out.
+      const chosen = event.currentTarget.value;
+      const group = chosen === (domain !== undefined ? "feature" : app !== undefined ? "domain" : "application") ? undefined : chosen;
+      window.location.hash = testsHref({ app, domain, level, outcome, type, search, group, by });
     },
   };
   return (
@@ -50,6 +59,8 @@ export function TestsPage({ project, route }: { readonly project: string; readon
       onRelaunch={relaunch.onLaunch}
       relaunchAll={relaunchAll.state}
       onRelaunchAll={relaunchAll.onLaunch}
+      folder={folder}
+      previewed={previewed}
     />
   );
 }

@@ -34,15 +34,6 @@
   color: var(--on-brand);
 }
 
-.tests-verdict {
-  white-space: nowrap;
-}
-
-.tests-verdict.ko {
-  color: var(--ko);
-  font-weight: var(--weight-medium);
-}
-
 .chip.ko {
   color: var(--ko);
 }
@@ -52,11 +43,6 @@
 }
 
 /* A call a step of a test of an API makes, under its title: its method and its path. */
-.test-step-call {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
 /* What a step of a test of an API exchanged: its call and the status, then the whole body, which scrolls within its card. */
 .test-exchange-call {
   gap: var(--space-2);
@@ -143,11 +129,6 @@
   background: var(--primary-soft);
 }
 
-.test-step-number {
-  min-width: 1.5em;
-  text-align: right;
-}
-
 .test-step-state {
   flex: none;
   display: inline-flex;
@@ -230,22 +211,6 @@
   transform: rotate(180deg);
 }
 
-/* On a phone when and where the test failed, and the way to that result, go under where it failed; from a tablet they follow it. */
-.test-failure .run-outcome-head .grow,
-.test-failure .run-outcome-head a {
-  flex-basis: 100%;
-  min-width: 0;
-  padding-left: calc(var(--space-6) + var(--space-3));
-}
-
-@media (min-width: 720px) {
-  .test-failure .run-outcome-head .grow,
-  .test-failure .run-outcome-head a {
-    flex-basis: auto;
-    padding-left: 0;
-  }
-}
-
 .test-failure-note {
   margin: 0;
 }
@@ -295,35 +260,15 @@
   min-height: var(--tap);
 }
 
-/*
- * What to do with a failure: on a phone, a bar at the bottom of the screen — a screen under another has no tabs —,
- * the agent to ask on a line of its own; from a tablet, a row in the card.
- */
+/* What to do with a failure: the agent to ask and the defect to report, in a row under the qualification. */
 .test-failure-actions {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
-  border-top: var(--hairline) solid var(--line);
-  background: var(--surface);
 }
 
 .test-failure-actions .btn {
   min-height: var(--tap);
-}
-
-.test-failure-actions .btn:only-child,
-.test-failure-actions .btn.primary {
-  grid-column: 1 / -1;
-}
-
-.shell-page:has(.test-failure-actions) {
-  padding-bottom: calc(var(--space-12) * 3);
 }
 
 @media (min-width: 720px) {
@@ -337,63 +282,15 @@
     gap: var(--space-2);
     min-width: 0;
   }
-
-  .test-failure-actions {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .shell-page:has(.test-failure-actions) {
-    padding-bottom: var(--space-6);
-  }
 }
 
-/* The steps of a test, a row each: its number, its text, which wraps beside it, and what changes it. */
-.test-written {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.test-written-step {
-  align-items: baseline;
-}
-
-.test-written-step.failed {
-  background: var(--ko-faint);
-}
-
-.test-written-step > .grow {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.test-step-number.failed {
-  color: var(--ko);
-  font-weight: var(--weight-strong);
-}
-
+/* The pencil of a step, which opens the panel that changes its text. */
 .test-step-edit {
   min-width: var(--tap);
   min-height: var(--tap);
 }
 
-.test-written-step > .grow {
-  flex-basis: 0;
-  overflow-wrap: anywhere;
-}
-
-/* The code of a test is folded under its summary; a line of code is not broken: the file scrolls sideways. */
-.test-code summary {
-  cursor: pointer;
-  color: var(--primary);
-  font-weight: var(--weight-medium);
-}
-
+/* The code of a test, among its technical details; a line of code is not broken: the file scrolls sideways. */
 .test-code-lines {
   max-height: 70vh;
   margin: 0;
@@ -402,10 +299,6 @@
   overscroll-behavior: contain;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
-}
-
-.test-code-lines .code-line {
-  padding: 0 var(--space-3);
 }
 
 .test-text {
@@ -472,81 +365,12 @@
 }
 
 /* The tests by domain, beside the card of one. */
-.test-tree {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-}
-
-.test-tree summary {
-  min-height: var(--control);
-  align-content: center;
-  cursor: pointer;
-}
-
-.test-tree-row {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-height: var(--control);
-  padding-left: var(--space-4);
-  color: inherit;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.test-tree-row:hover,
-.test-tree-row[aria-current] {
-  background: var(--surface-soft);
-}
-
-.test-tree-row[aria-current] {
-  font-weight: var(--weight-strong);
-}
-
-/* What the list says twice, in short on a phone and in full from a tablet: each shows in its own width only. */
+/* What the screen says twice, in short on a phone and in full from a tablet: each shows in its own width only. */
 .tests-wide {
   display: none;
 }
 
-/*
- * The search, the filters and how the tests are grouped. On a phone what came of the tests takes the width in three
- * equal parts, beside the button that opens the levels in a panel; from a tablet they stand in a card, the search,
- * what came of the tests and the grouping on a line, the levels on the next, and the button goes.
- */
-.tests-toolbar {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.tests-filters {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.tests-filters .tests-levels {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.tests-filters .chip {
-  justify-content: center;
-  min-height: var(--tap);
-}
-
-.tests-filter-open {
-  flex: none;
-  min-width: var(--tap);
-  min-height: var(--tap);
-}
-
-.tests-levels-row,
-.tests-grouping {
-  display: none;
-}
-
-/* The run of the tests that failed, on a phone: a large button the width of the screen, under the filters. */
+/* The run of the tests that failed, on a phone: a large button the width of the screen. */
 .tests-relaunch-failures.tests-narrow .test-relaunch {
   display: grid;
   justify-content: stretch;
@@ -570,16 +394,45 @@
   display: none;
 }
 
+/* A test of another list, an execution or a launch: what came of it, its title over its facts, and the way to it. */
+.tests-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tests-row > svg {
+  align-self: center;
+  color: var(--text-3);
+  transform: rotate(-90deg);
+}
+
+/* What failed, in its tone, among words that are not. */
+.tests-ko {
+  color: var(--ko);
+}
+
+.tests-dot {
+  color: var(--text-4);
+}
+
 /* The link that shows the other tests of a group. */
 .tests-more {
   display: block;
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--type-small);
   text-decoration: none;
-  padding: var(--space-3) var(--inset);
-  border-top: var(--hairline) solid var(--line-soft);
-  text-align: center;
 }
 
-/* The levels in their panel: a row each, the one chosen marked by a filled round. */
+.tests-more:hover {
+  background: var(--surface-soft);
+}
+
+/* The choices of the panel of the filters: a row each, the one chosen marked by a filled round. */
 .tests-level-rows {
   display: grid;
 }
@@ -598,65 +451,182 @@
 }
 
 .tests-level-row.on .tests-radio {
-  border: var(--space-1) solid var(--brand-navy);
+  border: var(--space-1) solid var(--primary);
 }
 
-/* A group of tests, the tests of an application, which folds under its name. */
+.tests-grouping {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/*
+ * The screen of the tests. On a phone the tree stands alone on cards until something is chosen in it, then the list
+ * alone, and the preview covers the list until it is closed.
+ */
+.tests-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-turn);
+}
+
+.tests-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tests-layout:not(.rooted) > .tests-nav,
+.tests-layout.rooted > .tests-main,
+.tests-nav-tree {
+  display: none;
+}
+
+.tests-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tests-nav-heading {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  color: var(--text-2);
+}
+
+.tests-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The heading of the list: what the tree chose, the application of a domain over it, and the actions on the list. */
+.tests-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.tests-head-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tests-head h2 {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--type-subheading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-subheading);
+  overflow-wrap: anywhere;
+}
+
+.tests-head-facts {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+/* A group of the list: its name and how many tests it holds, over its rows. */
 .tests-group {
-  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.tests-group > summary {
+.tests-group-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--tap);
-  padding: var(--space-2) var(--inset);
-  cursor: pointer;
-  list-style: none;
-}
-
-.tests-group > summary::-webkit-details-marker {
-  display: none;
-}
-
-/* On a phone a group says how many of its tests failed at its right, with no sign that it folds. */
-.tests-group > summary > svg {
-  display: none;
-  color: var(--text-3);
-  transform: rotate(-90deg);
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-1-5);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-small);
 }
 
 .tests-group-count {
-  margin-left: auto;
-}
-
-.tests-group[open] > summary {
-  border-bottom: var(--hairline) solid var(--line-soft);
-}
-
-.tests-group[open] > summary > svg {
-  transform: none;
-}
-
-/* A test on a phone: what came of it, its title over its facts, and the way to its card; from a tablet its facts stand at its right. */
-.tests-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  color: inherit;
-  text-decoration: none;
-}
-
-.tests-row > svg {
-  align-self: center;
   color: var(--text-3);
-  transform: rotate(-90deg);
+  font-weight: var(--weight-regular);
 }
 
-.tests-row-facts {
-  gap: var(--space-1) var(--space-6);
-  flex-wrap: nowrap;
+.tests-group .oq-row-inset {
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+
+/* The preview of the test chosen: over the list on a phone, beside it from a desktop. */
+.tests-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4-5);
+  overflow-y: auto;
+  padding: var(--space-4) var(--gutter) var(--space-8);
+  background: var(--surface);
+}
+
+.tests-preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tests-preview-when {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--type-small);
+}
+
+.tests-preview-title {
+  margin: calc(var(--space-2) - var(--space-4-5)) 0 0;
+  font-size: var(--type-heading);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.tests-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: calc(var(--space-2-5) - var(--space-4-5));
+}
+
+.tests-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tests-preview-actions .test-relaunch {
+  display: contents;
+}
+
+.tests-preview-steps h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-body-tight);
+  font-weight: var(--weight-strong);
+}
+
+.tests-step-call {
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+  color: var(--text-3);
+}
+
+.tests-step-ko {
+  color: var(--ko);
+  font-weight: var(--weight-medium);
+}
+
+.tests-step-skipped {
+  color: var(--text-3);
 }
 
 @media (min-width: 720px) {
@@ -682,65 +652,175 @@
     display: inline;
   }
 
-  .tests-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: var(--inset);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface);
-  }
-
-  .tests-search {
-    flex: 1 1 calc(var(--space-12) * 6);
-  }
-
-  .tests-filter-open {
-    display: none;
-  }
-
-  .tests-filters .tests-levels {
-    display: flex;
-    flex: none;
-  }
-
-  .tests-grouping {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* In the card of the filters, the fields and the chips stand as high as a control a finger presses. */
-  .tests-toolbar :is(input, select),
-  .tests-toolbar .chip {
-    min-height: calc(var(--space-8) + var(--space-3));
-  }
-
-  .tests-grouping select {
-    width: auto;
-  }
-
-  .tests-levels-row {
-    display: flex;
-    flex-basis: 100%;
-  }
-
-  .tests-group > summary > svg {
-    display: block;
-  }
-
   .tests-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
   }
 
   .tests-row > svg {
     display: none;
   }
+}
 
-  span.tests-row-facts {
+/*
+ * From a desktop the screen is three panes on the sheet, under its head: the tree at the left, the list in the
+ * middle, the preview of the test chosen at the right, each ruled off from the next and as high as the window.
+ */
+@media (min-width: 1100px) {
+  .shell-page:has(.tests-layout) {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    background: var(--surface);
+  }
+
+  .content:has(> .tests-layout) {
+    flex: 1 0 auto;
+    padding: 0;
+  }
+
+  .tests-layout,
+  .tests-layout.rooted {
+    flex: 1;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .tests-layout.previewing {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--preview);
+  }
+
+  .tests-layout:not(.rooted) > .tests-nav,
+  .tests-layout.rooted > .tests-main {
     display: flex;
   }
+
+  .tests-nav {
+    gap: 0;
+    padding: var(--space-4) var(--space-3);
+    border-right: var(--hairline) solid var(--line-soft);
+  }
+
+  .tests-nav > .oq-filters {
+    align-self: flex-start;
+    margin: 0 var(--space-1) var(--space-3);
+  }
+
+  .tests-nav-tree {
+    display: block;
+  }
+
+  .tests-nav-list {
+    display: none;
+  }
+
+  .tests-nav-gap {
+    height: var(--space-1-5);
+  }
+
+  .tests-main {
+    padding: var(--space-4-5) 0 var(--space-4);
+  }
+
+  .tests-head,
+  .tests-head-facts,
+  .tests-group-head {
+    padding-inline: var(--space-6);
+  }
+
+  .tests-group .oq-row-inset {
+    margin: 0 var(--space-2);
+    padding-inline: var(--space-4);
+  }
+
+  .tests-preview {
+    position: static;
+    z-index: auto;
+    padding: var(--space-5-5) var(--space-6);
+    border-left: var(--hairline) solid var(--line-soft);
+    overflow: visible;
+  }
+
+  .tests-preview-close {
+    display: none;
+  }
+}
+
+/*
+ * The page of a test: the failure, its steps and its executions in a column; what its tags say and its technical
+ * details at its side from a desktop.
+ */
+.test-page {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.test-page-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .test-page {
+    grid-template-columns: minmax(0, 1fr) var(--preview);
+  }
+}
+
+.test-tags,
+.test-tag-list,
+.test-applications {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.test-card-count {
+  color: var(--text-3);
+  font-size: var(--type-label);
+}
+
+.test-none {
+  margin: 0;
+  color: var(--text-3);
+}
+
+/* The failure of a test: in a sentence, in its tone, then what to do in a card. */
+.test-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.test-failure > .oq-notice {
+  padding: var(--space-4) var(--space-4-5);
+  border-radius: var(--radius-card);
+}
+
+.test-failure > .oq-notice .oq-notice-title {
+  font-size: var(--type-reading);
+  line-height: var(--leading-reading);
+}
+
+.test-failure > .oq-notice .oq-notice-text {
+  font-size: var(--type-body);
+}
+
+.test-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* An execution of the test: when, then where and how, and the way to what came of it. */
+.test-run-facts {
+  margin-left: var(--space-3);
+  color: var(--text-3);
+  font-weight: var(--weight-regular);
+}
+
+.test-run-link {
+  color: var(--primary);
+  font-weight: var(--weight-medium);
 }

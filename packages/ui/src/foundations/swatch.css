@@ -1,0 +1,41 @@
+.oq-swatch {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-swatch);
+}
+
+/* A swatch before a name: the name in the secondary text, a little smaller than the body. */
+.oq-swatch-named {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--type-label);
+  white-space: nowrap;
+}
+
+.oq-swatch-category-1 {
+  background: var(--category-1);
+}
+
+.oq-swatch-category-2 {
+  background: var(--category-2);
+}
+
+.oq-swatch-category-3 {
+  background: var(--category-3);
+}
+
+.oq-swatch-category-4 {
+  background: var(--category-4);
+}
+
+.oq-swatch-category-5 {
+  background: var(--category-5);
+}
+
+.oq-swatch-category-6 {
+  background: var(--category-6);
+}

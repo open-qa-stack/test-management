@@ -62,10 +62,10 @@ describe("the console in English", () => {
   it("tells a session that ended: its summary, its conversation, its plan, its verdicts and its composer", async () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?actions=on"), live: liveOf(COMPLETED), project: "p" }));
-    assert.match(text, /^Agent p \/ Agent \/ Session of Nov 15, 2:44 PM Session of Nov 15, 2:44 PM Passed Replay /);
+    assert.match(text, /^Agent p \/ Agent \/ Session of Nov 15 at 2:44 PM Session of Nov 15 at 2:44 PM Replay step by step Passed /);
     assert.match(
       text,
-      /Tests the harness closed 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions 50 requests to the model Branch of the test repository \S+ /,
+      /Closed tests 1 1 \/ 1 test passed Duration 1 min 54 sec 2:44 PM → \d+:\d\d PM Work of the agents 3 actions · 50 requests to the model Branch of the test repository \S+ /,
     );
     assert.match(text, /Conversation Also show Verdicts Actions Unfold all /);
     assert.match(text, /Your request: .* Harness hands over to Planner /);
@@ -75,14 +75,15 @@ describe("the console in English", () => {
     assert.match(text, /Harness automatic check refused PLAN-ELEMENT .* Read more Page at that moment /);
     assert.match(text, /Verdict of the run: 1 test 1 passed Passed Rechercher un client par son nom Every attempt passed\./);
     assert.match(text, /Writing a test search Writer writes and runs the Playwright tests /);
-    assert.match(text, /Tell the agents what to do next: correct a test, add a scenario… Continue$/);
+    assert.match(text, /Tell the agents what to do next: correct a test, add a scenario… ⌘ ↵$/);
   });
 
   it("asks before it stops a session that goes on", async () => {
     await inEnglish();
     const text = english(createElement(SessionScreen, { route: at("#/agent/sessions/x?stop=ask"), live: liveOf(RUNNING), project: "p" }));
-    assert.match(text, /Live Watch the browser Pause the agents Stop the session .*Stop this session\? Its agents stop as soon as they hand over/);
-    assert.match(text, /Cancel Stop the session Writer is working · /);
+    assert.match(text, /Watch the browser Pause the agents Stop the session Live · .*Stop this session\? Its agents stop as soon as they hand over/);
+    assert.match(text, /Cancel Stop the session /);
+    assert.match(text, /Writer is working · .* They read your messages between two actions Also show /);
   });
 
   it("lists the sessions under the request that opens one, and names the screens that lead nowhere", async () => {
@@ -90,9 +91,9 @@ describe("the console in English", () => {
     const home = english(createElement(AgentHomeScreen, { project: "p", sessions: [RUNNING, COMPLETED], opening: { state: "idle" } }));
     assert.match(
       home,
-      /^What do we test\? Tell the agents what to test Ask me the questions of the agents When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place\. Start a session Sessions · 2 · 1 live /,
+      /^Agent Session history What should the agents test\? They design, write and run the tests on a branch of their own\. You keep a hand on them all along\. Tell the agents what to test Ask me their questions When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place\. ⌘ ↵ Start a session Sessions · 1 live /,
     );
-    assert.match(home, / · local · 1 min 54 sec 1 \/ 1 test passed$/);
+    assert.match(home, / · local · 1 min 54 sec · 1 test designed Passed$/);
     assert.match(
       english(createElement(Console, { route: at("#/nowhere") })),
       /Page not found This address leads to no screen .* Back to the sessions Agent To review Tests Executions More$/,
@@ -153,7 +154,10 @@ describe("the console in English", () => {
     const controls = { upload: IGNORED, remove: IGNORED, drop: IGNORED, remap: IGNORED, edit };
     const editing = configurationAfter(INITIAL_CONFIGURATION, { type: "read", view: VIEW, revisions: REVISIONS });
     const overview = english(createElement(KnowledgeScreen, { project: "p", route: parseRoute("#/knowledge?add=source"), state, editing, controls }));
-    assert.match(overview, /Knowledge The sources of each application, .* Add knowledge · choose what the agents will read API documentation The description/);
+    assert.match(
+      overview,
+      /Knowledge The sources of each application, .* Add knowledge Add knowledge What helps the agents understand the application\. Kind of source API documentation The description/,
+    );
     assert.match(overview, /The sources of each application, and where each is read from\./);
     assert.match(overview, /Uploaded documents manuals 1 document/);
     const source = english(

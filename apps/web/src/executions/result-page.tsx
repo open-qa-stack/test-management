@@ -3,13 +3,14 @@ import type { ApiError } from "../api/api-error.ts";
 import { api } from "../api/instance-api.ts";
 import { usePolled } from "../api/use-polled.ts";
 import { recordingHref } from "../browser/browser-paths.ts";
+import { useRelaunch } from "../tests/use-relaunch.ts";
 import { hearShortcuts } from "../ui/shortcuts.ts";
 import { resultHref } from "./executions-paths.ts";
 import { ResultScreen, stepBeside } from "./result-screen.tsx";
 
 /**
  * The screen of what came of a test in an execution, in a browser: it keeps the test in steps in step with the instance,
- * with what the analyst read of a failure, goes from a step to the next with the arrows of the keyboard, and keeps the
+ * with what the analyst read of a failure and the tests of the repository, runs it again on demand, goes from a step to the next with the arrows of the keyboard, and keeps the
  * run as a recording, which it then opens.
  *
  * @param props - The name of the project, the execution and the path of the test, and the step whose page the address asks to show.
@@ -38,6 +39,8 @@ export function ResultPage({
       (error: ApiError) => setRecording({ refusal: error.message }),
     );
   };
+  const tests = usePolled(() => api.tests(), "tests");
+  const relaunch = useRelaunch([path]);
   const view = state.value?.view;
   const moved = useRef(false);
   useEffect(() => {
@@ -64,6 +67,9 @@ export function ResultPage({
       state={state}
       recorder={{ record, ...recording }}
       reading={reading}
+      tests={tests.value ?? []}
+      relaunch={relaunch.state}
+      onRelaunch={relaunch.onLaunch}
       {...(step === undefined ? {} : { step })}
     />
   );

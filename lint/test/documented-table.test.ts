@@ -36,6 +36,6 @@ describe("the table of the package boundaries in the guide of contribution", () 
   it("names the packages, their folders and what each depends on as the lint rule applies them, in the same order", async () => {
     const rows = await documented();
     assert.deepEqual(rows, await applied());
-    assert.equal(rows.length, 9);
+    assert.equal(rows.length, 10);
   });
 });

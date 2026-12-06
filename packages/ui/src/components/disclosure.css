@@ -1,0 +1,45 @@
+.oq-disclosure {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--elevation-rest);
+}
+
+.oq-disclosure-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--tap), var(--fold));
+  padding: 0 var(--space-4);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+
+.oq-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.oq-disclosure[open] > .oq-disclosure-summary svg {
+  transform: rotate(90deg);
+}
+
+.oq-disclosure-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.oq-disclosure-hint {
+  color: var(--text-3);
+  font-size: var(--type-label);
+  font-weight: var(--weight-regular);
+}
+
+.oq-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}

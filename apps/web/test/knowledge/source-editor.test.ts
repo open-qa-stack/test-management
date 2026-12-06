@@ -86,7 +86,7 @@ describe("the editor of a source", () => {
     const html = editor(0, stateAfter(), false, "#/knowledge/contract?panel=attachment%3A0");
     assert.match(
       html,
-      /<dialog class="side-panel" aria-labelledby="source-panel-title"><header class="side-panel-head"><h2 id="source-panel-title">Rattachement 1<\/h2><a class="side-panel-close" href="#\/knowledge\/contract" aria-label="Fermer">/,
+      /<dialog class="side-panel" aria-labelledby="source-panel-title"><header class="side-panel-head"><div class="side-panel-title"><h2 id="source-panel-title">Rattachement 1<\/h2><\/div><a class="side-panel-close" href="#\/knowledge\/contract" aria-label="Fermer">/,
     );
     assert.match(
       textOf(html),

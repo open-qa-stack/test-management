@@ -1,20 +1,22 @@
+import { Button, OutcomeBadge, Status, Toggles } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { turnsOf, type Speaker } from "@open-qa-stack/domain/sessions";
-import { dayText, hourText } from "../i18n/formats.ts";
+import { dayText, durationText, hourText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
+import { statusCount } from "../i18n/vocabulary.ts";
 import { hrefTo, type Route } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Page } from "../ui/page.tsx";
 import { AGENTS, identityOf } from "./agents.ts";
 import { Composer } from "./composer.tsx";
+import { FailureCall } from "./failure-call.tsx";
 import type { LiveSession } from "./live-session.ts";
 import { LookPanel } from "./look-panel.tsx";
 import { openedLookOf, withoutLook } from "./opened-look.ts";
 import { DEFAULT_VIEW, type ThreadView } from "./playback.ts";
 import { stateOf } from "./session-facts.ts";
 import { conversationOf, type SessionEnding } from "./session-phases.ts";
-import { SessionSummary } from "./session-summary.tsx";
+import { SessionSummary, WorkingLine } from "./session-summary.tsx";
 import { StopConfirmation } from "./stop-confirmation.tsx";
 import { asksToStop, STOP_CONTROL_ID, withoutStop, withStop } from "./stop-request.ts";
 import { asksForScreen, screenHref } from "./screen-request.ts";
@@ -79,9 +81,9 @@ function Actions({ route, live }: { readonly route: Route; readonly live: LiveSe
     );
   return (
     <>
-      <button type="button" className="btn" onClick={live.controls.restart} disabled={live.script.steps.length === 0}>
-        <Icon name="restart" /> {t("session.replay")}
-      </button>
+      <Button icon="restart" onClick={live.controls.restart} disabled={live.script.steps.length === 0}>
+        {t("session.replay")}
+      </Button>
       {live.session.state === "interrupted" && (
         <button type="button" className="btn primary" onClick={live.controls.pickUp} disabled={live.saying.state === "sending"}>
           {t("session.pickUp")}
@@ -127,39 +129,56 @@ function ReplayBar({ live }: { readonly live: LiveSession }): ReactNode {
   );
 }
 
-/** What the conversation shows besides what is said, two switches, and the way to open every phase or to fold them back. */
-function ConversationHead({
-  path,
-  view,
-  kept,
-  allOpen,
-}: {
+/** What the controls of the view of a conversation need. */
+interface ViewControlsProps {
   readonly path: string;
   readonly view: ThreadView;
   readonly kept: Readonly<Record<string, string>>;
   readonly allOpen: boolean;
-}): ReactNode {
+}
+
+/** What the conversation shows besides what is said, two switches, and the way to open every phase or to fold them back. */
+function ViewControls({ path, view, kept, allOpen }: ViewControlsProps): ReactNode {
   const toggle = (part: keyof ThreadView): string =>
     hrefTo(path, { ...kept, ...queryOf({ ...view, [part]: !view[part] }), ...(allOpen ? { open: "all" } : {}) });
   return (
+    <>
+      <span className="conversation-also" aria-hidden="true">
+        {t("session.showAlso")}
+      </span>
+      <Toggles
+        label={t("session.showAlso")}
+        items={(["verdicts", "actions"] as const).map((part) => ({ label: t(`session.show.${part}`), href: toggle(part), on: view[part] }))}
+      />
+      <Button size="sm" href={hrefTo(path, { ...kept, ...queryOf(view), ...(allOpen ? {} : { open: "all" }) })}>
+        {t(allOpen ? "session.foldAll" : "session.unfoldAll")}
+      </Button>
+    </>
+  );
+}
+
+/** The head of the conversation of a session that ended: its title, then what it shows. */
+function ConversationHead(props: ViewControlsProps): ReactNode {
+  return (
     <div className="conversation-head">
       <h2>{t("session.conversation")}</h2>
-      <div className="conversation-view" role="group" aria-label={t("session.showAlso")}>
-        <span className="conversation-also" aria-hidden="true">
-          {t("session.showAlso")}
-        </span>
-        {(["verdicts", "actions"] as const).map((part) => (
-          <a key={part} className={view[part] ? "chip on" : "chip"} href={toggle(part)} role="switch" aria-checked={view[part]}>
-            <Icon name={view[part] ? "check" : "plus"} />
-            {t(`session.show.${part}`)}
-          </a>
-        ))}
-        <a className="btn sm" href={hrefTo(path, { ...kept, ...queryOf(view), ...(allOpen ? {} : { open: "all" }) })}>
-          {t(allOpen ? "session.foldAll" : "session.unfoldAll")}
-        </a>
-      </div>
+      <ViewControls {...props} />
     </div>
   );
+}
+
+/**
+ * The state of a session, at the head of its meta line: how long it has gone on while it goes on, its failures once
+ * it ended with some, its state otherwise.
+ */
+function StateMark({ live }: { readonly live: LiveSession }): ReactNode {
+  const { session } = live;
+  const state = stateOf(session);
+  if (session.state === "running")
+    return <span className="session-live">{`${state.label} · ${durationText(Date.parse(session.lastEventAt) - Date.parse(session.openedAt))}`}</span>;
+  const failed = session.result?.tests.filter(({ verdict }) => verdict === "failed").length ?? 0;
+  if (failed > 0) return <OutcomeBadge outcome="failed">{statusCount("failed", failed)}</OutcomeBadge>;
+  return <Status tone={state.tone}>{state.label}</Status>;
 }
 
 /**
@@ -185,25 +204,31 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
   const ending = endingOf(live);
   const { phases } = conversationOf(turnsOf(frame.shown), ending);
   const title = t("session.title", { day: dayText(session.openedAt), hour: hourText(session.openedAt) });
-  const state = stateOf(session);
+  const working = script.stage !== "ended";
   return (
     <Page
       crumbs={[{ label: project }, { label: t("console.titles.entry"), href: hrefTo("/agent") }, { label: title }]}
-      title={
-        <>
-          {title} <Badge tone={state.tone}>{state.label}</Badge>
-        </>
+      title={title}
+      hint={
+        <span className="session-meta">
+          <StateMark live={live} />
+          {session.request !== undefined && <span className="session-request">{session.request}</span>}
+        </span>
       }
-      hint={session.request === undefined ? undefined : <span className="session-request">{session.request}</span>}
       actions={<Actions route={route} live={live} />}
     >
-      <div className="session">
-        {asksToStop(route) && script.stage !== "ended" && live.stopping.state !== "asked" && (
+      <div className={working ? "session session-working" : "session"}>
+        {asksToStop(route) && working && live.stopping.state !== "asked" && (
           <StopConfirmation stopping={live.stopping} cancel={withoutStop(route)} onStop={live.controls.stop} />
         )}
         {!playback.following && <ReplayBar live={live} />}
-        <SessionSummary live={live} phases={phases} />
-        <ConversationHead path={path} view={view} kept={kept} allOpen={allOpen} />
+        {!working && (
+          <>
+            <SessionSummary live={live} phases={phases} />
+            <FailureCall session={session} />
+            <ConversationHead path={path} view={view} kept={kept} allOpen={allOpen} />
+          </>
+        )}
         {followed !== undefined && (
           <a
             className="chip on followed-chip"
@@ -228,7 +253,14 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
           onSay={live.controls.say}
           {...(followed === undefined ? {} : { followed })}
         />
-        <Composer saying={live.saying} ended={script.stage === "ended"} onSay={live.controls.say} onKey={live.controls.sayOnEnter} />
+        {working && <WorkingLine live={live} phases={phases} />}
+        <Composer
+          saying={live.saying}
+          ended={!working}
+          onSay={live.controls.say}
+          onKey={live.controls.sayOnEnter}
+          {...(working ? { foot: <ViewControls path={path} view={view} kept={kept} allOpen={allOpen} /> } : {})}
+        />
         <div className="session-end" />
         {opened !== undefined && <LookPanel opened={opened} close={withoutLook(route)} />}
         {opened === undefined && asksForScreen(route) && <ScreenPanel id={script.id} close={screenHref(route, false)} />}

@@ -24,6 +24,7 @@ export const SHORTCUTS: readonly ShortcutGroup[] = [
   {
     key: "everywhere",
     entries: [
+      { keys: ["control", { sign: "K" }], does: "find" },
       { keys: [{ sign: "?" }], does: "help" },
       { keys: ["escape"], does: "close" },
     ],

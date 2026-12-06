@@ -6,6 +6,7 @@ import { api } from "../api/instance-api.ts";
 import { hrefTo } from "../routing/route.ts";
 import { AskPanel } from "./ask-panel.tsx";
 import { askHref, browserHref, forbiddenHref, recordingHref } from "./browser-paths.ts";
+import { Opening } from "./browser-screen.tsx";
 import { ForbiddenPanel } from "./forbidden-panel.tsx";
 import type { ArmedCredential } from "./gesture-capture.ts";
 import { LiveScreen, type Designating, type ReplayState } from "./live-screen.tsx";
@@ -174,7 +175,13 @@ export function LivePage({
     },
     [ask, designating, id, send],
   );
-  const accounts = applications.value?.find(({ id: application }) => application === browser?.application)?.accounts ?? [];
+  // Another application opens in place of the one shown: its browser closes first.
+  const change = (application: string, environment: string): void =>
+    ask(
+      api.closeBrowser(id).then(() => api.openBrowser(application, environment)),
+      (opened) => (window.location.hash = browserHref(opened.id)),
+    );
+  const shown = applications.value?.find(({ id: application }) => application === browser?.application);
   return (
     <LiveScreen
       project={project}
@@ -182,7 +189,8 @@ export function LivePage({
       gone={gone}
       state={state}
       steps={steps}
-      accounts={accounts}
+      {...(shown === undefined ? {} : { name: shown.name })}
+      accounts={shown?.accounts ?? []}
       {...(armed === undefined ? {} : { armed })}
       pending={pending > 0}
       {...(refusal === undefined ? {} : { refusal })}
@@ -199,6 +207,9 @@ export function LivePage({
                 <Asking id={id} browser={browser} asked={asked} />
               ) : undefined,
           })}
+      {...(browser === undefined || applications.value === undefined
+        ? {}
+        : { side: <Opening applications={applications.value} controls={{ open: change, pending: pending > 0 }} shown={browser} /> })}
       stage={
         browser === undefined ? null : (
           <LiveView
@@ -230,6 +241,7 @@ export function LivePage({
           window.location.hash = askHref(id);
         },
         close: () => ask(api.closeBrowser(id), () => (window.location.hash = browserHref())),
+        fullScreen: () => void document.querySelector(".oq-browser")!.requestFullscreen(),
       }}
     />
   );

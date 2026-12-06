@@ -1,0 +1,64 @@
+/* What every page of the design system builds on: the box model, the face, and what only assistive technologies read. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sheet);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--type-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--primary);
+}
+
+a:hover {
+  color: var(--link-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+b,
+strong {
+  font-weight: var(--weight-strong);
+}
+
+:focus-visible {
+  outline: var(--stroke) solid var(--primary);
+  outline-offset: var(--stroke);
+}
+
+.oq-visually-hidden {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.oq-text-ok {
+  color: var(--ok);
+}
+
+.oq-text-ko {
+  color: var(--ko);
+}

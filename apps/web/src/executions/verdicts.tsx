@@ -1,10 +1,10 @@
+import { Status, type StatusTone } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { ExecutionResult, ExecutionVerdict } from "@open-qa-stack/domain/sessions";
 import { statusCount, statusName } from "../i18n/vocabulary.ts";
-import { Badge, type BadgeTone } from "../ui/badge.tsx";
 
 /** The verdicts, in the order a summary counts them, each with the tone of its badge. */
-const VERDICTS: readonly (readonly [ExecutionVerdict, BadgeTone])[] = [
+const VERDICTS: readonly (readonly [ExecutionVerdict, StatusTone])[] = [
   ["failed", "ko"],
   ["flaky", "warn"],
   ["passed", "ok"],
@@ -12,7 +12,7 @@ const VERDICTS: readonly (readonly [ExecutionVerdict, BadgeTone])[] = [
 ];
 
 /** The tone of the badge of a verdict. */
-const toneOf = (verdict: ExecutionVerdict): BadgeTone => VERDICTS.find(([known]) => known === verdict)![1];
+const toneOf = (verdict: ExecutionVerdict): StatusTone => VERDICTS.find(([known]) => known === verdict)![1];
 
 /**
  * What came of a test, as a badge.
@@ -21,7 +21,7 @@ const toneOf = (verdict: ExecutionVerdict): BadgeTone => VERDICTS.find(([known])
  * @returns The badge.
  */
 export function VerdictBadge({ verdict }: { readonly verdict: ExecutionVerdict }): ReactNode {
-  return <Badge tone={toneOf(verdict)}>{statusName(verdict)}</Badge>;
+  return <Status tone={toneOf(verdict)}>{statusName(verdict)}</Status>;
 }
 
 /**
@@ -34,9 +34,9 @@ export function VerdictCounts({ results }: { readonly results: readonly Pick<Exe
   return VERDICTS.map(([verdict, tone]) => [verdict, tone, results.filter((result) => result.verdict === verdict).length] as const)
     .filter(([, , count]) => count > 0)
     .map(([verdict, tone, count]) => (
-      <Badge key={verdict} tone={tone}>
+      <Status key={verdict} tone={tone}>
         {statusCount(verdict, count)}
-      </Badge>
+      </Status>
     ));
 }
 

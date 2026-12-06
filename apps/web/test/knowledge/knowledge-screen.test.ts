@@ -71,14 +71,14 @@ describe("the knowledge of the project", () => {
       knowledgeAfter(INITIAL_KNOWLEDGE, { type: "read", view: none }),
       configurationAfter(INITIAL_CONFIGURATION, { type: "read", view: none, revisions: REVISIONS }),
     );
-    assert.deepEqual(linksOf(adding), [], "nothing more is offered while a source is added");
+    assert.deepEqual(linksOf(adding), ["#/knowledge?add=source", "#/knowledge"], "the sheet that adds a source closes back to the sources");
   });
 
-  it("offers each kind of source to add, then the source of the kind chosen, to fill in and save", () => {
+  it("offers each kind of source to add in a sheet over the sources, then the source of the kind chosen, to fill in and save", () => {
     const kinds = screen("#/knowledge?add=source");
     assert.match(
       textOf(kinds),
-      /Connaissances Les sources de chaque application, .* Ajouter une connaissance · choisissez ce que les agents liront Documentation de l’API La description .* Base de données La base .* Documents du dépôt Des spécifications .* Documents déposés Des fichiers .* Code Le code .* Journaux Les journaux /,
+      /Connaissances Les sources de chaque application, .* Ajouter une connaissance Ajouter une connaissance Ce qui aide les agents à comprendre l’application\. Type de source Documentation de l’API La description .* Base de données La base .* Documents du dépôt Des spécifications .* Documents déposés Des fichiers .* Code Le code .* Journaux Les journaux /,
     );
     for (const kind of ["openapi", "postgresql", "document", "stored", "source-code", "logs"])
       assert.match(kinds, new RegExp(`class="tile" data-add="/knowledge" data-item="${kind}"`), kind);
@@ -87,8 +87,9 @@ describe("the knowledge of the project", () => {
       pointer: "/knowledge",
       item: { id: "", type: "openapi", url: "", attachments: [{ application: "" }] },
     });
+    assert.match(kinds, /<dialog class="side-panel form-sheet" aria-labelledby="knowledge-add-title">/);
     const html = screen("#/knowledge?add=source", stateAfter(), added);
-    assert.match(textOf(html), /Connaissances Les sources de chaque application, .* Documentation de l’API Retirer Identifiant/);
+    assert.match(textOf(html), /Ajouter une connaissance Ce qui aide les agents à comprendre l’application\. Documentation de l’API Retirer Identifiant/);
     assert.match(html, /data-remove="\/knowledge\/8"/);
     assert.doesNotMatch(screen("#/knowledge?add=source", stateAfter(), INITIAL_CONFIGURATION), /data-add=/);
   });
@@ -102,7 +103,7 @@ describe("the knowledge of the project", () => {
     const text = textOf(html);
     assert.match(
       text,
-      /Les domaines qu’en tire la cartographie sont dans Découverte\. .*Shop 8 sources Documentation de l’API contract local Documentation de l’API local-contract/,
+      /Les domaines qu’en tire la cartographie sont dans Découverte\. .*Shop 8 sources Documentation de l’API contract local Ouvrir Documentation de l’API local-contract Ouvrir/,
     );
     assert.doesNotMatch(text, /SHOP_DB_URL|http:|specs\/orders\.md|\.\.\/shop|logs\/server\.log/);
     for (const row of [
@@ -133,7 +134,7 @@ describe("the knowledge of the project", () => {
   it("offers to map every source again on the knowledge, and a source the cartography reads on its page, with what the last request told", () => {
     const mapping = { environment: "local", sources: [{ id: "specs", type: "document", state: "mapped", mappedAt: "2026-11-22T09:00:00.000Z" }] } as const;
     const mapped = stateAfter([{ type: "mapped", mapping }]);
-    assert.match(screen("#/knowledge", mapped), /<div class="remap"><button type="button" class="btn sm">Tout cartographier à nouveau<\/button><\/div>/);
+    assert.match(screen("#/knowledge", mapped), /<div class="remap"><button type="button" class="btn">Tout cartographier à nouveau<\/button><\/div>/);
     assert.match(screen("#/knowledge/specs", mapped), /<button type="button" class="btn sm" data-source="specs">Cartographier à nouveau<\/button>/);
     assert.doesNotMatch(screen("#/knowledge/manuals", mapped), /Cartographier à nouveau/, "a source the cartography does not read");
     const session = {} as Session;
@@ -182,11 +183,11 @@ describe("the knowledge of the project", () => {
     ])
       assert.ok(text.includes(row), row);
     assert.ok(!text.includes("Code code Cartographiée"), "a source mapped has no badge: the line of the knowledge base says it");
-    assert.ok(text.includes("Documents déposés manuals 1 document Code"), "a source the cartography does not read has no badge");
+    assert.ok(text.includes("Documents déposés manuals 1 document Ouvrir Code"), "a source the cartography does not read has no badge");
     // The knowledge base is up to date once written in full from every source mapped; to complete otherwise.
     assert.match(
       mapped({ environment: "local", sources, knowledgeBase: { producedAt: at, status: "complete" } }),
-      /Cartographie à compléter Base de connaissance mise en commun par domaine le 22 nov\. 2026/,
+      /Cartographie à compléter Base de connaissance mise en commun par domaine le 22 nov\.(?: 2026)? à/,
     );
     assert.match(
       mapped({ environment: "local", sources: [sources[2]], knowledgeBase: { producedAt: at, status: "complete" } }),
@@ -234,7 +235,7 @@ describe("a source of the knowledge", () => {
     const state = [{ type: "read", view } as const, { type: "listed", source: "notes", items: [QUOTES] } as const].reduce(knowledgeAfter, stateAfter());
     assert.match(
       textOf(screen("#/knowledge", state)),
-      /Tout le projet · lue quelle que soit l’application testée Documents du dépôt glossary Documents déposés notes 1 document Shop 8 sources/,
+      /Tout le projet lue quelle que soit l’application testée Documents du dépôt glossary Ouvrir Documents déposés notes 1 document Ouvrir Shop 8 sources/,
     );
     assert.match(
       textOf(screen("#/knowledge/glossary", state, INITIAL_CONFIGURATION)),
@@ -276,7 +277,7 @@ describe("a source of the knowledge", () => {
       text,
       /Documents déposés · Shop Documents déposés Shop tous les environnements Ses documents sont gardés par l’instance : une session les écrit là où ses agents les lisent\. Seul le Markdown est lu\./,
     );
-    assert.match(text, /Documents · dans l’ordre de leurs noms quotes\.md 1,2 ko · 18 nov\. 2026, \d\d:00 Retirer/);
+    assert.match(text, /Documents · dans l’ordre de leurs noms quotes\.md 1,2 ko · 18 nov\.(?: 2026)? à \d\d:00 Retirer/);
     assert.ok(linksOf(html).includes("#/knowledge/manuals?document=quotes.md"));
     assert.match(html, /<a class="btn sm ghost" href="#\/knowledge\/manuals\?remove=quotes.md" aria-label="Retirer quotes.md">Retirer<\/a>/);
     assert.match(text, /Déposer des documents Fichiers Markdown 1 Mo au plus chacun, 20 au plus à la fois\. Un document du même nom est remplacé\. Déposer$/);

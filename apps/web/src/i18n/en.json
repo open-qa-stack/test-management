@@ -8,15 +8,16 @@
     "navigation": "Main navigation",
     "fold": "Fold the menu",
     "unfold": "Unfold the menu",
+    "agents": {
+      "idle": "Agents available",
+      "busy_one": "{{count}} session of the agents at work",
+      "busy_other": "{{count}} sessions of the agents at work"
+    },
     "tabs": "Tabs",
     "more": "More",
-    "applications_one": "{{count}} application · project",
-    "applications_other": "{{count}} applications · project",
     "groups": {
-      "work": "Work",
-      "repository": "Repository",
-      "execution": "Execution",
-      "project": "Project"
+      "testing": "Testing",
+      "instance": "Instance"
     },
     "entries": {
       "agent": "Agent",
@@ -49,6 +50,29 @@
       "sources_zero": "No source",
       "sources_one": "{{count}} source",
       "sources_other": "{{count}} sources"
+    },
+    "counts": {
+      "review_one": "{{count}} test to review",
+      "review_other": "{{count}} tests to review",
+      "tests_one": "{{count}} test failed",
+      "tests_other": "{{count}} tests failed"
+    },
+    "palette": {
+      "title": "Search or ask",
+      "open": "Search…",
+      "placeholder": "A screen, or a request to the agents…",
+      "ask": "Ask the agents",
+      "screens": "Screens",
+      "none": "No screen matches: Enter makes it a request to the agents.",
+      "words": "A screen, or a request to the agents",
+      "asked": "« {{words}} » as a request to the agents",
+      "askedNote": "Opens a session with this text",
+      "escape": "Esc",
+      "keys": {
+        "search": "search",
+        "ask": "ask the agents",
+        "close": "close"
+      }
     }
   },
   "console": {
@@ -71,7 +95,7 @@
       "campaign": "Campaign",
       "applications": "Applications",
       "discovery": "Discovery",
-      "running": "Execution that runs",
+      "running": "Launch an execution",
       "review": "To review",
       "defects": "Defects",
       "memory": "Memory",
@@ -113,9 +137,9 @@
     "scope": "kept to {{scope}}"
   },
   "home": {
-    "title": "What do we test?",
+    "title": "What should the agents test?",
     "requestLabel": "Tell the agents what to test",
-    "requestPlaceholder": "A rule, a ticket, a screen, a journey…",
+    "requestPlaceholder": "Describe a journey, a requirement, a bug to cover…",
     "sending": "Opening…",
     "start": "Start a session",
     "sessions": "Sessions",
@@ -126,7 +150,7 @@
     "running": "Session in progress",
     "unasked": "Session without a request",
     "mapping": "Mapping of the knowledge",
-    "startFrom": "Start from what exists",
+    "startFrom": "Suggestions from where the testing stands",
     "ways": {
       "failing": {
         "title_one": "Fix the failed test",
@@ -147,8 +171,13 @@
         "note_other": "{{count}} domains mapped in Discovery."
       }
     },
-    "interactive": "Ask me the questions of the agents",
-    "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place."
+    "interactive": "Ask me their questions",
+    "interactiveHint": "When an agent hesitates, it asks you first, ten minutes at most; without an answer, the Arbiter decides in your place.",
+    "lead": "They design, write and run the tests on a branch of their own. You keep a hand on them all along.",
+    "history": "Session history",
+    "all": "See all",
+    "designed_one": "{{count}} test designed",
+    "designed_other": "{{count}} tests designed"
   },
   "session": {
     "screen": {
@@ -176,7 +205,7 @@
     "holdAgents": "Pause the agents",
     "releaseAgents": "Let the agents act again",
     "reconnecting": "connection to the stream lost, trying again…",
-    "replay": "Replay",
+    "replay": "Replay step by step",
     "pause": "Pause",
     "resume": "Resume",
     "nextVerdict": "Go to the next verdict",
@@ -186,7 +215,7 @@
     "backToLive": "Back to live",
     "showAll": "Show everything",
     "unfollow": "Stop following {{name}}",
-    "title": "Session of {{day}}, {{hour}}",
+    "title": "Session of {{day}} at {{hour}}",
     "pickUp": "Resume the session",
     "pickUpText": "Pick up where the session stopped.",
     "conversation": "Conversation",
@@ -196,7 +225,16 @@
       "actions": "Actions"
     },
     "unfoldAll": "Unfold all",
-    "foldAll": "Fold all"
+    "foldAll": "Fold all",
+    "failures": {
+      "title_one": "{{count}} test fails at its first run",
+      "title_other": "{{count}} tests fail at their first run",
+      "note": "The summary, at the bottom of the conversation, says why each one failed.",
+      "see": "See the failed tests",
+      "review_one": "Review the test",
+      "review_other": "Review the {{count}} tests"
+    },
+    "you": "You · {{at}}"
   },
   "speakers": {
     "user": {
@@ -278,7 +316,8 @@
     "toolFailed": "An action of the agent did not succeed",
     "summary": "Summary",
     "otherCount_one": "{{count}} without a verdict",
-    "otherCount_other": "{{count}} without a verdict"
+    "otherCount_other": "{{count}} without a verdict",
+    "phases": "Phases of the session"
   },
   "count": {
     "sources_one": "{{count}} source",
@@ -356,7 +395,8 @@
     "going": {
       "asks": "Write to the agents: clarify, correct, add a scenario",
       "sends": "Send",
-      "placeholder": "Write to the agents: clarify, correct, add a scenario…"
+      "placeholder": "Write to the agents: clarify, correct, add a scenario…",
+      "reads": "They read your messages between two actions"
     },
     "ended": {
       "asks": "Tell the agents what to do next: correct a test, add a scenario…",
@@ -606,13 +646,15 @@
       "visionHint": "the agents see the screenshots",
       "visionTold": "the list says this model reads images",
       "roles": {
-        "title": "Advanced: a model for each role",
+        "title": "A model per role",
         "hint": "Through the same connection. A role left as it is uses the model above.",
         "same": "Same model as above",
         "cartographer": "Cartography",
         "designer": "Design of the tests",
-        "reviewer": "Review of the tests"
-      }
+        "reviewer": "Review of the tests",
+        "open": "A model per role…"
+      },
+      "advancedOpen": "Advanced settings…"
     },
     "secret": {
       "model_key": "Key",
@@ -860,6 +902,12 @@
       "cancel": "Cancel",
       "add": "Add an application",
       "title": "Applications",
+      "passedOf": "{{passed}} / {{total}}",
+      "passed_one": "test passed",
+      "passed_other": "tests passed",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "outcomes": "{{passed}} passed, {{failed}} failed, {{notRun}} never run",
       "lead": "The applications the agents test, each with its environments and APIs.",
       "none": "No configuration yet",
       "noneNote": "Configure the project: its applications are declared when it starts.",
@@ -870,7 +918,8 @@
         "sources": "Knowledge",
         "accounts": "Test accounts",
         "none": "None"
-      }
+      },
+      "sheetHint": "What the agents know of the application"
     },
     "places": {
       "whole": "The configuration",
@@ -957,6 +1006,7 @@
     }
   },
   "knowledge": {
+    "open": "Open",
     "remap": {
       "all": "Map everything again",
       "one": "Map again",
@@ -1023,7 +1073,8 @@
       }
     },
     "add": "Add knowledge",
-    "addHint": "choose what the agents will read",
+    "addHint": "What helps the agents understand the application.",
+    "kind": "Kind of source",
     "drop": "Remove the source",
     "dropTitle": "Remove “{{name}}”?",
     "dropNote": "The next sessions no longer read it. A new revision of the configuration is saved: the previous one stays in the history.",
@@ -1041,8 +1092,6 @@
     "readingNote": "They show as soon as the instance answered.",
     "none": "No test yet",
     "noneNote": "The tests of the test repository show here once a session of the agent wrote some, or a person added some.",
-    "lead_one": "{{count}} test in the repository",
-    "lead_other": "{{count}} tests in the repository",
     "search": "Search a title, a path or a tag",
     "levelFilter": "Levels of the pyramid of tests",
     "allLevels": "All levels",
@@ -1057,7 +1106,8 @@
     "outcomeFilter": "Last result",
     "outcomes": {
       "failed": "Failed",
-      "passed": "Passed"
+      "passed": "Passed",
+      "never": "Never run"
     },
     "relaunchFailures_one": "Replay the failure",
     "relaunchFailures_other": "Replay the {{count}} failures",
@@ -1071,29 +1121,57 @@
       "web": "Web",
       "api": "API"
     },
-    "lastRun": "last run on {{day}} at {{hour}}",
-    "lastRunIn": "last run on {{day}} at {{hour}}, on {{environment}}",
-    "ranOn": "run on {{day}} at {{hour}}",
-    "ranAt": "{{verdict}} · {{hour}}",
     "failedAt": "Failed at step {{step}}",
-    "compared": "expected {{expected}}, received {{received}}",
     "relaunchAll": "Run all again",
     "relaunchAllNote": "Runs every test of the repository again.",
     "groupBy": "Group by",
     "groupings": {
       "application": "Application",
       "domain": "Domain",
-      "level": "Level"
+      "level": "Level",
+      "feature": "Functionality"
     },
     "without": {
       "application": "No application",
       "domain": "No domain",
-      "level": "No level"
+      "level": "No level",
+      "feature": "No functionality"
     },
-    "failedOf_one": "{{count}} failure of {{total}}",
-    "failedOf_other": "{{count}} failures of {{total}}",
     "more_one": "Show the other one",
-    "more_other": "Show the {{count}} others"
+    "more_other": "Show the {{count}} others",
+    "pane": {
+      "tree": "Applications and domains",
+      "allTests": "All tests",
+      "views": "Views",
+      "failing": "Failed",
+      "preview": "Test chosen",
+      "openTest": "Page",
+      "closePreview": "Close the test",
+      "whatItChecks": "What the test checks",
+      "treeView": "Range the tests by",
+      "by": {
+        "application": "Applications",
+        "level": "Levels"
+      },
+      "never": "Never run",
+      "failingSince": "since the run of {{day}} at {{hour}}",
+      "filter": "Filter",
+      "runFolder": "Run the folder",
+      "runFolderNote": "Runs the files of the tests of the list again.",
+      "replay": "Replay",
+      "replayNote": "Runs the file of this test again.",
+      "ranOn": "on {{day}} at {{hour}}",
+      "compared": "Expected: {{expected}}, received: {{received}}",
+      "nonCompliant": "Not as expected: {{message}}",
+      "notPlayed": "Not played, step {{step}} failed",
+      "failedNoStep": "The report does not tell at which step."
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "never_one": "{{count}} never run",
+    "never_other": "{{count}} never run",
+    "allRun": "all run",
+    "verdictOn": "{{verdict}} on {{day}} at {{hour}}"
   },
   "review": {
     "title": "To review",
@@ -1106,42 +1184,35 @@
       "updates": "Updates",
       "set_aside": "Set aside"
     },
-    "domainFilter": "Domains",
-    "allDomains": "All domains",
     "status": {
       "in_review": "To review",
       "validated": "Validated",
       "set_aside": "Set aside",
       "in_correction": "In correction"
     },
-    "visual": "Visual",
-    "reviewed": "reviewed ✔",
     "notReviewed": "not reviewed",
-    "verdicts": {
-      "passed": "ran ✔",
-      "failed": "ran ✗"
-    },
-    "why": "Why this test",
-    "byAgents": "AI",
+    "why": "Intent",
     "brief": "Asked: {{brief}}",
     "sources": "Sources:",
-    "verifies": "What the test verifies",
-    "remarks": "What the reviewers said",
+    "remarks": "What the reviewer agent said",
     "noRemark": "No remark from the agents that reviewed it.",
     "notReviewedNote": "No agent reviewed it.",
     "about": {
-      "coherence": "Coherence, {{where}}:",
-      "code": "Code, {{where}}:"
+      "coherence": "Coherence",
+      "code": "Code"
     },
     "runs_one": "{{count}} run",
     "runs_other": "{{count}} runs",
     "gestures": {
       "setAside": "Set aside",
-      "correct": "Ask for a correction",
-      "validate": "Validate and go to the next",
+      "correct": "Have it corrected",
+      "validate": "Validate the test",
       "validating": "Validating…",
       "restore": "Put back in review",
-      "restoring": "Putting back…"
+      "restoring": "Putting back…",
+      "correctRemarks_one": "Have the remark corrected",
+      "correctRemarks_other": "Have the {{count}} remarks corrected",
+      "key": "Key {{key}}"
     },
     "reasons": {
       "covered": "Set aside: already covered",
@@ -1150,13 +1221,9 @@
       "wrong_level": "Set aside: not at the right level"
     },
     "reading": "Reading the test…",
-    "progress": "Progress",
-    "position": "{{at}} / {{count}}",
-    "previous": "‹ Previous",
-    "next": "Next ›",
-    "keys": "Next: J · previous: K",
+    "keys": "to go from one test to another",
     "noMatch": "No result for these filters",
-    "noMatchNote": "No test of this domain in this view.",
+    "noMatchNote": "No test of this view matches this filter.",
     "clearFilters": "Clear the filters",
     "allReviewed": "All reviewed",
     "allReviewedNote": "No test waits for your decision. The next proposals arrive here at the end of an agent session.",
@@ -1198,7 +1265,7 @@
     "followCorrection": "Follow the correction",
     "readCorrection": "Read the session",
     "correct": {
-      "title": "Ask for a correction · {{title}}",
+      "title": "Ask for a correction",
       "intro": "Tell the agent what to change. The session that wrote this test corrects it, runs it again and reviews it, then it comes back here.",
       "instruction": "Instruction",
       "example": "For instance: use the policy of Max Mustermann as reference data rather than creating a customer.",
@@ -1219,14 +1286,6 @@
       "remember": "Keep as an instruction",
       "rememberHint": "Kept in the Memory for the design of the tests of this application, which you can change later."
     },
-    "byAgent": "Written by the agent",
-    "facts": {
-      "level": "Level",
-      "feature": "Feature",
-      "application": "Application"
-    },
-    "added": "Code added",
-    "sound": "Run successfully and reviewed",
     "update": "Update proposed",
     "block": "block",
     "blockTests_one": "{{count}} test concerned",
@@ -1245,11 +1304,38 @@
     "borrowedWaiting": "validate it first",
     "borrowedValidated": "validated",
     "applications": "Applications crossed",
-    "before": "before"
+    "before": "before",
+    "designed_one": "{{count}} test designed by the agents",
+    "designed_other": "{{count}} tests designed by the agents",
+    "remarkCount_one": "{{count}} remark",
+    "remarkCount_other": "{{count}} remarks",
+    "remarkFilter": "Tests by remarks",
+    "remarksFilter": {
+      "all": "All",
+      "with": "With remarks",
+      "without": "Without remark"
+    },
+    "backToList_one": "{{count}} test",
+    "backToList_other": "{{count}} tests",
+    "reviewer": "Reviewer agent",
+    "reviewerInitial": "R",
+    "remarksBy_one": "{{count}} remark of the reviewer agent",
+    "remarksBy_other": "{{count}} remarks of the reviewer agent",
+    "remarkNumber": "Remark {{number}}",
+    "designVerdict": {
+      "passed": "Passed while designed",
+      "failed": "Failed while designed"
+    },
+    "designedOn": "designed on {{date}}",
+    "step": "Step {{number}}",
+    "expected": "Expected: {{expected}}",
+    "code": "Code of the test",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files"
   },
   "defects": {
     "title": "Defects",
-    "lead": "The defects reported from a test that failed, kept by the instance: what to deal with, what to run again.",
+    "lead": "The defects reported from a test that failed: what to deal with, what to replay.",
     "reading": "Reading the defects",
     "readingNote": "They show as soon as the instance answered.",
     "views": "Views of the defects",
@@ -1277,13 +1363,11 @@
     },
     "columns": {
       "reference": "Ref.",
-      "title": "Title",
+      "title": "Title · linked test",
       "severity": "Severity",
       "stage": "State",
-      "test": "Test",
       "opened": "Reported on",
-      "gestures": "Gestures",
-      "campaign": "Campaign affected"
+      "gestures": "Gestures"
     },
     "empty": {
       "open": "No open defect",
@@ -1291,13 +1375,12 @@
       "closed": "No closed defect"
     },
     "emptyNote": {
-      "open": "A defect is reported from the card of a test that failed.",
+      "open": "A defect is reported from a test that failed, when the analysis shows the application is at fault.",
       "to_replay": "A defect marked fixed waits here for its test to pass again.",
       "closed": "The defects closed, or whose test passed since they were fixed, stay to read here."
     },
     "report": {
       "title": "Report the defect",
-      "of": "From the test “{{title}}”, at its last failure.",
       "titleField": "Title",
       "fails": "{{title}} fails",
       "failsAt": "{{title}} fails at step {{step}}",
@@ -1312,13 +1395,25 @@
       "kept": "The defect is kept by the instance and linked to the test; marked fixed, it waits for the test to pass again.",
       "cancel": "Cancel",
       "confirm": "Create the defect",
-      "incomplete": "Give the defect a title."
+      "incomplete": "Give the defect a title.",
+      "lead": "From the test, at its last failure.",
+      "failed": "Failed",
+      "lastFailure": "At its last failure · execution of {{date}}"
     },
     "failing_one": "One test failed, as of the execution of {{date}}.",
     "failing_other": "{{count}} tests failed, as of the execution of {{date}}.",
     "seeFailing_one": "See the failed test",
     "seeFailing_other": "See the {{count}} failed tests",
-    "blocks": "keeps it from passing"
+    "blocks": "keeps it from passing",
+    "emptyFailing_one": "No open defect, but a test failed",
+    "emptyFailing_other": "No open defect, but {{count}} tests failed",
+    "since": "Since the execution of {{date}}.",
+    "severityWords": {
+      "S1": "blocking",
+      "S2": "major",
+      "S3": "minor",
+      "S4": "cosmetic"
+    }
   },
   "test": {
     "reading": "Reading the test",
@@ -1329,7 +1424,6 @@
     "received": "Received",
     "noCompare": "The message of the failed assertion does not say what it received: the details tell it whole.",
     "steps": "Steps",
-    "stepKeys": "← → to change step",
     "noStep": "The run reported no step of this test.",
     "summary": {
       "failedAt": "Fails at step {{step}} of {{count}}.",
@@ -1367,8 +1461,6 @@
     "textEmpty": "Write a text.",
     "textLong": "The text is longer than {{max}} characters.",
     "titleTaken": "Another test of this file already has this title.",
-    "code": "Code",
-    "codeShow": "See the code of the test",
     "codeHint": "The file as it is in the test repository.",
     "codeReading": "Reading the file…",
     "executions": "Executions",
@@ -1385,13 +1477,6 @@
     "uncommittedNote": "Run before it was saved to the test repository, as during a design.",
     "unknown": "This test is no longer in the repository",
     "unknownNote": "Its file was renamed or removed; its past executions stay listed here.",
-    "tree": {
-      "title": "Tests by domain",
-      "all": "All",
-      "failing": "Failed",
-      "none": "No test failed in its last run.",
-      "noDomain": "Without a domain"
-    },
     "todo": {
       "note": "Read the result first: the failure may come from the application as from the test. The agent then looks for the cause, and repairs the test when it is the one at fault.",
       "ask": "Ask the agent…",
@@ -1403,12 +1488,17 @@
     "failure": {
       "label": "Last failure",
       "failed": "Failed",
-      "atStep": "Failed at step {{step}} of {{count}}"
+      "atStep": "Failed at step {{step}} of {{count}}",
+      "todo": "What to do?",
+      "todoHint": "qualify, ask the agent, report"
     },
     "facts": {
       "level": "Level",
-      "feature": "Feature",
-      "applications": "Applications"
+      "feature": "Functionality",
+      "applications": "Applications",
+      "application": "Application",
+      "domain": "Folder",
+      "type": "Type"
     },
     "failures": {
       "label": "Failing tests",
@@ -1420,7 +1510,10 @@
     "role": {
       "block": "Block · {{title}}",
       "relay": "Relay from {{from}} to {{to}}"
-    }
+    },
+    "details": "Details",
+    "technicalHint": "code, tags, file",
+    "seeRun": "See the run"
   },
   "executions": {
     "title": "Executions",
@@ -1472,7 +1565,20 @@
     "sizeFilter": "Per page",
     "seeFailures_one": "See the failure",
     "seeFailures_other": "See the {{count}} failures",
-    "byTest": "Detail by test"
+    "launch": "Launch an execution",
+    "failures_one": "{{count}} failure",
+    "failures_other": "{{count}} failures",
+    "sound": "No failure",
+    "score_one": "/ {{count}} passed",
+    "score_other": "/ {{count}} passed",
+    "environment": "Environment {{name}}",
+    "byTest_one": "Detail of the test",
+    "byTest_other": "Detail of the {{count}} tests",
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "perPage": "{{size}} per page"
   },
   "execution": {
     "title": "Execution of {{date}}",
@@ -1497,35 +1603,35 @@
     "noneInView": "No test in this view.",
     "launchedBy": "Run by the session “{{request}}”",
     "bySession": "Run by an agent session",
-    "seeSession": "See the session →",
+    "seeSession": "See the session",
     "noSession": "The session that ran it is no longer kept.",
-    "version": "Version of the test repository: {{commit}}",
-    "noVersion": "Version of the test repository not kept.",
     "noTest": "No test ran in this execution.",
-    "forCampaign": "Launched for a campaign →",
+    "forCampaign": "Launched for a campaign",
     "manual": "Launched by hand, with no agent.",
     "bySchedule": "Launched by a schedule, with no agent.",
-    "first": "First run of these tests.",
+    "first": "first run of these tests",
     "search": "Search a test",
     "noMatch": "No test matches this search.",
     "columns": {
       "result": "Result",
-      "change": "Since its last run",
+      "change": "Since the last run",
       "test": "Test",
-      "domain": "Domain",
-      "duration": "Duration"
+      "duration": "Duration",
+      "application": "Application"
     },
     "tiles": {
       "passed": "Passed",
       "percent": "{{percent}}%",
       "failed": "Failed",
-      "new_one": "{{count}} of them new",
-      "new_other": "{{count}} of them new",
+      "new_one": "{{count}} new",
+      "new_other": "{{count}} new",
       "skipped": "Skipped",
       "fixed": "Fixed",
-      "fixedNote": "since their last run",
+      "fixedNote": "since the last run",
       "duration": "Duration"
-    }
+    },
+    "seeCampaign": "See the campaign",
+    "commit": "commit {{commit}}"
   },
   "result": {
     "card": "Card of the test",
@@ -1541,7 +1647,21 @@
     "recording": {
       "action": "Start from it as a recording",
       "pending": "Recording…"
-    }
+    },
+    "happened": "What happened",
+    "trace": {
+      "title": "Playwright trace",
+      "note": "Actions, captures, network and console of the run",
+      "open": "Open in full",
+      "openTab": "Open in full in a new tab"
+    },
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "journey": "The journey",
+    "detailsNote": "Playwright error, log, files",
+    "replay": "Run again",
+    "replayNote": "The file of this test runs whole, with the other tests it holds.",
+    "analysis": "The agent’s analysis"
   },
   "trace": {
     "title": "Trace",
@@ -1551,9 +1671,7 @@
     "none": "No trace of this test",
     "noneNote": "This execution did not keep it: Playwright keeps the trace of a test as its configuration says, often only when it fails.",
     "back": "Back to the result",
-    "openPlaywright": "Open the Playwright trace",
     "result": "Result",
-    "heading": "Trace · {{title}}",
     "ran": "Execution of {{date}}",
     "failedAt": "Failed at step {{step}}",
     "context": "Context of the test",
@@ -1565,11 +1683,12 @@
       "copy": "Copy the link of the trace",
       "anyway": "Open it anyway, full screen",
       "link": "The link opens the same trace on a computer connected to this instance."
-    }
+    },
+    "download": "Download the trace"
   },
   "campaigns": {
     "title": "Campaigns",
-    "lead": "A campaign is made of the tests you choose, fixed once it is ready, then follows what came of each at every launch.",
+    "lead": "The tests you choose, fixed, and what came of each at each launch.",
     "reading": "Reading the campaigns",
     "readingNote": "They show as soon as the instance answered.",
     "statuses": {
@@ -1586,7 +1705,9 @@
       "submit": "Plan, then choose the tests",
       "pending": "Planning…",
       "more": "More about it (optional)",
-      "none": "No campaign yet."
+      "none": "No campaign yet.",
+      "lead": "It can change until its tests are fixed.",
+      "cancel": "Cancel"
     },
     "chosen_one": "{{count}} test chosen",
     "chosen_other": "{{count}} tests chosen",
@@ -1607,7 +1728,8 @@
       "label": "How a campaign is made",
       "form": {
         "title": "A name and an environment",
-        "note": "This form."
+        "note": "This form.",
+        "example": "Such as “Acceptance v5 · local”"
       },
       "tests": {
         "title": "You choose its tests",
@@ -1617,15 +1739,39 @@
       },
       "ready": {
         "title": "It is frozen, then launched",
-        "note": "Each launch keeps what came of each test."
+        "note": "Each launch keeps what came of each test.",
+        "short": "Each launch keeps each result"
       }
+    },
+    "empty": {
+      "title": "No campaign yet",
+      "note": "A campaign gathers the tests you choose, fixed once it is ready. It keeps the result of each at each launch."
+    },
+    "closedOn": "closed on {{day}}",
+    "createdOn": "created on {{day}}",
+    "toChoose": "Tests to choose",
+    "passes": "All pass",
+    "filter": "Campaigns to show",
+    "views": {
+      "in_progress": "In progress",
+      "ready": "Ready",
+      "planned": "Planned",
+      "closed": "Closed"
+    },
+    "columns": {
+      "name": "Campaign",
+      "status": "State",
+      "environment": "Environment",
+      "tests": "Tests",
+      "progress": "Progress",
+      "verdict": "Verdict"
     }
   },
   "schedules": {
     "title": "Scheduled launches",
-    "lead": "Tests that launch themselves, every day or one day of the week, at the time of this machine, while the console runs.",
+    "lead": "Tests that launch on their own, every day or on a day of the week, while the console runs",
     "reading": "Reading the scheduled launches…",
-    "none": "No launch is scheduled.",
+    "none": "No scheduled launch",
     "everyDay": "Every day at {{time}}",
     "onDay": "On {{day}} at {{time}}",
     "allTests": "Every test",
@@ -1635,8 +1781,8 @@
     "next": "Next launch: {{date}}",
     "paused": "Paused",
     "refused": "Launched nothing on {{date}}: {{refusal}}",
-    "lastExecution_one": "Latest execution: {{count}} failure out of {{total}} tests →",
-    "lastExecution_other": "Latest execution: {{count}} failures out of {{total}} tests →",
+    "lastExecution_one": "Last: {{count}} failure out of {{total}} →",
+    "lastExecution_other": "Last: {{count}} failures out of {{total}} →",
     "pause": "Pause",
     "resume": "Resume",
     "remove": "Remove",
@@ -1659,19 +1805,19 @@
       "what": "What it launches",
       "environment": "Environment of the tests",
       "submit": "Schedule",
-      "pending": "Scheduling…"
+      "pending": "Scheduling…",
+      "lead": "Tests that launch on their own, every day or on a day of the week.",
+      "when": "At the time of this machine, while the console runs.",
+      "cancel": "Cancel"
     }
   },
   "campaign": {
     "reading": "Reading the campaign",
     "readingNote": "It shows as soon as the instance answered.",
     "environment": "Environment",
-    "created": "Planned on",
-    "closed": "Closed on",
     "tests": "Tests of the campaign",
     "testCount_one": "{{count}} test",
     "testCount_other": "{{count}} tests",
-    "plannedNote": "Choose its tests below: they may change until you fix them.",
     "noTest": "No test",
     "noTestNote": "No test is chosen for this campaign.",
     "ready": "Fix the tests",
@@ -1695,25 +1841,18 @@
     "launchNotRun_one": "Launch the test not run",
     "launchNotRun_other": "Launch the {{count}} not run",
     "launching": "The tests of the campaign run: the verdicts come at the end of the launch.",
-    "blockers": "What keeps it from passing",
-    "qualifiedOf_one": "{{count}} failure · {{qualified}} qualified",
-    "qualifiedOf_other": "{{count}} failures · {{qualified}} qualified",
-    "standings": {
-      "probable_regression_one": "{{count}} probable regression",
-      "probable_regression_other": "{{count}} probable regressions",
-      "flaky_test_one": "{{count}} flaky test",
-      "flaky_test_other": "{{count}} flaky tests",
-      "missing_data_one": "{{count}} missing data",
-      "missing_data_other": "{{count}} missing data",
-      "external_dependency_one": "{{count}} external dependency",
-      "external_dependency_other": "{{count}} external dependencies",
-      "intended_change_one": "{{count}} intended change",
-      "intended_change_other": "{{count}} intended changes"
-    },
-    "unqualified_one": "{{count}} not qualified",
-    "unqualified_other": "{{count}} not qualified",
+    "blockers": "Blockers",
     "notQualified": "Not qualified",
-    "byAnalyst": "agent's reading"
+    "byAnalyst": "agent's reading",
+    "ranOf": "/ {{total}} run",
+    "launchLabel": "Progress of the launch",
+    "lifecycleTitle": "Life",
+    "closedWhen": "when you decide",
+    "notRunYet": "not run",
+    "blockedBy": "Defect {{id}} · {{severity}} · keeps it from passing",
+    "fixedOn_one": "{{count}} test fixed on {{day}}",
+    "fixedOn_other": "{{count}} tests fixed on {{day}}",
+    "plannedOn": "Planned on {{day}}"
   },
   "sessionScope": {
     "label": "Scope of the session",
@@ -1735,7 +1874,7 @@
     "close": "Close"
   },
   "relaunch": {
-    "button": "Run this test again",
+    "button": "Run",
     "key": "Key R",
     "pending": "Sending…",
     "running": "Running again: installing, then running…",
@@ -1751,28 +1890,36 @@
     "readingNote": "They show as soon as the instance answered.",
     "none": "No test in the repository",
     "noneNote": "The agents write some in the sessions of design.",
-    "chosen": "{{count}} chosen out of {{total}}",
     "search": "Filter by words",
     "searchPlaceholder": "Title or path",
     "level": "Level",
     "domain": "Domain",
     "application": "Application",
     "tag": "Tag",
-    "every": "all",
     "chosenOnly": "Only the choice",
-    "shown_one": "{{count}} test shown",
-    "shown_other": "{{count}} tests shown",
-    "tickShown": "Tick the tests shown",
-    "untickShown": "Untick the tests shown",
     "noMatch": "No test matches these filters.",
     "unsaved": "Choice changed, not kept yet.",
     "saved": "Choice kept.",
     "save_one": "Keep the choice ({{count}} test)",
     "save_other": "Keep the choice ({{count}} tests)",
-    "saving": "Keeping…"
+    "saving": "Keeping…",
+    "note": "They may change until you fix them",
+    "chosenCount_one": "{{count}} chosen",
+    "chosenCount_other": "{{count}} chosen",
+    "outOf": "out of {{total}}",
+    "criterion": "{{label}}: {{value}}",
+    "everyLevel": "all",
+    "everyDomain": "all",
+    "everyApplication": "all",
+    "everyTag": "all",
+    "tickShown_one": "Tick the test shown",
+    "tickShown_other": "Tick the {{count}} shown",
+    "untickShown_one": "Untick the test shown",
+    "untickShown_other": "Untick the {{count}} shown"
   },
   "firstUse": {
-    "crumb": "Get started",
+    "brand": "Start a project",
+    "unwritten": "Nothing is written before the last step.",
     "steps": "Steps of the setting up",
     "start": "Start",
     "back": "Back",
@@ -1826,6 +1973,8 @@
     }
   },
   "discovery": {
+    "pickedOf": "out of {{total}} · {{labels}}",
+    "pickedNone": "out of {{total}} · tick those to cover",
     "title": "Discovery",
     "reading": "Reading the cartography",
     "readingNote": "It shows as soon as the instance answered.",
@@ -1841,13 +1990,13 @@
     "sourceCount_one": "{{count}} read by the mapping",
     "sourceCount_other": "{{count}} read by the mapping",
     "seeSources": "See each source",
-    "picked_zero": "No domain picked out of {{total}}",
-    "picked_one": "1 domain picked out of {{total}}",
-    "picked_other": "{{count}} domains picked out of {{total}}",
+    "picked_zero": "No domain picked",
+    "picked_one": "1 domain picked",
+    "picked_other": "{{count}} domains picked",
     "rename": "Rename",
     "renameOne": "Rename {{label}}",
-    "renameTitle": "Name of the domain",
-    "renameLabel": "Name",
+    "renameTitle": "Rename the domain",
+    "renameLabel": "Name of the domain",
     "foundLabel": "The cartography named it “{{label}}”.",
     "exclude": "Exclude",
     "excludeOne": "Exclude {{label}}",
@@ -1870,7 +2019,8 @@
     "noMatch": "No domain matches",
     "noMatchNote": "Search other words.",
     "more": "Actions of the domain",
-    "moreOne": "Actions of the domain {{label}}"
+    "moreOne": "Actions of the domain {{label}}",
+    "renameKept": "The name stays yours: a later cartography does not replace it."
   },
   "harness": {
     "configurationValid": "The configuration is valid; the session targets the environment {{environment}}.",
@@ -2010,7 +2160,7 @@
   "running": {
     "title": "Execution that runs",
     "badge": "Running",
-    "since": "Execution that runs since {{date}}",
+    "since": "since {{time}}",
     "preparing": "Preparing the tests…",
     "progress": "{{finished}} / {{total}} tests",
     "finished": "Tests that ended",
@@ -2040,7 +2190,8 @@
       "stepBefore": "Step before",
       "stepAfter": "Step after",
       "correct": "Ask for a correction of the test shown",
-      "setAside": "Set the test shown aside"
+      "setAside": "Set the test shown aside",
+      "find": "Search a screen, or ask the agents"
     },
     "keys": {
       "escape": "Esc",
@@ -2050,6 +2201,10 @@
     }
   },
   "memory": {
+    "restoreNamed": "Take back “{{text}}”",
+    "restore": "Take back",
+    "setAsideNamed": "Set aside “{{text}}”",
+    "setAside": "Set aside",
     "title": "Memory",
     "lead": "What the agents read before each task: your instructions, and what they noted while they worked. Reword, change the scope, set aside without deleting.",
     "reading": "Reading the memory",
@@ -2114,15 +2269,14 @@
     "notedBy": "Noted by an agent · {{date}}",
     "more_one": "Show the other one",
     "more_other": "Show the {{count}} others",
-    "search": "Search",
-    "searchHint": "A word of the line"
+    "search": "Search"
   },
   "page": {
     "back": "Back to {{screen}}"
   },
   "summary": {
     "label": "Summary of the session",
-    "tests": "Tests the harness closed",
+    "tests": "Closed tests",
     "duration": "Duration",
     "work": "Work of the agents",
     "branch": "Branch of the test repository",
@@ -2135,7 +2289,11 @@
     "planned_one": "of {{count}} planned",
     "planned_other": "of {{count}} planned",
     "level": "Level",
-    "rank": "{{rank}} of {{count}}"
+    "rank": "{{rank}} of {{count}}",
+    "actionsWord_one": "action",
+    "actionsWord_other": "actions",
+    "workNote_one": "action · {{requests}} requests to the model",
+    "workNote_other": "actions · {{requests}} requests to the model"
   },
   "phases": {
     "label": "State of the phases",
@@ -2149,7 +2307,9 @@
       "done": "Done",
       "current": "In progress",
       "interrupted": "Interrupted"
-    }
+    },
+    "preparation": "Preparation",
+    "reformulated": "reworded the request"
   },
   "copy": {
     "copied": "Copied",
@@ -2204,6 +2364,7 @@
       "hint": "On the user interface of an application, in one of its environments.",
       "target": "Application and environment",
       "submit": "Open",
+      "change": "Switch application",
       "opening": "Opening…",
       "none": "No application declares a user interface",
       "noneNote": "Give the address of the user interface of an environment on the sheet of the application; a browser then opens on it.",
@@ -2217,10 +2378,14 @@
       "show": "Resume",
       "recording": "recording"
     },
+    "closed": {
+      "title": "No browser open",
+      "note": "Pick an application and an environment, then « Open »: the page shows here, live, and you act on it."
+    },
     "recordings": {
       "title": "Recordings",
       "none": "No recording yet",
-      "noneNote": "Open a browser, then “Record”: each gesture becomes a step with its Playwright code.",
+      "noneNote": "Open a browser, then « Record ».",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
       "show": "See the steps",
@@ -2230,7 +2395,8 @@
         "target": "Application",
         "steps": "Steps",
         "gestures": "Gestures"
-      }
+      },
+      "hint": "Each gesture becomes a step with its Playwright code"
     },
     "recording": {
       "title": "Recording",
@@ -2285,6 +2451,8 @@
       "record": "Record",
       "stop": "Stop recording",
       "close": "Close the browser",
+      "newTab": "Open in a new tab",
+      "fullScreen": "Full screen",
       "credential": "Insert a credential…",
       "credentialField": {
         "username": "{{account}} · user name",
@@ -2360,7 +2528,7 @@
   "blocks": {
     "title": "Blocks",
     "lead": "Reusable business actions: the agents look for an existing block before writing one.",
-    "readAt": "Catalogue read on {{moment}}; it is read again at start, after each execution and at each synchronisation of the repository.",
+    "readAt": "Catalogue read again on {{moment}} · at start-up, after each execution and at each synchronisation",
     "new": "New block",
     "reading": "Reading the blocks",
     "readingNote": "They show as soon as the instance answers.",
@@ -2395,14 +2563,13 @@
     },
     "panel": {
       "id": "Identifier: {{id}}",
-      "where": "Block of {{application}}, a TypeScript function of {{path}}, shown as a step in every test that uses it.",
       "inputs": "Inputs",
       "noInput": "None, besides the page.",
       "output": "Output",
       "noOutput": "Nothing: the block returns no value.",
       "steps_one": "What the block does · {{count}} step",
       "steps_other": "What the block does · {{count}} steps",
-      "call": "Call in a test",
+      "call": "Call",
       "code": "Code of the block",
       "usedBy": "Used by {{tests}} test(s) · {{journeys}} journey(s)",
       "unused": "No test nor journey uses it yet.",
@@ -2412,7 +2579,12 @@
       "requires": "Requires",
       "noRequirement": "None: no test or journey gives it the output of another block.",
       "requirement": "gives {{input}}",
-      "requiresNote": "Read in the tests and journeys that call it: a requirement always comes in by an input."
+      "requiresNote": "Read in the tests and journeys that call it: a requirement always comes in by an input.",
+      "of": "Block of {{application}}",
+      "function": "Function",
+      "state": "State",
+      "ask": "Ask the agent to change it",
+      "request": "Change the block “{{title}}” ({{name}}, {{path}}): "
     },
     "review": {
       "view": "To review",
@@ -2421,8 +2593,23 @@
       "noneNote": "No test in review creates or changes a block.",
       "new": "proposed by the agent",
       "update": "change to review",
-      "proposal": "See “{{title}}”",
+      "proposal": "In “{{title}}”",
       "badge": "to review"
+    },
+    "explained": {
+      "label": "What a block is",
+      "once": {
+        "title": "A business action, once",
+        "text": "A block tells a gesture of an application: open the past quote requests, sign in, create a policy."
+      },
+      "first": {
+        "title": "The agents look here first",
+        "text": "Before writing a step, an agent looks for an existing block. Journeys across applications are put together this way."
+      },
+      "reviewed": {
+        "title": "Reviewed as a test is",
+        "text": "A new block goes through To review. It is reused as soon as it is approved."
+      }
     }
   },
   "journey": {
@@ -2440,6 +2627,14 @@
     "never": "never run",
     "lastRun": "last run on {{when}}",
     "history": "History",
+    "crumb": "Journey",
+    "allRuns": "See all",
+    "passage": {
+      "expected": "Passed",
+      "unexpected": "Failed",
+      "flaky": "Flaky",
+      "skipped": "Not run"
+    },
     "run": "Run",
     "runNote": "Runs the journey as it is, with no agent, against the environment chosen",
     "chain": {
@@ -2452,7 +2647,6 @@
     },
     "ask": "Ask the agent",
     "askRequest": "About the journey {{path}}: ",
-    "fromBlock": "block {{number}}",
     "state": {
       "passed": "passed",
       "failed": "failed",
@@ -2511,5 +2705,37 @@
       "pendingNote": "The agent changes {{path}}; the change waits in To review before it enters the repository.",
       "empty": "The catalogue holds no block yet: a block comes from a design or a recording."
     }
+  },
+  "dates": {
+    "at": "{{day}} at {{time}}"
+  },
+  "launcher": {
+    "title": "Launch an execution",
+    "lead": "The tests of the repository, run as they are on an environment.",
+    "which": "Which tests",
+    "whichNote": "All, those of a view, or a selection",
+    "scopes": {
+      "all": "All",
+      "failing": "Failing",
+      "never_run": "Never run"
+    },
+    "noTest": "No test in this view.",
+    "where": "Where",
+    "whereNote": "The environment of the applications",
+    "only": "{{name}} only",
+    "applications_one": "{{count}} application",
+    "applications_other": "{{count}} applications",
+    "summary": "Summary",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "testsOn_one": "{{count}} test on {{environment}}",
+    "testsOn_other": "{{count}} tests on {{environment}}",
+    "asTheyAre": "Without an agent: the tests run as they are in the repository.",
+    "launch_one": "Launch the test",
+    "launch_other": "Launch the {{count}} tests",
+    "pending": "Sending…",
+    "reading": "Reading the tests of the repository",
+    "readingNote": "They show as soon as the instance answered.",
+    "launchNone": "No test to launch"
   }
 }

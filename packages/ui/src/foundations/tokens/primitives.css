@@ -1,0 +1,143 @@
+/*
+ * The first tier of the tokens: the raw values, named after what they are and never after what they do. Only the
+ * second tier, semantic.css, reads them; a component never does. Every colour of the design system is written here
+ * and nowhere else.
+ */
+:root {
+  /* Stone, the warm grey of the sheets, the lines and the text, from white to ink. */
+  --stone-0: #fff;
+  --stone-25: #fafaf8;
+  --stone-50: #f5f4f1;
+  --stone-75: #efede8;
+  --stone-100: #eeece6;
+  --stone-150: #e6e3dc;
+  --stone-200: #d8d4cb;
+  --stone-300: #b9b6ae;
+  --stone-400: #a8a49a;
+  --stone-500: #6b675e;
+  --stone-600: #5f5b52;
+  --stone-700: #47443d;
+  --stone-900: #1b1a17;
+
+  /* Blue, the colour of the mark and of the one action a screen leads to. */
+  --blue-25: #f4f7fe;
+  --blue-50: #eef2fb;
+  --blue-100: #dfe6f7;
+  --blue-200: #c9d6f5;
+  --blue-600: #2458d6;
+  --blue-700: #1a44ad;
+  --blue-900: #16357f;
+
+  /* The colours of a state: green passes, red fails, amber waits or warns, violet is what the agents wrote. */
+  --green-50: #ecfdf3;
+  --green-200: #c6efd5;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --red-25: #fff5f5;
+  --red-50: #fef2f2;
+  --red-100: #f8d3d3;
+  --red-600: #dc2626;
+  --red-700: #c0262d;
+  --amber-50: #fdf0dc;
+  --amber-200: #f3dfb8;
+  --amber-700: #8a5a12;
+  --amber-800: #a85a08;
+  --violet-50: #f1ecfd;
+  --violet-400: #7c5cf2;
+  --violet-600: #5b3fd6;
+  --violet-700: #6d28d9;
+  --teal-400: #1fc7b6;
+  --teal-700: #0f766e;
+  --cyan-400: #22a8f0;
+
+  /* The hues of the roles of the agents, muted so that none reads as a state nor as the blue of the mark: a pair each, the deep end then the light. */
+  --slate-700: #3f4a5a;
+  --slate-500: #5f6b7c;
+  --plum-700: #6b2d63;
+  --plum-500: #8f4785;
+  --bronze-700: #7a4a22;
+  --bronze-500: #9c6534;
+  --olive-700: #55582a;
+  --olive-500: #75783c;
+
+  /* The hues an application is told apart by, flat and dark enough to carry white, none of them the blue of the mark. */
+  --petrol-700: #0e6a78;
+  --ochre-700: #7c5c12;
+  --berry-700: #9d3b6b;
+  --moss-700: #3f6b2f;
+  --indigo-700: #47469b;
+  --rust-700: #9a4421;
+
+  /* Ink at a strength, for the shadows and the veil, and blue at a strength, for the ring of the focus. */
+  --ink-6: rgba(22, 53, 127, 0.06);
+  --ink-12: rgba(22, 53, 127, 0.12);
+  --ink-32: rgba(16, 24, 40, 0.32);
+  --blue-35: rgba(36, 88, 214, 0.35);
+
+  /* The one scale of every length, on a grid of 4 px, a step named after its count of 4 px. */
+  --size-0-5: 2px;
+  --size-0-75: 3px;
+  --size-1: 4px;
+  --size-1-5: 6px;
+  --size-2: 8px;
+  --size-2-5: 10px;
+  --size-3: 12px;
+  --size-3-5: 14px;
+  --size-4: 16px;
+  --size-4-5: 18px;
+  --size-5: 20px;
+  --size-5-5: 22px;
+  --size-7: 28px;
+  --size-6: 24px;
+  --size-7-5: 30px;
+  --size-8: 32px;
+  --size-8-5: 34px;
+  --size-9: 36px;
+  --size-10: 40px;
+  --size-11: 44px;
+  --size-11-5: 46px;
+  --size-12: 48px;
+  --size-13: 52px;
+  --size-14: 56px;
+
+  /* The sizes of the text the premium boards are drawn in, and the heights of line on the grid. */
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-12-5: 12.5px;
+  --font-size-13: 13px;
+  --font-size-13-5: 13.5px;
+  --font-size-15: 15px;
+  --font-size-16: 16px;
+  --font-size-17: 17px;
+  --font-size-18: 18px;
+  --font-size-24: 24px;
+  --font-size-26: 26px;
+  --line-16: 16px;
+  --line-20: 20px;
+  --line-24: 24px;
+  --line-28: 28px;
+  --line-30: 30px;
+  --line-32: 32px;
+  --line-36: 36px;
+
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-7: 7px;
+  --radius-8: 8px;
+  --radius-9: 9px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-full: 999px;
+
+  --width-1: 1px;
+  --width-2: 2px;
+
+  --family-sans: Inter, system-ui, sans-serif;
+  --family-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --duration-quick: 120ms;
+  --duration-calm: 2400ms;
+}

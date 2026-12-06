@@ -64,41 +64,54 @@ const screen = (
 describe("the card of a test", () => {
   it("says the environment each execution ran against, when it is kept", () => {
     const text = textOf(screen({ value: [{ ...ran("e9", 11, "passed"), environment: "staging" }, ran("e8", 10, "passed")] }));
-    assert.match(text, /Session de l’agent · staging 2 s .*Session de l’agent 2 s/);
+    assert.match(text, /Session de l’agent · staging · 2 s Voir le passage .*Session de l’agent · 2 s Voir le passage/);
   });
 
   it("says it reads the test until the instance told both the tests and its executions, and why it could not", () => {
     assert.equal(
       textOf(screen({}, {})),
-      `Tests lakeside-tests / Tests / ${DETAIL.path} ${DETAIL.path} Lecture du test Il apparaît dès que l’instance a répondu. Détails techniques ${DETAIL.path}`,
+      `Tests lakeside-tests / Tests / ${DETAIL.path} ${DETAIL.path} Lecture du test Il apparaît dès que l’instance a répondu.`,
     );
-    assert.match(textOf(screen({}, { unread: "L’instance ne répond pas." })), /Lecture du test L’instance ne répond pas\. Détails techniques /);
-    assert.match(textOf(screen({ unread: "Down." })), /Lecture du test Down\. Détails techniques /);
+    assert.match(textOf(screen({}, { unread: "L’instance ne répond pas." })), /Lecture du test L’instance ne répond pas\.$/);
+    assert.match(textOf(screen({ unread: "Down." })), /Lecture du test Down\.$/);
   });
 
-  it("says what the test is, by its tags and its steps as written, and that it never ran, its file under its technical details", () => {
+  it("says what the test is, by its tags and its steps as written, and that it never ran, its file, its tags and its code under its technical details", () => {
     nameApplications([{ id: "policy-management", name: "Policy Management" }]);
-    const text = textOf(screen({ value: [] }));
+    const html = screen({ value: [] });
     nameApplications([]);
     assert.match(
-      text,
-      /^Tests lakeside-tests \/ Tests \/ Display the detail of a policy Display the detail of a policy Niveau Fonctionnel Fonction policies › policy-detail Applications Policy Management /,
+      textOf(html),
+      /^policies lakeside-tests \/ Tests \/ Policy Management \/ policies \/ Display the detail of a policy Display the detail of a policy Pas encore exécuté Fonctionnel Web Pas encore exécuté Ses exécutions apparaissent ici dès qu’une session de l’agent, ou une exécution, l’a joué\. Ce que vérifie le test 2 étapes 1 Open the policy of the customer 2 Read its amounts Détails Application Policy Management Dossier policies Fonctionnalité policy-detail Niveau Fonctionnel Type Web Détails techniques code, étiquettes, fichier apps\/policy-management\/\S+\.spec\.ts @level-functional .* Lecture du fichier…$/,
     );
+    // The crumbs lead to the list of the tests narrowed to its application, then to its folder.
     assert.match(
-      text,
-      /Pas encore exécuté Ses exécutions apparaissent ici dès qu’une session de l’agent, ou une exécution, l’a joué\. Étapes · 2 étapes, telles qu’écrites 1\. Open the policy of the customer 2\. Read its amounts Code · Le fichier tel qu’il est dans le dépôt de tests\. Voir le code du test Lecture du fichier… Tests par domaine .* Détails techniques apps\/policy-management\/\S+\.spec\.ts$/,
+      html,
+      /<a href="#\/tests\?app=policy-management">Policy Management<\/a>.*<a href="#\/tests\?app=policy-management&amp;domain=policies">policies<\/a>/,
     );
-    assert.match(textOf(screen({ value: [] }, { value: TESTS }, HANDMADE.path)), /Étapes · 0 étape, telle qu’écrite Le fichier ne déclare aucune étape\. Code/);
+    assert.match(html, /<span class="oq-swatch oq-swatch-category-\d" aria-hidden="true"><\/span>Policy Management/);
+    assert.match(html, /<details class="oq-disclosure"><summary class="oq-disclosure-summary">/);
+    assert.match(textOf(screen({ value: [] }, { value: TESTS }, HANDMADE.path)), /Ce que vérifie le test 0 étape Le fichier ne déclare aucune étape\. Détails/);
+  });
+
+  it("says a test skipped last as not run, and names every application a test crosses", () => {
+    const crossing = { ...DETAIL, applications: ["policy-management", "customer-management"] };
+    const html = screen({ value: [ran("e4", 12, "skipped")] }, { value: [crossing] });
+    assert.match(html, /<span class="oq-outcome-icon oq-outcome-icon-not-run"[^>]*>.*?<\/span>Ignoré<\/span>/);
+    assert.match(textOf(html), / Applications policy-management customer-management /);
   });
 
   it("opens on its last failure, then lists its executions, each leading to what came of it there", () => {
     const html = screen({ value: EXECUTIONS });
     const text = textOf(html);
-    assert.match(text, / Échoué \d+ nov\. 2026, \d\d:\d\d · 2 s · Session de l’agent · v3 Voir le dernier résultat Lisez d’abord le résultat/);
+    assert.match(
+      text,
+      / Échoué Fonctionnel Web Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 s · Session de l’agent · v3 · Voir le dernier résultat Que faire \? /,
+    );
     assert.match(html, /<a class="test-title-edit" href="#\/tests\/view\?panel=title" aria-label="Modifier le titre" title="Modifier le titre">/);
     assert.match(
       text,
-      /Exécutions · 3 exécutions, la plus récente d’abord Échoué \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v3 · Version de travail 2 s Instable \d+ nov\. 2026, \d\d:\d\d Session de l’agent · v2 2 s Réussi \d+ nov\. 2026, \d\d:\d\d · Policies › Edit a policy Session de l’agent 2 s Code · /,
+      /Exécutions 3 exécutions, la plus récente d’abord Échoué \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v3 · Version de travail · 2 s Voir le passage Instable \d+ nov\.(?: 2026)? à \d\d:\d\d Session de l’agent · v2 · 2 s Voir le passage Réussi \d+ nov\.(?: 2026)? à \d\d:\d\d Policies › Edit a policy · Session de l’agent · 2 s Voir le passage Détails /,
     );
     // The commit a version ran at is told to the reader who looks for it, never shown.
     assert.match(html, /<span title="4f2a9c0">v2<\/span>/);
@@ -112,23 +125,18 @@ describe("the card of a test", () => {
     );
     assert.match(
       textOf(screen({ value: EXECUTIONS.slice(1) })),
-      / Instable Dernière exécution le \d+ nov\. 2026, \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat → /,
+      / Instable Fonctionnel Web Dernière exécution le \d+ nov\.(?: 2026)? à \d\d:\d\d 2 réussites sur les 2 dernières exécutions Voir le dernier résultat Ce que vérifie /,
     );
     const result = (id: string) => `#/executions/result?id=${id}&path=${encodeURIComponent(DETAIL.path)}`;
     const panel = (name: string) => `#/tests/view?panel=${encodeURIComponent(name)}`;
     const links = linksOf(html);
-    assert.match(links[4]!, /^#\/agent\?request=/, "a test that failed leads to the agent");
-    const tree = [
-      testHref(DETAIL.path),
-      testHref(DETAIL.path, "failing"),
-      testHref(DETAIL.path),
-      testHref(SCREEN.path),
-      testHref(SMOKE.path),
-      testHref(HANDMADE.path),
-    ];
-    assert.deepEqual(links.toSpliced(4, 1), [
+    assert.match(links[6]!, /^#\/agent\?request=/, "a test that failed leads to the agent");
+    // A phone leads back to the folder of the test first.
+    assert.deepEqual(links.toSpliced(6, 1), [
+      "#/tests?app=policy-management&domain=policies",
       "#/tests",
-      "#/tests",
+      "#/tests?app=policy-management",
+      "#/tests?app=policy-management&domain=policies",
       panel("title"),
       result("e3"),
       panel("report"),
@@ -137,22 +145,19 @@ describe("the card of a test", () => {
       result("e3"),
       result("e2"),
       result("e1"),
-      ...tree,
     ]);
-    assert.doesNotMatch(textOf(screen({ value: EXECUTIONS.slice(0, 1) })), /sur la dernière exécution/, "one execution says no rate");
+    assert.doesNotMatch(textOf(screen({ value: EXECUTIONS.slice(0, 1) })), /dernières exécutions/, "one execution says no rate");
   });
 
-  it("marks the step its last run failed at, with what was expected and received, and none once it passed", () => {
-    const failure = { step: { number: 2, title: "Read its amounts" }, expected: '"1500 CHF"', received: '"250 CHF"' };
+  it("marks the step its last run failed at, with what was expected and received and the error it met, and none once it passed", () => {
+    const failure = { step: { number: 2, title: "Read its amounts" }, expected: '"1500 CHF"', received: '"250 CHF"', message: "Error: amounts differ" };
     const failed = { ...EXECUTIONS[0]!, result: { ...EXECUTIONS[0]!.result, failure } };
     const html = screen({ value: [failed] });
-    assert.match(textOf(html), /Échoué à l’étape 2 sur 2 .* 2\. Read its amounts Échec ici · attendu "1500 CHF", obtenu "250 CHF"/);
-    assert.match(html, /<li class="row test-written-step failed"><span class="test-step-number failed">2\.<\/span>/);
-    assert.match(
-      textOf(screen({ value: [{ ...failed, result: { ...failed.result, failure: { step: failure.step } } }] })),
-      /2\. Read its amounts Échec ici (?!·)/,
-    );
-    assert.doesNotMatch(screen({ value: EXECUTIONS.slice(1) }), /test-written-step failed/);
+    assert.match(textOf(html), /^.* Error: amounts differ Échoué à l’étape 2 sur 2 · \d+ nov\./);
+    assert.match(textOf(html), /2 Read its amounts Attendu : "1500 CHF", obtenu : "250 CHF" Non conforme : Error: amounts differ Exécutions/);
+    assert.match(html, /<li class="oq-step oq-step-failed">/);
+    assert.match(textOf(screen({ value: [{ ...failed, result: { ...failed.result, failure: { step: failure.step } } }] })), /2 Read its amounts Exécutions/);
+    assert.doesNotMatch(screen({ value: EXECUTIONS.slice(1) }), /oq-step-failed/);
   });
 
   it("goes from a test that failed last to the one before and the one after, in the order of the list", () => {
@@ -200,19 +205,20 @@ describe("the card of a test", () => {
     const html = screen({ value: [failed] }, { value: TESTS }, DETAIL.path, {}, { hash });
     assert.match(
       textOf(html),
-      / Signaler l’anomalie Depuis le test « Display the detail of a policy », à son dernier échec\. Titre Sévérité proposée S1 · bloquante S2 · majeure S3 · mineure S4 · cosmétique À confirmer lors du tri\. Description /,
+      / Signaler l’anomalie Depuis le test, à son dernier échec\. Display the detail of a policy À son dernier échec · exécution du 19 nov\.(?: 2026)? à 11:00 Titre Sévérité proposée S1 bloquante S2 majeure S3 mineure S4 cosmétique À confirmer lors du tri\. Description /,
     );
     assert.match(
       html,
-      /<input id="defect-title" type="text" required="" maxLength="200" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
+      /<input class="oq-input" type="text" required="" maxLength="200" id="[^"]+" name="title" value="Display the detail of a policy échoue à l’étape 2"\/>/,
     );
     assert.match(
       html,
-      /<textarea id="defect-description" name="description" rows="8" maxLength="10000">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
+      /<textarea class="oq-input oq-textarea" rows="8" maxLength="10000" id="[^"]+" name="description">Étape en échec : 2\. Open the policy\nErreur : Expected Paid\nAttendu : Paid\nObtenu : Due\nExécution e3 du [^<]+<\/textarea>/,
     );
     assert.match(html, /<input type="hidden" name="execution" value="e3"\/>/);
+    assert.match(html, /<label class="oq-radio-card oq-radio-card-compact"><input type="radio" name="severity" checked="" value="S2"\/>/);
     // Without what submits it, or while it is under way, the panel waits; a refusal says why.
-    assert.match(html, /<button type="submit" form="defect-report" class="btn primary" disabled="">/);
+    assert.match(html, /<button class="oq-button oq-button-primary" type="submit" form="defect-report" disabled="">/);
     const refused = render(
       createElement(TestScreen, {
         project: "lakeside-tests",
@@ -230,7 +236,7 @@ describe("the card of a test", () => {
     );
     assert.match(textOf(refused), / Donnez un titre à l’anomalie\. L’anomalie est gardée par l’instance/);
     assert.match(refused, /value="Display the detail of a policy échoue"/, "a failure at no step names none");
-    assert.match(refused, /<button type="submit" form="defect-report" class="btn primary">/);
+    assert.match(refused, /<button class="oq-button oq-button-primary" type="submit" form="defect-report">/);
     // A test that did not fail last has no defect to report.
     assert.doesNotMatch(textOf(screen({ value: EXECUTIONS.slice(1) }, { value: TESTS }, DETAIL.path, {}, { hash })), /Signaler l’anomalie/);
   });
@@ -244,9 +250,9 @@ describe("the card of a test", () => {
     const text = textOf(screen({ value: EXECUTIONS }, { value: [] }));
     assert.match(
       text,
-      /Ce test n’est plus dans le dépôt Son fichier a été renommé ou supprimé ; ses exécutions passées restent listées ici\. Exécutions · 3 exécutions/,
+      /Ce test n’est plus dans le dépôt Son fichier a été renommé ou supprimé ; ses exécutions passées restent listées ici\. Exécutions 3 exécutions/,
     );
-    assert.doesNotMatch(text, /Étapes|Modifier|Code/);
+    assert.doesNotMatch(text, /Ce que vérifie|Modifier|Signaler|Lecture du fichier/);
   });
 
   it("lists its versions, the latest first, each with the commit it was first run committed at, or none", () => {
@@ -258,28 +264,25 @@ describe("the card of a test", () => {
     const html = screen({ value: EXECUTIONS }, { value: TESTS }, DETAIL.path, { value: versions });
     assert.match(
       textOf(html),
-      /Versions · 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\. 2026, \d\d:\d\d · 2 exécutions Version 1 · Policies › Edit a policy Depuis le \d+ nov\. 2026, \d\d:\d\d · 1 exécution Version de travail Exécutions/,
+      /Versions 3 versions, la plus récente d’abord Version 3 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Version 2 Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 2 exécutions Version 1 Policies › Edit a policy Depuis le \d+ nov\.(?: 2026)? à \d\d:\d\d · 1 exécution Version de travail Détails/,
     );
-    assert.match(html, /<b title="4f2a9c0">Version 2<\/b>/);
+    assert.match(html, /<span title="4f2a9c0">Version 2<\/span>/);
     assert.match(html, /<span title="Jouée avant d’être enregistrée dans le dépôt de tests, comme pendant une conception\.">/);
     assert.doesNotMatch(textOf(screen({ value: EXECUTIONS }, { value: TESTS }, DETAIL.path, { value: [] })), /Versions/);
   });
 
-  it("shows the code of its file, folded, once the instance read it, or why it could not", () => {
+  it("shows the code of its file under its technical details once the instance read it, or why it could not", () => {
     const shown = screen({ value: [] }, { value: TESTS }, DETAIL.path, {}, { source: { value: SOURCE } });
-    assert.match(shown, /<details class="test-code"><summary class="row">Voir le code du test<\/summary><pre class="test-code-lines code mono">/);
+    assert.match(shown, /<div class="oq-disclosure-body">.*<pre class="test-code-lines code mono">/);
     assert.match(textOf(shown), /await test\.step\("2\. Read its amounts", async \(\) => \{/);
-    assert.match(
-      textOf(screen({ value: [] }, { value: TESTS }, DETAIL.path, {}, { source: { unread: "Down." } })),
-      /Voir le code du test Down\. Tests par domaine .* Détails techniques /,
-    );
+    assert.match(textOf(screen({ value: [] }, { value: TESTS }, DETAIL.path, {}, { source: { unread: "Down." } })), /@data-read Down\.$/);
   });
 
   it("opens the panel the route names, over the card", () => {
     const titled = screen({ value: [] }, { value: TESTS }, DETAIL.path, {}, { hash: "#/tests/view?panel=title" });
     assert.match(
       textOf(titled),
-      /Titre du test Titre Ce que le test vérifie, en une phrase\. .* Display the detail of a policy .* Annuler Enregistrer Détails techniques /,
+      /Lecture du fichier… Titre du test Titre Ce que le test vérifie, en une phrase\. .* Display the detail of a policy .* Annuler Enregistrer$/,
     );
     assert.doesNotMatch(screen({ value: [] }), /<dialog/);
   });
@@ -289,8 +292,8 @@ describe("the card of a test", () => {
     const html = screen({ value: [] }, { value: [api] }, DETAIL.path);
     assert.match(
       textOf(html),
-      /1\. Open the policy of the customer POST customers 2\. Read its amounts GET customers\/\$\{body1\.id\} DELETE customers\/\$\{body1\.id\}/,
+      /1 Open the policy of the customer POST customers 2 Read its amounts GET customers\/\$\{body1\.id\} DELETE customers\/\$\{body1\.id\}/,
     );
-    assert.match(html, /<span class="test-step-call small mono muted">POST customers<\/span>/);
+    assert.match(html, /<span class="tests-step-call">POST customers<\/span>/);
   });
 });

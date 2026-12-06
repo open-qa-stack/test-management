@@ -1,16 +1,17 @@
+import { Card, Filters, IconTile, Status, Steps, Table, type TableColumn } from "@open-qa-stack/ui";
 import type { FormEventHandler, ReactNode } from "react";
 import type { Block, BlockAnomaly, BlockCatalog, BlockInReview, RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { applicationName } from "../applications/application-names.ts";
+import { ApplicationSwatch } from "../applications/application-swatch.tsx";
 import { HOME_PATH } from "../shell/navigation.ts";
-import { dateText, momentText } from "../i18n/formats.ts";
+import { momentText } from "../i18n/formats.ts";
 import { t } from "../i18n/i18n.ts";
 import { reviewHref } from "../review/review-paths.ts";
 import { hrefTo } from "../routing/route.ts";
-import { Badge } from "../ui/badge.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { Page } from "../ui/page.tsx";
-import { BlockPanel } from "./block-panel.tsx";
+import { BlockPanel, BlockState } from "./block-panel.tsx";
 import { blocksHref, type BlocksFilter } from "./blocks-paths.ts";
 
 /** What narrows the blocks, which a static rendering of the screen has none of. */
@@ -51,44 +52,28 @@ function matches(block: Block, search: string): boolean {
     .every((word) => text.includes(word));
 }
 
-/** How a block last ended, in the tone of it: passed, failed, or not run yet. */
-function State({ block }: { readonly block: Block }): ReactNode {
-  if (block.state === undefined) return <span className="small muted">{t("blocks.state.none")}</span>;
-  const { result, ranAt } = block.state;
+/** A block as the first cell of a table tells it: its tile, its title, its name under it, and what says more. */
+function BlockName({ title, name, note }: { readonly title: string; readonly name: string; readonly note?: string }): ReactNode {
   return (
-    <span title={dateText(ranAt)}>
-      <Badge tone={result === "passed" ? "ok" : "ko"}>{t(`blocks.state.${result}`)}</Badge>
+    <span className="blocks-name">
+      <IconTile name="collections" />
+      <span className="blocks-name-text">
+        <b>{title}</b>
+        <span className="mono small muted">{name}</span>
+        {note !== undefined && <span className="small muted">{note}</span>}
+      </span>
     </span>
   );
 }
 
-/** A block of the table, which opens it in the panel; the one opened is marked. */
-function Row({ block, filter, pending }: { readonly block: Block; readonly filter: BlocksFilter; readonly pending: boolean }): ReactNode {
-  const opened = filter.opened?.path === block.path && filter.opened.name === block.name;
-  const uses = block.usedBy.tests.length + block.usedBy.journeys.length;
-  return (
-    <tr className={opened ? "on" : undefined}>
-      <td>
-        <a href={blocksHref({ ...filter, opened: { path: block.path, name: block.name } })} aria-current={opened ? "true" : undefined}>
-          <b>{block.title}</b>
-        </a>{" "}
-        <span className="mono small muted">{block.name}</span>
-      </td>
-      <td>{applicationName(block.application)}</td>
-      <td className="mono small">{flowOf(block)}</td>
-      <td className="blocks-uses">{t("blocks.uses", { count: uses })}</td>
-      <td>
-        <State block={block} />
-        {pending && (
-          <>
-            {" "}
-            <Badge tone="warn">{t("blocks.review.badge")}</Badge>
-          </>
-        )}
-      </td>
-    </tr>
-  );
-}
+/** The columns of the table of the blocks, in the language of the console. */
+const columns = (): readonly TableColumn[] => [
+  { label: t("blocks.columns.block") },
+  { label: t("blocks.columns.application"), fit: true },
+  { label: t("blocks.columns.flow"), fit: true },
+  { label: t("blocks.columns.uses"), fit: true },
+  { label: t("blocks.columns.state"), fit: true },
+];
 
 /** The blocks the tests to review create or change, each with the test that proposes it, in the review. */
 function Review({ review }: { readonly review: readonly BlockInReview[] }): ReactNode {
@@ -96,34 +81,21 @@ function Review({ review }: { readonly review: readonly BlockInReview[] }): Reac
   return (
     <>
       <p className="small muted">{t("blocks.review.lead")}</p>
-      <div className="card blocks-table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t("blocks.columns.block")}</th>
-              <th scope="col">{t("blocks.columns.application")}</th>
-              <th scope="col">{t("blocks.columns.state")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {review.map(({ application, name, path, title, change, proposal }) => (
-              <tr key={`${proposal.id}:${path}:${name}`}>
-                <td>
-                  <b>{title ?? name}</b> <span className="mono small muted">{name}</span>
-                  <br />
-                  <a className="small" href={reviewHref({ view: change === "new" ? "new" : "updates", id: proposal.id })}>
-                    {t("blocks.review.proposal", { title: proposal.title })}
-                  </a>
-                </td>
-                <td>{applicationName(application)}</td>
-                <td>
-                  <Badge tone={change === "new" ? "ai" : "warn"}>{t(`blocks.review.${change}`)}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        label={t("blocks.review.view")}
+        columns={columns().filter((_, rank) => rank === 0 || rank === 1 || rank === 4)}
+        lines={review.map(({ application, name, path, title, change, proposal }) => ({
+          key: `${proposal.id}:${path}:${name}`,
+          href: reviewHref({ view: change === "new" ? "new" : "updates", id: proposal.id }),
+          cells: [
+            <BlockName key="block" title={title ?? name} name={name} note={t("blocks.review.proposal", { title: proposal.title })} />,
+            <ApplicationSwatch key="application" id={application} />,
+            <Status key="state" tone={change === "new" ? "ai" : "warn"}>
+              {t(`blocks.review.${change}`)}
+            </Status>,
+          ],
+        }))}
+      />
     </>
   );
 }
@@ -132,16 +104,15 @@ function Review({ review }: { readonly review: readonly BlockInReview[] }): Reac
 function Anomalies({ anomalies }: { readonly anomalies: readonly BlockAnomaly[] }): ReactNode {
   if (anomalies.length === 0) return null;
   return (
-    <section className="card blocks-anomalies" aria-label={t("blocks.anomalies.title")}>
-      <h2>{t("blocks.anomalies.title")}</h2>
-      <ul>
+    <Card title={t("blocks.anomalies.title")}>
+      <ul className="blocks-anomalies">
         {anomalies.map((anomaly) => (
           <li key={`${anomaly.kind}:${anomaly.path}:${"name" in anomaly ? anomaly.name : ""}`} className="small">
             <span className="mono">{"name" in anomaly ? `${anomaly.path} › ${anomaly.name}` : anomaly.path}</span> — {t(`blocks.anomalies.${anomaly.kind}`)}
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -190,69 +161,74 @@ export function BlocksScreen({ project, filter, catalog, tests = [], review = []
           {catalog.unread}
         </p>
       )}
-      {readAt !== undefined && <p className="small muted">{t("blocks.readAt", { moment: momentText(readAt) })}</p>}
-      {(items.length > 0 || review.length > 0) && (
-        <div className="blocks-toolbar">
-          <nav className="blocks-views" aria-label={t("blocks.views")}>
-            {views.map(({ key, label, count }) => {
-              const on = !reviewing && key === filter.application;
-              return (
-                <a
-                  key={key ?? ""}
-                  className={on ? "chip on" : "chip"}
-                  href={blocksHref({ application: key, search: filter.search })}
-                  aria-current={on ? "page" : undefined}
-                >
-                  {label} <span className="muted">{count}</span>
-                </a>
-              );
-            })}
-            {review.length > 0 && (
-              <a className={reviewing ? "chip on" : "chip"} href={blocksHref({ review: true })} aria-current={reviewing ? "page" : undefined}>
-                {t("blocks.review.view")} <span className="muted">{review.length}</span>
-              </a>
-            )}
-          </nav>
-          {!reviewing && (
-            <form className="blocks-search" role="search" onSubmit={controls?.search}>
-              <input type="search" name="q" defaultValue={filter.search} aria-label={t("blocks.search")} placeholder={t("blocks.search")} />
-            </form>
-          )}
-        </div>
-      )}
+      <div className="blocks-toolbar">
+        {(items.length > 0 || review.length > 0) && (
+          <Filters
+            label={t("blocks.views")}
+            items={[
+              ...views.map(({ key, label, count }) => ({
+                label,
+                count,
+                href: blocksHref({ application: key, search: filter.search }),
+                current: !reviewing && key === filter.application,
+              })),
+              ...(review.length === 0
+                ? []
+                : [{ label: t("blocks.review.view"), count: review.length, href: blocksHref({ review: true }), current: reviewing }]),
+            ]}
+          />
+        )}
+        {items.length > 0 && !reviewing && (
+          <form className="blocks-search" role="search" onSubmit={controls?.search}>
+            <input type="search" name="q" defaultValue={filter.search} aria-label={t("blocks.search")} placeholder={t("blocks.search")} />
+          </form>
+        )}
+        {readAt !== undefined && <p className="blocks-read small muted">{t("blocks.readAt", { moment: momentText(readAt) })}</p>}
+      </div>
       {reviewing ? (
         <Review review={review} />
       ) : items.length === 0 ? (
         <EmptyState title={t("blocks.none")}>{t("blocks.noneNote")}</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState title={t("blocks.noMatch")}>
+          <a href={blocksHref({ application: filter.application })}>{t("blocks.clear")}</a>
+        </EmptyState>
       ) : (
-        <>
-          {shown.length === 0 ? (
-            <EmptyState title={t("blocks.noMatch")}>
-              <a href={blocksHref({ application: filter.application })}>{t("blocks.clear")}</a>
-            </EmptyState>
-          ) : (
-            <div className="card blocks-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("blocks.columns.block")}</th>
-                    <th scope="col">{t("blocks.columns.application")}</th>
-                    <th scope="col">{t("blocks.columns.flow")}</th>
-                    <th scope="col" className="blocks-uses">
-                      {t("blocks.columns.uses")}
-                    </th>
-                    <th scope="col">{t("blocks.columns.state")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((block) => (
-                    <Row key={`${block.path}:${block.name}`} block={block} filter={filter} pending={pending.has(`${block.path}#${block.name}`)} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <Table
+          label={title}
+          columns={columns()}
+          lines={shown.map((block) => {
+            const at = { path: block.path, name: block.name };
+            return {
+              key: `${block.path}:${block.name}`,
+              href: blocksHref({ ...filter, opened: at }),
+              current: filter.opened?.path === at.path && filter.opened.name === at.name,
+              cells: [
+                <BlockName key="block" title={block.title} name={block.name} />,
+                <ApplicationSwatch key="application" id={block.application} />,
+                <span key="flow" className="mono small">
+                  {flowOf(block)}
+                </span>,
+                t("blocks.uses", { count: block.usedBy.tests.length + block.usedBy.journeys.length }),
+                <span key="state" className="blocks-state">
+                  <BlockState block={block} />
+                  {pending.has(`${block.path}#${block.name}`) && <Status tone="warn">{t("blocks.review.badge")}</Status>}
+                </span>,
+              ],
+            };
+          })}
+        />
+      )}
+      {!reviewing && (
+        <Steps
+          direction="cards"
+          label={t("blocks.explained.label")}
+          steps={(["once", "first", "reviewed"] as const).map((key) => ({
+            title: t(`blocks.explained.${key}.title`),
+            description: t(`blocks.explained.${key}.text`),
+            state: "todo",
+          }))}
+        />
       )}
       <Anomalies anomalies={anomalies} />
       {opened !== undefined && (

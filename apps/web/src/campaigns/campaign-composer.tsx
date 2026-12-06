@@ -1,10 +1,11 @@
+import { Button, Card, FilterSelect, SelectionBar, Tag, Toggles } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import type { RepositoryTest } from "@open-qa-stack/domain/sessions";
 import type { PolledState } from "../api/polled-state.ts";
 import { t } from "../i18n/i18n.ts";
 import { levelName } from "../i18n/vocabulary.ts";
 import { applicationName } from "../applications/application-names.ts";
-import { Badge } from "../ui/badge.tsx";
+import { ApplicationLabel } from "../applications/application-label.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
 import { facetsOf, filteredTests, testKey, type CompositionFilter } from "./campaign-composition.ts";
 
@@ -22,9 +23,11 @@ export interface ComposerProps {
   /** Ticks or unticks tests, by their keys. */
   readonly onTick: (keys: readonly string[], ticked: boolean) => void;
   readonly onSave: () => void;
+  /** What fixes the tests once chosen, at the end of the bar that keeps the choice. */
+  readonly fix?: ReactNode;
 }
 
-/** A list to narrow the tests by one criterion: every value, or one of those the tests bear. */
+/** A list to narrow the tests by one criterion, drawn as a filter that names it: every value, or one of those the tests bear. */
 function Criterion({
   label,
   every,
@@ -34,6 +37,7 @@ function Criterion({
   name = (option) => option,
 }: {
   readonly label: string;
+  /** What the filter says while it keeps every value. */
   readonly every: string;
   readonly values: readonly string[];
   readonly value: string | undefined;
@@ -41,50 +45,46 @@ function Criterion({
   /** What names a value for the person; the value itself when nothing does. */
   readonly name?: (value: string) => string;
 }): ReactNode {
+  if (values.length === 0) return null;
   return (
-    <label className="campaign-composer-criterion small">
-      <span className="muted">{label}</span>
-      <select aria-label={label} value={value ?? ""} onChange={(event) => onChange(event.currentTarget.value === "" ? undefined : event.currentTarget.value)}>
-        <option value="">{every}</option>
-        {values.map((option) => (
-          <option key={option} value={option}>
-            {name(option)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={value ?? ""}
+      onChange={(chosen) => onChange(chosen === "" ? undefined : chosen)}
+      choices={[
+        { value: "", label: t("campaignComposer.criterion", { label, value: every }) },
+        ...values.map((option) => ({ value: option, label: t("campaignComposer.criterion", { label, value: name(option) }) })),
+      ]}
+    />
   );
 }
 
-/** A test of the repository, which the person ticks to choose it. */
+/** A test of the repository, which the person ticks to choose it: its title, its domain and feature, its level and its applications. */
 function TestRow({ test, ticked, onTick }: { readonly test: RepositoryTest; readonly ticked: boolean; readonly onTick: ComposerProps["onTick"] }): ReactNode {
-  const facets = [
-    ...(test.level === undefined ? [] : [levelName(test.level)]),
-    ...(test.domain === undefined ? [] : [test.domain]),
-    ...test.applications.map(applicationName),
-  ];
+  const where = [test.domain, test.feature].filter((part) => part !== undefined);
   return (
-    <label className={ticked ? "row campaign-composer-test ticked" : "row campaign-composer-test"}>
+    <label className={ticked ? "campaign-pick ticked" : "campaign-pick"}>
       <input type="checkbox" checked={ticked} onChange={(event) => onTick([testKey(test)], event.currentTarget.checked)} />
-      <span className="grow">
+      <span className="campaign-pick-text">
         <b title={test.path}>{test.title}</b>
-        <span className="campaign-composer-facets">
-          {facets.map((facet) => (
-            <Badge key={facet} tone="outline">
-              {facet}
-            </Badge>
-          ))}
-        </span>
+        {where.length > 0 && <span className="campaign-pick-where">{where.join(" · ")}</span>}
+      </span>
+      <span className="campaign-pick-level">{test.level !== undefined && <Tag>{levelName(test.level)}</Tag>}</span>
+      <span className="campaign-pick-applications">
+        {test.applications.map((application) => (
+          <ApplicationLabel key={application} id={application} />
+        ))}
       </span>
     </label>
   );
 }
 
 /**
- * The composition of a planned campaign: the tests of the repository, narrowed by words, level, domain, application and
- * tag, each ticked to choose it, those shown ticked or unticked at once, then the choice kept by the instance.
+ * The composition of a planned campaign: how many tests are chosen out of those of the repository, the tests narrowed by
+ * words, level, domain, application and tag, those shown ticked or unticked at once, each ticked to choose it, then a
+ * bar that keeps the choice and fixes the tests.
  */
-export function CampaignComposer({ tests, filter, chosen, changed, saving, onFilter, onTick, onSave }: ComposerProps): ReactNode {
+export function CampaignComposer({ tests, filter, chosen, changed, saving, onFilter, onTick, onSave, fix }: ComposerProps): ReactNode {
   const listed = tests.value;
   if (listed === undefined)
     return (
@@ -96,82 +96,89 @@ export function CampaignComposer({ tests, filter, chosen, changed, saving, onFil
   const facets = facetsOf(listed);
   const shown = filteredTests(listed, filter, chosen);
   const keys = shown.map(testKey);
+  const allTicked = keys.length > 0 && keys.every((key) => chosen.has(key));
   const set = (change: Partial<CompositionFilter>): void => onFilter({ ...filter, ...change });
   return (
-    <section className="card campaign-composer" aria-label={t("campaignComposer.title")}>
-      <div className="campaign-composer-head">
-        <h2 className="campaign-plan-title">{t("campaignComposer.title")}</h2>
-        <span className="small" role="status">
-          {t("campaignComposer.chosen", { count: chosen.size, total: listed.length })}
-        </span>
-      </div>
-      <div className="campaign-composer-filters">
-        <label className="campaign-composer-criterion campaign-composer-words small">
-          <span className="muted">{t("campaignComposer.search")}</span>
+    <>
+      <Card
+        padding="lg"
+        title={t("campaignComposer.title")}
+        description={t("campaignComposer.note")}
+        actions={
+          <span className="campaign-composer-count" role="status">
+            <b>{t("campaignComposer.chosenCount", { count: chosen.size })}</b> {t("campaignComposer.outOf", { total: listed.length })}
+          </span>
+        }
+      >
+        <div className="campaign-composer-filters">
           <input
+            className="oq-input campaign-composer-words"
             type="search"
+            aria-label={t("campaignComposer.search")}
             value={filter.words}
             placeholder={t("campaignComposer.searchPlaceholder")}
             onChange={(event) => set({ words: event.currentTarget.value })}
           />
-        </label>
-        <Criterion
-          label={t("campaignComposer.level")}
-          every={t("campaignComposer.every")}
-          values={facets.levels}
-          name={levelName}
-          value={filter.level}
-          onChange={(level) => set({ level })}
-        />
-        <Criterion
-          label={t("campaignComposer.domain")}
-          every={t("campaignComposer.every")}
-          values={facets.domains}
-          value={filter.domain}
-          onChange={(domain) => set({ domain })}
-        />
-        <Criterion
-          label={t("campaignComposer.application")}
-          every={t("campaignComposer.every")}
-          values={facets.applications}
-          name={applicationName}
-          value={filter.application}
-          onChange={(application) => set({ application })}
-        />
-        <Criterion
-          label={t("campaignComposer.tag")}
-          every={t("campaignComposer.every")}
-          values={facets.tags}
-          value={filter.tag}
-          onChange={(tag) => set({ tag })}
-        />
-        <label className="check small">
-          <input type="checkbox" checked={filter.chosenOnly} onChange={(event) => set({ chosenOnly: event.currentTarget.checked })} />
-          {t("campaignComposer.chosenOnly")}
-        </label>
-      </div>
-      <div className="campaign-composer-bulk small">
-        <span className="muted">{t("campaignComposer.shown", { count: shown.length })}</span>
-        <button type="button" className="btn sm" disabled={keys.every((key) => chosen.has(key))} onClick={() => onTick(keys, true)}>
-          {t("campaignComposer.tickShown")}
-        </button>
-        <button type="button" className="btn sm" disabled={keys.every((key) => !chosen.has(key))} onClick={() => onTick(keys, false)}>
-          {t("campaignComposer.untickShown")}
-        </button>
-      </div>
-      <div className="campaign-composer-list">
-        {shown.length === 0 ? (
-          <p className="small muted campaign-composer-empty">{t("campaignComposer.noMatch")}</p>
-        ) : (
-          shown.map((test) => <TestRow key={testKey(test)} test={test} ticked={chosen.has(testKey(test))} onTick={onTick} />)
-        )}
-      </div>
-      <div className="campaign-composer-foot">
-        <span className="small muted">{changed ? t("campaignComposer.unsaved") : t("campaignComposer.saved")}</span>
-        <button type="button" className="btn primary" disabled={!changed || saving} onClick={onSave}>
-          {saving ? t("campaignComposer.saving") : t("campaignComposer.save", { count: chosen.size })}
-        </button>
-      </div>
-    </section>
+          <Criterion
+            label={t("campaignComposer.level")}
+            every={t("campaignComposer.everyLevel")}
+            values={facets.levels}
+            name={levelName}
+            value={filter.level}
+            onChange={(level) => set({ level })}
+          />
+          <Criterion
+            label={t("campaignComposer.domain")}
+            every={t("campaignComposer.everyDomain")}
+            values={facets.domains}
+            value={filter.domain}
+            onChange={(domain) => set({ domain })}
+          />
+          <Criterion
+            label={t("campaignComposer.application")}
+            every={t("campaignComposer.everyApplication")}
+            values={facets.applications}
+            name={applicationName}
+            value={filter.application}
+            onChange={(application) => set({ application })}
+          />
+          <Criterion
+            label={t("campaignComposer.tag")}
+            every={t("campaignComposer.everyTag")}
+            values={facets.tags}
+            value={filter.tag}
+            onChange={(tag) => set({ tag })}
+          />
+          <Toggles
+            label={t("campaignComposer.chosenOnly")}
+            items={[{ label: t("campaignComposer.chosenOnly"), on: filter.chosenOnly, onToggle: (chosenOnly) => set({ chosenOnly }) }]}
+          />
+          <span className="campaign-composer-bulk">
+            <Button size="sm" disabled={keys.length === 0} onClick={() => onTick(keys, !allTicked)}>
+              {allTicked ? t("campaignComposer.untickShown", { count: shown.length }) : t("campaignComposer.tickShown", { count: shown.length })}
+            </Button>
+          </span>
+        </div>
+        <div className="campaign-composer-list">
+          {shown.length === 0 ? (
+            <p className="campaign-composer-empty">{t("campaignComposer.noMatch")}</p>
+          ) : (
+            shown.map((test) => <TestRow key={testKey(test)} test={test} ticked={chosen.has(testKey(test))} onTick={onTick} />)
+          )}
+        </div>
+      </Card>
+      <SelectionBar
+        actions={
+          <>
+            <Button variant="secondary" disabled={!changed || saving} onClick={onSave}>
+              {saving ? t("campaignComposer.saving") : t("campaignComposer.save", { count: chosen.size })}
+            </Button>
+            {fix}
+          </>
+        }
+      >
+        {changed ? t("campaignComposer.unsaved") : t("campaignComposer.saved")}
+      </SelectionBar>
+    </>
   );
 }

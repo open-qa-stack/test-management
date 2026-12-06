@@ -1,7 +1,7 @@
+import { Status } from "@open-qa-stack/ui";
 import type { FormEvent, ReactNode } from "react";
 import type { RecordedStep, StepMark } from "@open-qa-stack/domain/sessions";
 import { t } from "../i18n/i18n.ts";
-import { Badge } from "../ui/badge.tsx";
 
 /** The name of a variable a secret is read from, as the instance takes it. */
 const VARIABLE = "[A-Z][A-Z0-9_]{0,63}";
@@ -26,12 +26,12 @@ export interface MarkControls {
 export function StepMarking({ step, controls }: { readonly step: RecordedStep; readonly controls: MarkControls }): ReactNode {
   const { number, kind, value, mark } = step;
   if (kind !== "fill" && kind !== "type" && kind !== "select") return null;
-  if (mark?.kind === "secret") return <Badge tone="outline">{t("browser.recording.marks.secret", { variable: mark.variable })}</Badge>;
+  if (mark?.kind === "secret") return <Status tone="outline">{t("browser.recording.marks.secret", { variable: mark.variable })}</Status>;
   const disabled = controls.pending === true;
   if (mark?.kind === "varied")
     return (
       <span className="step-marking">
-        <Badge tone="info">{t("browser.recording.marks.varied")}</Badge>
+        <Status tone="info">{t("browser.recording.marks.varied")}</Status>
         <button type="button" className="btn sm" disabled={disabled} onClick={() => controls.mark(number)}>
           {t("browser.recording.marks.unvary")}
         </button>

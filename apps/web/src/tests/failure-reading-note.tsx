@@ -1,7 +1,7 @@
+import { Status } from "@open-qa-stack/ui";
 import type { ReactNode } from "react";
 import { isFailureReading, type ResultReading } from "@open-qa-stack/domain/sessions";
 import { locale, t } from "../i18n/i18n.ts";
-import { Badge } from "../ui/badge.tsx";
 
 /** A confidence from 0 to 1 as a person reads it, with two decimals in their language. */
 function confidenceText(confidence: number): string {
@@ -21,7 +21,7 @@ export function FailureReadingNote({ reading }: { readonly reading: ResultReadin
   return (
     <section className="failure-reading" aria-label={t("reading.label")}>
       <header className="failure-reading-head">
-        <Badge tone="ai">{t("reading.byAgent")}</Badge>
+        <Status tone="ai">{t("reading.byAgent")}</Status>
         <b>{t(`reading.qualifications.${reading.qualification}`)}</b>
         <span className="small muted">{t("reading.confidence", { value: confidenceText(reading.confidence) })}</span>
       </header>
