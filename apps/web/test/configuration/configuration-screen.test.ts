@@ -43,7 +43,7 @@ describe("the screen of the configuration", () => {
     assert.match(html, new RegExp(`<form id="${FORM_ID}" class="config-form" noValidate="">`));
     assert.match(text, /Révision 2 en vigueur Historique et copies des réglages/);
     assert.match(html, /<button type="submit" class="btn primary" disabled="">Enregistrer<\/button>/, "nothing to save, the button waits");
-    assert.match(text, /Les réglages d’Open QA Stack\. Les applications testées et les connaissances que lisent les agents ont leurs propres écrans\./);
+    assert.match(text, /Les réglages d’Open QA Stack\. Les applications et les connaissances ont leurs propres écrans\./);
     assert.doesNotMatch(html, /name="\/(applications|knowledge)\//);
     // The head leads to each part, which is a card of its own; the foot leads to the history, which it then opens.
     assert.match(text, /ont leurs propres écrans\. Modèle Autonomie Niveaux Langues Consignes Charte de test Dépôt de tests Modèle · /);

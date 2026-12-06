@@ -161,76 +161,80 @@ export function ConfigurationScreen({ project, state, controls, route, prompts, 
     );
   return (
     <Page crumbs={crumbs} title={title} hint={t("configuration.screen.lead")}>
-      <nav className="config-parts" aria-label={t("configuration.screen.parts")}>
-        {CONFIGURATION_PARTS.filter((part) => part !== "history").map((part) => (
-          <a key={part} className="chip" href={partHref(part)}>
-            {t(`configuration.screen.part.${part}`)}
-          </a>
-        ))}
-      </nav>
-      <Notes state={state} />
-      <ErrorSummary errors={errors} draft={draft} />
-      <EditContext.Provider
-        value={{
-          change: controls.change,
-          click: controls.click,
-          errors,
-          draft,
-          values: state.values,
-          ...(state.secrets === undefined ? {} : { secrets: state.secrets }),
-        }}
-      >
-        <form id={FORM_ID} className="config-form" onSubmit={controls.save} noValidate>
-          <div className="config-grid">
-            <ModelCard model={draft.model} onTest={controls.testModel} {...(state.connection === undefined ? {} : { connection: state.connection })} />
-            <AutonomyCard {...(draft.autonomy === undefined ? {} : { autonomy: draft.autonomy })} />
-            <DesignCard design={draft.design} />
-            <LanguageCard config={draft} />
-            <AgentsCard
-              agents={draft.agents}
-              prompts={prompts}
-              route={route}
-              wrong={(pointer) => errors.some(({ path }) => path === pointer || path.startsWith(`${pointer}/`))}
-              footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
-            />
-            <CharterCard
-              charter={draft.charter}
-              rules={rules}
-              route={route}
-              footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
-            />
-            <RepositoryCard
-              {...(draft.repository === undefined ? {} : { repository: draft.repository })}
-              {...(state.repositorySync === undefined ? {} : { sync: state.repositorySync })}
-              onSync={controls.syncRepository}
-            />
-          </div>
-          <div className="card config-foot">
-            <SaveBar
-              saving={saving}
-              pending={pending}
-              saved={
-                <>
-                  <b>{t("configuration.screen.inForce", { number: view!.revision!.number })}</b>
-                  <a href={partHref("history")}>{t("configuration.screen.history")}</a>
-                </>
-              }
-              discard={controls.discard}
-              always
-            />
-          </div>
-        </form>
-      </EditContext.Provider>
-      {/* The history, the file and the JSON are an expert's: they are folded, unless the foot of the form led to them. */}
-      <details id="config-history" className="config-section config-advanced" open={route.query["part"] === "history"}>
-        <summary>
-          <h2>{t("configuration.screen.history")}</h2>
-        </summary>
-        {/* The instance tells the revisions with the configuration: there is a draft once it told them. */}
-        <HistoryCard revisions={revisions!} />
-        <FileCard file={view!.file} saving={saving} controls={controls} />
-        <JsonCard draft={draft} />
-      </details>
+      <div className="config-layout">
+        <nav className="config-parts" aria-label={t("configuration.screen.parts")}>
+          {CONFIGURATION_PARTS.filter((part) => part !== "history").map((part) => (
+            <a key={part} className="config-part" href={partHref(part)} aria-current={part === (route.query["part"] ?? "model") ? "location" : undefined}>
+              {t(`configuration.screen.part.${part}`)}
+            </a>
+          ))}
+        </nav>
+        <div className="config-main">
+          <Notes state={state} />
+          <ErrorSummary errors={errors} draft={draft} />
+          <EditContext.Provider
+            value={{
+              change: controls.change,
+              click: controls.click,
+              errors,
+              draft,
+              values: state.values,
+              ...(state.secrets === undefined ? {} : { secrets: state.secrets }),
+            }}
+          >
+            <form id={FORM_ID} className="config-form" onSubmit={controls.save} noValidate>
+              <div className="config-grid">
+                <ModelCard model={draft.model} onTest={controls.testModel} {...(state.connection === undefined ? {} : { connection: state.connection })} />
+                <AutonomyCard {...(draft.autonomy === undefined ? {} : { autonomy: draft.autonomy })} />
+                <DesignCard design={draft.design} />
+                <LanguageCard config={draft} />
+                <AgentsCard
+                  agents={draft.agents}
+                  prompts={prompts}
+                  route={route}
+                  wrong={(pointer) => errors.some(({ path }) => path === pointer || path.startsWith(`${pointer}/`))}
+                  footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
+                />
+                <CharterCard
+                  charter={draft.charter}
+                  rules={rules}
+                  route={route}
+                  footer={<SaveBar saving={saving} pending={pending} saved={t("configuration.item.saved")} discard={controls.discard} />}
+                />
+                <RepositoryCard
+                  {...(draft.repository === undefined ? {} : { repository: draft.repository })}
+                  {...(state.repositorySync === undefined ? {} : { sync: state.repositorySync })}
+                  onSync={controls.syncRepository}
+                />
+              </div>
+              <div className="card config-foot">
+                <SaveBar
+                  saving={saving}
+                  pending={pending}
+                  saved={
+                    <>
+                      <b>{t("configuration.screen.inForce", { number: view!.revision!.number })}</b>
+                      <a href={partHref("history")}>{t("configuration.screen.history")}</a>
+                    </>
+                  }
+                  discard={controls.discard}
+                  always
+                />
+              </div>
+            </form>
+          </EditContext.Provider>
+          {/* The history, the file and the JSON are an expert's: they are folded, unless the foot of the form led to them. */}
+          <details id="config-history" className="config-section config-advanced" open={route.query["part"] === "history"}>
+            <summary>
+              <h2>{t("configuration.screen.history")}</h2>
+            </summary>
+            {/* The instance tells the revisions with the configuration: there is a draft once it told them. */}
+            <HistoryCard revisions={revisions!} />
+            <FileCard file={view!.file} saving={saving} controls={controls} />
+            <JsonCard draft={draft} />
+          </details>
+        </div>
+      </div>
     </Page>
   );
 }
