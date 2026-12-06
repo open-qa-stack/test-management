@@ -28,6 +28,7 @@ import type { SourceWatch } from "./source-watch.ts";
 import { heldVariables, type DeclaredSecret } from "./spec-rules.ts";
 import type { Verified } from "./verified.ts";
 import type { MappedFeature } from "./mapped-features.ts";
+import { PLAN_STATE, stateBoundResults, type JudgedState, type StateBoundResult, type StateJudge } from "./state-bound.ts";
 
 /** Name of the tool the designer submits its test plan with. */
 export const PLAN_TOOL = "propose_plan";
@@ -88,6 +89,9 @@ const SIGNING_OUT = /\b(?:log|sign)[ -]?out\b|se déconnecter|déconnexion/i;
 const OPERATION_PATH = /(?:^|[\s(`'"])\/[\w{}.-]+/;
 /** The name of an element that signs in: log in, sign in, se connecter, connexion. */
 const SIGN_IN_NAME = /\b(?:log|sign)[ -]?in\b|se connecter|\bconnexion\b/i;
+/** What a scenario expects instead of a result that holds only in the state of the data. */
+const STATE_ADVICE =
+  "Expect what identifies a record rather than where it stands or how many a list holds: read the record by its identifier, or one the scenario created itself; on a screen, the row of that record rather than a count.";
 /** The words that join another action to the one that types, such as the click that sends a form: the step does more than type. */
 const JOINED = /\b(?:and|then)\b/i;
 
@@ -178,6 +182,8 @@ export interface PlanRules {
   readonly existing?: readonly CoveringTest[];
   /** The model that judges the scenarios the code could not tell from one another; the comparison by the code alone without it. */
   readonly judge?: DuplicateJudge;
+  /** The model that judges whether a scenario needs a result bound to the state of the data, once the agent confirmed it; each confirmed one kept without it. */
+  readonly stateJudge?: StateJudge;
   /** The scenarios the earlier rounds of the design planned: a scenario one of them covers is set aside. */
   readonly earlier?: readonly EarlierScenario[];
   /** The scenarios the plan may hold; no bound when left out. */
@@ -268,6 +274,10 @@ export class PlanProposal {
   private uncovered: readonly UncoveredRequest[] = [];
   /** The numbers of the questions the agent accepted. */
   private readonly accepts = new Set<number>();
+  /** The results bound to the state of the data the agent was warned of, by their key. */
+  private readonly stateWarned = new Set<string>();
+  /** What the judge said of each result bound to the state the agent confirmed, by its key. */
+  private readonly stateJudged = new Map<string, JudgedState>();
   private warnedNominal = false;
   /** Whether the agent was asked, once, about a plan it closed with no scenario. */
   private warnedEmpty = false;
@@ -548,6 +558,11 @@ export class PlanProposal {
     // Several elements share the locator of an expected text: the agent is asked about each, once.
     const open = kept.scenarios.flatMap((scenario) => this.located(scenario)).filter((located) => located.element.count > 1 && !this.asked.has(keyOf(located)));
     if (open.length > 0) return this.masked(this.ask(open));
+    const bound = kept.scenarios.flatMap((scenario) => stateBoundResults(scenario, this.rules.screens));
+    const unwarned = bound.filter((result) => !this.stateWarned.has(result.key));
+    if (unwarned.length > 0) return this.masked(this.warnState(unwarned));
+    const unneeded = await this.unneededState(bound, kept.scenarios);
+    if (unneeded.length > 0) return this.refuse(unneeded);
     if (submitted.uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(submitted.uncovered) : submitted.uncovered;
     for (const number of submitted.accepts ?? []) this.accepts.add(number);
     const alone = this.nominalAlone(submitted) ?? this.emptyAlone(submitted);
@@ -1183,6 +1198,54 @@ export class PlanProposal {
       ...told,
       `Next: call ${PLAN_TOOL} again with the plan, what you correct in it, and accepts. What you leave unanswered is asserted on any of its elements, and is not asked again.`,
     ].join("\n");
+  }
+
+  /** Warns the agent, once, of results that hold only in the state of the data: it may confirm them. The plan is not accepted yet. */
+  private warnState(results: readonly StateBoundResult[]): string {
+    for (const { key, what } of results) {
+      this.stateWarned.add(key);
+      this.journal.record("info", `The harness warned the agent that ${what}, which holds only in the state of the data.`);
+    }
+    return [
+      `Warning (${PLAN_STATE}): the plan is not accepted yet. These results hold only in the state the data are in now, which other tests and runs change: the test that expects them would fail at a later run, though the application did nothing wrong.`,
+      ...results.map(({ what }) => `- ${what}.`),
+      `Are you sure the scenario needs them? ${STATE_ADVICE} If a position or a count is the rule itself, such as the order a list is sorted in, call ${PLAN_TOOL} again with them: that confirms them, and the reviewer of the plan judges each.`,
+    ].join("\n");
+  }
+
+  /**
+   * The refusals of the results bound to the state the agent confirmed and the judge found the scenario does not need.
+   * A result is judged once; without a judge, or when it fails, as the journal says, each is kept.
+   */
+  private async unneededState(bound: readonly StateBoundResult[], scenarios: readonly SubmittedScenario[]): Promise<Refusal[]> {
+    const judge = this.rules.stateJudge;
+    const unjudged = bound.filter((result) => !this.stateJudged.has(result.key));
+    if (judge !== undefined && unjudged.length > 0) {
+      const text = new Map(scenarios.map((scenario) => [scenario.id, described(scenario)]));
+      try {
+        const judged = await judge.judge(unjudged.map(({ key, scenario, what }) => ({ key, what, scenario: text.get(scenario)! })));
+        for (const verdict of judged) {
+          this.stateJudged.set(verdict.key, verdict);
+          const what = unjudged.find((result) => result.key === verdict.key)!.what;
+          this.journal.record("info", this.masked(`The plan reviewer judged that ${what} is ${verdict.needed ? "" : "not "}needed: ${verdict.reason}`));
+        }
+      } catch (error) {
+        this.journal.record(
+          "error",
+          `The plan reviewer could not judge the results bound to the state of the data; they are kept: ${(error as Error).message}`,
+        );
+      }
+    }
+    for (const { key, what } of bound.filter((result) => !this.stateJudged.has(result.key))) {
+      this.stateJudged.set(key, { key, needed: true, reason: "kept as the agent confirmed it." });
+      this.journal.record("info", this.masked(`The agent confirmed that ${what}, and it is kept.`));
+    }
+    return bound.flatMap(({ key, what }) => {
+      const verdict = this.stateJudged.get(key)!;
+      return verdict.needed
+        ? []
+        : [{ code: PLAN_STATE, message: `${what}, and the reviewer of the plan judged the scenario does not need it: ${verdict.reason} ${STATE_ADVICE}` }];
+    });
   }
 
   /**

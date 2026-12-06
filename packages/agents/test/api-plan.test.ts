@@ -6,6 +6,7 @@ import { Journal } from "../src/common/journal.ts";
 import { PlanProposal, type SubmittedScenario, type SubmittedStep } from "../src/designer/plan-proposal.ts";
 import { ScreenWatch } from "../src/designer/screen-watch.ts";
 import { SourceWatch } from "../src/designer/source-watch.ts";
+import type { StateJudge } from "../src/designer/state-bound.ts";
 
 /** The ledger: an API alone, explored where it may write. */
 const LEDGER: Application = {
@@ -18,6 +19,13 @@ const LEDGER: Application = {
 
 /** What the ledger answers, by method and path. */
 const ANSWERS: Record<string, { status: number; body: unknown }> = {
+  "GET /customers": {
+    status: 200,
+    body: [
+      { customerId: "c1", name: "Ada" },
+      { customerId: "c9", name: "Bob" },
+    ],
+  },
   "GET /customers/c1": { status: 200, body: { customerId: "c1", name: "Ada", status: "ACTIVE", tags: ["vip"] } },
   "GET /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "POST /customers": { status: 201, body: { customerId: "c2", status: "NEW" } },
@@ -31,6 +39,11 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
 
 /** A proposal of a plan of the ledger API, after the calls given, and the watch that numbered them. */
 async function called(...calls: { method: string; path: string; body?: unknown }[]) {
+  return judgedBy(undefined, ...calls);
+}
+
+/** As `called`, the results bound to the state of the data judged by the judge given. */
+async function judgedBy(stateJudge: StateJudge | undefined, ...calls: { method: string; path: string; body?: unknown }[]) {
   // The clock of the ledger tells another time at each call, beside a zone that stays.
   let ticks = 0;
   const send = async (url: URL | string, init?: RequestInit): Promise<Response> => {
@@ -60,6 +73,7 @@ async function called(...calls: { method: string; path: string; body?: unknown }
       addresses: [],
       review: { review: async () => ({ accepted: true }) },
       api: true,
+      ...(stateJudge === undefined ? {} : { stateJudge }),
       screens,
       reads: new SourceWatch([], [], []),
     },
@@ -96,6 +110,8 @@ const scenario = (changes: Partial<SubmittedScenario> = {}): SubmittedScenario =
 /** What the harness answers to a plan. */
 const submitted = async (proposal: PlanProposal, ...scenarios: SubmittedScenario[]) =>
   (await proposal.tool().execute({ scenarios })) as string | { error: string };
+/** What the harness answered, refused or not. */
+const text = (told: string | { error: string }) => (typeof told === "string" ? told : told.error);
 /** The codes of the gates a plan was refused for. */
 const codes = (told: string | { error: string }) => (typeof told === "string" ? [] : [...told.error.matchAll(/\((API-[A-Z]+)\)/g)].map((match) => match[1]));
 
@@ -300,6 +316,74 @@ describe("what a plan of the APIs leaves uncovered", () => {
             entry.message ===
             "Set aside from what the plan of the APIs leaves uncovered, as it names no operation: Compare the screens of the customers visually",
         ),
+    );
+  });
+});
+
+describe("a value of a body at a position in a list of records", () => {
+  /** A scenario that lists the customers, and expects the name of the first. */
+  const listing = (path = "0.name") =>
+    scenario({
+      id: "list-customers",
+      operation: { method: "GET", path: "/customers" },
+      rule: "The customers are listed with their names.",
+      steps: [step([1], 200, [{ path, value: path === "0.name" ? "Ada" : "c9" }])],
+    });
+
+  it("is warned of once: confirmed as it is, it is kept, as the journal says", async () => {
+    const { proposal, journal } = await called({ method: "GET", path: "/customers" });
+    const warned = await submitted(proposal, listing());
+    assert.ok(typeof warned === "string");
+    assert.match(warned, /^Warning \(PLAN-STATE\): the plan is not accepted yet\./);
+    assert.match(warned, /- scenario list-customers, expect 1\.1 expects "Ada" at 0\.name, a position in a list of records\./);
+    assert.match(warned, /Are you sure the scenario needs them\?/);
+    assert.match(text(await submitted(proposal, listing())), /^The plan is not closed yet\. It holds 1 scenario: list-customers\./);
+    assert.ok(journal.entries().some((entry) => entry.message.startsWith("The agent confirmed that scenario list-customers, expect 1.1 expects")));
+  });
+
+  it("is not asked about when the body holds no record, or the path stops before the list", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/c1" });
+    assert.match(text(await submitted(proposal, scenario({ steps: [step([1], 200, [{ path: "tags.0", value: "vip" }])] }))), /^The plan is not closed yet/);
+  });
+
+  it("is refused once the agent confirmed it, when the reviewer of the plan judges the scenario does not need it", async () => {
+    const asked: string[][] = [];
+    const judge: StateJudge = {
+      judge: async (items) => {
+        asked.push(items.map((item) => item.key));
+        return items.map((item) => ({ key: item.key, needed: false, reason: "The rule is that the customers are listed, not their order." }));
+      },
+    };
+    const { proposal, journal } = await judgedBy(judge, { method: "GET", path: "/customers" });
+    await submitted(proposal, listing());
+    const refused = await submitted(proposal, listing());
+    assert.ok(typeof refused !== "string");
+    assert.match(
+      refused.error,
+      /^Refused \(PLAN-STATE\): scenario list-customers, expect 1\.1 expects "Ada" at 0\.name, a position in a list of records, and the reviewer of the plan judged the scenario does not need it: The rule is that the customers are listed, not their order\. Expect what identifies a record/,
+    );
+    // A result is judged once: the same plan is refused again without a new review.
+    await submitted(proposal, listing());
+    assert.deepEqual(asked, [["list-customers#value#0.name"]]);
+    assert.ok(journal.entries().some((entry) => entry.message.includes("is not needed: The rule is that the customers")));
+  });
+
+  it("is kept when the reviewer of the plan judges the scenario needs it, or cannot judge", async () => {
+    const needed: StateJudge = { judge: async (items) => items.map((item) => ({ key: item.key, needed: true, reason: "The rule is the order." })) };
+    const first = await judgedBy(needed, { method: "GET", path: "/customers" });
+    await submitted(first.proposal, listing());
+    assert.match(text(await submitted(first.proposal, listing())), /^The plan is not closed yet/);
+    assert.ok(first.journal.entries().some((entry) => entry.message.endsWith("is needed: The rule is the order.")));
+    const failing: StateJudge = {
+      judge: async () => {
+        throw new Error("the review reached its turns limit.");
+      },
+    };
+    const second = await judgedBy(failing, { method: "GET", path: "/customers" });
+    await submitted(second.proposal, listing());
+    assert.match(text(await submitted(second.proposal, listing())), /^The plan is not closed yet/);
+    assert.ok(
+      second.journal.entries().some((entry) => entry.level === "error" && entry.message.endsWith("they are kept: the review reached its turns limit.")),
     );
   });
 });
