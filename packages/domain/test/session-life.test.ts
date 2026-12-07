@@ -16,11 +16,24 @@ import {
 import type { SessionState } from "../src/sessions/index.ts";
 
 const STATES: readonly SessionState[] = ["queued", "running", "completed", "interrupted"];
-const COMMANDS: readonly SessionCommand[] = ["start", "append", "say", "resume", "deliver", "complete", "interrupt", "pause", "beat", "takeOver", "abandon"];
+const COMMANDS: readonly SessionCommand[] = [
+  "start",
+  "append",
+  "say",
+  "resume",
+  "deliver",
+  "complete",
+  "interrupt",
+  "pause",
+  "skip",
+  "beat",
+  "takeOver",
+  "abandon",
+];
 /** The commands that tell the work of a session, which runs. */
 const OF_THE_WORK = ["append", "deliver", "complete"] as const;
 /** The commands a session that goes on takes, whether it waits or runs. */
-const OPEN = ["say", "interrupt", "pause"] as const;
+const OPEN = ["say", "interrupt", "pause", "skip"] as const;
 
 /** The state each command leaves a session in, by the state it finds it in; `undefined` where the session does not take it. */
 function transitions(command: SessionCommand): (SessionState | undefined)[] {
