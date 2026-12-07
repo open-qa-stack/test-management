@@ -50,6 +50,7 @@ A port is what differs from a host to another. The engine declares it; the host 
 | `openInbox` | `(run: RunReference) => Inbox` | Gives the agents what a person says while the run is going. |
 | `questionWaitMs` | `number` | How long the agents wait for the person to answer a question before the arbiter answers in their place; the arbiter answers at once when left out. A session whose person asked to be questioned is run with ten minutes. |
 | `store` | `RunStore` | Writes the state of the run at its end. |
+| `lastVerdicts` | `() => Promise<readonly LastVerdict[]>`, optional | What came of each test the last time the instance ran it: without the step of reference, it tells whether a test the repository had passed before the run. |
 | `openRuntime` | `(config: ResolvedConfig) => Promise<OpenRuntime>` | Opens the runtime of the agents when the first step that calls the model starts, and closes it in the summary. |
 | `runner` | `CommandRunner` of `@open-qa-stack/domain`, optional | Runs `npm` and the tests. |
 | `now` | `() => Date`, optional | Dates the run, its entries and its steps, and counts the guardrail of the autonomy. |

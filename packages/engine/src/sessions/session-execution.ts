@@ -120,6 +120,7 @@ export class SessionExecution {
         watch: this.#options.watch,
         openInbox: () => inbox,
         store: kept,
+        lastVerdicts: () => this.#host.executions.verdicts(),
         openRuntime: (config) => (this.#host.openRuntime ?? liveRuntime)(config, env),
         ...(runner === undefined ? {} : { runner }),
         now,
@@ -133,14 +134,17 @@ export class SessionExecution {
     await this.#readTests();
     // A run the configuration or the prerequisites stopped never had its journal kept: what it wrote is all that says why.
     journal.release();
-    const report = kept.report;
-    if (failure === undefined && result !== undefined && report !== undefined && !stop.signal.aborted) {
-      const lost = await this.#record(id, repository, report, now);
-      if (lost !== undefined) {
-        logger.warn(`The execution of the tests of the session ${id} could not be kept: ${lost}`);
-        writer.tell([{ at: now().toISOString(), type: "refusal", phase: "summary", text: `The execution of its tests could not be kept: ${lost}` }]);
+    // The tests the repository had, run before the design, are an execution of their own, kept before that of the end:
+    // the last verdict of each test is then that of the end.
+    const reports = [kept.referenceReport, kept.report].filter((report) => report !== undefined);
+    if (failure === undefined && result !== undefined && !stop.signal.aborted)
+      for (const report of reports) {
+        const lost = await this.#record(id, repository, report, now);
+        if (lost !== undefined) {
+          logger.warn(`The execution of the tests of the session ${id} could not be kept: ${lost}`);
+          writer.tell([{ at: now().toISOString(), type: "refusal", phase: "summary", text: `The execution of its tests could not be kept: ${lost}` }]);
+        }
       }
-    }
     if (failure !== undefined) {
       logger.warn(`The session ${id} stopped on a failure: ${failure}`);
       writer.tell([{ at: now().toISOString(), type: "refusal", phase: "summary", text: `The session stopped on a failure, and is interrupted: ${failure}` }]);

@@ -141,7 +141,7 @@ Every event has an `id`, its rank in the session from 1, the date `at` it happen
 | `scenario_closed` | The harness closed a `scenario` with a `verdict`, at the `level` of its plan when known. |
 | `state_changed` | The session changed `state`: `running` once it started, then `completed` or `interrupted`. The change to `completed` carries the `result` of the session, which closes its thread on the verdict of each test. |
 
-The agents are `receptionist`, `cartographer`, `planner`, `plan_reviewer`, `writer`, `coherence_reviewer` and `code_reviewer`. The phases are `configuration`, `prerequisites`, `reception`, `survey`, `card`, `consolidation`, `knowledge-base`, `plan`, `review`, `write`, `execution` and `summary`.
+The agents are `receptionist`, `cartographer`, `planner`, `plan_reviewer`, `writer`, `coherence_reviewer` and `code_reviewer`. The phases are `configuration`, `prerequisites`, `reception`, `survey`, `card`, `consolidation`, `knowledge-base`, `reference`, `plan`, `review`, `write`, `execution` and `summary`.
 
 A client ignores an event whose type it does not know, and reads a value it does not know — a phase, an agent, an outcome — as it would an absent one.
 

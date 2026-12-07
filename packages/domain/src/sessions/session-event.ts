@@ -15,6 +15,7 @@ export type SessionPhase =
   | "card"
   | "consolidation"
   | "knowledge-base"
+  | "reference"
   | "plan"
   | "review"
   | "write"

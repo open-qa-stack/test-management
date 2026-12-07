@@ -5,7 +5,7 @@ import type { CommandStep, RelayedPhase, RunLine } from "./thread-line.ts";
 
 const TRACED: readonly TracePhase[] = ["reception", "survey", "card", "consolidation", "knowledge-base", "plan", "review", "write"];
 
-const STEPS: readonly CommandStep[] = ["configuration", "prerequisites", "execution", "summary"];
+const STEPS: readonly CommandStep[] = ["configuration", "prerequisites", "reference", "execution", "summary"];
 
 /** The steps the agents work in, with the phase an error of their journal is told under. */
 const RELAYED: ReadonlyMap<string, RelayedPhase> = new Map<Exclude<Step, CommandStep>, RelayedPhase>([

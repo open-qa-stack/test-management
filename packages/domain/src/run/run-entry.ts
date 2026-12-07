@@ -1,5 +1,5 @@
 /** A step of a run, in the order they run: `reception` reads what a session asks first, and answers it or has tests designed. */
-export type Step = "configuration" | "prerequisites" | "reception" | "cartography" | "design" | "execution" | "summary";
+export type Step = "configuration" | "prerequisites" | "reception" | "cartography" | "reference" | "design" | "execution" | "summary";
 
 /** What a run works on, as its configuration resolved it. */
 export interface RunScope {

@@ -24,6 +24,12 @@ export class SessionRunStore implements RunStore {
     return report === undefined || environment === undefined ? undefined : { path: report, environment };
   }
 
+  /** @returns The report of the runner for the tests the repository had, run before the design, with the environment, once the run wrote a state in which they ran then. */
+  get referenceReport(): { readonly path: string; readonly environment: string } | undefined {
+    const { referenceReport, environment } = this.#state ?? {};
+    return referenceReport === undefined || environment === undefined ? undefined : { path: referenceReport, environment };
+  }
+
   /** {@inheritDoc RunStore.write} */
   async write(_run: unknown, state: RunState): Promise<void> {
     this.#state = state;

@@ -11,6 +11,7 @@ const PHASES = new Set([
   "card",
   "consolidation",
   "knowledge-base",
+  "reference",
   "plan",
   "review",
   "write",

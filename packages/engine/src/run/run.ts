@@ -29,6 +29,7 @@ import {
   type RunState,
   type Step,
   type TestVerdict,
+  type LastVerdict,
   type TraceLine,
   rateLimited,
   testFolders,
@@ -66,7 +67,7 @@ import { TeamRuntime } from "../runtime/team-runtime.ts";
 import { exitCodeOf } from "./exit-code.ts";
 import { missingPrerequisites } from "./prerequisites.ts";
 import { RunJournal } from "./run-journal.ts";
-import { brokenTests, coupledBrief, coupledKinds, coupledTests, failedTests } from "./coupled-tests.ts";
+import { coupledBrief, coupledKinds, coupledTests, earlierFailures, failedTests, passedLast, passedTests, type CoupledTest } from "./coupled-tests.ts";
 import { runnableTests } from "./runnable-tests.ts";
 import { writeStoredDocuments } from "./stored-documents.ts";
 
@@ -128,6 +129,8 @@ export interface RunOptions {
   readonly openInbox: (run: RunReference) => Inbox;
   /** Keeps the state of the run. */
   readonly store: RunStore;
+  /** What came of each test the last time the instance ran it, which tells whether a test the run did not run before passed then; none by default. */
+  readonly lastVerdicts?: () => Promise<readonly LastVerdict[]>;
   /** Opens the runtime of the agents on the model of the configuration. */
   readonly openRuntime: (config: ResolvedConfig) => Promise<OpenRuntime>;
   /** Runs the commands of the machine and of the tests; a `LocalRunner` in the test repository by default. */
@@ -369,11 +372,14 @@ export class Run {
       found = { knowledgeBase: this.inRepository(mapped.value.knowledgeBasePath!) };
       if (this.options.purpose === "map") return ExitCode.passed;
       const trials = new TrialRunner({ config, environment, repositoryRoot: this.options.repositoryRoot, runner, env: this.options.env });
+      // A run stopped during a trial may have ended before the trial put its test back: the run starts from the repository as it was.
+      const recovered = await trials.recover();
+      // The tests the repository has are run before the design, when the configuration asks for it: those that pass then must pass after it.
+      const reference = await this.reference(config, environment, runner, trials, unlessStopped, journal);
+      if (reference?.report !== undefined) found = { ...found, referenceReport: reference.report };
       // Repairs the tests the suite found coupled to the data, as the design would, once it gave its tests.
       let repair: ((options: Partial<DesignerOptions>) => Promise<DesignOutcome>) | undefined;
       const designed = await unlessStopped("design", async () => {
-        // A run stopped during a trial may have ended before the trial put its test back: the design starts from the repository as it was.
-        const recovered = await trials.recover();
         if (recovered !== undefined)
           journal.record(
             "design",
@@ -483,9 +489,12 @@ export class Run {
             preparation: trials.prepare(),
           }).run();
         let outcome = await suite();
-        // The suite without the tests of the run tells which tests the repository had were green before them: run once, when needed.
+        // The suite without the tests of the run tells which tests the repository had they broke: run once, when needed.
         let without: readonly TestVerdict[] | undefined;
         const before = async () => (without ??= (await suite(earlier)).result.tests);
+        // Whether a test the repository had passed before the run: as the step of reference found, or else as the instance last ran it.
+        const last = reference === undefined ? ((await this.options.lastVerdicts?.().catch(() => [])) ?? []) : [];
+        const passedBefore = (path: string) => (reference === undefined ? passedLast(last, path, environment) : reference.passed.has(path));
         // A test that passed alone and fails in the suite depends on data the others change, and a test the repository had that
         // passed without the tests of the run and fails after them was broken by them: the agent repairs them, and the suite runs
         // again, as long as each round leaves fewer to repair.
@@ -503,14 +512,8 @@ export class Run {
             );
             break;
           }
-          const broken = failedEarlier.length === 0 ? [] : brokenTests(failedEarlier, await before());
-          const red = failedEarlier.filter((test) => !broken.some(({ path }) => path === test.path));
-          if (red.length > 0 && left === Number.POSITIVE_INFINITY)
-            journal.record(
-              "execution",
-              "info",
-              `${red.length} of the ${earlier.length} tests the repository already had fail without the tests of this run as well: this run did not break them, and does not repair them: ${red.map(({ path }) => path).join(", ")}.`,
-            );
+          const { broken, byData, before: red } = await earlierFailures(failedEarlier, passedBefore, before);
+          if (left === Number.POSITIVE_INFINITY) this.tellUnrepaired(journal, earlier.length, red, byData);
           const repairs = [...coupled, ...broken];
           if (repairs.length === 0) break;
           if (repairs.length >= left) {
@@ -594,6 +597,62 @@ export class Run {
     return (await existingTests(repositoryRoot, testFolders(repository)))
       .map(({ path }) => path)
       .filter((path) => !designed.includes(path) && !aside.has(path));
+  }
+
+  /**
+   * Runs the tests the repository has before the design, in a step of its own, when the configuration asks for it.
+   *
+   * @returns The tests that passed then, by their path, and the report of the runner; `undefined` when the step did not run, the
+   * configuration sparing it or the repository having no test.
+   */
+  private async reference(
+    config: ResolvedConfig,
+    environment: string,
+    runner: CommandRunner,
+    trials: TrialRunner,
+    step: <T>(name: Step, body: () => Promise<{ value: T; ok: boolean }>) => Promise<{ value: T; ok: boolean }>,
+    journal: RunJournal,
+  ): Promise<{ readonly passed: ReadonlySet<string>; readonly report: string | undefined } | undefined> {
+    if (!config.design.reference) return undefined;
+    const tests = await this.earlierTests(config.repository, []);
+    if (tests.length === 0) return undefined;
+    const ran = await step("reference", async () => {
+      journal.record(
+        "reference",
+        "info",
+        `The tests the repository has are run before the design, ${tests.length} of them: those that pass must pass after it.`,
+      );
+      const { result } = await new PinnedRun({
+        config,
+        environment,
+        repositoryRoot: this.options.repositoryRoot,
+        tests,
+        runner,
+        env: this.options.env,
+        preparation: trials.prepare(),
+      }).run();
+      const passed = passedTests(tests, result.tests);
+      journal.record("reference", "info", `${passed.size} of the ${tests.length} tests the repository has pass before the design.`);
+      return { value: { passed, report: result.report }, ok: true };
+    });
+    return ran.value;
+  }
+
+  /** Tells the tests the repository had that failed in the suite and are not repaired, by what broke them. */
+  private tellUnrepaired(journal: RunJournal, count: number, before: readonly CoupledTest[], byData: readonly CoupledTest[]): void {
+    const paths = (tests: readonly CoupledTest[]) => tests.map(({ path }) => path).join(", ");
+    if (before.length > 0)
+      journal.record(
+        "execution",
+        "info",
+        `${before.length} of the ${count} tests the repository already had did not pass before this run: it did not break them, and does not repair them: ${paths(before)}.`,
+      );
+    if (byData.length > 0)
+      journal.record(
+        "execution",
+        "info",
+        `${byData.length} of the ${count} tests the repository already had passed before this run and fail even without its tests: the data its design changed broke them, which no repair of a test puts back. Put their data back, or give the environment a command that resets them: ${paths(byData)}.`,
+      );
   }
 
   /** A path of the test repository, relative to it and with forward slashes, as the state keeps it. */
