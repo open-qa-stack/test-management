@@ -89,9 +89,14 @@ describe("a design that repairs tests the repository has", () => {
     assert.match(request, /Next: call run_test with the text of the test as the repository has it, unchanged\.$/);
   });
 
-  it("tells the session that repairs a test how it failed in the suite, and to make it hold the data the other tests leave", async () => {
+  it("tells the session that repairs a test how it failed in the suite, what the planning found, and to make it hold the data the other tests leave", async () => {
     const root = await designed();
-    const planning = [{ body: toolCalls(MODEL, [repair("fix", LISTING)]) }, { body: toolCalls(MODEL, []) }];
+    const found: Call = {
+      id: "fix",
+      name: "repair_tests",
+      arguments: { paths: [LISTING], instruction: "Another test adds an order:\n  look for the one this test creates." },
+    };
+    const planning = [{ body: toolCalls(MODEL, [found]) }, { body: toolCalls(MODEL, []) }];
     const writing = [[run(broken("list-orders").trimEnd(), "r0")], [look("l0")], ...write("list-orders")];
     const { outcome, server } = await design([...planning, ...replies(writing)], {
       root,
@@ -104,6 +109,10 @@ describe("a design that repairs tests the repository has", () => {
     assert.equal(outcome.ok, true, messages(outcome));
     const request = firstMessage(sessions(server).at(-1)!);
     assert.match(request, /It passes alone, but failed when the whole suite ran, after the tests that change the data: Expected 1-1 of 1, received 1-2 of 2\./);
+    assert.match(
+      request,
+      /The session that planned the repair looked into the cause, and says: "Another test adds an order: look for the one this test creates\."/,
+    );
     assert.match(request, /First call run_test with its text as it is; then make it hold whatever they leave/);
     assert.match(request, /never a total, a count of rows, a pagination text or which row comes first/);
     // It keeps what broke the test, for the plans after it: it has the tool that remembers, which a session that writes a test lacks.
