@@ -166,6 +166,8 @@ export interface PlanRules {
   readonly secrets: readonly DeclaredSecret[];
   /** The addresses no expected text may hold, as `declaredAddresses` gives them: no test may hold one. */
   readonly addresses: readonly string[];
+  /** The names of the test accounts, which a scenario signs in with by reference and never gives as data. */
+  readonly accounts?: readonly string[];
   /** What the agent saw of the screens, which the expected results of a functional scenario must come from. */
   readonly screens: ScreenWatch;
   /** What the agent read of the knowledge sources, which the data and the texts of a scenario must come from. */
@@ -1816,7 +1818,12 @@ export class PlanProposal {
   /** The refusal of a value its source never showed, with the last texts a knowledge source returned as what the gate would accept. */
   private dataRefusal(value: string, source: string, tool: string): Refusal {
     // A value an application showed, cited as read from another source, such as the description of its API: the source is what is wrong.
-    const { screens, applications } = this.rules;
+    const { screens, applications, accounts = [] } = this.rules;
+    if (accounts.includes(value))
+      return {
+        code: "PLAN-DATA",
+        message: `"${value}" is the name of a test account, not a value the test enters: the actions that sign in give the account by its reference, and the test reads its credentials from the environment. Leave it out of data.`,
+      };
     const by = applications.filter((application) => application !== source && screens.shows(application, value));
     if (by.length > 0)
       return {
