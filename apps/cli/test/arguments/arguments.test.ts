@@ -106,12 +106,14 @@ describe("the arguments of the command", () => {
     assert.deepEqual(parseArguments(["show"]), refused("oqas show takes <session>."));
     assert.deepEqual(parseArguments(["say", "9f3a1c2b"]), refused("oqas say takes <session> then <text>."));
     assert.deepEqual(parseArguments(["stop", "9f3a1c2b", "now"]), refused("oqas stop takes <session>."));
+    assert.deepEqual(parseArguments(["skip", "9f3a1c2b"]), refused("oqas skip takes <session> then <step>."));
+    assert.deepEqual(parseArguments(["skip", "9f3a1c2b", "design"]), refused("oqas skip skips reference, not design."));
     for (const command of [["sessions"], ["say", "9f3a1c2b", "Go on."], ["stop", "9f3a1c2b"]])
       assert.deepEqual(parseArguments([...command, "--follow"]), refused(`oqas ${command[0]} prints no thread: it takes no --follow.`));
   });
 
   it("are told by the usage: every command, every option, and the exit codes", () => {
-    for (const word of ["sessions", "show <session>", "attach <session>", "say <session> <text>", "stop <session>"])
+    for (const word of ["sessions", "show <session>", "attach <session>", "say <session> <text>", "stop <session>", "skip <session> <step>"])
       assert.ok(USAGE.includes(`  ${word} `), word);
     for (const option of ["--repository", "--environment", "--brief", "--follow", "--interactive", "--output", "--no-input", "--init", "--help"])
       assert.ok(USAGE.includes(`  ${option}`), option);

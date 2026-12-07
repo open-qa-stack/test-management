@@ -256,6 +256,14 @@ describe("the commands of the conversation", () => {
     assert.equal(stage.sessions.held.find(({ id }) => id === RUNNING.id)?.paused, undefined);
   });
 
+  it("/skip skips the run of the tests the repository has in the session on screen", async () => {
+    const stage = await staged();
+    await opening(stage);
+    await stage.press("/skip", "› /skip");
+    await stage.press(ENTER, "The run of the tests the repository has is skipped: the session goes on without it.");
+    assert.deepEqual(stage.sessions.held.find(({ id }) => id === RUNNING.id)?.skipped, ["reference"]);
+  });
+
   it("/ui serves the web console, on the port it is given, and writes its address", async () => {
     const stage = await staged();
     await stage.press("/ui 0", "› /ui 0");

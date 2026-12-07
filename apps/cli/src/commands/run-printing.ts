@@ -22,7 +22,7 @@ import type { Operations } from "./operations.ts";
 import type { PrintingCommand } from "./printing-command.ts";
 import { projected, stood, synced } from "./project-commands.ts";
 import { valued } from "./secrets-command.ts";
-import { listed, paused, shown, stopped } from "./session-commands.ts";
+import { listed, paused, shown, skipped, stopped } from "./session-commands.ts";
 import { tested } from "./tests-command.ts";
 
 /**
@@ -99,6 +99,8 @@ export async function runPrinting(
     case "pause":
     case "unpause":
       return await paused({ sessions, command, options, io });
+    case "skip":
+      return await skipped({ sessions, command, options, io });
     case "tests":
       // The tests are read with the configuration of oqas.json, which says where the applications and the runs are.
       await configuration.inForce();

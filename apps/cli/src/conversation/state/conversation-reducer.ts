@@ -28,7 +28,7 @@ export type ConversationAction =
   | { readonly type: "opened"; readonly session: Session; readonly hosted: boolean }
   /** The session on screen was resumed here for a new turn, which this process runs. */
   | { readonly type: "resumed"; readonly session: Session }
-  /** The session on screen, once its agents are held or let go on. */
+  /** The session on screen, once its agents are held or let go on, or a step of it skipped. */
   | { readonly type: "paused"; readonly session: Session }
   /** The session on screen told events. */
   | { readonly type: "told"; readonly session: string; readonly events: readonly SessionEvent[] }
@@ -111,6 +111,8 @@ function submitted(state: ConversationState, request: Request): ConversationStat
       return { ...withoutOverlay(cleared), notice: t("notices.stopAsked") };
     case "pause":
       return { ...cleared, notice: t(request.paused ? "notices.pauseAsked" : "notices.unpauseAsked") };
+    case "skip":
+      return { ...cleared, notice: t("notices.skipAsked") };
     case "pick":
       return withoutOverlay(cleared);
     case "help":

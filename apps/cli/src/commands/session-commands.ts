@@ -43,6 +43,15 @@ export async function paused(asked: Asked<"pause" | "unpause">): Promise<ExitCod
   return ExitCode.passed;
 }
 
+/** `oqas skip`: skips a step of a session that goes on, whichever process runs it: the step stops, and the run goes on without it. */
+export async function skipped(asked: Asked<"skip">): Promise<ExitCodeValue> {
+  const { sessions, command } = asked;
+  const { id } = await named(sessions, command.session);
+  const session = await sessions.skip(id, command.step);
+  print(asked, `The step ${command.step} of the session ${id} is skipped: the run goes on without it.`, session);
+  return ExitCode.passed;
+}
+
 /** `oqas stop`: interrupts a session that goes on; one another process runs is interrupted by that process, soon. */
 export async function stopped(asked: Asked<"stop">): Promise<ExitCodeValue> {
   const { sessions, command } = asked;

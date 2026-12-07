@@ -7,6 +7,7 @@ export const USAGE = `Usage: oqas [--repository <folder>] [--environment <name>]
        oqas [--repository <folder>] say <session> <text> [--output text|json]
        oqas [--repository <folder>] stop <session> [--output text|json]
        oqas [--repository <folder>] pause|unpause <session> [--output text|json]
+       oqas [--repository <folder>] skip <session> reference [--output text|json]
        oqas [--repository <folder>] agents [instruct <agent> <text>|clear <agent>|prompt <agent>|default <agent>|replace <agent> <file>|reset <agent>] [--output text|json]
        oqas [--repository <folder>] config show|import|export|history|check [--output text|json]
        oqas [--repository <folder>] project [--output text|json]
@@ -71,6 +72,7 @@ Commands:
   stop <session>         Interrupt a session that goes on.
   pause <session>        Hold the agents of a session that goes on before their next action, whichever process runs it.
   unpause <session>      Let them act again.
+  skip <session> <step>  Skip a step of a session that goes on, whichever process runs it: reference, the run of the tests the repository has.
   agents                 List what the team asks of each agent.
   agents instruct <agent> <text>
                          Add instructions of the team at the end of the prompt of an agent.
