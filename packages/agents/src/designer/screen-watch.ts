@@ -130,6 +130,14 @@ export interface WatchedAction {
   readonly opened?: string;
   /** For a call of the API of the application, what was sent and what it answered. */
   readonly answer?: WatchedAnswer;
+  /** The call of the tool that did it, as the agent made it: what does it again. */
+  readonly call: ToolCall;
+}
+
+/** A call of a tool, by its name and the arguments it was given. */
+export interface ToolCall {
+  readonly tool: string;
+  readonly args: unknown;
 }
 
 /** A call of an API and what it answered, as the tool that calls the API gave them. */
@@ -252,7 +260,7 @@ export class ScreenWatch {
         return result;
       });
       // An action is one whose tool returned its line of code: it is numbered, and its result gives the number.
-      const numbered = <T extends { code?: unknown }>(action: string, state: T, typed?: string, changes?: string, opened?: string): T => {
+      const numbered = <T extends { code?: unknown }>(action: string, call: ToolCall, state: T, typed?: string, changes?: string, opened?: string): T => {
         if (typeof state.code !== "string") return state;
         const number = this.done.length + 1;
         const { url } = state as { url?: unknown };
@@ -264,6 +272,7 @@ export class ScreenWatch {
           application,
           tool: action,
           code: state.code,
+          call,
           ...(typed === undefined ? {} : { typed }),
           ...(screen === undefined ? {} : { screen }),
           ...(changes === undefined ? {} : { changes }),
@@ -276,7 +285,14 @@ export class ScreenWatch {
         "goto",
         async (tool, args) => {
           const { url } = args as { url?: unknown };
-          const state = numbered("goto", (await tool.execute(args)) as { code?: unknown }, undefined, undefined, typeof url === "string" ? url : undefined);
+          const state = numbered(
+            "goto",
+            { tool: tool.name, args },
+            (await tool.execute(args)) as { code?: unknown },
+            undefined,
+            undefined,
+            typeof url === "string" ? url : undefined,
+          );
           const shown = await read();
           return { ...state, page: shown.page, truncated: shown.truncated };
         },
@@ -297,7 +313,7 @@ export class ScreenWatch {
             const result = (await tool.execute(args)) as { code?: unknown; url?: unknown };
             // A click that sent a request that writes: the scenario that cites it writes.
             const changes = clicked === undefined ? undefined : writingClick(clicked, sent, await this.requests(application));
-            const state = numbered(action, result, typed, changes);
+            const state = numbered(action, { tool: tool.name, args }, result, typed, changes);
             // Where a click led is what the application answered, such as the address of the record it opened.
             if (typeof state.url === "string") seen.reached.add(state.url);
             const current = (await read()).lines;
@@ -342,6 +358,7 @@ export class ScreenWatch {
             application,
             tool: "call_api",
             code: result.code,
+            call: { tool: api.name, args },
             answer: {
               method,
               path,

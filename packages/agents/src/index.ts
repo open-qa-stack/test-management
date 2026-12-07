@@ -10,6 +10,7 @@ export type { Inbox } from "./common/inbox.ts";
 export { knowledgeLanguageRule, languageRule, testLanguageRule } from "./common/language-rules.ts";
 export { MAX_TRACED_LENGTH } from "./common/trace.ts";
 export { DesignPasses, PYRAMID, type DesignRun } from "./designer/design-passes.ts";
+export { KnownRoutes } from "./designer/known-routes.ts";
 export { DesignRounds, type BatchLimits } from "./designer/design-rounds.ts";
 export { BRANCH_PREFIX, countedTests, Designer, type DesignerOptions, type DesignOutcome } from "./designer/designer.ts";
 export {

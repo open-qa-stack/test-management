@@ -141,6 +141,10 @@ A test relies on screens the agent saw. The browser tools are those of `@open-qa
 
 An application without a user interface has no browser tools, and none of what follows that reads the screens applies to it.
 
+### Steps planned before, done again
+
+The harness keeps each action with the call of the tool that did it, its name and its arguments. Once a plan is accepted, the calls of the steps of each of its scenarios are kept for the rest of the design, shared by its passes, its rounds and its repair (`routes` of the options of the designer). A later session that plans is given `replay_steps` when it has the tool of every call of one of them: `{ "scenario": "sign-in", "steps": 2 }` makes again, through the tools of the session, the calls of the first two steps of that scenario, in order, now. Each call is numbered and watched as an action of the agent, so a plan cites the numbers it gives, and what the screens show is read again: the data may have changed since. It answers the steps done, each with the numbers of its actions, and the result of the last call, such as `{ "replayed": [{ "step": 1, "action": "Open the sign-in page", "actions": [12] }], "last": { … } }`, or stops at the first call that fails, and says which in `stopped`. Its description names the scenarios it knows, forty at most, the last planned first. The agent reaches where a journey starts in one call, rather than doing again each action an earlier session did.
+
 ## The sources
 
 A plan relies on what the agent read. The tools of the knowledge sources return what they always do; the harness keeps, for each source, every text and number of what its tools returned, each value of the variables the configuration names masked first, up to 200,000 characters, the oldest going first. A call whose result is an error reads nothing. A call of a tool of a source of logs or of source code counts as a look at what a failed run did, and so does a call of a tool of any source for an application without a user interface (see `TEST-LOOK`).

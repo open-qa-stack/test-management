@@ -68,6 +68,7 @@ import { StateReviewer } from "../plan-reviewer/state-reviewer.ts";
 import { PlanReviewer } from "../plan-reviewer/plan-reviewer.ts";
 import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts";
 import { PlanProposal } from "./plan-proposal.ts";
+import type { KnownRoutes } from "./known-routes.ts";
 import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-prompt.ts";
 import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
@@ -181,6 +182,11 @@ export interface DesignerOptions {
   readonly maxScenarios?: number;
   /** The scenarios the earlier rounds planned: one of this plan that does and verifies what one of them does is set aside, whatever became of its test. */
   readonly planned?: readonly PlannedScenario[];
+  /**
+   * Where the scenarios the plans of the design accepted are kept with the calls of their steps, shared by its passes and
+   * rounds: the agent that plans may do their steps again in one call. None by default.
+   */
+  readonly routes?: KnownRoutes;
   /** The clock of the dates; the system clock by default. */
   readonly now?: () => Date;
   /** Gives the identifier of each new test, written as its tag `@oqas-id-…`; a random UUID by default. */
@@ -525,6 +531,7 @@ export class Designer {
           ...(this.options.reviewPlan === true ? { judge: new PlanReviewer(reviewed), stateJudge: new StateReviewer(reviewed) } : {}),
           existing,
           ...(this.options.planned === undefined ? {} : { earlier: earlierScenarios(this.options.planned) }),
+          ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
           reset: resetApplications(applications, knowledgeBase.environment),
           restored: restoredApplications(applications, knowledgeBase.environment),
@@ -549,6 +556,8 @@ export class Designer {
         journal,
       );
       const offered = [...session.screens.tools(), ...session.reads.tools()];
+      // The scenarios planned before are done again through the tools of this session, which number and watch their actions.
+      const replay = this.options.routes?.tool(session.screens.tools());
       const reach = { knowledge: config.knowledge, applications: applications.map((application) => application.id) };
       const map = new KnowledgeMap(knowledgeBase, cards, offered, owners, await this.written(knowledgeBase), reach);
       const request = planRequest(brief, knowledgeBase.environment, map.domains(), applications, levels, this.options.visual === true, {
@@ -561,6 +570,7 @@ export class Designer {
         ...map.toolset(),
         ...existingTestTools(present),
         ...offered,
+        ...(replay === undefined ? [] : [replay]),
         ...this.#sharedBrowser(),
         ...notes,
         questions.tool("planner"),

@@ -14,6 +14,7 @@ import {
 import { redactText, scopedToolName, secretForms, WRITING_METHODS, type ApiMethod } from "@open-qa-stack/tools";
 import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
+import type { KnownRoutes } from "./known-routes.ts";
 import { assembled, checkable, observed, sameText } from "./observed.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
@@ -188,6 +189,8 @@ export interface PlanRules {
   readonly stateJudge?: StateJudge;
   /** The scenarios the earlier rounds of the design planned: a scenario one of them covers is set aside. */
   readonly earlier?: readonly EarlierScenario[];
+  /** Where the scenarios of the plan accepted are kept, with the calls of their steps, for the later sessions of the design to do again. */
+  readonly routes?: KnownRoutes;
   /** The scenarios the plan may hold; no bound when left out. */
   readonly maxScenarios?: number;
   /**
@@ -742,6 +745,11 @@ export class PlanProposal {
       return { error: this.blocked() };
     }
     this.plan = plan;
+    const kept = new Set(plan.scenarios.map((scenario) => scenario.id));
+    this.rules.routes?.keep(
+      checked.scenarios.filter((scenario) => kept.has(scenario.id)),
+      (number) => this.rules.screens.action(number)?.call,
+    );
     for (const note of [...echoes, ...notes]) this.journal.record("info", this.masked(note));
     // What the brief asks and the plan leaves out is said where a person reads it, not left in an answer of the agent.
     for (const { asked, reason } of plan.uncovered ?? [])

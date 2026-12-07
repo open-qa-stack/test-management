@@ -39,6 +39,7 @@ import {
   DesignPasses,
   DesignRounds,
   existingTests,
+  KnownRoutes,
   Receptionist,
   setAsideTests,
   type DesignerOptions,
@@ -403,6 +404,8 @@ export class Run {
           reviewCode: config.design.reviewCode,
           reviewerCharter: reviewerCharter(rules, config.repository),
           levels,
+          // The scenarios each plan accepts are done again by the later passes and rounds, and by a repair, in one call.
+          routes: new KnownRoutes(),
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),
           ...observed,

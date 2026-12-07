@@ -379,7 +379,7 @@ export interface Setup {
   /** The language of the tests, when it is not as the configuration says by default. */
   readonly testLanguage?: Language;
   /** Where the design stands in a batch, when it is a round of one: its round, the scenarios its plan may hold, and those planned before it. */
-  readonly batch?: Pick<DesignerOptions, "round" | "maxScenarios" | "planned" | "suiteFailures">;
+  readonly batch?: Pick<DesignerOptions, "round" | "maxScenarios" | "planned" | "suiteFailures" | "routes">;
   /** What the people of the project forbid the agents in the shop. */
   readonly forbidden?: ForbiddenArea[];
   /** Whether the agents may clean the database of the shop, and how it is reached, when not by PostgreSQL itself. */
