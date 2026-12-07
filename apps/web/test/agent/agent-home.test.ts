@@ -174,8 +174,8 @@ describe("the entry of the agent", () => {
 
   it("names a session nothing was asked of by whether its agents still work, or as the mapping it is", () => {
     const text = textOf(home([UNASKED, { ...UNASKED, state: "completed" }]));
-    assert.match(text, /Session en cours 16 nov.(?: 2026)? à 08:00 En direct Session sans demande 16 nov.(?: 2026)? à 08:00 Terminée$/);
-    assert.match(textOf(home([{ ...UNASKED, purpose: "map" }])), /^.*Cartographie des connaissances 16 nov.(?: 2026)? à 08:00 En direct$/);
+    assert.match(text, /Session en cours 16 nov.(?: 2026)? à 08:00 En direct Arrêter Session sans demande 16 nov.(?: 2026)? à 08:00 Terminée$/);
+    assert.match(textOf(home([{ ...UNASKED, purpose: "map" }])), /^.*Cartographie des connaissances 16 nov.(?: 2026)? à 08:00 En direct Arrêter$/);
     assert.match(home([{ ...UNASKED, purpose: "map" }]), /oq-monogram-role-intake" aria-hidden="true"><span class="oq-monogram-face" data-initials="C"/);
   });
 
@@ -189,6 +189,22 @@ describe("the entry of the agent", () => {
 
   it("leads from each session to its thread", () => {
     assert.deepEqual(linksOf(home([COMPLETED, INTERRUPTED])), [HISTORY, `#/agent/sessions/${SESSION_ID}`, `#/agent/sessions/${INTERRUPTED.id}`]);
+  });
+
+  it("offers beside a session that runs, and it alone, to stop it, by the confirmation on its screen", () => {
+    const html = home([UNASKED, QUEUED, COMPLETED]);
+    assert.deepEqual(linksOf(html), [
+      HISTORY,
+      `#/agent/sessions/${UNASKED.id}`,
+      `#/agent/sessions/${UNASKED.id}?stop=ask`,
+      `#/agent/sessions/${QUEUED.id}`,
+      `#/agent/sessions/${SESSION_ID}`,
+    ]);
+    assert.match(
+      html,
+      /<a class="btn sm danger" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »"><svg[^>]*>.*?<\/svg> Arrêter<\/a>/,
+    );
+    assert.equal(html.match(/agent-home-session-live/g)?.length, 1);
   });
 
   it("shows the latest sessions and leads to all of them, or shows them all when asked", () => {

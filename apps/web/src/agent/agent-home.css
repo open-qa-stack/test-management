@@ -396,3 +396,17 @@
 .scope-option input {
   margin-top: var(--space-1);
 }
+
+/* A session that runs, its row and, at its right end, the way to stop it. */
+.agent-home-session-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+/* The line above runs under the stop too: the row draws none of its own. */
+.agent-home-session-live > .oq-row {
+  border-top: 0;
+}
