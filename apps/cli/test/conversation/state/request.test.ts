@@ -19,7 +19,7 @@ describe("the commands a person may be typing", () => {
     assert.deepEqual(hintedCommands("/"), SLASH_COMMANDS);
     assert.deepEqual(
       hintedCommands("/s").map(({ name }) => name),
-      ["sessions", "stop", "schedules", "secrets"],
+      ["sessions", "stop", "skip", "schedules", "secrets"],
     );
     assert.deepEqual(
       hintedCommands("/stop").map(({ name }) => name),
@@ -117,6 +117,12 @@ describe("what Enter asks", () => {
     assert.deepEqual(requestOf(typing("/pause", held)), { kind: "pause", session: RUNNING.id, paused: false });
     for (const state of [HOME, ENDED])
       assert.deepEqual(requestOf(typing("/pause", state)), { kind: "refused", why: "No session goes on here: there is nothing to pause." });
+  });
+
+  it("asks to skip the run of the tests the repository has in the session on screen while it goes on, and refuses when none goes on", () => {
+    assert.deepEqual(requestOf(typing("/skip", LIVE)), { kind: "skip", session: RUNNING.id });
+    for (const state of [HOME, ENDED])
+      assert.deepEqual(requestOf(typing("/skip", state)), { kind: "refused", why: "No session goes on here: there is nothing to skip." });
   });
 
   it("answers what stands over the input: the session the picker has selected, or the stop that is confirmed", () => {

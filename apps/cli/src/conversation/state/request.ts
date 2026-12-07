@@ -23,6 +23,8 @@ export type Request =
   | { readonly kind: "stop"; readonly session: string }
   /** Holds the agents of the session on screen before their next action, or lets them act again. */
   | { readonly kind: "pause"; readonly session: string; readonly paused: boolean }
+  /** Skips the run of the tests the repository has, in the session on screen. */
+  | { readonly kind: "skip"; readonly session: string }
   | { readonly kind: "confirm-stop"; readonly session: string }
   | { readonly kind: "sessions" }
   | { readonly kind: "new" }
@@ -66,6 +68,10 @@ function commandOf(state: ConversationState, line: string): Request {
       return session === undefined || hasEnded(session.state)
         ? { kind: "refused", why: t("requests.nothingToPause") }
         : { kind: "pause", session: session.id, paused: session.paused !== true };
+    }
+    case "skip": {
+      const session = state.shown?.session;
+      return session === undefined || hasEnded(session.state) ? { kind: "refused", why: t("requests.nothingToSkip") } : { kind: "skip", session: session.id };
     }
     case "ui":
       if (value === undefined) return { kind: "ui", port: UI_PORT };

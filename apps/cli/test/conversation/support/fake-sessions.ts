@@ -1,5 +1,5 @@
 import { UnknownSessionError } from "@open-qa-stack/domain";
-import type { KnowledgeRemap, MessageReceipt, Session, SessionEvent, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
+import type { KnowledgeRemap, MessageReceipt, Session, SessionEvent, SessionMessage, SessionOpening, SkippableStep } from "@open-qa-stack/domain/sessions";
 import type { EventListener, SessionEventStream } from "@open-qa-stack/engine";
 import type { ConversationSessions } from "../../../src/conversation/conversation.ts";
 
@@ -88,6 +88,14 @@ export class FakeSessions implements ConversationSessions {
     const at = this.held.findIndex((held) => held.id === id);
     const { paused: _before, ...session } = this.held[at]!;
     this.held[at] = paused ? { ...session, paused: true } : session;
+    return this.held[at];
+  }
+
+  async skip(id: string, step: SkippableStep): Promise<Session> {
+    this.#fail("skip");
+    const at = this.held.findIndex((held) => held.id === id);
+    const session = this.held[at]!;
+    this.held[at] = { ...session, skipped: [...(session.skipped ?? []), step] };
     return this.held[at];
   }
 

@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, Header, Headers, HttpCode, HttpStatus, Param, Post, Put, Query, Res, Sse } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { endWith, interval, map, merge, type Observable, startWith, takeWhile } from "rxjs";
-import { designatedNodeOf, isRecord, type Designation } from "@open-qa-stack/domain";
+import { designatedNodeOf, isRecord, SKIPPABLE_STEPS, type Designation, type SkippableStep } from "@open-qa-stack/domain";
 import { Sessions } from "@open-qa-stack/engine";
 import { AgentScreenStreams } from "./agent-screen-streams.ts";
 import { eventIdOf } from "./event-id.ts";
@@ -14,7 +14,7 @@ import type { MessageReceipt, Session, SessionList, SessionMessage, SessionOpeni
 
 /**
  * `GET /sessions`, `GET /sessions/:id`, `GET /sessions/:id/events`, `GET /sessions/:id/screen`, `POST /sessions/:id/screen/designation`, `POST /sessions`, `POST /sessions/:id/messages`,
- * `POST /sessions/:id/resumption`, `POST /sessions/:id/interruption`, and `PUT` and `DELETE /sessions/:id/pause`: each route is one operation on the
+ * `POST /sessions/:id/resumption`, `POST /sessions/:id/interruption`, `PUT` and `DELETE /sessions/:id/pause`, and `PUT /sessions/:id/skips/:step`: each route is one operation on the
  * sessions, said in HTTP.
  */
 @Controller("sessions")
@@ -173,5 +173,18 @@ export class SessionsController {
   @Header("Cache-Control", "no-store")
   unpause(@Param("id") id: string): Promise<Session> {
     return this.#sessions.pause(id, false);
+  }
+
+  /**
+   * Skips a step of a session that goes on, answered with the session, the step among those `skipped`: whichever
+   * process runs it stops the step while it runs, or leaves it out when it comes. A step a person may not skip is
+   * answered with `400`, an unknown session with `404`, one that ended with `409`.
+   */
+  @Put(":id/skips/:step")
+  @Header("Cache-Control", "no-store")
+  skip(@Param("id") id: string, @Param("step") step: string): Promise<Session> {
+    if (!SKIPPABLE_STEPS.includes(step as SkippableStep))
+      throw new BadRequestException(`The step ${step} cannot be skipped; the steps a person may skip are: ${SKIPPABLE_STEPS.join(", ")}.`);
+    return this.#sessions.skip(id, step as SkippableStep);
   }
 }

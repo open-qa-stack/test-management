@@ -670,6 +670,25 @@ describe("what the person says to the agents while they work", () => {
   });
 });
 
+describe("the skip of a step, in a browser", () => {
+  it("offers on the row of the tests the repository has, while they run, a button a finger can press, which asks the instance without folding the row, then says the skip was asked", async () => {
+    const instance = new PlayedInstance();
+    instance.enter("reference");
+    const page = await app().open(390, SESSION, instance.api);
+    try {
+      const skip = page.getByRole("button", { name: "Passer l’étape « Tests existants » : la session continue sans elle" });
+      await skip.waitFor();
+      assert.deepEqual([await overflowOf(page), await tooSmallOf(page)], [0, []]);
+      await skip.click();
+      await page.locator(".phase.current .btn:disabled", { hasText: "Passage demandé" }).waitFor();
+      assert.deepEqual(instance.skips, [`${SESSION_ID} reference`]);
+      assert.equal(await page.locator("details.phase.current").getAttribute("open"), "");
+    } finally {
+      await page.close();
+    }
+  });
+});
+
 describe("the stop of a session, in a browser", () => {
   /** What the actions of the session hold about its stop. */
   const controlOf = (page: Page): Locator => page.locator("#session-stop");

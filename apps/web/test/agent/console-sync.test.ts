@@ -270,6 +270,24 @@ describe("what keeps the console in step with its instance", () => {
     });
   });
 
+  describe("skipping a step of a session", () => {
+    it("asks it by a put, and tells the session as the API answered it", async () => {
+      const SKIP = `PUT /api/sessions/${SESSION_ID}/skips/reference`;
+      api.answer(SKIP, json({ ...RUNNING, skipped: ["reference"] }));
+      api.sync.skipStep(SESSION_ID, "reference");
+      await settled();
+      assert.deepEqual(api.calls, [SKIP]);
+      assert.deepEqual(api.told, [{ type: "session", session: { ...RUNNING, skipped: ["reference"] } }]);
+    });
+
+    it("says the instance unreachable when it does not answer", async () => {
+      api.answer(`PUT /api/sessions/${SESSION_ID}/skips/reference`, unreachable);
+      api.sync.skipStep(SESSION_ID, "reference");
+      await settled();
+      assert.deepEqual(api.told, [{ type: "unreachable" }]);
+    });
+  });
+
   describe("sending a message to a session", () => {
     const MESSAGES = `POST /api/sessions/${SESSION_ID}/messages`;
 

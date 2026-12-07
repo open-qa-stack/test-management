@@ -13,7 +13,7 @@ const KEPT =
  *
  * @remarks
  * Each command runs without a shell, with the variables of the process npm, the runner and the browsers
- * need, and those of the step, and is stopped past its time limit. No other variable of the process, such
+ * need, and those of the step, and is stopped past its time limit, or once the signal of the step is aborted. No other variable of the process, such
  * as the key of a model or a connection string, reaches the tests.
  */
 export class LocalRunner implements CommandRunner {
@@ -37,9 +37,11 @@ export class LocalRunner implements CommandRunner {
           timeout: step.timeoutMs,
           maxBuffer: MAX_OUTPUT,
           encoding: "utf8",
+          ...(step.signal === undefined ? {} : { signal: step.signal }),
         },
         (error, stdout, stderr) => {
-          if (error !== null && typeof error.code !== "number" && error.killed !== true)
+          // A command stopped past its time limit, or by its signal, ended: it is not one that cannot be called.
+          if (error !== null && typeof error.code !== "number" && error.killed !== true && error.name !== "AbortError")
             return reject(new Error(`${program} cannot be called: ${error.message}`));
           resolve({ exitCode: error === null ? 0 : typeof error.code === "number" ? error.code : 124, stdout, stderr });
         },

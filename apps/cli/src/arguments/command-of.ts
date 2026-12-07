@@ -8,6 +8,7 @@ import { blocksOf } from "./blocks-arguments.ts";
 import { charterOf } from "./charter-arguments.ts";
 import { recordingsOf } from "./recordings-arguments.ts";
 import { schedulesOf } from "./schedules-arguments.ts";
+import { SKIPPABLE_STEPS } from "@open-qa-stack/domain";
 import type { Command } from "./command.ts";
 import { configured } from "./config-arguments.ts";
 import { executionsOf } from "./executions-arguments.ts";
@@ -25,6 +26,7 @@ const ON_SESSIONS = {
   stop: ["<session>"],
   pause: ["<session>"],
   unpause: ["<session>"],
+  skip: ["<session>", "<step>"],
 } as const;
 
 /** What the words and the options of a session ask for, or why they ask for nothing the command does. */
@@ -88,5 +90,9 @@ export function commandOf(
   if (follow && known !== "show" && known !== "attach") return `oqas ${known} prints no thread: it takes no --follow.`;
   const [session = "", text = ""] = rest;
   if (known === "sessions") return { name: known };
+  if (known === "skip") {
+    const step = SKIPPABLE_STEPS.find((skippable) => skippable === text);
+    return step === undefined ? `oqas skip skips ${SKIPPABLE_STEPS.join(" or ")}, not ${text}.` : { name: known, session, step };
+  }
   return known === "say" ? { name: known, session, text } : { name: known, session };
 }

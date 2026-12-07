@@ -24,6 +24,7 @@ import {
 } from "@open-qa-stack/domain";
 import { hasEnded } from "@open-qa-stack/domain/sessions";
 import type { MessageReceipt, Project, Session, SessionEvent, SessionMessage, SessionOpening } from "@open-qa-stack/domain/sessions";
+import type { SkippableStep } from "@open-qa-stack/domain";
 import { LaunchRun } from "../executions/launch-run.ts";
 import { liveRuntime } from "../runtime/live-runtime.ts";
 import { unmappedEnvironment } from "../knowledge/unmapped.ts";
@@ -34,6 +35,7 @@ import { NoRepositoryError } from "./no-repository-error.ts";
 import { repositoryProject } from "./repository-project.ts";
 import { RunningExecutions } from "./running-executions.ts";
 import { SessionEventStream } from "./session-event-stream.ts";
+import { StepSkips } from "../run/step-skips.ts";
 import { SessionExecution } from "./session-execution.ts";
 import { SessionInbox } from "./session-inbox.ts";
 import { WaitingSessions } from "./waiting-sessions.ts";
@@ -454,6 +456,23 @@ export class Sessions {
   }
 
   /**
+   * Skips a step of a session that goes on: the run stops it while it runs, or leaves it out when it comes. The store
+   * keeps it, so that whichever process runs the session obeys it — this one at once, another at its next beat —, and a
+   * session that waits starts with it skipped.
+   *
+   * @param id - The identifier of the session.
+   * @param step - The step to skip.
+   * @returns The session, as it is now.
+   * @throws `UnknownSessionError` when there is no such session, `SessionEndedError` when it no longer goes on.
+   */
+  async skip(id: string, step: SkippableStep): Promise<Session> {
+    const session = await this.#host.store.skip(id, step);
+    this.#executions.find(id)?.skips.skip(step);
+    this.#notifications.notify(id);
+    return session;
+  }
+
+  /**
    * Holds the agents of a session that goes on between two actions, or lets them go on: each waits before its next
    * action. The store keeps it, so that whichever process runs the session obeys it — this one at once, another at
    * its next beat —, and a session that waits starts held. A session that ends, or is resumed, is held no more.
@@ -559,7 +578,9 @@ export class Sessions {
       await this.#tidy();
       const asked = new Set(await store.interruptionRequests(this.#identity));
       const paused = new Set(await store.pausedSessions(this.#identity));
-      for (const [id, { inbox, stop }] of this.#executions.entries()) {
+      const skipped = new Map((await store.skipRequests(this.#identity)).map(({ id, steps }) => [id, steps]));
+      for (const [id, { inbox, stop, skips }] of this.#executions.entries()) {
+        for (const step of skipped.get(id) ?? []) skips.skip(step);
         for (const message of await store.pendingMessages(id)) inbox.drop(message);
         inbox.hold(paused.has(id) && !asked.has(id));
         if (asked.has(id)) stop.abort();
@@ -596,13 +617,16 @@ export class Sessions {
     if (id === undefined) return Promise.resolve(undefined);
     const inbox = new SessionInbox();
     const stop = new AbortController();
+    const skips = new StepSkips();
     const wrote = (): void => this.#notifications.notify(id);
     const started = this.#begin(id);
     const ended = started
       .then(async (session) => {
         if (session === undefined) return;
+        // The steps a person skipped while the session waited are skipped when they come.
+        for (const step of session.skipped ?? []) skips.skip(step);
         const watch = this.#screens.watcher(id);
-        await new SessionExecution(this.#host, { session, repository, inbox, stop, abandoned: this.#abandoned.signal, wrote, watch }).run();
+        await new SessionExecution(this.#host, { session, repository, inbox, stop, skips, abandoned: this.#abandoned.signal, wrote, watch }).run();
         this.#host.logger.log(`The session ${id} is over.`);
       })
       .finally(() => {
@@ -612,7 +636,7 @@ export class Sessions {
         this.#notifications.notify(id);
       })
       .then(() => void this.#startNext(repository));
-    this.#executions.add(id, { inbox, stop, ended });
+    this.#executions.add(id, { inbox, stop, skips, ended });
     return started;
   }
 

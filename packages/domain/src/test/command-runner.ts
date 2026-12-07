@@ -13,6 +13,8 @@ export interface StepCommand {
   readonly env?: Readonly<Record<string, string>>;
   /** Longest run, in milliseconds; the command is stopped past it. */
   readonly timeoutMs: number;
+  /** Stops the command once aborted, such as when a person skips the step it belongs to. */
+  readonly signal?: AbortSignal;
 }
 
 /** What executes the commands of the steps of a run. */

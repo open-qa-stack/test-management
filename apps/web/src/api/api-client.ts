@@ -85,6 +85,7 @@ import type {
   AddressCheck,
   CartographyState,
   KnowledgeRemap,
+  SkippableStep,
 } from "@open-qa-stack/domain/sessions";
 import { ApiError } from "./api-error.ts";
 import { t } from "../i18n/i18n.ts";
@@ -215,6 +216,18 @@ export class ApiClient {
    */
   public pause(id: string, paused: boolean): Promise<Session> {
     return this.#ask<Session>(`/sessions/${encodeURIComponent(id)}/pause`, { method: paused ? "PUT" : "DELETE" });
+  }
+
+  /**
+   * Skips a step of a session that goes on, whichever process runs it: the step stops while it runs, or is left out
+   * when it comes.
+   *
+   * @param id - The identifier of the session.
+   * @param step - The step to skip, among those a person may skip.
+   * @returns The session, as the instance keeps it now, the step among those `skipped`.
+   */
+  public skipStep(id: string, step: SkippableStep): Promise<Session> {
+    return this.#ask<Session>(`/sessions/${encodeURIComponent(id)}/skips/${step}`, { method: "PUT" });
   }
 
   /** @returns The configuration of the instance as it is now: the revision in force, and how its file stands to it. */

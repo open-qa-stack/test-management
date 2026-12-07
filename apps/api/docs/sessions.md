@@ -20,6 +20,7 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`. A cl
 | `POST /api/sessions/:id/interruption` | Interrupts a session that goes on. |
 | `PUT /api/sessions/:id/pause` | Holds the agents of a session that goes on before their next action. |
 | `DELETE /api/sessions/:id/pause` | Lets them act again. |
+| `PUT /api/sessions/:id/skips/:step` | Skips a step of a session that goes on: `reference`, the run of the existing tests before the design. |
 
 The configuration of the instance has routes of its own, under `/api/configuration`: see [the configuration](configuration.md).
 
@@ -65,6 +66,7 @@ cache-control: no-store
 | `lastEventAt` | When its last event happened. |
 | `state` | See below. |
 | `paused` | `true` while a person holds the agents of a session that goes on; left out otherwise. |
+| `skipped` | The steps a person skipped while the session goes on, such as `["reference"]`; left out otherwise. |
 | `result` | What the last turn of the session came to; present once it is `completed`. |
 
 | State | Meaning |
@@ -324,6 +326,24 @@ The request has no body; the answer is the session, `paused`. Its agents finish 
 | `404` | `unknown_session` | The session does not exist. |
 | `409` | `session_ended` | The session is `completed` or `interrupted` already. |
 
+
+## Skipping a step
+
+```http
+PUT /api/sessions/session-2026-11-16T08-12-45-120Z-4be07d1a/skips/reference
+
+HTTP/1.1 200 OK
+Cache-Control: no-store
+```
+
+The request has no body; the answer is the session, the step among those `skipped`. The only step a person may skip is `reference`, the run of the tests the repository has before the design: its tests are stopped while they run, and the step is left out when it has not started. The run goes on without that reference, and the last verdict the instance keeps of each test tells whether it passed before. Whichever process runs the session obeys: one another process runs reads it at its next beat. A session that waits its turn starts with the step skipped; one that ends, or is resumed, has no step skipped any more.
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `invalid_request` | The step cannot be skipped. |
+| `404` | `unknown_session` | The session does not exist. |
+| `409` | `session_ended` | The session no longer goes on. |
+
 ## Problems
 
 Every answer of the API that is not a success — of these routes, of a route that does not exist, of a body that cannot be read — is a problem, as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) describes one, served as `application/problem+json`. The readiness route alone keeps [a body of its own](running.md#readiness).
@@ -384,6 +404,7 @@ The routes hold no rule of the sessions. Each calls one operation of `Sessions`,
 | `POST /api/sessions/:id/resumption` | `resume(id, message)` |
 | `POST /api/sessions/:id/interruption` | `interrupt(id)` |
 | `PUT` and `DELETE /api/sessions/:id/pause` | `pause(id, paused)` |
+| `PUT /api/sessions/:id/skips/:step` | `skip(id, step)` |
 
 The operations keep the sessions in [the database](../../../packages/store/docs/database.md#tables) of the instance — each change is one command of [the life of a session](../../../packages/store/docs/database.md#the-life-of-a-session) — and run each session opened here with the engine, in the test repository the API [was started with](running.md#configuration). What a session tells is written to the database, then the streams open on it are woken in the memory of the process: nothing listens to the database, and nothing polls it for a session the API runs. The identifier of an event is its rank in its session, given once when the event is written and never changed: a client that resumes a stream after an identifier gets the same events whatever happened since.
 

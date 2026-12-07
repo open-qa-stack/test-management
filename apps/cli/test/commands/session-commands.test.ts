@@ -246,6 +246,25 @@ describe("Ctrl-C in the terminal of oqas --brief", () => {
   });
 });
 
+describe("oqas skip", () => {
+  it("skips the run of the tests the repository has in a session another command runs, as JSON when asked", async () => {
+    terminal = await Terminal.open(sessionChain());
+    const running = await held();
+    assert.deepEqual(await terminal.oqas(["skip", running.id, "reference"]), {
+      code: 0,
+      out: `The step reference of the session ${running.id} is skipped: the run goes on without it.\n`,
+      err: "",
+    });
+    const skipped = lines<Session>(await terminal.oqas(["skip", running.id, "reference", "--output", "json"]));
+    assert.deepEqual(
+      skipped.map(({ id, skipped }) => [id, skipped]),
+      [[running.id, ["reference"]]],
+    );
+    running.open();
+    assert.equal((await running.ended).code, 0);
+  });
+});
+
 describe("oqas pause and oqas unpause", () => {
   it("hold the agents of a session another command runs before their next action, then let them act again, as JSON when asked", async () => {
     terminal = await Terminal.open(sessionChain());

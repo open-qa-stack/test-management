@@ -9,6 +9,8 @@ import type {
   SessionList,
   SessionMessage,
   SessionOpening,
+  SessionPhase,
+  SkippableStep,
   CartographyState,
 } from "@open-qa-stack/domain/sessions";
 import { COMPLETED, EVENTS, RUNNING, SESSION_ID, type EventBody } from "./agent/session-fixture.ts";
@@ -83,6 +85,8 @@ export class PlayedInstance {
   public readonly resumedWith: SessionMessage[] = [];
   /** The event each stream of the session was asked to resume after; none for a stream asked from its start. */
   public readonly resumed: (string | undefined)[] = [];
+  /** The steps the person skipped, by session, in the order the API took them. */
+  public readonly skips: string[] = [];
   /** The session the API opened on request, once it did. */
   private opened: Session | undefined;
   /** What happened in the session the API opened, from what the person asked. */
@@ -99,6 +103,15 @@ export class PlayedInstance {
   /** Has the process that runs the session obey an interruption: the session is interrupted, and its last event says so. */
   public obey(): void {
     this.session = { ...RUNNING, state: "interrupted" };
+  }
+
+  /**
+   * Has the session of the fixtures enter a step of its run: its stream tells it.
+   *
+   * @param phase - The step it enters.
+   */
+  public enter(phase: SessionPhase): void {
+    this.since.push({ ...this.next(), type: "phase_started", phase });
   }
 
   /** Starts the session the API opened: it runs, its stream tells so, and its planner speaks. */
@@ -170,7 +183,7 @@ export class PlayedInstance {
       const items = [...(this.opened === undefined ? [] : [this.opened]), ...(this.listed ? [this.session] : [])];
       return { body: JSON.stringify({ items } satisfies SessionList) };
     }
-    const [, id, part] = /^\/api\/sessions\/([^/]+)(\/events|\/messages|\/resumption|\/interruption|\/pause)?$/.exec(path) ?? [];
+    const [, id, part] = /^\/api\/sessions\/([^/]+)(\/events|\/messages|\/resumption|\/interruption|\/pause|\/skips\/[a-z]+)?$/.exec(path) ?? [];
     const session = id === SESSION_ID ? this.session : id === OPENED_ID ? this.opened : undefined;
     if (session === undefined) return problem("unknown_session", 404, "No session has this identifier.");
     if (part === undefined) return { body: JSON.stringify(session) };
@@ -203,6 +216,13 @@ export class PlayedInstance {
       const kept: Session = method === "PUT" ? { ...going, paused: true } : going;
       if (id === SESSION_ID) this.session = kept;
       else this.opened = kept;
+      return { body: JSON.stringify(kept) };
+    }
+    if (part?.startsWith("/skips/") === true) {
+      const step = part.slice("/skips/".length) as SkippableStep;
+      this.skips.push(`${id!} ${step}`);
+      const kept: Session = { ...session, skipped: [...(session.skipped ?? []), step] };
+      if (id === SESSION_ID) this.session = kept;
       return { body: JSON.stringify(kept) };
     }
     if (part === "/interruption") {

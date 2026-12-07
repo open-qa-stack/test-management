@@ -133,6 +133,35 @@ describe("a session whose agents a person holds", () => {
   });
 });
 
+describe("a session whose steps a person skips", () => {
+  it("has them skipped by its host at once, and keeps them until it ends", async () => {
+    const door = designDoor();
+    const hosted = await host(chain(), { before: door.hold, host: { pace: BEATING } });
+    const opened = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    await door.reached;
+    assert.deepEqual((await hosted.sessions.skip(opened.id, "reference")).skipped, ["reference"]);
+    assert.deepEqual((await hosted.sessions.session(opened.id)).skipped, ["reference"]);
+    door.open();
+    const ended = await hosted.ended(opened.id);
+    assert.deepEqual([ended.state, ended.skipped], ["completed", undefined]);
+    await assert.rejects(hosted.sessions.skip(opened.id, "reference"), SessionEndedError);
+  });
+
+  it("has them skipped by its host at its next beat when another process skips them, and from its start when it waited", async () => {
+    const door = designDoor();
+    const hosted = await host([...chain(), ...chain()], { before: door.hold, host: { pace: BEATING } });
+    const first = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    const next = await hosted.sessions.open({ request: REQUEST, environment: "local" });
+    await door.reached;
+    await hosted.store.skip(first.id, "reference");
+    await hosted.store.skip(next.id, "reference");
+    await answered(hosted.store, "skipRequests");
+    door.open();
+    assert.equal((await hosted.ended(first.id)).state, "completed");
+    assert.equal((await hosted.ended(next.id)).state, "completed");
+  });
+});
+
 describe("a session another process hosts", () => {
   it("is interrupted through the store: at once when it waits, by its host when it runs", async () => {
     const hosted = await host([]);

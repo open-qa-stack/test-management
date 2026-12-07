@@ -14,6 +14,7 @@ export const NO_CONTROLS: SessionControls = {
   pickUp: () => {},
   stop: () => {},
   pause: () => {},
+  skipStep: () => {},
   unfold: () => {},
   sayOnEnter: () => {},
 };

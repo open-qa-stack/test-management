@@ -112,6 +112,7 @@
     "new": "Go back to the start, to open another session",
     "stop": "Stop the session on screen, after a confirmation",
     "pause": "Hold the agents of the session on screen before their next action, or let them act again",
+    "skip": "Skip the run of the tests the repository has, in the session on screen: it goes on without it",
     "ui": "Serve the web console from this process and print its address",
     "model": "Set the connection to the model step by step; followed by status or set, as oqas model does",
     "agents": "instruct, clear, prompt, default, replace or reset: what the team asks of each agent, as oqas agents does",
@@ -173,7 +174,8 @@
     "served": "The web console is served at {{url}} until you leave.",
     "unexpected": "Unexpected error: {{message}}",
     "pauseAsked": "The agents of the session hold before their next action: /pause lets them act again.",
-    "unpauseAsked": "The agents of the session act again."
+    "unpauseAsked": "The agents of the session act again.",
+    "skipAsked": "The run of the tests the repository has is skipped: the session goes on without it."
   },
   "requests": {
     "unknownSource": "The configuration in force declares no knowledge source {{source}} to map; /knowledge mapping lists them.",
@@ -184,7 +186,8 @@
     "port": "/ui takes a port from 0 to 65535, 0 for any free one.",
     "options": "The conversation runs the command in its own test repository, and prints it as lines: it takes no --repository, --output nor --follow.",
     "notHere": "oqas {{command}} does not run in the conversation: run it in another terminal.",
-    "nothingToPause": "No session goes on here: there is nothing to pause."
+    "nothingToPause": "No session goes on here: there is nothing to pause.",
+    "nothingToSkip": "No session goes on here: there is nothing to skip."
   },
   "recent": {
     "none": "No session yet.",

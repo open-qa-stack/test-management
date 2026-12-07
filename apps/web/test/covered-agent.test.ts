@@ -66,6 +66,10 @@ describe("the code of the console is covered in full", () => {
         await page.getByRole("button", { name: "Mettre les agents en pause" }).click();
         await page.getByRole("button", { name: "Laisser reprendre les agents" }).click();
         await page.getByRole("button", { name: "Mettre les agents en pause" }).waitFor();
+        // The run of the tests the repository has is skipped from its row while it goes on.
+        instance.enter("reference");
+        await page.getByRole("button", { name: "Passer l’étape « Tests existants » : la session continue sans elle" }).click();
+        await page.locator(".phase.current .btn:disabled", { hasText: "Passage demandé" }).waitFor();
         await page.getByRole("link", { name: "Arrêter la session" }).click();
         await page.getByRole("button", { name: "Arrêter la session" }).click();
         await page.getByRole("status").filter({ hasText: "arrêt demandé…" }).waitFor();

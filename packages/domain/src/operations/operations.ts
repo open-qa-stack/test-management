@@ -15,6 +15,7 @@ export const OPERATIONS = {
     "say",
     "interrupt",
     "pause",
+    "skip",
     "events",
     "thread",
     "launch",

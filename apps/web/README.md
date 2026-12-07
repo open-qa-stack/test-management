@@ -53,6 +53,8 @@ While a session goes on — it runs, or waits its turn — its actions offer to 
 
 Beside it, « Pause the agents » holds them before their next action, whichever process runs the session (`PUT /sessions/:id/pause`): they finish the action under way, and the button, pressed, reads « Let the agents act again » (`DELETE /sessions/:id/pause`) until the person lets them go on.
 
+A step a person may skip — the run of the tests the repository already has — offers « Skip » at the right of its row while it runs, whichever process runs the session (`PUT /sessions/:id/skips/reference`): the step stops, the run goes on without it, and the button reads « Skip asked » until the step ends. Pressing it does not fold the row.
+
 A session that did not change keeps the object the state already holds, so that what is computed from it is not computed again at every list.
 
 Every failure of the API is an `ApiError` with the `code` of the problem the API answered, `error` when it gave none, or `unreachable` when no answer came. The console decides on that code alone: it words the codes it knows in its own words (`src/api/problem-text.ts`), shows the `detail` of the API otherwise, and says “Offline” only for `unreachable`. A value the console does not know — a state, a phase, an outcome, a type of event — reads as a neutral one, or is ignored: a later version of the API does not break an earlier console. One predicate, `hasEnded` of `@open-qa-stack/domain/sessions`, tells whether a session no longer goes on, for the console as for the conversation of the command line: it has not while it is `queued` or `running`, and has in any other state, one the console does not know included.

@@ -7,6 +7,7 @@ import { MemoryRunStore } from "./memory-run-store.ts";
 import { MemoryConfigurationStore } from "./support/memory-configuration-store.ts";
 import { MemoryDocumentStore } from "./support/memory-document-store.ts";
 import { configText, FakeRunner, FIRST_RUN, repository, WITNESS, type Script } from "@open-qa-stack/testing/test-repository";
+import type { StepSkips } from "../src/run/step-skips.ts";
 
 export * from "@open-qa-stack/testing/test-repository";
 
@@ -88,6 +89,7 @@ export async function ran(
     purpose?: "map";
     branch?: string;
     lastVerdicts?: () => Promise<readonly LastVerdict[]>;
+    skips?: StepSkips;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);
@@ -112,6 +114,7 @@ export async function ran(
       ...(setup.purpose === undefined ? {} : { purpose: setup.purpose }),
       ...(setup.branch === undefined ? {} : { branch: setup.branch }),
       ...(setup.lastVerdicts === undefined ? {} : { lastVerdicts: setup.lastVerdicts }),
+      ...(setup.skips === undefined ? {} : { skips: setup.skips }),
       ...(setup.follow === undefined ? {} : { follow: setup.follow }),
       env: { SHOP_DB_URL: WITNESS },
       ...host.ports,

@@ -128,6 +128,8 @@ describe("the session a console follows", () => {
     assert.equal(consoleAfter(told, { type: "session", session: COMPLETED }).followed?.session, COMPLETED);
     const held = { ...RUNNING, paused: true as const };
     assert.equal(consoleAfter(told, { type: "session", session: held }).followed?.session, held);
+    const skipping: Session = { ...RUNNING, skipped: ["reference"] };
+    assert.equal(consoleAfter(told, { type: "session", session: skipping }).followed?.session, skipping);
     const cut = consoleAfter(told, { type: "unreachable" });
     const again = consoleAfter(cut, { type: "session", session: { ...RUNNING } });
     assert.deepEqual([again.unreachable, again.followed?.session === RUNNING], [false, true]);

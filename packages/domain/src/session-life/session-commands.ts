@@ -1,3 +1,4 @@
+import type { SkippableStep } from "../run/run-entry.ts";
 import type { Project } from "../sessions/project.ts";
 import type { AgentRole } from "../sessions/session-event.ts";
 import type { MappingOpening, MessageReceipt, Session, SessionOpening, SessionResult } from "../sessions/session.ts";
@@ -145,6 +146,18 @@ export interface SessionCommands {
    * @throws `SessionEndedError` when the session no longer goes on.
    */
   pause(id: string, paused: boolean): Promise<Session>;
+
+  /**
+   * Skips a step of a session that goes on, from any process: its host reads it at its next beat, and stops the step
+   * if it runs, or leaves it out when it comes. A session that ends, or is resumed, has no step skipped any more.
+   *
+   * @param id - The identifier of the session.
+   * @param step - The step to skip.
+   * @returns The session, as it is now.
+   * @throws `UnknownSessionError` when there is no such session.
+   * @throws `SessionEndedError` when the session no longer goes on.
+   */
+  skip(id: string, step: SkippableStep): Promise<Session>;
 
   /**
    * Tells that a host is alive: each session it hosts that goes on bears the date of this beat.

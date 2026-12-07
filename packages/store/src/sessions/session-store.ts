@@ -13,6 +13,7 @@ import {
 } from "@open-qa-stack/domain";
 import { instant, jsonOf, storedJson } from "../database/stored-values.ts";
 import { newSessionId } from "./session-id.ts";
+import type { SkippableStep } from "@open-qa-stack/domain";
 import type { AgentRole, MappingOpening, MessageReceipt, Project, Session, SessionEvent, SessionResult, UnrankedEvent } from "@open-qa-stack/domain/sessions";
 import type { ExpressionBuilder, Kysely, Selectable, Updateable } from "kysely";
 import type { Database } from "../database/database.ts";
@@ -25,7 +26,10 @@ type Statements = Kysely<StoreSchema>;
 type SessionRow = Selectable<SessionsTable>;
 
 /** What a command changes of the row of a session, besides the date of its last event. */
-type SessionChange = Pick<Updateable<SessionsTable>, "state" | "result" | "host" | "host_seen_at" | "interruption_requested_at" | "paused_at">;
+type SessionChange = Pick<
+  Updateable<SessionsTable>,
+  "state" | "result" | "host" | "host_seen_at" | "interruption_requested_at" | "paused_at" | "skipped_steps"
+>;
 
 /** A row of the sessions as the session it holds: what is absent is left out, dates are ISO 8601. */
 function sessionOf({
@@ -41,6 +45,7 @@ function sessionOf({
   state,
   result,
   paused_at,
+  skipped_steps,
 }: SessionRow): Session {
   return {
     id,
@@ -55,6 +60,7 @@ function sessionOf({
     state,
     ...(result === null ? {} : { result: jsonOf(result) }),
     ...(paused_at === null ? {} : { paused: true as const }),
+    ...(skipped_steps === null ? {} : { skipped: jsonOf(skipped_steps) }),
   };
 }
 
@@ -209,6 +215,7 @@ export class SessionStore implements SessionStorePort {
       host_seen_at: at,
       interruption_requested_at: null,
       paused_at: null,
+      skipped_steps: null,
     };
     if ("purpose" in opening) {
       const row = { ...asked, purpose: opening.purpose, request: null, scope: null, interactive: null, browser: null };
@@ -430,6 +437,41 @@ export class SessionStore implements SessionStorePort {
   }
 
   /**
+   * Skips a step of a session that goes on, from any process: its host reads it at its next beat. A session that ends,
+   * or is resumed, has no step skipped any more.
+   *
+   * @param id - The identifier of the session.
+   * @param step - The step to skip.
+   * @returns The session, as it is now.
+   * @throws {@link UnknownSessionError} when there is no such session.
+   * @throws {@link SessionEndedError} when the session no longer goes on.
+   */
+  skip(id: string, step: SkippableStep): Promise<Session> {
+    return this.#advance(id, "skip", async (transaction, found) => {
+      const asked = found.skipped_steps === null ? [] : jsonOf(found.skipped_steps);
+      const skipped = storedJson(asked.includes(step) ? asked : [...asked, step]);
+      await transaction.updateTable("sessions").set({ skipped_steps: skipped }).where("id", "=", id).execute();
+      return sessionOf({ ...found, skipped_steps: skipped });
+    });
+  }
+
+  /**
+   * @param host - What names a process that hosts sessions.
+   * @returns The sessions it hosts that go on and whose steps a person asked to skip, each with those steps.
+   */
+  async skipRequests(host: string): Promise<{ readonly id: string; readonly steps: readonly SkippableStep[] }[]> {
+    const rows = await this.#database
+      .selectFrom("sessions")
+      .select(["id", "skipped_steps"])
+      .where("host", "=", host)
+      .where("state", "in", [...SESSION_LIFE.beat.from])
+      .where("skipped_steps", "is not", null)
+      .orderBy("id")
+      .execute();
+    return rows.map(({ id, skipped_steps }) => ({ id, steps: jsonOf(skipped_steps!) }));
+  }
+
+  /**
    * Tells that a host is alive: each session it hosts that goes on bears the date of this beat.
    *
    * @param host - What names the process.
@@ -486,7 +528,7 @@ export class SessionStore implements SessionStorePort {
     return this.#database.transaction().execute(async (transaction) => {
       const left = await transaction
         .updateTable("sessions")
-        .set({ state, last_event_at: at, paused_at: null })
+        .set({ state, last_event_at: at, paused_at: null, skipped_steps: null })
         .where("state", "in", [...from])
         .where(this.#silent(now, silentForMs))
         .returning("id")
@@ -549,7 +591,12 @@ export class SessionStore implements SessionStorePort {
     change: SessionChange = {},
     told: { result?: SessionResult } = {},
   ): Promise<void> {
-    return this.#tell(transaction, id, [{ at: instant(this.#clock()), type: "state_changed", state, ...told }], { ...change, state, paused_at: null });
+    return this.#tell(transaction, id, [{ at: instant(this.#clock()), type: "state_changed", state, ...told }], {
+      ...change,
+      state,
+      paused_at: null,
+      skipped_steps: null,
+    });
   }
 
   /** Appends events to a session whose row the transaction holds, and dates the session by the last of them. */

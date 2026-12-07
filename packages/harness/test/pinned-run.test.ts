@@ -804,6 +804,14 @@ describe("the local runner", () => {
     assert.equal((await runner.run({ command: [process.execPath, "-e", "setTimeout(() => {}, 10_000)"], timeoutMs: 200 })).exitCode, 124);
     await assert.rejects(runner.run({ command: [join(workspace, "no-such-program")], timeoutMs: 1000 }), /no-such-program cannot be called/);
   });
+
+  it("stops a command once its signal is aborted", async () => {
+    const runner = new LocalRunner(workspace);
+    const skip = new AbortController();
+    const outcome = runner.run({ command: [process.execPath, "-e", "setTimeout(() => {}, 10_000)"], timeoutMs: 10_000, signal: skip.signal });
+    setTimeout(() => skip.abort(), 100);
+    assert.equal((await outcome).exitCode, 124);
+  });
 });
 
 describe("the run on the machine", () => {

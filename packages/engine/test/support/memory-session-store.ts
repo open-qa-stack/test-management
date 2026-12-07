@@ -11,6 +11,7 @@ import {
   type PendingMessage,
   type SessionStorePort,
 } from "@open-qa-stack/domain";
+import type { SkippableStep } from "@open-qa-stack/domain";
 import type { AgentRole, MappingOpening, MessageReceipt, Project, Session, SessionEvent, SessionResult, UnrankedEvent } from "@open-qa-stack/domain/sessions";
 
 /** What the store keeps of one session. */
@@ -66,7 +67,7 @@ export class MemorySessionStore implements SessionStorePort {
   #tell(kept: Kept, events: readonly UnrankedEvent[], change: Partial<Session> = {}): void {
     for (const event of events) kept.events.push({ ...event, id: kept.events.length + 1 } as SessionEvent);
     // A session that ends, or is resumed, is held no more; one that starts stays as it was.
-    const { paused: _paused, ...unheld } = kept.session;
+    const { paused: _paused, skipped: _skipped, ...unheld } = kept.session;
     const held = change.state === undefined || change.state === "running" ? kept.session : unheld;
     kept.session = { ...held, ...change, lastEventAt: events.at(-1)?.at ?? kept.session.lastEventAt };
   }
@@ -242,6 +243,21 @@ export class MemorySessionStore implements SessionStorePort {
   async interruptionRequests(host: string): Promise<string[]> {
     await this.#answer("interruptionRequests");
     return [...this.#in("queued"), ...this.#in("running")].filter((kept) => kept.host === host && kept.asked).map((kept) => kept.session.id);
+  }
+
+  async skip(id: string, step: SkippableStep): Promise<Session> {
+    await this.#answer("skip", id);
+    const kept = this.#taking("skip", id);
+    const asked = kept.session.skipped ?? [];
+    kept.session = { ...kept.session, skipped: asked.includes(step) ? asked : [...asked, step] };
+    return kept.session;
+  }
+
+  async skipRequests(host: string): Promise<{ readonly id: string; readonly steps: readonly SkippableStep[] }[]> {
+    await this.#answer("skipRequests");
+    return [...this.#in("queued"), ...this.#in("running")]
+      .filter((kept) => kept.host === host && kept.session.skipped !== undefined)
+      .map((kept) => ({ id: kept.session.id, steps: kept.session.skipped! }));
   }
 
   async pausedSessions(host: string): Promise<string[]> {

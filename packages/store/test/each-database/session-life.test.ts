@@ -550,6 +550,43 @@ describe("the agents of a session a person holds", () => {
   });
 });
 
+describe("the steps of a session a person skips", () => {
+  it("are kept while it goes on, each once, which its view tells and its host reads among those of its sessions", async () => {
+    const waiting = await asked(0);
+    const running = await started();
+    assert.deepEqual(await store.skip(waiting.id, "reference"), { ...waiting, skipped: ["reference"] });
+    assert.deepEqual((await store.skip(running.id, "reference")).skipped, ["reference"]);
+    assert.deepEqual((await store.skip(running.id, "reference")).skipped, ["reference"]);
+    assert.deepEqual(
+      await store.skipRequests(HOST),
+      [
+        { id: waiting.id, steps: ["reference"] },
+        { id: running.id, steps: ["reference"] },
+      ].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+    assert.deepEqual(await store.skipRequests(OTHER), []);
+    assert.deepEqual((await store.start(waiting.id, HOST)).skipped, ["reference"], "a session that waited starts with its steps skipped");
+  });
+
+  it("are skipped no more once it ends, and when it is resumed", async () => {
+    const completed = await started();
+    const left = await started();
+    for (const { id } of [completed, left]) await store.skip(id, "reference");
+    await store.complete(completed.id, RESULT);
+    await store.interrupt(left.id);
+    for (const { id } of [completed, left]) assert.equal((await store.session(id))?.skipped, undefined);
+    assert.equal((await store.resume(left.id, "Go on.", HOST)).skipped, undefined);
+    assert.deepEqual(await store.skipRequests(HOST), []);
+  });
+
+  it("are refused for a session that ended, and for one that does not exist", async () => {
+    const { id } = await started();
+    await store.interrupt(id);
+    await refused(() => store.skip(id, "reference"), SessionEndedError, id);
+    await refused(() => store.skip("unknown", "reference"), UnknownSessionError, "unknown");
+  });
+});
+
 describe("a session a person resumes once it ended", () => {
   it("waits again under the host that resumes it, without the result of the turn before, which its completion told; two events tell it", async () => {
     const { id } = await started();

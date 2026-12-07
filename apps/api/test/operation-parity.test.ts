@@ -23,6 +23,7 @@ const ROUTES: Readonly<Record<OperationId, Offer>> = {
   "Sessions.say": "POST /sessions/s/messages",
   "Sessions.interrupt": "POST /sessions/s/interruption",
   "Sessions.pause": "PUT /sessions/s/pause",
+  "Sessions.skip": "PUT /sessions/s/skips/reference",
   "Sessions.designate": "POST /sessions/s/screen/designation",
   "Sessions.events": "GET /sessions/s/events",
   "Sessions.screen": "GET /sessions/s/screen",

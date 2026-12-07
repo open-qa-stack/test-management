@@ -1,4 +1,5 @@
 import type {
+  SkippableStep,
   StepMark,
   AgentKey,
   DomainChange,
@@ -39,6 +40,8 @@ export type Command =
   | { readonly name: "stop"; readonly session: string }
   /** Hold the agents of a session that goes on between two actions, or let them go on. */
   | { readonly name: "pause" | "unpause"; readonly session: string }
+  /** Skip a step of a session that goes on, among those a person may skip. */
+  | { readonly name: "skip"; readonly session: string; readonly step: SkippableStep }
   /** Print the configuration in force, take the configuration file as it, or write it to the file. */
   | { readonly name: "config"; readonly action: ConfigAction }
   /** List the knowledge sources of the configuration in force, with the documents the instance keeps of each. */

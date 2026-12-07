@@ -87,6 +87,7 @@ The migrations so far:
 | `0032_recordings` | The table of [the navigations recorded](#the-recordings) on a browser of the instance. |
 | `0033_session_pauses` | When a person held the agents of a session, which its host reads at each beat. |
 | `0034_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
+| `0036_session_skips` | The steps a person skipped in a session that goes on, which its host reads at each beat. |
 
 ## The database of an instance, assembled
 
@@ -138,6 +139,7 @@ The database keeps the project of the instance, its sessions, the events of each
 | `host_seen_at` | date, nullable | The last beat of that process on the session, while it goes on. Empty once the host withdrew its beats, when it stopped: an empty beat and an old one both tell a host that is gone. |
 | `interruption_requested_at` | date, nullable | When a process that does not run the session asked that it be interrupted; its host reads it at its next beat. |
 | `paused_at` | date, nullable | When a person held the agents of the session between two actions, while they are held; its host reads it at its next beat, and an end forgets it. |
+| `skipped_steps` | JSON, nullable | The steps a person skipped while the session goes on, such as `["reference"]`; its host reads them at its next beat, and an end or a resumption forgets them. |
 
 The sessions that wait are started by the process that hosts them, in an order it keeps in memory; a host that stays makes that order again from this table for the sessions it takes over: no index serves a queue.
 
@@ -356,6 +358,7 @@ The columns that keep a date, a JSON value or a boolean are kept [as each databa
 | `interrupt(id)` | The host of a session, which stops it | Ends the session without a result: it becomes `interrupted`, and a `state_changed` tells it. |
 | `requestInterruption(id, silentForMs)` | A process that does not run the session | Interrupts at once a session that waits, and one whose host is silent. For one that runs under a host that beats, keeps the date of the request on the session: `interruptionRequests(host)` gives a host the sessions it is asked to interrupt. |
 | `pause(id, paused)` | A person, through any process | Holds the agents of a session that goes on between two actions, or lets them go on: a session that waits starts held, and an end forgets it. `pausedSessions(host)` gives a host the sessions whose agents it holds. Answers the session, `paused` while they are held. |
+| `skip(id, step)` | A person, through any process | Skips a step of a session that goes on, among those a person may skip: a session that waits starts without it, and an end or a resumption forgets it. `skipRequests(host)` gives a host the steps skipped in the sessions it runs. Answers the session, the step among `skipped`. |
 | `beat(host)` | A host, at each of its beats | Dates the last beat of the host on each session it hosts that goes on. |
 | `release(host)` | A host that stops | Empties the beat of the host on the sessions it still hosts: they read as left at once. |
 | `takeOver(host, silentForMs)` | A host that stays | Gives it the `queued` sessions whose host is silent, with a first beat. Answers their identifiers, in the order they were asked for. |

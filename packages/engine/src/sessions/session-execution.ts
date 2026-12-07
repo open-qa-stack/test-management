@@ -10,6 +10,7 @@ import { environmentOf } from "../secrets/environment-of.ts";
 import { ExecutionRecorder } from "./execution-recorder.ts";
 import { SessionJournal } from "./session-journal.ts";
 import { SessionRunStore } from "./session-run-store.ts";
+import type { StepSkips } from "../run/step-skips.ts";
 import { sessionTurn } from "./session-turn.ts";
 import { receptionCatalog } from "./reception-catalog.ts";
 import { SessionWriter } from "./session-writer.ts";
@@ -28,6 +29,8 @@ export interface ExecutionOptions {
   readonly inbox: SessionInbox;
   /** What asks the execution to stop. */
   readonly stop: AbortController;
+  /** The steps a person skips. */
+  readonly skips: StepSkips;
   /** Aborted by a host that stops without waiting for the execution any longer: what the store does not take is then given up. */
   readonly abandoned: AbortSignal;
   /** Called each time the store took what the execution told: the session gained events. */
@@ -76,7 +79,7 @@ export class SessionExecution {
    */
   async run(): Promise<void> {
     const { store, logger, runner, writerPace, now = () => new Date() } = this.#host;
-    const { session, repository, inbox, stop, abandoned, wrote } = this.#options;
+    const { session, repository, inbox, stop, skips, abandoned, wrote } = this.#options;
     const { id, purpose, request, environment, scope, interactive, browser } = session;
     const { browsers, testCatalog } = this.#host;
     const writer = new SessionWriter(store, id, logger, { wrote, lost: () => stop.abort() }, abandoned, writerPace);
@@ -125,6 +128,7 @@ export class SessionExecution {
         ...(runner === undefined ? {} : { runner }),
         now,
         stop: stop.signal,
+        skips,
       }).run();
       result = kept.result;
     } catch (error) {

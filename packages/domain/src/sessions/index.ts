@@ -15,6 +15,7 @@ export type {
   SessionTest,
   TestVerdict,
 } from "./session.ts";
+export { SKIPPABLE_STEPS, type SkippableStep } from "../run/run-entry.ts";
 export { hasEnded } from "./session-state.ts";
 export { scriptOf } from "./thread/script-of.ts";
 export type { ScriptWording } from "./thread/script-wording.ts";
