@@ -66,7 +66,7 @@ import { TeamRuntime } from "../runtime/team-runtime.ts";
 import { exitCodeOf } from "./exit-code.ts";
 import { missingPrerequisites } from "./prerequisites.ts";
 import { RunJournal } from "./run-journal.ts";
-import { coupledBrief, coupledKinds, coupledTests } from "./coupled-tests.ts";
+import { brokenTests, coupledBrief, coupledKinds, coupledTests, failedTests } from "./coupled-tests.ts";
 import { runnableTests } from "./runnable-tests.ts";
 import { writeStoredDocuments } from "./stored-documents.ts";
 
@@ -472,35 +472,71 @@ export class Run {
             `${earlier.length === 1 ? "1 test the repository already had is" : `${earlier.length} tests the repository already had are`} run again${run.length === 0 ? "" : " after them"}.`,
           );
         // The dependencies the design installed serve the execution as well.
-        const suite = () =>
+        const suite = (tests: readonly string[] = [...run, ...earlier]) =>
           new PinnedRun({
             config,
             environment,
             repositoryRoot: this.options.repositoryRoot,
-            tests: [...run, ...earlier],
+            tests,
             runner,
             env: this.options.env,
             preparation: trials.prepare(),
           }).run();
         let outcome = await suite();
-        // A test that passed alone and fails in the suite depends on data the others change: the agent repairs it once, and the suite runs again.
-        const coupled = coupledTests(designed.value.tests, outcome.result.tests);
-        // A suite an API refused calls to, for their rate, fails tests whatever their data: no repair would make them pass.
-        const limited = outcome.result.tests.some((test) => test.verdict === "failed" && rateLimited(test.reason));
-        if (coupled.length > 0 && limited)
-          journal.record(
-            "execution",
-            "info",
-            `${coupled.length} of the ${run.length} tests designed passed alone and failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired. Raise the limit in the environment of the tests, or run fewer tests at once.`,
-          );
-        else if (coupled.length > 0 && repair !== undefined && this.options.stop?.aborted !== true) {
-          journal.record(
-            "execution",
-            "info",
-            `${coupled.length} of the ${run.length} tests designed passed alone and failed in the suite, depending on data other tests change: they are repaired, then the suite runs again: ${coupled.map(({ path }) => path).join(", ")}.`,
-          );
+        // The suite without the tests of the run tells which tests the repository had were green before them: run once, when needed.
+        let without: readonly TestVerdict[] | undefined;
+        const before = async () => (without ??= (await suite(earlier)).result.tests);
+        // A test that passed alone and fails in the suite depends on data the others change, and a test the repository had that
+        // passed without the tests of the run and fails after them was broken by them: the agent repairs them, and the suite runs
+        // again, as long as each round leaves fewer to repair.
+        let left = Number.POSITIVE_INFINITY;
+        while (this.options.stop?.aborted !== true) {
+          const coupled = coupledTests(designed.value.tests, outcome.result.tests);
+          const failedEarlier = run.length === 0 ? [] : failedTests(earlier, outcome.result.tests);
+          // A suite an API refused calls to, for their rate, fails tests whatever their data: no repair would make them pass.
+          if (outcome.result.tests.some((test) => test.verdict === "failed" && rateLimited(test.reason))) {
+            const failing = coupled.length + failedEarlier.length;
+            if (failing > 0)
+              journal.record(
+                "execution",
+                "info",
+                `${failing === 1 ? "1 test" : `${failing} tests`} failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired. Raise the limit in the environment of the tests, or run fewer tests at once.`,
+              );
+            break;
+          }
+          const broken = failedEarlier.length === 0 ? [] : brokenTests(failedEarlier, await before());
+          const red = failedEarlier.filter((test) => !broken.some(({ path }) => path === test.path));
+          if (red.length > 0 && left === Number.POSITIVE_INFINITY)
+            journal.record(
+              "execution",
+              "info",
+              `${red.length} of the ${earlier.length} tests the repository already had fail without the tests of this run as well: this run did not break them, and does not repair them: ${red.map(({ path }) => path).join(", ")}.`,
+            );
+          const repairs = [...coupled, ...broken];
+          if (repairs.length === 0 || repair === undefined) break;
+          if (repairs.length >= left) {
+            journal.record(
+              "execution",
+              "info",
+              `The last repair left as many tests failing in the suite: the repairs stop, and these tests stay as they are: ${repairs.map(({ path }) => path).join(", ")}.`,
+            );
+            break;
+          }
+          left = repairs.length;
+          if (coupled.length > 0)
+            journal.record(
+              "execution",
+              "info",
+              `${coupled.length} of the ${run.length} tests designed passed alone and failed in the suite, depending on data other tests change: they are repaired, then the suite runs again: ${coupled.map(({ path }) => path).join(", ")}.`,
+            );
+          if (broken.length > 0)
+            journal.record(
+              "execution",
+              "info",
+              `${broken.length} of the ${earlier.length} tests the repository already had passed without the tests of this run and failed after them, which broke them: they are repaired, then the suite runs again: ${broken.map(({ path }) => path).join(", ")}.`,
+            );
           // A design reads the tests of its kind alone: those of the APIs are repaired by a design of the APIs, the others by one of the screens.
-          for (const { api, tests: kind } of coupledKinds(coupled, config.repository)) {
+          for (const { api, tests: kind } of coupledKinds(repairs, config.repository)) {
             const repaired = await repair({
               brief: coupledBrief(kind),
               suiteFailures: new Map(kind.map(({ path, reason }) => [path, reason])),
@@ -511,8 +547,11 @@ export class Run {
             this.relay(journal, "execution", repaired.journal);
           }
           outcome = await suite();
-          const still = coupledTests(designed.value.tests, outcome.result.tests).length;
-          journal.record("execution", "info", `${coupled.length - still} of the ${coupled.length} tests repaired pass in the suite now.`);
+          const still = failedTests(
+            repairs.map(({ path }) => path),
+            outcome.result.tests,
+          ).length;
+          journal.record("execution", "info", `${repairs.length - still} of the ${repairs.length} tests repaired pass in the suite now.`);
         }
         for (const test of outcome.result.tests)
           journal.record(

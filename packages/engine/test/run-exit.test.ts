@@ -4,9 +4,25 @@ import { join } from "node:path";
 import { describe, it } from "vitest";
 import { AGENT_PROMPTS } from "@open-qa-stack/agents";
 import { AGENT_KEYS } from "@open-qa-stack/domain";
-import { answer, closedPort, KeptMemories } from "@open-qa-stack/testing";
+import { answer, closedPort, toolCalls, KeptMemories } from "@open-qa-stack/testing";
 import { liveRuntime, Run } from "../src/index.ts";
-import { MODEL, workspace, configText, chain, git, idleRound, plugged, ran, repository, spec, stateOf, journalOf, untracked } from "./run-support.ts";
+import {
+  MODEL,
+  workspace,
+  configText,
+  chain,
+  ended,
+  git,
+  idleRound,
+  plugged,
+  ran,
+  repository,
+  spec,
+  stateOf,
+  journalOf,
+  submit,
+  untracked,
+} from "./run-support.ts";
 
 describe("solo command, criterion 1 — without a configuration, the command stops with 3 and touches nothing", () => {
   it("calls no model, runs nothing, and creates no file", async () => {
@@ -186,6 +202,50 @@ describe("the tests the repository already had", () => {
       journalOf(run.root).some(({ message }) => message === "1 test the repository already had is run again after them."),
       run.err,
     );
+  });
+});
+
+describe("the tests the repository already had, after the new ones", () => {
+  const folder = "apps/shop/tests/orders/listing";
+  /** A repository with one test of an earlier design. */
+  const withEarlier = (config: string | undefined) => {
+    const root = repository(config);
+    mkdirSync(join(root, folder), { recursive: true });
+    writeFileSync(join(root, folder, "earlier.spec.ts"), spec("earlier"));
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "test: add the test of an earlier design");
+    return root;
+  };
+
+  it("are not repaired when they fail without the tests of the run as well", async () => {
+    const final = (file: string) => (file.endsWith("earlier.spec.ts") ? "unexpected" : "expected");
+    const run = await ran(chain(), { environment: "local", root: withEarlier, script: { final } });
+    assert.match(
+      run.err,
+      /\[execution\] 1 of the 1 tests the repository already had fail without the tests of this run as well: this run did not break them, and does not repair them: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
+    );
+    // The suite, then the suite without the tests of the run.
+    assert.equal(run.runner.finalRuns, 2);
+  });
+
+  it("are repaired when the tests of the run broke them, and the repairs stop once a round leaves as many failing", async () => {
+    // The earlier test fails after the new ones, passes without them, and fails again after its repair.
+    let calls = 0;
+    const final = (file: string) => (file.endsWith("earlier.spec.ts") ? (++calls === 2 ? "expected" : "unexpected") : "expected");
+    const earlier = `${folder}/earlier.spec.ts`;
+    const repairing = [{ body: toolCalls(MODEL, [submit("repair_tests", { paths: [earlier] }, "fix")]) }, ended, ended];
+    const run = await ran([...chain().slice(0, -4), ...repairing, ...chain().slice(-4)], { environment: "local", root: withEarlier, script: { final } });
+    assert.match(
+      run.err,
+      /\[execution\] 1 of the 1 tests the repository already had passed without the tests of this run and failed after them, which broke them: they are repaired, then the suite runs again: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
+    );
+    assert.match(run.err, /\[execution\] 0 of the 1 tests repaired pass in the suite now\./);
+    assert.match(
+      run.err,
+      /\[execution\] The last repair left as many tests failing in the suite: the repairs stop, and these tests stay as they are: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
+    );
+    // The suite, the suite without the tests of the run, and the suite after the repair.
+    assert.equal(run.runner.finalRuns, 3);
   });
 });
 
