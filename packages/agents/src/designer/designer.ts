@@ -518,6 +518,7 @@ export class Designer {
           levels,
           secrets: declaredSecrets(config, env),
           addresses: declaredAddresses(config),
+          accounts: config.applications.flatMap((application) => (application.authentication.accounts ?? []).map((account) => account.name)),
           screens: session.screens,
           reads: session.reads,
           review: this.options.planReview ?? ACCEPT_EVERY_PLAN,

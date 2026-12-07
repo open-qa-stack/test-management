@@ -839,6 +839,16 @@ describe("the gates of a plan", () => {
     );
   });
 
+  it("tell a test account given as data apart from a value its source never showed", async () => {
+    const { proposal: made, screens } = await proposal({ accounts: ["demo"] }, false);
+    await act(screens, "goto");
+    const cited = scenario("a", { data: [{ value: "demo", from: "shop" }] });
+    assert.match(
+      ((await submit(made, { scenarios: [cited] })) as { error: string }).error,
+      /Refused \(PLAN-DATA\): "demo" is the name of a test account, not a value the test enters: the actions that sign in give the account by its reference, and the test reads its credentials from the environment\. Leave it out of data\./,
+    );
+  });
+
   it("refuse a source cited and never read, a value its source never showed, and a text no tool showed, until they were", async () => {
     const { proposal: made, screens, reads } = await proposal({}, false);
     const [search, query, guide] = reads.tools();
