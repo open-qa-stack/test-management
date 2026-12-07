@@ -411,6 +411,16 @@
   border-top: 0;
 }
 
+/* The stop, its icon alone, in the tone of what cannot be undone: it stays quiet beside the row. */
+.agent-home-session-live > .oq-icon-button {
+  color: var(--ko);
+}
+
+.agent-home-session-live > .oq-icon-button:hover {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
 /* On a phone the light of its agent says the session runs: its state leaves the width to what was asked. */
 @media (max-width: 719.98px) {
   .agent-home-session-live .oq-row-trailing {

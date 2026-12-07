@@ -174,8 +174,8 @@ describe("the entry of the agent", () => {
 
   it("names a session nothing was asked of by whether its agents still work, or as the mapping it is", () => {
     const text = textOf(home([UNASKED, { ...UNASKED, state: "completed" }]));
-    assert.match(text, /Session en cours 16 nov.(?: 2026)? à 08:00 En direct Arrêter Session sans demande 16 nov.(?: 2026)? à 08:00 Terminée$/);
-    assert.match(textOf(home([{ ...UNASKED, purpose: "map" }])), /^.*Cartographie des connaissances 16 nov.(?: 2026)? à 08:00 En direct Arrêter$/);
+    assert.match(text, /Session en cours 16 nov.(?: 2026)? à 08:00 En direct Session sans demande 16 nov.(?: 2026)? à 08:00 Terminée$/);
+    assert.match(textOf(home([{ ...UNASKED, purpose: "map" }])), /^.*Cartographie des connaissances 16 nov.(?: 2026)? à 08:00 En direct$/);
     assert.match(home([{ ...UNASKED, purpose: "map" }]), /oq-monogram-role-intake" aria-hidden="true"><span class="oq-monogram-face" data-initials="C"/);
   });
 
@@ -200,7 +200,10 @@ describe("the entry of the agent", () => {
       `#/agent/sessions/${QUEUED.id}`,
       `#/agent/sessions/${SESSION_ID}`,
     ]);
-    assert.match(html, /<a class="btn sm danger" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »">Arrêter<\/a>/);
+    assert.match(
+      html,
+      /<a class="oq-icon-button" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »" title="Arrêter la session « Session en cours »"><svg/,
+    );
     assert.equal(html.match(/agent-home-session-live/g)?.length, 1);
   });
 

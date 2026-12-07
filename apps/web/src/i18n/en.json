@@ -148,7 +148,6 @@
     "emptyTitle": "No session yet",
     "emptyBody": "The first one will show here as soon as a request is made.",
     "running": "Session in progress",
-    "stop": "Stop",
     "stopLabel": "Stop the session “{{request}}”",
     "unasked": "Session without a request",
     "mapping": "Mapping of the knowledge",

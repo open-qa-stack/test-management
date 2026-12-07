@@ -5,7 +5,7 @@ import { statusCount } from "../i18n/vocabulary.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon, type IconName, ListRow, OutcomeBadge, Status } from "@open-qa-stack/ui";
+import { Icon, IconButton, type IconName, ListRow, OutcomeBadge, Status } from "@open-qa-stack/ui";
 import { Page } from "../ui/page.tsx";
 import { testsHref } from "../tests/tests-screen.tsx";
 import type { Opening } from "./console-state.ts";
@@ -114,9 +114,7 @@ function SessionRow({ session }: { readonly session: Session }): ReactNode {
   return (
     <div className="agent-home-session-live">
       {row}
-      <a className="btn sm danger" href={withStop({ path, query: {} })} aria-label={t("home.stopLabel", { request })}>
-        {t("home.stop")}
-      </a>
+      <IconButton icon="stop" label={t("home.stopLabel", { request })} href={withStop({ path, query: {} })} />
     </div>
   );
 }
