@@ -28,7 +28,8 @@ const OPENED = 'await page.goto("/customers");';
 /** The line of code the tool that clicks returns. */
 const CLICKED = 'await page.getByRole("button", { name: "Refresh", exact: true }).click();';
 /** The lines of code of the call that creates the customer, as the tool that calls the API returns them for the action 1. */
-const CREATED = 'const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });\nconst body1 = await response1.json();';
+const CREATED =
+  'const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });\nconst body1 = await response1.json().catch(() => undefined);';
 
 /** A proposal of a plan of the screens of the desk, after the actions given, browser and API alike. */
 async function explored(...actions: ({ tool: "goto" | "click" } | { tool: "call_api"; method: string; path: string; body?: unknown })[]) {
