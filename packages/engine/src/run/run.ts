@@ -30,6 +30,7 @@ import {
   type Step,
   type TestVerdict,
   type TraceLine,
+  rateLimited,
   testFolders,
   type SharedBrowserReader,
 } from "@open-qa-stack/domain";
@@ -484,7 +485,15 @@ export class Run {
         let outcome = await suite();
         // A test that passed alone and fails in the suite depends on data the others change: the agent repairs it once, and the suite runs again.
         const coupled = coupledTests(designed.value.tests, outcome.result.tests);
-        if (coupled.length > 0 && repair !== undefined && this.options.stop?.aborted !== true) {
+        // A suite an API refused calls to, for their rate, fails tests whatever their data: no repair would make them pass.
+        const limited = outcome.result.tests.some((test) => test.verdict === "failed" && rateLimited(test.reason));
+        if (coupled.length > 0 && limited)
+          journal.record(
+            "execution",
+            "info",
+            `${coupled.length} of the ${run.length} tests designed passed alone and failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired. Raise the limit in the environment of the tests, or run fewer tests at once.`,
+          );
+        else if (coupled.length > 0 && repair !== undefined && this.options.stop?.aborted !== true) {
           journal.record(
             "execution",
             "info",

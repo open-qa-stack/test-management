@@ -37,7 +37,7 @@ export {
 } from "./report/json-report.ts";
 export { reportedFile, reportedPath } from "./report/reported-path.ts";
 export { qaViews, type QaBlock, type QaCapture, type QaDetails, type QaStep, type QaStepRole, type QaView, type QaViews } from "./report/qa-view.ts";
-export { networkFailureAddresses, testVerdicts, type RunFacts, type TestVerdict } from "./test/test-verdicts.ts";
+export { networkFailureAddresses, rateLimited, testVerdicts, type RunFacts, type TestVerdict } from "./test/test-verdicts.ts";
 export type { TestReference, TestRunner, TestTrial, TriedTest } from "./test/test-runner.ts";
 export type {
   DuplicateOrigin,

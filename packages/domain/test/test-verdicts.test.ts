@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { lockedPlaywrightVersion, networkFailureAddresses, testVerdicts, type ReportedTest, type RunFacts } from "../src/index.ts";
+import { lockedPlaywrightVersion, networkFailureAddresses, rateLimited, testVerdicts, type ReportedTest, type RunFacts } from "../src/index.ts";
 
 const APP = "http://localhost:3010";
 const listed = (...ids: string[]) => ids.map((id) => ({ id, file: `${id}.spec.ts`, project: "shop" }));
@@ -84,6 +84,9 @@ describe("criterion 5 — each line of the mapping gives its verdict", () => {
       verdictOf(reported("a", "unexpected", [{ status: "failed", errors: [limited] }])).reason,
       "Failed: Error: expect(response).toBeOK() failed Answered: 429 The API answered 429, too many requests: it limits the rate of its calls, which the suite exceeded.",
     );
+    // The reason tells a failure on the limit of rate from one on the data.
+    const reasons = [limited, compared].map((error) => verdictOf(reported("a", "unexpected", [{ status: "failed", errors: [error] }])).reason);
+    assert.deepEqual(reasons.map(rateLimited), [true, false]);
   });
 
   it("failed: in the step that checks a relay, which the reason names, at the last attempt that failed in a step", () => {

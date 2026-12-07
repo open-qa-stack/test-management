@@ -100,6 +100,18 @@ const COMPARED = /^(?:Locator|Expected|Received): .*/gm;
 const ANSWERED = /^← (\d{3})\b/m;
 /** The status an API answers a client that made too many requests in a while. */
 const TOO_MANY_REQUESTS = "429";
+/** What the reason of a test that failed on a 429 ends with. */
+const RATE_LIMITED = " The API answered 429, too many requests: it limits the rate of its calls, which the suite exceeded.";
+
+/**
+ * Whether a test failed because an API limited the rate of the calls of the suite, as its reason says.
+ *
+ * @param reason - The reason of the test, as `testVerdicts` gives it.
+ * @returns `true` when an API answered it 429.
+ */
+export function rateLimited(reason: string): boolean {
+  return reason.endsWith(RATE_LIMITED);
+}
 
 /**
  * Why a test failed: the first line of its first error, what it looked at, expected and got, the status an API
@@ -112,9 +124,7 @@ function firstError(test: ReportedTest): string {
   if (error === undefined) return `${failed}, without an error message.`;
   const answered = ANSWERED.exec(error)?.[1];
   const details = [...(error.match(COMPARED) ?? []), ...(answered === undefined ? [] : [`Answered: ${answered}`])];
-  const limited = details.some((detail) => detail.endsWith(` ${TOO_MANY_REQUESTS}`))
-    ? " The API answered 429, too many requests: it limits the rate of its calls, which the suite exceeded."
-    : "";
+  const limited = details.some((detail) => detail.endsWith(` ${TOO_MANY_REQUESTS}`)) ? RATE_LIMITED : "";
   return `${failed}: ${[error.split("\n")[0], ...details].join(" ")}${limited}`;
 }
 

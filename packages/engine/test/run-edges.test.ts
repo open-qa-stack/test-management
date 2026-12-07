@@ -130,6 +130,17 @@ describe("the edges of a run", () => {
     assert.equal(run.runner.finalRuns, 2);
   });
 
+  it("repairs no test that failed in a suite an API answered 429, whose failures may come from the limit of rate rather than from the data", async () => {
+    const final = (file: string) => (file.endsWith("test-2.spec.ts") ? "unexpected" : "expected");
+    const finalError = "Error: expect(received).toBe(expected)\n\nExpected: 200\nReceived: 429";
+    const run = await ran(chain(), { environment: "local", script: { final, finalError } });
+    assert.match(
+      run.err,
+      /\[execution\] 1 of the 3 tests designed passed alone and failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired\. Raise the limit in the environment of the tests, or run fewer tests at once\./,
+    );
+    assert.equal(run.runner.finalRuns, 1);
+  });
+
   it("offers the agents that plan and that write to read again the browser the session was asked from, as it is now", async () => {
     let reads = 0;
     const sharedBrowser: SharedBrowserReader = {
