@@ -1,4 +1,5 @@
 import type { FormEvent, KeyboardEvent } from "react";
+import type { SkippableStep } from "@open-qa-stack/domain/sessions";
 import type { Session, SessionScript } from "@open-qa-stack/domain/sessions";
 import type { StreamState } from "../api/event-stream.ts";
 import type { Sending, Stopping } from "./console-state.ts";
@@ -24,6 +25,8 @@ export interface SessionControls {
   readonly stop: () => void;
   /** Holds the agents of the session before their next action, or lets them act again when they hold. */
   readonly pause: () => void;
+  /** Skips a step of the session while it runs or before it comes, among those a person may skip. */
+  readonly skipStep: (step: SkippableStep) => void;
   /** Unfolds a part of the thread, by its key — a long text to be read to the end, a row of actions or of refusals, a stretch of work —; folds it again when it is. */
   readonly unfold: (key: string) => void;
   /** Hears a key of the field of the composer: Enter sends, Shift+Enter starts a new line. */

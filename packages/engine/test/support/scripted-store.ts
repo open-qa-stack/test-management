@@ -42,6 +42,8 @@ export class ScriptedStore implements SessionStorePort {
   abandonSilent = async () => [];
   interruptionRequests = async () => [];
   pausedSessions = async () => [];
+  skip = () => Promise.reject(new Error("No step is skipped on this store."));
+  skipRequests = async () => [];
   project = async () => ({ applications: [] });
   sessions = async () => [];
   session = async () => undefined;

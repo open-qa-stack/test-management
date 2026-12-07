@@ -2310,7 +2310,10 @@
       "interrupted": "Interrupted"
     },
     "preparation": "Preparation",
-    "reformulated": "reworded the request"
+    "reformulated": "reworded the request",
+    "skip": "Skip",
+    "skipLabel": "Skip the step “{{title}}”: the session goes on without it",
+    "skipAsked": "Skip asked"
   },
   "copy": {
     "copied": "Copied",

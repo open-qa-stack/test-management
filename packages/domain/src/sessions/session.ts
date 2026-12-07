@@ -1,3 +1,4 @@
+import type { SkippableStep } from "../run/run-entry.ts";
 import type { DesignatedNode } from "../browsing/gesture.ts";
 import type { TestLevel } from "../config/types.ts";
 
@@ -65,6 +66,8 @@ export interface Session {
   readonly result?: SessionResult;
   /** Whether a person holds its agents between two actions, while it goes on. */
   readonly paused?: true;
+  /** The steps a person asked to skip while it goes on, which its host obeys at once or at its next beat. */
+  readonly skipped?: readonly SkippableStep[];
 }
 
 /** The sessions of a project, the latest first. */

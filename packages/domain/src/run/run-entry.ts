@@ -1,6 +1,12 @@
 /** A step of a run, in the order they run: `reception` reads what a session asks first, and answers it or has tests designed. */
 export type Step = "configuration" | "prerequisites" | "reception" | "cartography" | "reference" | "design" | "execution" | "summary";
 
+/** A step a person may skip while it runs: the run goes on without what it would have given. */
+export type SkippableStep = Extract<Step, "reference">;
+
+/** The steps a person may skip while they run. */
+export const SKIPPABLE_STEPS: readonly SkippableStep[] = ["reference"];
+
 /** What a run works on, as its configuration resolved it. */
 export interface RunScope {
   /** The environment it targets. */

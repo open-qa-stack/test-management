@@ -2310,7 +2310,10 @@
       "interrupted": "Interrompue"
     },
     "preparation": "Préparation",
-    "reformulated": "a reformulé la demande"
+    "reformulated": "a reformulé la demande",
+    "skip": "Passer",
+    "skipLabel": "Passer l’étape « {{title}} » : la session continue sans elle",
+    "skipAsked": "Passage demandé"
   },
   "copy": {
     "copied": "Copié",

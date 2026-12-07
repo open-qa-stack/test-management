@@ -20,6 +20,7 @@ const CONSOLE: Readonly<Record<OperationId, Offer>> = {
   "Sessions.say": { client: "say" },
   "Sessions.interrupt": { client: "interrupt" },
   "Sessions.pause": { client: "pause" },
+  "Sessions.skip": { client: "skipStep" },
   "Sessions.designate": { client: "designateOnScreen" },
   "Sessions.events": { address: "/events", in: "src/api/event-stream.ts" },
   "Sessions.thread": { address: "/events", in: "src/api/event-stream.ts" },

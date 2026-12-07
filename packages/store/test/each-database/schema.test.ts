@@ -45,6 +45,7 @@ const DECLARED: { readonly [Table in keyof StoreSchema]: { readonly [Column in k
     host_seen_at: "instant, or nothing",
     interruption_requested_at: "instant, or nothing",
     paused_at: "instant, or nothing",
+    skipped_steps: "json, or nothing",
   },
   session_events: { session_id: "text", id: "integer", at: "instant", type: "text", payload: "json" },
   session_messages: {

@@ -1,3 +1,4 @@
+import type { SkippableStep } from "@open-qa-stack/domain/sessions";
 import { hasEnded, languageOf, type Session, type SessionOpening } from "@open-qa-stack/domain/sessions";
 import type { ApiClient } from "../api/api-client.ts";
 import type { ApiError } from "../api/api-error.ts";
@@ -244,6 +245,19 @@ export class ConsoleSync {
    */
   public pause(id: string, paused: boolean): void {
     this.#api.pause(id, paused).then(
+      (session) => this.#heard(session),
+      (error: ApiError) => this.#unanswered(error),
+    );
+  }
+
+  /**
+   * Skips a step of a session that goes on. The session is told as the API answered it.
+   *
+   * @param id - The identifier of the session.
+   * @param step - The step to skip.
+   */
+  public skipStep(id: string, step: SkippableStep): void {
+    this.#api.skipStep(id, step).then(
       (session) => this.#heard(session),
       (error: ApiError) => this.#unanswered(error),
     );

@@ -509,6 +509,15 @@ describe("the client of the API", () => {
     );
   });
 
+  it("skips a step of a session by a put on its skips", async () => {
+    const { client, calls } = clientOf(() => json(RUNNING));
+    assert.deepEqual(await client.skipStep("a/b", "reference"), RUNNING);
+    assert.deepEqual(
+      calls.map(([path, init]) => [path, init?.method]),
+      [["/api/sessions/a%2Fb/skips/reference", "PUT"]],
+    );
+  });
+
   it("designates an element of a page the agents drive by a post on the screen of the session", async () => {
     const designation = { page: { url: "http://localhost:3000/", title: "Sign in" }, code: 'page.getByRole("button")' };
     const { client, calls } = clientOf(() => json(designation));

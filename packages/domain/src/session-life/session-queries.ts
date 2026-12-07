@@ -1,3 +1,4 @@
+import type { SkippableStep } from "../run/run-entry.ts";
 import type { Project } from "../sessions/project.ts";
 import type { SessionEvent } from "../sessions/session-event.ts";
 import type { Session } from "../sessions/session.ts";
@@ -51,4 +52,10 @@ export interface SessionQueries {
    * @returns The identifiers of the sessions it hosts that go on and whose agents a person holds.
    */
   pausedSessions(host: string): Promise<string[]>;
+
+  /**
+   * @param host - What names a process that hosts sessions.
+   * @returns The sessions it hosts that go on and whose steps a person asked to skip, each with those steps.
+   */
+  skipRequests(host: string): Promise<{ readonly id: string; readonly steps: readonly SkippableStep[] }[]>;
 }

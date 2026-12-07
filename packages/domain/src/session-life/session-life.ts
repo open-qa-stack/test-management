@@ -56,6 +56,8 @@ export const SESSION_LIFE = {
   interrupt: { from: GOING, to: "interrupted" },
   /** The person holds the agents of a session that goes on between two actions, or lets them go on: one that waits starts held. */
   pause: { from: GOING },
+  /** The person skips a step of a session that goes on, one that waits included: its run goes on without what the step gives. */
+  skip: { from: GOING },
   /** The sign of life of a host, on each session it hosts that goes on. */
   beat: { from: GOING },
   /** A host that stays takes a session that waits for a host that went silent: it waits for that host from then on. */

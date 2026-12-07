@@ -11,7 +11,7 @@ import { endOf, frameOf, INITIAL_PLAYBACK, type Playback, type ThreadView } from
 import { scriptOf } from "../../src/agent/session-steps.ts";
 import { SessionScreen } from "../../src/agent/session-screen.tsx";
 import { SpeakerMark } from "../../src/agent/speaker-mark.tsx";
-import { Thread } from "../../src/agent/thread.tsx";
+import { Thread, type ThreadProps } from "../../src/agent/thread.tsx";
 import { at, elementsOf, linksOf, render, textOf } from "../render.ts";
 import { nameApplications } from "../../src/applications/application-names.ts";
 import { COMPLETED, EVENTS, fixtureScript, liveOf, NO_CONTROLS, numbered, QUEUED, REFUSAL, RUNNING, SESSION_ID } from "./session-fixture.ts";
@@ -189,9 +189,10 @@ function countOf(html: string, pattern: RegExp): number {
  * @param lookIndex - The rank of the action whose look is open, if any.
  * @returns Its HTML.
  */
-function thread(live: LiveSession = liveOf(), lookIndex?: number): string {
+function thread(live: LiveSession = liveOf(), lookIndex?: number, more: Partial<ThreadProps> = {}): string {
   return render(
     createElement(Thread, {
+      ...more,
       path: PATH,
       frame: live.frame,
       lookIndex,
@@ -308,6 +309,20 @@ describe("the thread of a session", () => {
     assert.match(thread(twoPhases()), /<details class="phase done"><summary><span class="phase-mark done" role="img" aria-label="Terminée"><svg/);
     assert.doesNotMatch(html, /phase-title">Configuration/);
     assert.doesNotMatch(html, /class="working"/);
+  });
+
+  it("offers to skip the run of the tests the repository has while it goes on, says once it was asked, and offers nothing for a step done or a session read without the controls", () => {
+    const pass = (at: string, phase: SessionPhase): Step => ({ kind: "pass", at, phase, title: "Tests existants", summary: "" });
+    const running = liveWith([pass("09:00:00", "reference")], RUNNING);
+    const BUTTON = /<button type="button" class="btn sm" aria-label="Passer l’étape « Tests existants » : la session continue sans elle">Passer<\/button><svg/;
+    assert.match(thread(running, undefined, { onSkip: () => {} }), BUTTON);
+    assert.match(
+      thread(running, undefined, { onSkip: () => {}, skipped: ["reference"] }),
+      /<button type="button" class="btn sm" disabled="" aria-label="[^"]+">Passage demandé<\/button>/,
+    );
+    assert.doesNotMatch(thread(running), /class="btn sm"/);
+    assert.doesNotMatch(thread(liveWith([pass("09:00:00", "reference"), pass("09:00:01", "plan")], RUNNING), undefined, { onSkip: () => {} }), /Passer/);
+    assert.doesNotMatch(thread(liveWith([pass("09:00:00", "plan")], RUNNING), undefined, { onSkip: () => {} }), /Passer/);
   });
 
   it("shows what the person asked as their own bubble, said to be theirs to who cannot see it, and when", () => {

@@ -6,6 +6,7 @@ import { AGENT_PROMPTS } from "@open-qa-stack/agents";
 import { AGENT_KEYS } from "@open-qa-stack/domain";
 import { answer, closedPort, toolCalls, KeptMemories } from "@open-qa-stack/testing";
 import { liveRuntime, Run } from "../src/index.ts";
+import { StepSkips } from "../src/run/step-skips.ts";
 import {
   MODEL,
   workspace,
@@ -267,6 +268,28 @@ describe("the tests the repository already had, after the new ones", () => {
       /\[execution\] 1 of the 1 tests the repository already had passed before this run and fail even without its tests: the data its design changed broke them, which no repair of a test puts back\. Put their data back, or give the environment a command that resets them: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
     );
     assert.equal(run.runner.finalRuns, 3);
+  });
+
+  it("are told by their last verdict when the person skips the step of reference, before it starts or while its tests run", async () => {
+    const before = new StepSkips();
+    before.skip("reference");
+    const early = await ran(chain(), { environment: "local", root: withEarlier, script: { final: runs("unexpected") }, skips: before });
+    assert.match(early.err, /\[reference\] The person skipped the run of the tests the repository has: the run goes on without that reference/);
+    assert.ok(!early.err.includes("are run before the design"), early.err);
+    assert.match(early.err, /1 of the 1 tests the repository already had did not pass before this run/);
+    // The suite, then the suite without the tests of the run.
+    assert.equal(early.runner.finalRuns, 2);
+    const during = new StepSkips();
+    let calls = 0;
+    // The person skips the step while its tests run: what they gave is not taken.
+    const final = (file: string) => {
+      if (file.endsWith("earlier.spec.ts") && calls++ === 0) during.skip("reference");
+      return "expected" as const;
+    };
+    const late = await ran(chain(), { environment: "local", root: withEarlier, script: { final }, skips: during });
+    assert.match(late.err, /\[reference\] The tests the repository has are run before the design, 1 of them/);
+    assert.match(late.err, /\[reference\] The person skipped the run of the tests the repository has/);
+    assert.equal(stateOf(late.root).referenceReport, undefined);
   });
 
   it("without the step of reference, are told what broke them by the last verdict the instance keeps of them", async () => {

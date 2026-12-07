@@ -251,6 +251,8 @@ export function SessionScreen({ route, live, project }: SessionScreenProps): Rea
           unfolded={live.unfolded}
           onUnfold={live.controls.unfold}
           onSay={live.controls.say}
+          onSkip={live.controls.skipStep}
+          skipped={live.session.skipped ?? []}
           {...(followed === undefined ? {} : { followed })}
         />
         {working && <WorkingLine live={live} phases={phases} />}

@@ -33,6 +33,7 @@ import { recordings } from "./0032-recordings.ts";
 import { sessionPauses } from "./0033-session-pauses.ts";
 import { sessionBrowsers } from "./0034-session-browsers.ts";
 import { journeyChains } from "./0035-journey-chains.ts";
+import { sessionSkips } from "./0036-session-skips.ts";
 import type { Migration } from "kysely/migration";
 
 /**
@@ -75,4 +76,5 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   "0033_session_pauses": sessionPauses,
   "0034_session_browsers": sessionBrowsers,
   "0035_journey_chains": journeyChains,
+  "0036_session_skips": sessionSkips,
 };

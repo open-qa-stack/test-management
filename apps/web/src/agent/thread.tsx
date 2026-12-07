@@ -12,6 +12,7 @@ import { identityOf } from "./agents.ts";
 import { eyeIdOf } from "./opened-look.ts";
 import { DEFAULT_VIEW, shows, type Frame, type ShownStep, type ThreadView } from "./playback.ts";
 import {
+  SKIPPABLE_STEPS,
   turnsOf,
   type NoteStep,
   type OutcomeStep,
@@ -19,6 +20,7 @@ import {
   type RepeatedNoteStep,
   type SayStep,
   type SessionStage,
+  type SkippableStep,
   type Speaker,
   type Step,
   type ToolStep,
@@ -34,8 +36,8 @@ import { Fold } from "./fold.tsx";
 import { RefusalGroup } from "./refusal-group.tsx";
 import { stretchesOf, type WorkStretch } from "./work-stretches.ts";
 import { iconOf } from "./tool-icon.ts";
-import { PhaseRow } from "./phase-row.tsx";
-import { conversationOf, rowsOf, type SessionEnding } from "./session-phases.ts";
+import { PhaseRow, type PhaseSkip } from "./phase-row.tsx";
+import { conversationOf, rowsOf, type PhaseView, type SessionEnding } from "./session-phases.ts";
 
 /** What the thread of a session needs. */
 export interface ThreadProps {
@@ -65,6 +67,10 @@ export interface ThreadProps {
   readonly onUnfold: (key: string) => void;
   /** Sends to the agents what a form of the thread holds, such as an answer to a question; none where nothing may be sent. */
   readonly onSay?: FormEventHandler<HTMLFormElement>;
+  /** Skips a step of the session while it runs, among those a person may skip; none where nothing may be skipped. */
+  readonly onSkip?: (step: SkippableStep) => void;
+  /** The steps the person already asked to skip. */
+  readonly skipped?: readonly SkippableStep[];
 }
 
 /** What the links of a thread need to come back to it. */
@@ -569,9 +575,31 @@ function tallyIn(turns: readonly Turn<ShownStep>[]): string | undefined {
  * @returns The thread.
  */
 export function Thread(props: ThreadProps): ReactNode {
-  const { path, frame, lookIndex, view = DEFAULT_VIEW, followed, query = {}, stage, ending, allOpen = false, sources, unfolded, onUnfold, onSay } = props;
+  const {
+    path,
+    frame,
+    lookIndex,
+    view = DEFAULT_VIEW,
+    followed,
+    query = {},
+    stage,
+    ending,
+    allOpen = false,
+    sources,
+    unfolded,
+    onUnfold,
+    onSay,
+    onSkip,
+    skipped = [],
+  } = props;
   const { head, phases } = conversationOf(turnsOf(frame.shown.filter(({ step }) => shows(step, view, followed))), ending);
   const back: Back = { path, query, lookIndex, followed, unfolded, onUnfold, ...(stage === "live" && onSay !== undefined ? { onSay } : {}) };
+  // Only the step the agents work in may be skipped, while the session goes on.
+  const skipOf = (phase: PhaseView): { readonly skip?: PhaseSkip } => {
+    const step = SKIPPABLE_STEPS.find((skippable) => skippable === phase.family);
+    if (step === undefined || stage !== "live" || onSkip === undefined || phase.state !== "current" || phase.parts !== undefined) return {};
+    return { skip: { asked: skipped.includes(step), onSkip: () => onSkip(step) } };
+  };
   return (
     <section className="thread" aria-label={t("thread.label")}>
       {frame.shown.length === 0 && <EmptyState title={t(`thread.empty.${stage}.title`)}>{t(`thread.empty.${stage}.body`)}</EmptyState>}
@@ -589,6 +617,7 @@ export function Thread(props: ThreadProps): ReactNode {
                 forced={phase.turns.some((turn) => ("items" in turn ? turn.items : [turn.shown]).some(({ index }) => index === lookIndex))}
                 unfolded={unfolded}
                 onUnfold={onUnfold}
+                {...skipOf(phase)}
               >
                 <Turns turns={withoutEmptyPasses(phase.turns, stage)} back={back} />
               </PhaseRow>

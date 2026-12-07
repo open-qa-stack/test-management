@@ -67,6 +67,7 @@ import { TeamRuntime } from "../runtime/team-runtime.ts";
 import { exitCodeOf } from "./exit-code.ts";
 import { missingPrerequisites } from "./prerequisites.ts";
 import { RunJournal } from "./run-journal.ts";
+import type { StepSkips } from "./step-skips.ts";
 import { coupledBrief, coupledKinds, coupledTests, earlierFailures, failedTests, passedLast, passedTests, type CoupledTest } from "./coupled-tests.ts";
 import { runnableTests } from "./runnable-tests.ts";
 import { writeStoredDocuments } from "./stored-documents.ts";
@@ -137,6 +138,8 @@ export interface RunOptions {
   readonly runner?: CommandRunner;
   /** The clock; the system clock by default. */
   readonly now?: () => Date;
+  /** The steps a person skips while the run goes on; none by default. */
+  readonly skips?: StepSkips;
   /** Aborted by the host to ask the run to stop: its agents refuse to go on, no other step starts, and the run goes to its summary. */
   readonly stop?: AbortSignal;
 }
@@ -616,7 +619,19 @@ export class Run {
     if (!config.design.reference) return undefined;
     const tests = await this.earlierTests(config.repository, []);
     if (tests.length === 0) return undefined;
+    // A person may skip the step: before it starts, it is left out; while it runs, its tests are stopped.
+    const skip = this.options.skips?.signal("reference");
+    const asked = () => skip?.aborted === true;
+    const skipped = () => {
+      journal.record(
+        "reference",
+        "info",
+        "The person skipped the run of the tests the repository has: the run goes on without that reference, and the last verdict the instance keeps of each test tells whether it passed before.",
+      );
+      return { value: undefined, ok: true };
+    };
     const ran = await step("reference", async () => {
+      if (asked()) return skipped();
       journal.record(
         "reference",
         "info",
@@ -630,7 +645,9 @@ export class Run {
         runner,
         env: this.options.env,
         preparation: trials.prepare(),
+        ...(skip === undefined ? {} : { signal: skip }),
       }).run();
+      if (asked()) return skipped();
       const passed = passedTests(tests, result.tests);
       journal.record("reference", "info", `${passed.size} of the ${tests.length} tests the repository has pass before the design.`);
       return { value: { passed, report: result.report }, ok: true };

@@ -5,6 +5,7 @@ import type { SessionEvent } from "@open-qa-stack/domain/sessions";
 import { describe, it } from "vitest";
 import { EventNotifications } from "../src/sessions/event-notifications.ts";
 import { repositoryProject } from "../src/sessions/repository-project.ts";
+import { StepSkips } from "../src/run/step-skips.ts";
 import { RunningExecutions, type RunningExecution } from "../src/sessions/running-executions.ts";
 import { SessionEventStream } from "../src/sessions/session-event-stream.ts";
 import { SessionInbox } from "../src/sessions/session-inbox.ts";
@@ -119,7 +120,7 @@ describe("the inbox of the execution of a session", () => {
 });
 
 describe("the registry of the executions that run", () => {
-  const execution = (): RunningExecution => ({ inbox: new SessionInbox(), stop: new AbortController(), ended: Promise.resolve() });
+  const execution = (): RunningExecution => ({ inbox: new SessionInbox(), stop: new AbortController(), skips: new StepSkips(), ended: Promise.resolve() });
 
   it("finds the execution of a session again from its identifier, until it is removed", () => {
     const registry = new RunningExecutions();
@@ -157,7 +158,7 @@ describe("the registry of the executions that run", () => {
   it("gives what an operation needs of an execution: its inbox to speak to it, its stop to interrupt it, its end to wait for it", async () => {
     const registry = new RunningExecutions();
     const over = held();
-    registry.add("s1", { inbox: new SessionInbox(), stop: new AbortController(), ended: over.promise });
+    registry.add("s1", { inbox: new SessionInbox(), stop: new AbortController(), skips: new StepSkips(), ended: over.promise });
     registry.find("s1")?.inbox.drop({ number: 1, text: "One." });
     registry.find("s1")?.stop.abort();
     over.resolve();

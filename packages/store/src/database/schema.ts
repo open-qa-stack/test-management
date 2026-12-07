@@ -14,6 +14,7 @@ import type {
   MemoryKind,
   OqasConfig,
   RevisionOrigin,
+  SkippableStep,
 } from "@open-qa-stack/domain";
 import type { AgentRole, Application, SessionEvent, SessionResult, SessionScope, SessionState } from "@open-qa-stack/domain/sessions";
 import type { StoredBoolean, StoredInstant, StoredJson } from "./stored-values.ts";
@@ -59,6 +60,8 @@ export interface SessionsTable {
   interruption_requested_at: StoredInstant | null;
   /** When a person held its agents between two actions, while they are held. */
   paused_at: StoredInstant | null;
+  /** The steps a person asked to skip while it goes on, as a JSON array; empty while none is. */
+  skipped_steps: StoredJson<SkippableStep[]> | null;
 }
 
 /**

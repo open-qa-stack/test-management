@@ -1,5 +1,5 @@
 import { Icon as Glyph } from "@open-qa-stack/ui";
-import type { ReactNode, SyntheticEvent } from "react";
+import type { MouseEvent, ReactNode, SyntheticEvent } from "react";
 import { t } from "../i18n/i18n.ts";
 import { Icon } from "../ui/icon.tsx";
 import { opensByItself, type PhaseFamily, type PhaseState, type PhaseView } from "./session-phases.ts";
@@ -69,7 +69,16 @@ export interface PhaseRowProps {
   /** What the person unfolded, or folded of what opens by itself. */
   readonly unfolded: readonly string[];
   readonly onUnfold: (key: string) => void;
+  /** How a person skips the phase while it runs, for a step a person may skip; none otherwise. */
+  readonly skip?: PhaseSkip;
   readonly children: ReactNode;
+}
+
+/** How a person skips a phase while it runs. */
+export interface PhaseSkip {
+  /** Whether the person already asked for it: the instance stops the step at its next beat. */
+  readonly asked: boolean;
+  readonly onSkip: () => void;
 }
 
 /**
@@ -80,11 +89,16 @@ export interface PhaseRowProps {
  * @param props - The phase, what it holds, and what the person unfolded.
  * @returns The row.
  */
-export function PhaseRow({ phase, sources, tally, allOpen, forced, unfolded, onUnfold, children }: PhaseRowProps): ReactNode {
+export function PhaseRow({ phase, sources, tally, allOpen, forced, unfolded, onUnfold, skip, children }: PhaseRowProps): ReactNode {
   const open = allOpen || forced || opensByItself(phase) !== unfolded.includes(phase.key);
   // The browser tells each change of the fold, the one this element was drawn with too: only the person's is kept.
   const toggled = (event: SyntheticEvent<HTMLDetailsElement>): void => {
     if (event.currentTarget.open !== open) onUnfold(phase.key);
+  };
+  // A button in the summary of the row would fold it too: only the skip is asked.
+  const skipped = (event: MouseEvent<HTMLButtonElement>): void => {
+    event.preventDefault();
+    skip?.onSkip();
   };
   const result = [phase.pass.summary, resultOf(phase, sources, tally)].filter((part) => part !== undefined && part !== "").join(" · ");
   return (
@@ -96,6 +110,11 @@ export function PhaseRow({ phase, sources, tally, allOpen, forced, unfolded, onU
           {result !== "" && <span className="phase-result">{result}</span>}
         </span>
         <span className="phase-at">{spanOf(phase)}</span>
+        {skip !== undefined && (
+          <button type="button" className="btn sm" disabled={skip.asked} aria-label={t("phases.skipLabel", { title: phaseTitle(phase) })} onClick={skipped}>
+            {t(skip.asked ? "phases.skipAsked" : "phases.skip")}
+          </button>
+        )}
         <Icon name="chevron" />
       </summary>
       <div className="phase-turns">{children}</div>

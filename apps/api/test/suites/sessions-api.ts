@@ -647,6 +647,25 @@ export function sessionsApiSuite(engine: DatabaseEngine): void {
     });
   });
 
+  describe("a step of a session a person skips", () => {
+    it("is skipped, which its view tells and whichever process runs it reads, and a step that cannot be is refused with 400", async () => {
+      const session = await kept();
+      const skipped = await fetch(`${api.url}/sessions/${session.id}/skips/reference`, { method: "PUT" });
+      assert.deepEqual([skipped.status, skipped.headers.get("cache-control"), ((await skipped.json()) as Session).skipped], [200, "no-store", ["reference"]]);
+      assert.deepEqual(await store.skipRequests(GONE), [{ id: session.id, steps: ["reference"] }]);
+      const refused = await fetch(`${api.url}/sessions/${session.id}/skips/design`, { method: "PUT" });
+      assert.equal(refused.status, 400);
+      assert.match(((await refused.json()) as { detail: string }).detail, /The step design cannot be skipped; the steps a person may skip are: reference\./);
+    });
+
+    it("is refused with 409 by a session that has ended, and with 404 by one that does not exist", async () => {
+      const completed = await kept();
+      await store.complete(completed.id, RESULT);
+      assert.equal((await fetch(`${api.url}/sessions/${completed.id}/skips/reference`, { method: "PUT" })).status, 409);
+      assert.equal((await fetch(`${api.url}/sessions/nope/skips/reference`, { method: "PUT" })).status, 404);
+    });
+  });
+
   describe("a message sent to a session that goes on", () => {
     it("is answered 202 with its number in the session, from 1, and waits in the database for an agent", async () => {
       const { id } = await kept();

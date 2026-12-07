@@ -1,3 +1,4 @@
+import type { StepSkips } from "../run/step-skips.ts";
 import type { SessionInbox } from "./session-inbox.ts";
 
 /** The execution of a session that runs in this process. */
@@ -6,6 +7,8 @@ export interface RunningExecution {
   readonly inbox: SessionInbox;
   /** What asks the execution to stop: once aborted, its agents refuse to go on, and the execution ends by itself. */
   readonly stop: AbortController;
+  /** The steps a person skips: skipping one stops it while it runs, or leaves it out when it comes. */
+  readonly skips: StepSkips;
   /** Settles once the execution ended and its session has its end written; it never rejects. */
   readonly ended: Promise<void>;
 }

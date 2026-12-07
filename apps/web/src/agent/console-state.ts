@@ -124,6 +124,7 @@ function settled(before: Session | undefined, now: Session): Session {
     before.state === now.state &&
     before.lastEventAt === now.lastEventAt &&
     before.paused === now.paused &&
+    (before.skipped ?? []).join() === (now.skipped ?? []).join() &&
     (before.result === undefined) === (now.result === undefined);
   return same ? before : now;
 }

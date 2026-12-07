@@ -84,6 +84,8 @@ export interface PinnedRunOptions {
    * says: a test that passes on a retry is flaky. That of the repository when left out.
    */
   readonly retries?: number;
+  /** Stops the commands of the run once aborted: the run then ends at once, as its commands that were stopped left it. */
+  readonly signal?: AbortSignal;
 }
 
 /** Whether an address answered from where the tests run. */
@@ -271,7 +273,8 @@ export class PinnedRun {
 
   /** Runs a command of a step, with the environment of the tests. */
   private step(command: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<CommandOutcome> {
-    return this.runner.run({ command, env: { ...this.projectEnv(), ...env }, timeoutMs: STEP_TIMEOUT_MS });
+    const { signal } = this.options;
+    return this.runner.run({ command, env: { ...this.projectEnv(), ...env }, timeoutMs: STEP_TIMEOUT_MS, ...(signal === undefined ? {} : { signal }) });
   }
 
   /** The addresses of the applications of the environment, as declared: their interface and their APIs. */

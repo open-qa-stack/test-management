@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as FieldKeyboardEvent,
   type ReactNode,
 } from "react";
+import type { SkippableStep } from "@open-qa-stack/domain/sessions";
 import { useTranslation } from "react-i18next";
 import { consoleAfter, INITIAL_STATE, playbackOf } from "./agent/console-state.ts";
 import { ConsoleSync } from "./agent/console-sync.ts";
@@ -156,6 +157,7 @@ export function App(): ReactNode {
       // Once the instance took the request, its confirmation closes: the bar of the session says the stop was asked.
       unfold: (key: string) => dispatch({ type: "unfold", id: session.id, key }),
       pause: () => sync.pause(session.id, session.paused !== true),
+      skipStep: (step: SkippableStep) => sync.skipStep(session.id, step),
       stop: () => sync.interrupt(session.id, () => (window.location.hash = withoutStop(parseRoute(currentHash())))),
       sayOnEnter: (event: FieldKeyboardEvent<HTMLTextAreaElement>): void => {
         // Enter sends, as in a conversation; with Shift it starts a new line, and while a character is being composed it chooses it.
