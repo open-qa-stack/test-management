@@ -148,6 +148,7 @@
     "emptyTitle": "Aucune session pour l’instant",
     "emptyBody": "La première apparaîtra ici dès qu’une demande sera faite.",
     "running": "Session en cours",
+    "stopLabel": "Arrêter la session « {{request}} »",
     "unasked": "Session sans demande",
     "mapping": "Cartographie des connaissances",
     "startFrom": "Suggestions d’après l’état de la recette",

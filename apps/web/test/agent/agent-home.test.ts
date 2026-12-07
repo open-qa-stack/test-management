@@ -191,6 +191,22 @@ describe("the entry of the agent", () => {
     assert.deepEqual(linksOf(home([COMPLETED, INTERRUPTED])), [HISTORY, `#/agent/sessions/${SESSION_ID}`, `#/agent/sessions/${INTERRUPTED.id}`]);
   });
 
+  it("offers beside a session that runs, and it alone, to stop it, by the confirmation on its screen", () => {
+    const html = home([UNASKED, QUEUED, COMPLETED]);
+    assert.deepEqual(linksOf(html), [
+      HISTORY,
+      `#/agent/sessions/${UNASKED.id}`,
+      `#/agent/sessions/${UNASKED.id}?stop=ask`,
+      `#/agent/sessions/${QUEUED.id}`,
+      `#/agent/sessions/${SESSION_ID}`,
+    ]);
+    assert.match(
+      html,
+      /<a class="oq-icon-button" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »" title="Arrêter la session « Session en cours »"><svg/,
+    );
+    assert.equal(html.match(/agent-home-session-live/g)?.length, 1);
+  });
+
   it("shows the latest sessions and leads to all of them, or shows them all when asked", () => {
     const many = Array.from({ length: 7 }, (_, rank) => ({ ...INTERRUPTED, id: `oqas-${rank}` }));
     const recent = home(many);

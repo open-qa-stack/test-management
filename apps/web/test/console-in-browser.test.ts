@@ -13,7 +13,7 @@ describe("the console in a browser", () => {
   it("lists the sessions of the project and opens the thread of the one a person picks", async () => {
     const page = await app().open(1280, "", new PlayedInstance().api);
     try {
-      await page.getByRole("link", { name: /tester la recherche d'un client/ }).click();
+      await page.getByRole("link", { name: /^tester la recherche d'un client/ }).click();
       await page.getByText("I write the test now.").waitFor();
       assert.equal(new URL(page.url()).hash, `#/agent/sessions/${SESSION_ID}`);
       assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Session du 15 nov. à 14:44");
@@ -138,7 +138,7 @@ describe("the console in a browser", () => {
     const page = await app().open(1280, "#/agent", new PlayedInstance().api);
     const focused = (): Promise<string> => focusedOf(page);
     try {
-      const link = page.getByRole("link", { name: /tester la recherche d'un client/ });
+      const link = page.getByRole("link", { name: /^tester la recherche d'un client/ });
       await link.waitFor();
       assert.equal(await page.title(), "Agent · Open QA Stack");
       assert.equal(await focused(), "nothing");
@@ -274,7 +274,7 @@ describe("the console in a browser", () => {
     const instance = new PlayedInstance();
     const page = await app().open(1280, "#/agent", instance.api);
     try {
-      await page.getByRole("link", { name: /tester la recherche d'un client/ }).waitFor();
+      await page.getByRole("link", { name: /^tester la recherche d'un client/ }).waitFor();
       instance.down = true;
       await page.getByRole("alert").waitFor();
       instance.down = false;
@@ -292,7 +292,7 @@ describe("the console in a browser", () => {
       await page.getByRole("status").filter({ hasText: "The folder of the sessions cannot be read." }).waitFor();
       assert.equal(await page.getByRole("alert").count(), 0);
       instance.unlisted = false;
-      await page.getByRole("link", { name: /tester la recherche d'un client/ }).waitFor();
+      await page.getByRole("link", { name: /^tester la recherche d'un client/ }).waitFor();
       assert.equal(await page.getByRole("alert").count(), 0);
     } finally {
       await page.close();

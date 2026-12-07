@@ -225,15 +225,9 @@
   color: var(--on-brand);
 }
 
-/* What cannot be undone: in the tone of a failure, outlined rather than filled, so that it does not call to be pressed. */
+/* What cannot be undone: a secondary button whose label alone takes the tone of a failure, so that it does not call to be pressed. */
 .btn.danger {
-  border-color: var(--ko-line);
-  background: var(--surface);
   color: var(--ko);
-}
-
-.btn.danger:hover {
-  background: var(--ko-soft);
 }
 
 .btn.ghost {

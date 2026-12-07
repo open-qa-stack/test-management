@@ -5,13 +5,14 @@ import { statusCount } from "../i18n/vocabulary.ts";
 import { t } from "../i18n/i18n.ts";
 import { hrefTo } from "../routing/route.ts";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { Icon, type IconName, ListRow, OutcomeBadge, Status } from "@open-qa-stack/ui";
+import { Icon, IconButton, type IconName, ListRow, OutcomeBadge, Status } from "@open-qa-stack/ui";
 import { Page } from "../ui/page.tsx";
 import { testsHref } from "../tests/tests-screen.tsx";
 import type { Opening } from "./console-state.ts";
 import type { ScopeChoices } from "./scope-choices.ts";
 import { RequestForm } from "./request-form.tsx";
 import { SpeakerMark } from "./speaker-mark.tsx";
+import { withStop } from "./stop-request.ts";
 import { scopeText, stateOf, waitText } from "./session-facts.ts";
 
 /** What the entry of the agent needs. */
@@ -78,7 +79,10 @@ function StartFrom({ existing }: { readonly existing: Existing }): ReactNode {
   );
 }
 
-/** A session of the list: what was asked, when, what it waits for or how it went, and the link to its thread. */
+/**
+ * A session of the list: what was asked, when, what it waits for or how it went, and the link to its thread; beside
+ * a session that runs, the way to stop it, which opens the confirmation on its screen.
+ */
 function SessionRow({ session }: { readonly session: Session }): ReactNode {
   const state = stateOf(session);
   const live = session.state === "running";
@@ -94,7 +98,8 @@ function SessionRow({ session }: { readonly session: Session }): ReactNode {
   ].filter((fact) => fact !== undefined);
   const request = session.purpose === "map" ? t("home.mapping") : (session.request ?? t(live ? "home.running" : "home.unasked"));
   const outcome = failed > 0 ? <OutcomeBadge outcome="failed">{statusCount("failed", failed)}</OutcomeBadge> : <Status tone={state.tone}>{state.label}</Status>;
-  return (
+  const path = ["agent", "sessions", session.id];
+  const row = (
     <ListRow
       flush
       chevron={false}
@@ -102,8 +107,15 @@ function SessionRow({ session }: { readonly session: Session }): ReactNode {
       title={request}
       description={facts.join(" · ")}
       trailing={outcome}
-      href={hrefTo(`/agent/sessions/${session.id}`)}
+      href={hrefTo(`/${path.join("/")}`)}
     />
+  );
+  if (!live) return row;
+  return (
+    <div className="agent-home-session-live">
+      {row}
+      <IconButton icon="stop" label={t("home.stopLabel", { request })} href={withStop({ path, query: {} })} />
+    </div>
   );
 }
 

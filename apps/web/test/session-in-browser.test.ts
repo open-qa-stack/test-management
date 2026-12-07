@@ -716,6 +716,23 @@ describe("the stop of a session, in a browser", () => {
     }
   });
 
+  it("is reached from the list of the sessions on a phone too, beside the session that runs, without leaving the width of the screen", async () => {
+    const instance = new PlayedInstance();
+    const page = await app().open(390, "#/agent", instance.api);
+    try {
+      await page
+        .locator(".agent-home-session-live")
+        .getByRole("link", { name: /^Arrêter la session/ })
+        .click();
+      await page.getByRole("dialog", { name: "Arrêter cette session ?" }).waitFor();
+      assert.equal(await page.evaluate(() => window.location.hash), `${SESSION}?stop=ask`);
+      assert.deepEqual([await overflowOf(page), await tooSmallOf(page)], [0, []]);
+      assert.deepEqual(instance.interrupted, []);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("asks the instance once the person confirmed, says the stop was asked while the session still runs, then shows it interrupted", async () => {
     const instance = new PlayedInstance();
     let release = (): void => {};

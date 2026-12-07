@@ -148,6 +148,7 @@
     "emptyTitle": "No session yet",
     "emptyBody": "The first one will show here as soon as a request is made.",
     "running": "Session in progress",
+    "stopLabel": "Stop the session “{{request}}”",
     "unasked": "Session without a request",
     "mapping": "Mapping of the knowledge",
     "startFrom": "Suggestions from where the testing stands",

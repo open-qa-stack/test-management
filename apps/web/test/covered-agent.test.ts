@@ -30,7 +30,7 @@ describe("the code of the console is covered in full", () => {
         instance.unlisted = false;
         await page.locator(".nav .oq-count-primary", { hasText: "3" }).waitFor();
         await page.locator(".nav .oq-count-ko", { hasText: "1" }).waitFor();
-        await page.getByRole("link", { name: /tester la recherche d'un client/ }).click();
+        await page.getByRole("link", { name: /^tester la recherche d'un client/ }).click();
         await page.getByText("I write the test now.").waitFor();
         await page.getByRole("switch", { name: "Actions" }).click();
         await page.getByText("2 actions", { exact: true }).click();
