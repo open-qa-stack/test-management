@@ -136,7 +136,7 @@ describe("the edges of a run", () => {
     const run = await ran(chain(), { environment: "local", script: { final, finalError } });
     assert.match(
       run.err,
-      /\[execution\] 1 test failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired\. Raise the limit in the environment of the tests, or run fewer tests at once\./,
+      /\[execution\] These tests failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired\. Raise the limit in the environment of the tests, or run fewer tests at once: apps\/shop\/tests\/orders\/listing\/test-2\.spec\.ts\./,
     );
     assert.equal(run.runner.finalRuns, 1);
   });

@@ -492,16 +492,15 @@ export class Run {
         let left = Number.POSITIVE_INFINITY;
         while (this.options.stop?.aborted !== true) {
           const coupled = coupledTests(designed.value.tests, outcome.result.tests);
-          const failedEarlier = run.length === 0 ? [] : failedTests(earlier, outcome.result.tests);
+          const failedEarlier = failedTests(earlier, outcome.result.tests);
+          if (coupled.length + failedEarlier.length === 0 || repair === undefined) break;
           // A suite an API refused calls to, for their rate, fails tests whatever their data: no repair would make them pass.
           if (outcome.result.tests.some((test) => test.verdict === "failed" && rateLimited(test.reason))) {
-            const failing = coupled.length + failedEarlier.length;
-            if (failing > 0)
-              journal.record(
-                "execution",
-                "info",
-                `${failing === 1 ? "1 test" : `${failing} tests`} failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired. Raise the limit in the environment of the tests, or run fewer tests at once.`,
-              );
+            journal.record(
+              "execution",
+              "info",
+              `These tests failed in the suite, which an API answered 429, too many requests: their failures may come from the limit of rate of its calls rather than from data other tests change, and they are not repaired. Raise the limit in the environment of the tests, or run fewer tests at once: ${[...coupled, ...failedEarlier].map(({ path }) => path).join(", ")}.`,
+            );
             break;
           }
           const broken = failedEarlier.length === 0 ? [] : brokenTests(failedEarlier, await before());
@@ -513,7 +512,7 @@ export class Run {
               `${red.length} of the ${earlier.length} tests the repository already had fail without the tests of this run as well: this run did not break them, and does not repair them: ${red.map(({ path }) => path).join(", ")}.`,
             );
           const repairs = [...coupled, ...broken];
-          if (repairs.length === 0 || repair === undefined) break;
+          if (repairs.length === 0) break;
           if (repairs.length >= left) {
             journal.record(
               "execution",
