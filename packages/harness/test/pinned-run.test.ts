@@ -96,6 +96,8 @@ interface Script {
   readonly listExit?: number;
   readonly list?: string;
   readonly report?: Report;
+  /** The report of each run of the tests, by the arguments of the runner, in place of `report`. */
+  readonly reportOf?: (args: readonly string[]) => string;
   readonly runExit?: number;
   /** An address the checks made after the run find down. */
   readonly downAfterRun?: string;
@@ -140,7 +142,7 @@ class FakeRunner implements CommandRunner {
     if (report !== "none") {
       const target = command.env!["PLAYWRIGHT_JSON_OUTPUT_FILE"]!;
       mkdirSync(join(this.root, target, ".."), { recursive: true });
-      writeFileSync(join(this.root, target), "fixture" in report ? fixture(report.fixture) : report.text);
+      writeFileSync(join(this.root, target), this.script.reportOf?.(args) ?? ("fixture" in report ? fixture(report.fixture) : report.text));
     }
     return { exitCode: this.script.runExit ?? 1, stdout: "Running 5 tests using 1 worker\n", stderr: "" };
   }
@@ -277,16 +279,24 @@ describe("the progress of a run, written while its tests run", () => {
         location: { file: join(process.cwd(), "apps", "shop", `${title}.spec.ts`) },
         titlePath: () => ["", "shop", `apps/shop/${title}.spec.ts`, "Orders", title],
       });
-      reporter.onBegin({}, { allTests: () => [1, 2, 3, 4] });
+      // The count is that of the whole run, which the harness gives, whatever the pass runs.
+      process.env["OQAS_PROGRESS_TOTAL"] = "4";
+      reporter.onBegin({}, { allTests: () => [1, 2, 3] });
       reporter.onTestEnd(test("a"), { status: "passed", retry: 0 });
       reporter.onTestEnd(test("b", 1), { status: "failed", retry: 0 });
       reporter.onTestEnd(test("b", 1), { status: "passed", retry: 1 });
       reporter.onTestEnd(test("c", 1), { status: "timedOut", retry: 1 });
-      reporter.onTestEnd(test("d"), { status: "skipped", retry: 0 });
       assert.equal(reporter.printsToStdio(), false);
+      // A later pass adds its lines to those of the first.
+      process.env["OQAS_PROGRESS_GOES_ON"] = "1";
+      const later = new Progress();
+      later.onBegin({}, { allTests: () => [1] });
+      later.onTestEnd(test("d"), { status: "skipped", retry: 0 });
     } finally {
       if (before === undefined) delete process.env["OQAS_PROGRESS_FILE"];
       else process.env["OQAS_PROGRESS_FILE"] = before;
+      delete process.env["OQAS_PROGRESS_TOTAL"];
+      delete process.env["OQAS_PROGRESS_GOES_ON"];
     }
     assert.deepEqual(launchProgress(readFileSync(file, "utf8")), {
       total: 4,
@@ -297,6 +307,75 @@ describe("the progress of a run, written while its tests run", () => {
         { path: "apps/shop/d.spec.ts", title: "Orders › d", verdict: "skipped" },
       ],
     });
+  });
+});
+
+/** A report of the fixture with the suites of the files kept alone. */
+function withFiles(name: string, keep: (file: string) => boolean): string {
+  const report = JSON.parse(fixture(name)) as { suites: { file: string }[] };
+  return JSON.stringify({ ...report, suites: report.suites.filter((suite) => keep(suite.file)) });
+}
+
+/** The list of the fixture, where the test of the files kept writes data. */
+function listWriting(writes: (file: string) => boolean): string {
+  const list = JSON.parse(fixture("list.json")) as { suites: { file: string; specs: { tags: string[] }[] }[] };
+  return JSON.stringify({
+    ...list,
+    suites: list.suites.map((suite) => ({ ...suite, specs: suite.specs.map((spec) => ({ ...spec, tags: writes(suite.file) ? ["data-write"] : spec.tags })) })),
+  });
+}
+
+describe("the tests that write, run after those that read, one at a time", () => {
+  const browse = (file: string) => file.includes("browse-policies");
+
+  it("runs those that read side by side first, then those that write alone, each pass in its own folder, and reads one report of both", async () => {
+    const root = repository();
+    const engine = new FakeRunner(root, {
+      list: listWriting(browse),
+      reportOf: (args) => withFiles("run.json", (file) => browse(file) === args.includes("--grep=@data-write")),
+    });
+    const outcome = await runIn(root, engine);
+    const runs = engine.commands.filter((command) => command.command.includes("test") && !command.command.includes("--list"));
+    assert.deepEqual(
+      runs.map((command) => command.command.filter((arg) => /^--(grep|grep-invert|workers|output)=/.test(arg))),
+      [
+        ["--output=.oqas/runs/run-2026-11-13T12-00-00-000Z/test-results", "--grep-invert=@data-write"],
+        ["--output=.oqas/runs/run-2026-11-13T12-00-00-000Z/test-results-writes", "--grep=@data-write", "--workers=1"],
+      ],
+    );
+    assert.equal(outcome.result.tests.length, 5);
+    assert.ok(
+      outcome.result.tests.every((test) => test.verdict !== "not_run"),
+      JSON.stringify(outcome.result.tests),
+    );
+    const merged = JSON.parse(readFileSync(join(root, ".oqas/runs/run-2026-11-13T12-00-00-000Z/report.json"), "utf8")) as { suites: { file: string }[] };
+    assert.deepEqual(
+      merged.suites.map((suite) => browse(suite.file)),
+      [false, false, false, false, true],
+    );
+  });
+
+  it("runs in one pass, one at a time, when every test writes", async () => {
+    const root = repository();
+    const engine = new FakeRunner(root, { list: listWriting(() => true) });
+    await runIn(root, engine);
+    const runs = engine.commands.filter((command) => command.command.includes("test") && !command.command.includes("--list"));
+    assert.equal(runs.length, 1);
+    assert.ok(runs[0]!.command.includes("--workers=1") && runs[0]!.command.includes("--grep=@data-write"));
+    assert.equal(runs[0]!.env!["PLAYWRIGHT_JSON_OUTPUT_FILE"], ".oqas/runs/run-2026-11-13T12-00-00-000Z/report.json");
+  });
+
+  it("keeps what the runner printed, and verdicts without a report, when the report of a pass cannot be read", async () => {
+    for (const broken of ["{", "null"]) {
+      const root = repository();
+      const engine = new FakeRunner(root, {
+        list: listWriting(browse),
+        reportOf: (args) => (args.includes("--grep=@data-write") ? broken : fixture("run.json")),
+      });
+      const outcome = await runIn(root, engine);
+      assert.equal(outcome.result.runnerOutput, ".oqas/runs/run-2026-11-13T12-00-00-000Z/runner-output.txt");
+      assert.match(readFileSync(join(root, outcome.result.runnerOutput!), "utf8"), /Running 5 tests using 1 worker\n\n\nRunning 5 tests/);
+    }
   });
 });
 

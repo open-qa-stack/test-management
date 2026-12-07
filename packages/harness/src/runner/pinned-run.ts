@@ -15,7 +15,7 @@ import {
   type Verdict,
 } from "@open-qa-stack/domain";
 import { LocalRunner } from "./local-runner.ts";
-import { listedTests, reportedTests } from "./reporter-json.ts";
+import { listedTests, mergedReports, reportedTests } from "./reporter-json.ts";
 import { baseUrlVariable, ENVIRONMENT_VARIABLE } from "./test-repository-base.ts";
 
 /** Longest wait for an address to answer, in milliseconds, when none is given. */
@@ -33,6 +33,8 @@ Promise.all(urls.map((url) => fetch(url, { redirect: "manual", signal: AbortSign
  * The reporter of the progress of a run, which the runner loads beside its JSON reporter: it writes to the file the
  * variable `OQAS_PROGRESS_FILE` names how many tests run, then a line each test it finished, named by the path of its
  * file from the test repository, where the runner runs, and its title, with its verdict once its last attempt ended.
+ * A run in several passes gives the count of all of them in `OQAS_PROGRESS_TOTAL`, and its later passes, with
+ * `OQAS_PROGRESS_GOES_ON`, add their lines to those of the first.
  */
 const PROGRESS_REPORTER = `const { appendFileSync, writeFileSync } = require("node:fs");
 const { relative, sep } = require("node:path");
@@ -43,7 +45,10 @@ const verdictOf = (test, result) => {
   return result.retry >= test.retries ? "failed" : undefined;
 };
 module.exports = class Progress {
-  onBegin(config, suite) { writeFileSync(file, JSON.stringify({ total: suite.allTests().length }) + "\\n"); }
+  onBegin(config, suite) {
+    if (process.env.OQAS_PROGRESS_GOES_ON !== undefined) return;
+    writeFileSync(file, JSON.stringify({ total: Number(process.env.OQAS_PROGRESS_TOTAL) }) + "\\n");
+  }
   onTestEnd(test, result) {
     const verdict = verdictOf(test, result);
     if (verdict === undefined) return;
@@ -53,6 +58,23 @@ module.exports = class Progress {
   printsToStdio() { return false; }
 };
 `;
+
+/** The tag of a test that writes data. */
+const WRITE_TAG = "@data-write";
+
+/**
+ * The passes of a run: the tests that read first, side by side, then those that write, one at a time, so that no test
+ * reads data another changes meanwhile. A run of tests of one kind only, or of none, is one pass.
+ *
+ * @param listed - The tests the runner listed.
+ * @returns The arguments each pass gives the runner, and the suffix of its report and of its folder of results.
+ */
+function passesOf(listed: readonly ListedTest[]): { args: string[]; suffix: string }[] {
+  const writing = listed.filter((test) => test.writes === true).length;
+  if (writing === 0) return [{ args: [], suffix: "" }];
+  const writes = { args: [`--grep=${WRITE_TAG}`, "--workers=1"], suffix: writing === listed.length ? "" : "-writes" };
+  return writing === listed.length ? [writes] : [{ args: [`--grep-invert=${WRITE_TAG}`], suffix: "" }, writes];
+}
 
 /** What a run needs. */
 export interface PinnedRunOptions {
@@ -205,19 +227,33 @@ export class PinnedRun {
     if (silent.length > 0) return { addresses: before, tests: blocked(listed, silent) };
     const report = posix.join(runDir, "report.json");
     await mkdir(join(this.options.repositoryRoot, runDir), { recursive: true });
-    const output = posix.join(runDir, "test-results");
     const progress = await this.progress();
-    const ran = await this.step(["node_modules/.bin/playwright", "test", `--reporter=${progress.reporters}`, `--output=${output}`, ...options, ...files], {
-      PLAYWRIGHT_JSON_OUTPUT_FILE: report,
-      ...progress.env,
-    });
-    const reported = reportedTests(await readFile(join(this.options.repositoryRoot, report), "utf8").catch(() => ""));
+    const runs: { ran: CommandOutcome; json: string }[] = [];
+    for (const [at, pass] of passesOf(listed).entries()) {
+      // Each pass has its own report and its own folder of results: the runner empties its folder when it starts.
+      const passReport = posix.join(runDir, `report${pass.suffix}.json`);
+      const output = posix.join(runDir, `test-results${pass.suffix}`);
+      const ran = await this.step(
+        ["node_modules/.bin/playwright", "test", `--reporter=${progress.reporters}`, `--output=${output}`, ...pass.args, ...options, ...files],
+        {
+          PLAYWRIGHT_JSON_OUTPUT_FILE: passReport,
+          ...progress.env,
+          OQAS_PROGRESS_TOTAL: String(listed.length),
+          ...(at === 0 ? {} : { OQAS_PROGRESS_GOES_ON: "1" }),
+        },
+      );
+      runs.push({ ran, json: await readFile(join(this.options.repositoryRoot, passReport), "utf8").catch(() => "") });
+    }
+    const json = mergedReports(runs.map((pass) => pass.json));
+    if (runs.length > 1) await writeFile(join(this.options.repositoryRoot, report), json);
+    const exitCode = runs.map((pass) => pass.ran.exitCode).find((code) => code !== 0) ?? 0;
+    const reported = reportedTests(json);
     if (reported === undefined) {
       const runnerOutput = posix.join(runDir, "runner-output.txt");
-      await writeFile(join(this.options.repositoryRoot, runnerOutput), `${ran.stdout}\n${ran.stderr}`);
+      await writeFile(join(this.options.repositoryRoot, runnerOutput), runs.map(({ ran }) => `${ran.stdout}\n${ran.stderr}`).join("\n"));
       return {
         addresses: before,
-        runnerExitCode: ran.exitCode,
+        runnerExitCode: exitCode,
         runnerOutput,
         tests: testVerdicts({ listed, addresses: this.addresses(), unreachable: new Set() }),
       };
@@ -228,7 +264,7 @@ export class PinnedRun {
     const unreachable = new Set(after.filter((address) => !address.answers).map((address) => address.url));
     return {
       addresses: [...before, ...after],
-      runnerExitCode: ran.exitCode,
+      runnerExitCode: exitCode,
       report,
       reported,
       tests: testVerdicts({ listed, reported, addresses: this.addresses(), unreachable }),
