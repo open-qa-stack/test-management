@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import type { PlanReview, TestPlan, ToolDefinition } from "@open-qa-stack/domain";
 import { Journal } from "../src/common/journal.ts";
 import type { DuplicateJudge, JudgedDuplicate } from "../src/designer/duplicate-judge.ts";
+import { KnownRoutes } from "../src/designer/known-routes.ts";
 import { PlanProposal, type PlanRules, type SubmittedPlan, type SubmittedScenario, type SubmittedStep } from "../src/designer/plan-proposal.ts";
 import { ScreenWatch, type CheckedTarget, type NamedTarget, type TargetMatcher } from "../src/designer/screen-watch.ts";
 import { SourceWatch } from "../src/designer/source-watch.ts";
@@ -194,6 +195,19 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     lines: [onOrders(OPENED)],
     expects: [{ result: "The orders show", shows: ["Orders"], absent: [], elements: [HEADING] }],
   };
+
+  it("keep the scenarios of the plan accepted, with the calls of their steps, for the later sessions to do again", async () => {
+    const routes = new KnownRoutes();
+    const { proposal: made, screens } = await proposal({ routes });
+    assert.equal(routes.tool(screens.tools()), undefined);
+    assert.equal(await submit(made, plan("a")), `${accepted(1)}\nNext: answer with one sentence. Call no more tools.`);
+    const replay = routes.tool(screens.tools())!;
+    assert.ok(replay.description.endsWith("Scenarios known: a (1 step: The a scenario)."));
+    assert.deepEqual(await replay.execute({ scenario: "a" }), {
+      replayed: [{ step: 1, action: "Open the orders", actions: [2] }],
+      last: { url: "/orders", code: OPENED, action: 2, page: '- heading "Orders"\n- row "ORD-1057 Lena Brook"', truncated: false },
+    });
+  });
 
   it("keep the scenarios of each call, ask what is left, and close the plan once the agent adds nothing", async () => {
     const { proposal: made, journal } = await proposal({ review: slowReview(() => true) });
