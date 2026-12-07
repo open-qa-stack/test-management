@@ -200,10 +200,7 @@ describe("the entry of the agent", () => {
       `#/agent/sessions/${QUEUED.id}`,
       `#/agent/sessions/${SESSION_ID}`,
     ]);
-    assert.match(
-      html,
-      /<a class="btn sm danger" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »"><svg[^>]*>.*?<\/svg> Arrêter<\/a>/,
-    );
+    assert.match(html, /<a class="btn sm danger" href="[^"]+\?stop=ask" aria-label="Arrêter la session « Session en cours »">Arrêter<\/a>/);
     assert.equal(html.match(/agent-home-session-live/g)?.length, 1);
   });
 

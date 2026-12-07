@@ -410,3 +410,10 @@
 .agent-home-session-live > .oq-row {
   border-top: 0;
 }
+
+/* On a phone the light of its agent says the session runs: its state leaves the width to what was asked. */
+@media (max-width: 719.98px) {
+  .agent-home-session-live .oq-row-trailing {
+    display: none;
+  }
+}

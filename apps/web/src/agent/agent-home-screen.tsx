@@ -115,7 +115,7 @@ function SessionRow({ session }: { readonly session: Session }): ReactNode {
     <div className="agent-home-session-live">
       {row}
       <a className="btn sm danger" href={withStop({ path, query: {} })} aria-label={t("home.stopLabel", { request })}>
-        <Icon name="stop" /> {t("home.stop")}
+        {t("home.stop")}
       </a>
     </div>
   );
