@@ -476,6 +476,21 @@ describe("the sheet of a scenario", () => {
       ["Data: none.", "Cited: shop."],
     );
   });
+
+  it("tells a scenario that writes to make the values it invents unique to the run, and no other", () => {
+    const data = [
+      { value: "Veldane", from: "orders-db" },
+      { value: "ada@example.com", from: "made-up" },
+    ];
+    const sheetOf = (scenario: PlannedScenario) => scenarioSheet(new DesignCursor({ scenarios: [scenario] }, () => "x.spec.ts"), false).split("\n");
+    const told = sheetOf({ ...SEARCH, effect: "write", data });
+    assert.match(
+      told[3]!,
+      /^Made up: "ada@example\.com"\. The plan entered them already when it explored[^]*suffix of Date\.now\(\)[^]*enters or expects it\.$/,
+    );
+    assert.ok(!sheetOf({ ...SEARCH, data }).some((line) => line.startsWith("Made up:")));
+    assert.ok(!sheetOf({ ...SEARCH, effect: "write" }).some((line) => line.startsWith("Made up:")));
+  });
 });
 
 describe("the cursor of a design", () => {

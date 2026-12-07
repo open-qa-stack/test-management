@@ -7,6 +7,7 @@ import { blockSheet } from "./block-sheet.ts";
 import { JOURNEY_LEVELS } from "./journey-levels.ts";
 import type { DesignCursor } from "./design-cursor.ts";
 import { oneLine } from "./one-line.ts";
+import { MADE_UP } from "./plan-proposal.ts";
 import { relayAt, relayLines } from "./relay.ts";
 import { onTab } from "./tab-variable.ts";
 import { fixturesFor, PLAYWRIGHT_ALONE, type FixturesFile, type TestFixtures } from "./test-fixtures.ts";
@@ -152,6 +153,18 @@ function codeOf(step: PlannedStep): string[] {
 }
 
 /**
+ * What a scenario that writes is told of the values it invents: the plan entered them once already when it explored,
+ * and each run enters them again, so an application that keeps one unique refuses the very first run.
+ */
+function madeUpLine(scenario: PlannedScenario): string[] {
+  const invented = scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => JSON.stringify(entry.value));
+  if (scenario.effect !== "write" || invented.length === 0) return [];
+  return [
+    `Made up: ${invented.join(", ")}. The plan entered them already when it explored, and each run enters them again: one the application keeps unique, such as an email or a name, is refused as taken. Make such a value unique to the run, such as with a suffix of Date.now(), and use that same value wherever the test enters or expects it.`,
+  ];
+}
+
+/**
  * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
  * and the business rule, and why it leaves its data when it does —, its data, the elements of the
  * sources it cites, its file, the blocks it may import and the skeleton of its test, then the line that names the next call. A scenario that repairs a
@@ -184,6 +197,7 @@ export function scenarioSheet(
       : [`Operation: ${scenario.operation.method.toUpperCase()} ${scenario.operation.path}. Rule: ${oneLine(scenario.rule!)}.`]),
     ...(scenario.leaves === undefined ? [] : [`Leaves its data: ${oneLine(scenario.leaves)}.`]),
     `Data: ${data}.`,
+    ...madeUpLine(scenario),
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
     ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks, JOURNEY_LEVELS.has(scenario.level)),

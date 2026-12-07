@@ -247,7 +247,7 @@ The scenarios are opened one at a time, in the order of the plan; the agent neve
 
 Each scenario is written in a session of its own. Until its session begins, and once the scenario is closed, `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`: `the scenario of this session is closed. Answer with one sentence; call no more tools.`
 
-The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data, the elements of the sources it cites, its file, the blocks it may import, then the skeleton of its test, then the next call:
+The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data — for a scenario that writes, the values it invents, which the plan entered already when it explored, with the advice to make one the application keeps unique, such as an email, unique to the run —, the elements of the sources it cites, its file, the blocks it may import, then the skeleton of its test, then the next call:
 
 ```text
 Scenario 1 of 3: search-order-by-customer — Search an order by customer name (functional, nominal), application shop.
