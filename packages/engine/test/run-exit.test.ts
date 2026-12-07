@@ -217,22 +217,34 @@ describe("the tests the repository already had, after the new ones", () => {
     return root;
   };
 
-  it("are not repaired when they fail without the tests of the run as well", async () => {
-    const final = (file: string) => (file.endsWith("earlier.spec.ts") ? "unexpected" : "expected");
-    const run = await ran(chain(), { environment: "local", root: withEarlier, script: { final } });
+  const earlier = `${folder}/earlier.spec.ts`;
+  /** The status of the earlier test at each run of the tests, in order; the others pass. */
+  const runs = (...statuses: ("expected" | "unexpected")[]) => {
+    let calls = 0;
+    return (file: string) => (file.endsWith("earlier.spec.ts") ? (statuses[calls++] ?? statuses.at(-1)!) : "expected");
+  };
+  /** A configuration that spares the step of reference. */
+  const unreferenced = (url: string) =>
+    configText(url, {
+      design: { reviewPlan: false, reviewTests: false, reviewCode: false, levels: ["functional"], apiTests: false, visualTests: false, reference: false },
+    });
+
+  it("are run before the design, and one that did not pass then is not repaired", async () => {
+    const run = await ran(chain(), { environment: "local", root: withEarlier, script: { final: runs("unexpected") } });
+    assert.match(run.err, /\[reference\] The tests the repository has are run before the design, 1 of them: those that pass must pass after it\./);
+    assert.match(run.err, /\[reference\] 0 of the 1 tests the repository has pass before the design\./);
     assert.match(
       run.err,
-      /\[execution\] 1 of the 1 tests the repository already had fail without the tests of this run as well: this run did not break them, and does not repair them: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
+      /\[execution\] 1 of the 1 tests the repository already had did not pass before this run: it did not break them, and does not repair them: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
     );
-    // The suite, then the suite without the tests of the run.
+    assert.ok(stateOf(run.root).referenceReport !== undefined);
+    // The reference, then the suite: the suite without the tests of the run would tell nothing more.
     assert.equal(run.runner.finalRuns, 2);
   });
 
   it("are repaired when the tests of the run broke them, and the repairs stop once a round leaves as many failing", async () => {
-    // The earlier test fails after the new ones, passes without them, and fails again after its repair.
-    let calls = 0;
-    const final = (file: string) => (file.endsWith("earlier.spec.ts") ? (++calls === 2 ? "expected" : "unexpected") : "expected");
-    const earlier = `${folder}/earlier.spec.ts`;
+    // The earlier test passes before the design, fails after the new tests, passes without them, and fails again after its repair.
+    const final = runs("expected", "unexpected", "expected", "unexpected");
     const repairing = [{ body: toolCalls(MODEL, [submit("repair_tests", { paths: [earlier] }, "fix")]) }, ended, ended];
     const run = await ran([...chain().slice(0, -4), ...repairing, ...chain().slice(-4)], { environment: "local", root: withEarlier, script: { final } });
     assert.match(
@@ -244,8 +256,35 @@ describe("the tests the repository already had, after the new ones", () => {
       run.err,
       /\[execution\] The last repair left as many tests failing in the suite: the repairs stop, and these tests stay as they are: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
     );
-    // The suite, the suite without the tests of the run, and the suite after the repair.
+    // The reference, the suite, the suite without the tests of the run, and the suite after the repair.
+    assert.equal(run.runner.finalRuns, 4);
+  });
+
+  it("are told broken by the data of the design when they passed before it and fail even without its tests", async () => {
+    const run = await ran(chain(), { environment: "local", root: withEarlier, script: { final: runs("expected", "unexpected") } });
+    assert.match(
+      run.err,
+      /\[execution\] 1 of the 1 tests the repository already had passed before this run and fail even without its tests: the data its design changed broke them, which no repair of a test puts back\. Put their data back, or give the environment a command that resets them: apps\/shop\/tests\/orders\/listing\/earlier\.spec\.ts\./,
+    );
     assert.equal(run.runner.finalRuns, 3);
+  });
+
+  it("without the step of reference, are told what broke them by the last verdict the instance keeps of them", async () => {
+    const final = runs("unexpected");
+    const passedLast = async () => [{ path: earlier, title: "the test", verdict: "passed" as const, ranAt: "2026-11-12T12:00:00.000Z", environment: "local" }];
+    const known = await ran(chain(), { environment: "local", config: unreferenced, root: withEarlier, script: { final }, lastVerdicts: passedLast });
+    assert.ok(!known.err.includes("[reference]"), known.err);
+    assert.match(known.err, /passed before this run and fail even without its tests: the data its design changed broke them/);
+    // The suite, then the suite without the tests of the run.
+    assert.equal(known.runner.finalRuns, 2);
+    const unknown = await ran(chain(), {
+      environment: "local",
+      config: unreferenced,
+      root: withEarlier,
+      script: { final: runs("unexpected") },
+      lastVerdicts: () => Promise.reject(new Error("the store is closed")),
+    });
+    assert.match(unknown.err, /1 of the 1 tests the repository already had did not pass before this run: it did not break them/);
   });
 });
 

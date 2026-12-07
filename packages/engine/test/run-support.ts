@@ -1,6 +1,6 @@
 import type { ReceptionCatalog } from "@open-qa-stack/agents";
 import { scriptedServer, type ScriptedServer, KeptMemories } from "@open-qa-stack/testing";
-import type { Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
+import type { LastVerdict, Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
 import { Configuration, liveRuntime, Run, type RunOptions } from "../src/index.ts";
 import { MemoryJournal } from "./memory-journal.ts";
 import { MemoryRunStore } from "./memory-run-store.ts";
@@ -87,6 +87,7 @@ export async function ran(
     reception?: ReceptionCatalog;
     purpose?: "map";
     branch?: string;
+    lastVerdicts?: () => Promise<readonly LastVerdict[]>;
   } = {},
 ): Promise<Ran> {
   const server = await scriptedServer(replies);
@@ -110,6 +111,7 @@ export async function ran(
       ...(setup.reception === undefined ? {} : { reception: setup.reception }),
       ...(setup.purpose === undefined ? {} : { purpose: setup.purpose }),
       ...(setup.branch === undefined ? {} : { branch: setup.branch }),
+      ...(setup.lastVerdicts === undefined ? {} : { lastVerdicts: setup.lastVerdicts }),
       ...(setup.follow === undefined ? {} : { follow: setup.follow }),
       env: { SHOP_DB_URL: WITNESS },
       ...host.ports,

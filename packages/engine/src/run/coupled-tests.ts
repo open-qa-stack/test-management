@@ -1,5 +1,5 @@
 import { isApiTest, type DesignedTest } from "@open-qa-stack/agents";
-import type { TestVerdict } from "@open-qa-stack/domain";
+import type { LastVerdict, TestVerdict } from "@open-qa-stack/domain";
 
 /**
  * A test that failed when the whole suite ran, after tests that change the data: one the design wrote, which passed
@@ -51,20 +51,66 @@ export function failedTests(paths: readonly string[], verdicts: readonly TestVer
   });
 }
 
+/** The tests the repository already had that failed in the suite, by what broke them. */
+export interface EarlierFailures {
+  /** Those the tests of the run broke: they pass when the suite runs without them. They are repaired. */
+  readonly broken: readonly CoupledTest[];
+  /** Those that passed before the run and fail even without its tests: the data its design changed broke them. */
+  readonly byData: readonly CoupledTest[];
+  /** Those that did not pass before the run, or fail without its tests and nothing tells they passed before. */
+  readonly before: readonly CoupledTest[];
+}
+
 /**
- * The tests the repository already had that the tests of the run broke: they failed in the suite, and passed when it
- * ran without the tests of the run.
+ * Tells what broke each test the repository already had that failed in the suite.
+ *
+ * @remarks
+ * A test that did not pass before the run was not broken by it, and the suite is not run again for it. The others
+ * are run once more without the tests of the run: one that passes then was broken by them; one that fails then as well
+ * was broken by the data the design changed when it is known to have passed before, and is set with those that did not
+ * pass before otherwise.
  *
  * @param failed - The tests the repository already had that failed in the suite.
- * @param without - The verdicts of the suite run without the tests of the run.
- * @returns Them, marked as the repository's, in their order.
+ * @param passedBefore - Whether a test passed before the run, by its path: `undefined` when nothing tells.
+ * @param without - Runs the suite without the tests of the run, once, and gives its verdicts.
+ * @returns Them, by what broke them, each in their order.
  */
-export function brokenTests(failed: readonly CoupledTest[], without: readonly TestVerdict[]): CoupledTest[] {
-  return failed.flatMap((test) =>
-    without.some((verdict) => verdict.verdict === "passed" && isOf(verdict.id, test.path)) && failedTests([test.path], without).length === 0
-      ? [{ ...test, earlier: true as const }]
-      : [],
-  );
+export async function earlierFailures(
+  failed: readonly CoupledTest[],
+  passedBefore: (path: string) => boolean | undefined,
+  without: () => Promise<readonly TestVerdict[]>,
+): Promise<EarlierFailures> {
+  const known = failed.filter(({ path }) => passedBefore(path) !== false);
+  const verdicts = known.length === 0 ? [] : await without();
+  const passes = (path: string) => verdicts.some((verdict) => isOf(verdict.id, path)) && failedTests([path], verdicts).length === 0;
+  const broken = known.filter(({ path }) => passes(path)).map((test) => ({ ...test, earlier: true as const }));
+  const byData = known.filter(({ path }) => !passes(path) && passedBefore(path) === true);
+  return { broken, byData, before: failed.filter((test) => !broken.some(({ path }) => path === test.path) && !byData.includes(test)) };
+}
+
+/**
+ * The tests of these paths that passed in a run, each of its cases passed.
+ *
+ * @param paths - The paths of the tests, relative to the root of the test repository.
+ * @param verdicts - The verdicts of the run.
+ * @returns Their paths.
+ */
+export function passedTests(paths: readonly string[], verdicts: readonly TestVerdict[]): Set<string> {
+  return new Set(paths.filter((path) => verdicts.some((verdict) => isOf(verdict.id, path)) && failedTests([path], verdicts).length === 0));
+}
+
+/**
+ * Whether a test passed the last time the instance ran it against an environment, each of its cases: a flaky case
+ * passed on a retry.
+ *
+ * @param last - What came of each test the last time the instance ran it.
+ * @param path - The path of the test, relative to the root of the test repository.
+ * @param environment - The environment of the run.
+ * @returns `undefined` when the instance never ran it against that environment.
+ */
+export function passedLast(last: readonly LastVerdict[], path: string, environment: string): boolean | undefined {
+  const cases = last.filter((verdict) => verdict.path === path && (verdict.environment === undefined || verdict.environment === environment));
+  return cases.length === 0 ? undefined : cases.every(({ verdict }) => verdict !== "failed");
 }
 
 /**
