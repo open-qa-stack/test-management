@@ -346,6 +346,8 @@ export interface DesignSettings {
   passes?: "by-level" | "single";
   /** Whether the APIs of the applications that have one are tested, in a pass of their own after the screens of each level; `true` by default. */
   apiTests?: boolean;
+  /** Whether the tests the repository already has are run before the design, so that those that pass then must pass after it; `true` by default. */
+  reference?: boolean;
   /** Whether visual tests are designed, in a pass of their own after the other tests; `true` by default. */
   visualTests?: boolean;
   /** The share of the pixels of a screen that may differ from its reference, from 0 to 1; `0.01` by default. */

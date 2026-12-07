@@ -402,6 +402,11 @@ export const configSchema = {
           description:
             "Whether the APIs of the applications that have one in the environment are tested; true by default. After the tests of the screens of each level, an agent calls the APIs, and each test calls an API with the request fixture of Playwright and opens no browser: it verifies a business rule of one operation, by its nominal path, an alternative path or an error.",
         },
+        reference: {
+          type: "boolean",
+          description:
+            "Whether the tests the repository already has are run before the design, so that those that pass then are known and must pass after it; true by default. The run of the tests at its end repairs each of them the new tests broke. A design that writes in an environment without a command that resets its data may break them through the data its trials changed: the run says so.",
+        },
         visualTests: {
           type: "boolean",
           description:

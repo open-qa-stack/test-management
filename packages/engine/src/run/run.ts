@@ -29,6 +29,7 @@ import {
   type RunState,
   type Step,
   type TestVerdict,
+  type LastVerdict,
   type TraceLine,
   rateLimited,
   testFolders,
@@ -128,6 +129,8 @@ export interface RunOptions {
   readonly openInbox: (run: RunReference) => Inbox;
   /** Keeps the state of the run. */
   readonly store: RunStore;
+  /** What came of each test the last time the instance ran it, which tells whether a test the run did not run before passed then; none by default. */
+  readonly lastVerdicts?: () => Promise<readonly LastVerdict[]>;
   /** Opens the runtime of the agents on the model of the configuration. */
   readonly openRuntime: (config: ResolvedConfig) => Promise<OpenRuntime>;
   /** Runs the commands of the machine and of the tests; a `LocalRunner` in the test repository by default. */
@@ -369,11 +372,14 @@ export class Run {
       found = { knowledgeBase: this.inRepository(mapped.value.knowledgeBasePath!) };
       if (this.options.purpose === "map") return ExitCode.passed;
       const trials = new TrialRunner({ config, environment, repositoryRoot: this.options.repositoryRoot, runner, env: this.options.env });
+      // A run stopped during a trial may have ended before the trial put its test back: the run starts from the repository as it was.
+      const recovered = await trials.recover();
+      // The tests the repository has are run before the design, when the configuration asks for it: those that pass then must pass after it.
+      const reference = await this.reference(config, environment, runner, trials, unlessStopped, journal);
+      if (reference !== undefined) found = { ...found, referenceReport: reference.report };
       // Repairs the tests the suite found coupled to the data, as the design would, once it gave its tests.
       let repair: ((options: Partial<DesignerOptions>) => Promise<DesignOutcome>) | undefined;
       const designed = await unlessStopped("design", async () => {
-        // A run stopped during a trial may have ended before the trial put its test back: the design starts from the repository as it was.
-        const recovered = await trials.recover();
         if (recovered !== undefined)
           journal.record(
             "design",
@@ -594,6 +600,45 @@ export class Run {
     return (await existingTests(repositoryRoot, testFolders(repository)))
       .map(({ path }) => path)
       .filter((path) => !designed.includes(path) && !aside.has(path));
+  }
+
+  /**
+   * Runs the tests the repository has before the design, in a step of its own, when the configuration asks for it.
+   *
+   * @returns The tests that passed then, by their path, and the report of the runner; `undefined` when the step did not run, the
+   * configuration sparing it or the repository having no test.
+   */
+  private async reference(
+    config: ResolvedConfig,
+    environment: string,
+    runner: CommandRunner,
+    trials: TrialRunner,
+    step: <T>(name: Step, body: () => Promise<{ value: T; ok: boolean }>) => Promise<{ value: T; ok: boolean }>,
+    journal: RunJournal,
+  ): Promise<{ readonly passed: ReadonlySet<string>; readonly report?: string } | undefined> {
+    if (!config.design.reference) return undefined;
+    const tests = await this.earlierTests(config.repository, []);
+    if (tests.length === 0) return undefined;
+    const ran = await step("reference", async () => {
+      journal.record(
+        "reference",
+        "info",
+        `${tests.length === 1 ? "The test the repository has is" : `The ${tests.length} tests the repository has are`} run before the design: those that pass must pass after it.`,
+      );
+      const { result } = await new PinnedRun({
+        config,
+        environment,
+        repositoryRoot: this.options.repositoryRoot,
+        tests,
+        runner,
+        env: this.options.env,
+        preparation: trials.prepare(),
+      }).run();
+      const passed = new Set(tests.filter((path) => failedTests([path], result.tests).length === 0 && result.tests.some(({ id }) => isTestOf(id, path))));
+      journal.record("reference", "info", `${passed.size} of the ${tests.length} tests the repository has pass before the design.`);
+      return { value: { passed, ...(result.report === undefined ? {} : { report: result.report }) }, ok: true };
+    });
+    return ran.value;
   }
 
   /** A path of the test repository, relative to it and with forward slashes, as the state keeps it. */

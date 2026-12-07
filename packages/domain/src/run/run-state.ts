@@ -54,6 +54,8 @@ export interface RunState {
   readonly designState?: string;
   /** The step a limit of the autonomy stopped, and the limit, when one stopped the run. */
   readonly stoppedBy?: { readonly step: "cartography" | "design"; readonly limit: StopReason["limit"] };
+  /** The raw report of the runner for the tests the repository had, run before the design, relative to the test repository, when they ran then. */
+  readonly referenceReport?: string;
   /** The result of the run of the tests, relative to the test repository, when they ran. */
   readonly run?: string;
   /** The raw report of the runner, relative to the test repository, when the tests ran. */
