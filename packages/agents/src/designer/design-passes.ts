@@ -5,6 +5,9 @@ import { mergedOutcomes } from "./merged-outcomes.ts";
 /** The levels of the pyramid of tests, from its base to its top: the order the passes of a design are done in. */
 export const PYRAMID: readonly ScenarioLevel[] = ["smoke", "functional", "business", "cross-application", "end-to-end"];
 
+/** The levels a test of an API may be of: its scenario calls the API of its application alone, which no scenario across applications does. */
+const API_LEVELS: readonly ScenarioLevel[] = ["smoke", "functional", "business"];
+
 /** Runs one design: a plan, then the test of each of its scenarios. */
 export type DesignRun = (options: DesignerOptions) => Promise<DesignOutcome>;
 
@@ -13,7 +16,8 @@ export type DesignRun = (options: DesignerOptions) => Promise<DesignOutcome>;
  * to its top, a design of its own — an agent that plans that level alone, then the agent that writes each of
  * its tests — and the next one only once it is over. The visual tests, when the design makes some, are a last
  * pass of their own. Where an application has an API, each pass of the screens is followed by a pass of the APIs of the
- * same levels, whose agent calls them and opens no browser.
+ * same levels, whose agent calls them and opens no browser; the levels across applications have no pass of the APIs, a
+ * scenario of an API calling that of its application alone.
  *
  * @remarks
  * Each pass commits its tests before the next one starts, on a branch made from that of the pass before: the
@@ -64,15 +68,15 @@ export class DesignPasses {
     // their agent builds on every test the others gave.
     const screened: DesignerOptions[] =
       this.#passes === "single" || levels.length === 0 ? [{ ...rest, levels: asked }] : levels.map((level) => ({ ...rest, levels: [level] }));
-    // The APIs of a level are tested after its screens, in a pass of their own, which opens no browser.
-    const leveled = screened.flatMap((pass) =>
-      this.#api
-        ? [
-            { ...pass, apisApart: true },
-            { ...pass, api: true },
-          ]
-        : [pass],
-    );
+    // The APIs of a level are tested after its screens, in a pass of their own, which opens no browser; a level across
+    // applications has none, its scenarios being those of no API alone.
+    const leveled = screened.flatMap((pass) => {
+      if (!this.#api) return [pass];
+      // No level asked is every level, those of the APIs among them.
+      const levels = pass.levels!.filter((level) => API_LEVELS.includes(level));
+      const apis = pass.levels!.length === 0 ? [{ ...pass, api: true }] : levels.length === 0 ? [] : [{ ...pass, levels, api: true }];
+      return [{ ...pass, apisApart: true }, ...apis];
+    });
     const passes: DesignerOptions[] = [...leveled, ...(visual === true ? [{ ...rest, levels: ["functional" as const], visual: true }] : [])];
     if (passes.length < 2) return this.#design(this.#options);
     let merged: DesignOutcome = { ok: true, tests: [], journal: [] };

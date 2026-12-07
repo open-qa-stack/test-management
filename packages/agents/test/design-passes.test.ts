@@ -226,6 +226,31 @@ describe("the passes of a design", () => {
     ]);
   });
 
+  it("make no pass of the APIs for a level across applications, whose scenarios no API holds alone", async () => {
+    const asked: [readonly string[] | undefined, boolean | undefined][] = [];
+    const design = async (pass: DesignerOptions): Promise<DesignOutcome> => {
+      asked.push([pass.levels, pass.api]);
+      return { ok: true, tests: [test("any.spec.ts")], journal: [] };
+    };
+    await new DesignPasses(options({ levels: ["end-to-end", "business", "cross-application"] }), "by-level", false, design, true).run();
+    assert.deepEqual(asked, [
+      [["business"], undefined],
+      [["business"], true],
+      [["cross-application"], undefined],
+      [["end-to-end"], undefined],
+    ]);
+    // A single plan keeps, for its pass of the APIs, the levels an API may be of; every level when none is asked.
+    asked.length = 0;
+    await new DesignPasses(options({ levels: ["smoke", "end-to-end"] }), "single", false, design, true).run();
+    await new DesignPasses(options({}), "single", false, design, true).run();
+    assert.deepEqual(asked, [
+      [["smoke", "end-to-end"], undefined],
+      [["smoke"], true],
+      [[], undefined],
+      [[], true],
+    ]);
+  });
+
   it("are one design when one level is asked, and when the configuration asks for a single plan", async () => {
     const whole: DesignOutcome = { ok: true, tests: [], journal: [] };
     const run = async (changes: Partial<DesignerOptions>, passes: "by-level" | "single" = "by-level") => {

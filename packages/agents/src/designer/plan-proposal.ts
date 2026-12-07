@@ -904,8 +904,9 @@ export class PlanProposal {
     // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
     if (this.rules.api === true) return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => apiRefusals(scenario, this.rules.screens))];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
+    // A plan of a later round adds to the scenarios of the rounds before, which held the negative ones.
     const negative =
-      functional.length >= 2 && !functional.some((scenario) => scenario.case === "negative")
+      this.rules.later !== true && functional.length >= 2 && !functional.some((scenario) => scenario.case === "negative")
         ? [
             {
               code: "PLAN-NEGATIVE",

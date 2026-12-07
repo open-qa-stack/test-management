@@ -604,6 +604,22 @@ describe("the gates of a plan", () => {
     );
   });
 
+  it("ask no negative functional scenario of a plan of a later round, which adds to those of the rounds before", async () => {
+    const { proposal: made } = await proposal({ later: true });
+    const empty = { result: "Something shows", shows: [], absent: [] };
+    const submitted = {
+      scenarios: [
+        functional("a", { steps: [{ action: "Open the orders", expects: [empty] }] }),
+        functional("b", { steps: [{ action: "Open the orders", expects: [] }] }),
+      ],
+    };
+    const { error } = (await submit(made, submitted)) as { error: string };
+    assert.deepEqual(
+      error.split("\n").map((line) => line.split(":")[0]),
+      ["Refused (PLAN-EXPECT)", "Refused (PLAN-EXPECT)", "Nothing else was refused."],
+    );
+  });
+
   it("take what the page shows once an address is opened as the result of that action", async () => {
     const { proposal: made } = await proposal();
     // The only action is the address opened: a scenario that expects what the page then shows expects a result.
