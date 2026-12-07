@@ -57,15 +57,23 @@ describe("criterion 5 — each line of the mapping gives its verdict", () => {
     );
   });
 
-  it("failed: unexpected, with its first error line as reason, or without an error", () => {
+  it("failed: unexpected, with its first error line and what it looked at as reason, or without an error", () => {
     const failed = verdictOf(
-      reported("a", "unexpected", [{ status: "failed", errors: ["\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m).toBeVisible() failed\nLocator: …"] }]),
+      reported("a", "unexpected", [
+        {
+          status: "failed",
+          errors: ["\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m).toBeVisible() failed\nLocator: getByText('Main Street 1')\nExpected: visible"],
+        },
+      ]),
     );
-    assert.deepEqual([failed.verdict, failed.reason], ["failed", "Failed: expect(locator).toBeVisible() failed"]);
+    assert.deepEqual(
+      [failed.verdict, failed.reason],
+      ["failed", "Failed: expect(locator).toBeVisible() failed Locator: getByText('Main Street 1') Expected: visible"],
+    );
     assert.equal(verdictOf(reported("a", "unexpected", [{ status: "timedOut", errors: [] }])).reason, "Failed, without an error message.");
   });
 
-  it("failed: with what the test expected and got, the status an API answered, and the limit of rate a 429 tells", () => {
+  it("failed: with what the test looked at, expected and got, the status an API answered, and the limit of rate a 429 tells", () => {
     const compared = "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 404\n";
     assert.equal(
       verdictOf(reported("a", "unexpected", [{ status: "failed", errors: [compared] }])).reason,

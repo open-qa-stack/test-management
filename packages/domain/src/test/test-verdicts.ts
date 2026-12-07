@@ -94,16 +94,16 @@ function networkFailureOf(test: ReportedTest, addresses: readonly string[]): str
   return addresses.find((address) => messages.some((message) => names(message, originOf(address))));
 }
 
-/** The lines of an error message that say what a test expected and what it got: `Expected: 401`, `Received: 429`. */
-const COMPARED = /^(?:Expected|Received): .*/gm;
+/** The lines of an error message that say what a test looked at, what it expected and what it got: `Locator: getByText('…')`, `Expected: 401`, `Received: 429`. */
+const COMPARED = /^(?:Locator|Expected|Received): .*/gm;
 /** The status of an answer in the call log of a failed assertion on a response: `← 429`. */
 const ANSWERED = /^← (\d{3})\b/m;
 /** The status an API answers a client that made too many requests in a while. */
 const TOO_MANY_REQUESTS = "429";
 
 /**
- * Why a test failed: the first line of its first error, what it expected and got, the status an API answered, and the
- * limit of rate a 429 tells.
+ * Why a test failed: the first line of its first error, what it looked at, expected and got, the status an API
+ * answered, and the limit of rate a 429 tells.
  */
 function firstError(test: ReportedTest): string {
   const error = errorsOf(test)[0];
