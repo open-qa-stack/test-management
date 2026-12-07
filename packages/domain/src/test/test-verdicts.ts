@@ -94,11 +94,28 @@ function networkFailureOf(test: ReportedTest, addresses: readonly string[]): str
   return addresses.find((address) => messages.some((message) => names(message, originOf(address))));
 }
 
+/** The lines of an error message that say what a test looked at, what it expected and what it got: `Locator: getByText('…')`, `Expected: 401`, `Received: 429`. */
+const COMPARED = /^(?:Locator|Expected|Received): .*/gm;
+/** The status of an answer in the call log of a failed assertion on a response: `← 429`. */
+const ANSWERED = /^← (\d{3})\b/m;
+/** The status an API answers a client that made too many requests in a while. */
+const TOO_MANY_REQUESTS = "429";
+
+/**
+ * Why a test failed: the first line of its first error, what it looked at, expected and got, the status an API
+ * answered, and the limit of rate a 429 tells.
+ */
 function firstError(test: ReportedTest): string {
   const error = errorsOf(test)[0];
   const relay = failedRelayOf(test);
   const failed = relay === undefined ? "Failed" : `The relay from ${relay.from} to ${relay.to} did not hold`;
-  return error === undefined ? `${failed}, without an error message.` : `${failed}: ${error.split("\n")[0]}`;
+  if (error === undefined) return `${failed}, without an error message.`;
+  const answered = ANSWERED.exec(error)?.[1];
+  const details = [...(error.match(COMPARED) ?? []), ...(answered === undefined ? [] : [`Answered: ${answered}`])];
+  const limited = details.some((detail) => detail.endsWith(` ${TOO_MANY_REQUESTS}`))
+    ? " The API answered 429, too many requests: it limits the rate of its calls, which the suite exceeded."
+    : "";
+  return `${failed}: ${[error.split("\n")[0], ...details].join(" ")}${limited}`;
 }
 
 /** The relay whose step a test failed in, at its last attempt that failed in a step. */

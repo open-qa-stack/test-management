@@ -376,7 +376,7 @@ Its sheet names the operation and the business rule, and why the scenario leaves
 test("Create a customer", { tag: ["@level-functional", "@kind-api", "@case-nominal", "@data-write"] }, async ({ request }, testInfo) => {
   const { body1 } = await test.step("1. Create the customer", async () => {
     const response1 = await request.post("customers", { data: { name: "Oqas Ada" } });
-    const body1 = await response1.json();
+    const body1 = await response1.json().catch(() => undefined);
     await testInfo.attach("1", { body: JSON.stringify({ method: "POST", url: response1.url(), status: response1.status(), body: body1 }), contentType: "application/json" });
     // Expect 1.1: The customer is created active.
     expect(response1.status()).toBe(201);

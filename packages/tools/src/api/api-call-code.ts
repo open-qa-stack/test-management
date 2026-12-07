@@ -54,6 +54,9 @@ function valueCode(value: unknown, variable: CredentialVariable): string {
  * gave one, so that a later call or assertion reads its values.
  *
  * @remarks
+ * An answer without a body, as a refusal for too many requests may be, reads as `undefined` rather than throwing: the
+ * assertion of its status then tells the status the API answered.
+ *
  * Its path is written without its leading slash: Playwright resolves it against the address of the API, given as
  * `baseURL` with a trailing slash, and keeps the path of that address, such as `/api/`, which a leading slash would drop.
  *
@@ -70,5 +73,5 @@ export function apiCallCode(call: ApiCall, action: number, json: boolean, variab
     ...(call.body === undefined ? [] : [`data: ${valueCode(call.body, variable)}`]),
   ];
   const sent = `await request.${call.method.toLowerCase()}(${stringCode(call.path.replace(/^\/+/, ""), variable)}${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`;
-  return [`const response${action} = ${sent}`, ...(json ? [`const body${action} = await response${action}.json();`] : [])].join("\n");
+  return [`const response${action} = ${sent}`, ...(json ? [`const body${action} = await response${action}.json().catch(() => undefined);`] : [])].join("\n");
 }
