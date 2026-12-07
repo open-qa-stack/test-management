@@ -325,6 +325,30 @@ describe("the thread of a session", () => {
     assert.doesNotMatch(thread(liveWith([pass("09:00:00", "plan")], RUNNING), undefined, { onSkip: () => {} }), /Passer/);
   });
 
+  it("asks the skip of the step its row names when the person presses its button, and folds nothing", () => {
+    const running = liveWith([{ kind: "pass", at: "09:00:00", phase: "reference", title: "Tests existants", summary: "" }], RUNNING);
+    const asked: string[] = [];
+    const prevented: boolean[] = [];
+    const [button] = elementsOf(
+      createElement(Thread, {
+        path: PATH,
+        frame: running.frame,
+        lookIndex: undefined,
+        view: EVERYTHING,
+        stage: running.script.stage,
+        ending: "live",
+        sources: 0,
+        unfolded: [],
+        onUnfold: NO_CONTROLS.unfold,
+        onSkip: (step) => asked.push(step),
+      }),
+      "button",
+    ).filter((props) => String(props["aria-label"]).startsWith("Passer"));
+    (button!["onClick"] as (event: { preventDefault: () => void }) => void)({ preventDefault: () => prevented.push(true) });
+    assert.deepEqual(asked, ["reference"]);
+    assert.deepEqual(prevented, [true]);
+  });
+
   it("shows what the person asked as their own bubble, said to be theirs to who cannot see it, and when", () => {
     assert.match(
       thread(),
