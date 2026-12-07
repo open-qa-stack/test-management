@@ -121,7 +121,7 @@ describe("the tool that calls the API of an application", () => {
       action: 1,
       status: 200,
       body: { items: [{ id: 7, name: "Ada" }] },
-      code: 'const response1 = await request.get("customers", { params: { q: "Ada" }, headers: { "x-user": `${process.env.SHOP_USER!}` } });\nconst body1 = await response1.json();',
+      code: 'const response1 = await request.get("customers", { params: { q: "Ada" }, headers: { "x-user": `${process.env.SHOP_USER!}` } });\nconst body1 = await response1.json().catch(() => undefined);',
     });
     // A value of an earlier answer is read from it, in the call and in its code; an answer that is no JSON is no body to read.
     const pinged = await call({ method: "GET", path: "/customers/{{1.items.0.id}}/ping" });
@@ -173,7 +173,7 @@ describe("the tool that calls the API of an application", () => {
     assert.equal(made["location"], "/customers/c1");
     assert.equal(
       made["code"],
-      'const response1 = await request.post("customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}`, tags: ["x", 1, true, null], "first-name": "Ada" } });\nconst body1 = await response1.json();',
+      'const response1 = await request.post("customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}`, tags: ["x", 1, true, null], "first-name": "Ada" } });\nconst body1 = await response1.json().catch(() => undefined);',
     );
     assert.match(String((await call({ method: "DELETE", path: "/customers" })).error), /^Nothing was sent: \/customers is no record this session created/);
     assert.equal((await call({ method: "DELETE", path: "/customers/{{1.customerId}}" }))["status"], 204);

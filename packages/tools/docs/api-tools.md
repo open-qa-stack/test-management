@@ -15,8 +15,10 @@ The agent gives the `method` — `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH
 
 ```ts
 const response3 = await request.post("customers", { data: { name: "Oqas Ada", password: `${process.env.SHOP_PASSWORD!}` } });
-const body3 = await response3.json();
+const body3 = await response3.json().catch(() => undefined);
 ```
+
+An answer without a body, as a refusal for too many requests may be, reads as `undefined`: the assertion of the status that follows tells the status the API answered, not an error of JSON.
 
 The path of the code has no leading slash: the test project gives the address of the API as `baseURL`, ending with a slash, and Playwright keeps its path, such as `/api/`, which a leading slash would drop.
 
