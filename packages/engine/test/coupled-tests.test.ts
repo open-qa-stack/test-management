@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { DesignedTest } from "@open-qa-stack/agents";
-import { coupledBrief, coupledKinds, coupledTests } from "../src/run/coupled-tests.ts";
+import { brokenTests, coupledBrief, coupledKinds, coupledTests } from "../src/run/coupled-tests.ts";
 
 /** A test of a design, with the verdict of its last run while it was written. */
 const designed = (path: string, verdict: DesignedTest["verdict"]): DesignedTest => ({ path, scenario: path, verdict, classes: [], runs: [] });
@@ -47,5 +47,36 @@ describe("the tests coupled to the data", () => {
   it("match a test named by its file alone", () => {
     const verdicts = [{ id: "chromium › list.spec.ts:1 › lists", verdict: "failed" as const, reason: "r" }];
     assert.deepEqual(coupledTests([designed("list.spec.ts", "passed")], verdicts), [{ path: "list.spec.ts", reason: "r" }]);
+  });
+
+  it("of the repository are those the tests of the run broke: they passed when the suite ran without them", () => {
+    const failed = [
+      { path: "apps/shop/tests/orders/list.spec.ts", reason: "Expected 1 row." },
+      { path: "apps/shop/tests/orders/read.spec.ts", reason: "Not found." },
+      { path: "apps/shop/tests/orders/both.spec.ts", reason: "Half." },
+    ];
+    const without = [
+      { id: "chromium › orders/list.spec.ts:3 › lists", verdict: "passed" as const, reason: "" },
+      { id: "chromium › orders/read.spec.ts:3 › reads", verdict: "failed" as const, reason: "Not found." },
+      { id: "chromium › orders/both.spec.ts:3 › one", verdict: "passed" as const, reason: "" },
+      { id: "chromium › orders/both.spec.ts:9 › other", verdict: "failed" as const, reason: "Half." },
+    ];
+    assert.deepEqual(brokenTests(failed, without), [{ path: "apps/shop/tests/orders/list.spec.ts", reason: "Expected 1 row.", earlier: true }]);
+  });
+
+  it("of the repository are asked for repair apart, and a screen compared is told to mask only what changes", () => {
+    assert.equal(
+      coupledBrief([
+        { path: "a.spec.ts", reason: "x" },
+        { path: "b.spec.ts", reason: "Error: expect(page).toHaveScreenshot(expected) failed", earlier: true },
+      ]),
+      "Repair the tests a.spec.ts: each passed alone when it was written, and failed when the whole suite ran, after the tests that change the data. " +
+        "Repair the tests b.spec.ts, which the repository had: each passed when the suite ran without the tests this design added, and failed after them, which change data it relies on. Repair whichever test is at fault: the new one, with data of its own or a last step that puts back what it changed, or the earlier one, with data of its own. " +
+        "A test that compares a screen masks only the values that change, each by its element, never a whole table or page, and never raises the tolerance; when other tests add rows to what it shows, it gets data of its own instead.",
+    );
+    assert.match(
+      coupledBrief([{ path: "c.spec.ts", reason: "r", earlier: true }]),
+      /^Repair the tests c\.spec\.ts, which the repository had: .* with data of its own\.$/,
+    );
   });
 });
