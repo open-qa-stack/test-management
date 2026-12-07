@@ -65,6 +65,19 @@ describe("criterion 5 — each line of the mapping gives its verdict", () => {
     assert.equal(verdictOf(reported("a", "unexpected", [{ status: "timedOut", errors: [] }])).reason, "Failed, without an error message.");
   });
 
+  it("failed: with what the test expected and got, the status an API answered, and the limit of rate a 429 tells", () => {
+    const compared = "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 404\n";
+    assert.equal(
+      verdictOf(reported("a", "unexpected", [{ status: "failed", errors: [compared] }])).reason,
+      "Failed: Error: expect(received).toBe(expected) // Object.is equality Expected: 200 Received: 404",
+    );
+    const limited = "Error: expect(response).toBeOK() failed\n\nCall log:\n→ POST http://localhost:8080/auth\n← 429 \n  x-ratelimit-limit: 60";
+    assert.equal(
+      verdictOf(reported("a", "unexpected", [{ status: "failed", errors: [limited] }])).reason,
+      "Failed: Error: expect(response).toBeOK() failed Answered: 429 The API answered 429, too many requests: it limits the rate of its calls, which the suite exceeded.",
+    );
+  });
+
   it("failed: in the step that checks a relay, which the reason names, at the last attempt that failed in a step", () => {
     const relay = "2. Answer the quote › Relay from customer-self-service to policy-management";
     const timedOut = "expect.poll: Timeout 5000ms exceeded while waiting on the predicate";
