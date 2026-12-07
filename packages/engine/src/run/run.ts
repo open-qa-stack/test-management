@@ -64,7 +64,7 @@ import { TeamRuntime } from "../runtime/team-runtime.ts";
 import { exitCodeOf } from "./exit-code.ts";
 import { missingPrerequisites } from "./prerequisites.ts";
 import { RunJournal } from "./run-journal.ts";
-import { coupledBrief, coupledTests } from "./coupled-tests.ts";
+import { coupledBrief, coupledKinds, coupledTests } from "./coupled-tests.ts";
 import { runnableTests } from "./runnable-tests.ts";
 import { writeStoredDocuments } from "./stored-documents.ts";
 
@@ -487,13 +487,17 @@ export class Run {
             "info",
             `${coupled.length} of the ${run.length} tests designed passed alone and failed in the suite, depending on data other tests change: they are repaired, then the suite runs again: ${coupled.map(({ path }) => path).join(", ")}.`,
           );
-          const repaired = await repair({
-            brief: coupledBrief(coupled),
-            suiteFailures: new Map(coupled.map(({ path, reason }) => [path, reason])),
-            // A design that gave a test that passed committed it on its branch: the repair goes on with it.
-            continuedBranch: branch!,
-          });
-          this.relay(journal, "execution", repaired.journal);
+          // A design reads the tests of its kind alone: those of the APIs are repaired by a design of the APIs, the others by one of the screens.
+          for (const { api, tests: kind } of coupledKinds(coupled, config.repository)) {
+            const repaired = await repair({
+              brief: coupledBrief(kind),
+              suiteFailures: new Map(kind.map(({ path, reason }) => [path, reason])),
+              // A design that gave a test that passed committed it on its branch: the repair goes on with it.
+              continuedBranch: branch!,
+              api,
+            });
+            this.relay(journal, "execution", repaired.journal);
+          }
           outcome = await suite();
           const still = coupledTests(designed.value.tests, outcome.result.tests).length;
           journal.record("execution", "info", `${coupled.length - still} of the ${coupled.length} tests repaired pass in the suite now.`);

@@ -75,6 +75,9 @@ describe("the agent that reviews a test against its scenario", () => {
     let request = "";
     const reviewer = new CoherenceReviewer(async (task) => {
       request = task.request;
+      // The list may be left out: a model that found nothing often sends no argument at all.
+      assert.equal((task.tools[0]!.parameters as { required?: string[] }).required, undefined);
+      await task.tools[0]!.execute({});
       await task.tools[0]!.execute({ findings: "none" });
       return END;
     });

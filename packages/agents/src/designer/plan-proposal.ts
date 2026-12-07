@@ -450,7 +450,12 @@ export class PlanProposal {
                   items: {
                     type: "object",
                     properties: {
-                      value: { type: "string", minLength: 1, description: "A value the test enters, copied exactly as the tool showed it." },
+                      value: {
+                        type: "string",
+                        minLength: 1,
+                        description:
+                          "A value the test enters, copied exactly as the tool showed it; never the name of a test account nor its credentials, which the test reads by the reference of the account.",
+                      },
                       from: {
                         type: "string",
                         enum: [...this.rules.sources, MADE_UP],

@@ -1,4 +1,4 @@
-import type { DesignedTest } from "@open-qa-stack/agents";
+import { isApiTest, type DesignedTest } from "@open-qa-stack/agents";
 import type { TestVerdict } from "@open-qa-stack/domain";
 
 /** A test that passed alone when it was written, and failed when the whole suite ran. */
@@ -38,6 +38,27 @@ export function coupledTests(designed: readonly DesignedTest[], verdicts: readon
  */
 export function coupledBrief(coupled: readonly CoupledTest[]): string {
   return `Repair the tests ${coupled.map(({ path }) => path).join(", ")}: each passed alone when it was written, and failed when the whole suite ran, after the tests that change the data.`;
+}
+
+/** The coupled tests one design repairs: those of the APIs, or those of the screens. */
+export interface CoupledKind {
+  /** Whether they are tests of the APIs, which a design of the APIs alone reads. */
+  readonly api: boolean;
+  readonly tests: readonly CoupledTest[];
+}
+
+/**
+ * The coupled tests, by the design that repairs them: a design reads the tests of its kind alone.
+ *
+ * @param coupled - The tests to repair.
+ * @param repository - Folder of the applications, relative to the root, and that of the tests inside each.
+ * @returns Those of the screens, then those of the APIs; a kind without any is left out.
+ */
+export function coupledKinds(coupled: readonly CoupledTest[], repository: { readonly appsDir: string; readonly testsDir: string }): CoupledKind[] {
+  return [false, true].flatMap((api) => {
+    const tests = coupled.filter(({ path }) => isApiTest(path, repository) === api);
+    return tests.length === 0 ? [] : [{ api, tests }];
+  });
 }
 
 /** Whether the verdict of this identifier is that of the test at this path. */

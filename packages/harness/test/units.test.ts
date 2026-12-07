@@ -163,6 +163,36 @@ describe("guarded tools", () => {
     assert.deepEqual(await run({}, "c"), { error: "plain text" });
     assert.deepEqual(events, [{ type: "tool-error", callId: "c", tool: "t", reason: "failed", message: "plain text" }]);
   });
+
+  it("reads back a list or an object the model wrote as text, and leaves any other value to the schema", async () => {
+    const given: unknown[] = [];
+    const parameters = {
+      type: "object",
+      properties: { items: { type: "array" }, options: { type: "object" }, name: { type: "string" } },
+      additionalProperties: false,
+    };
+    const run = guardTool(
+      { name: "t", description: "d", parameters, execute: (args) => Promise.resolve(given.push(args)) },
+      () => undefined,
+      new SessionImages(false),
+    );
+    await run({ items: '[{"a":1}]', options: '{"b":2}', name: "[1]" }, "c");
+    assert.deepEqual(given, [{ items: [{ a: 1 }], options: { b: 2 }, name: "[1]" }]);
+    assert.match(((await run({ items: "not json" }, "c")) as { error: string }).error, /items must be array/);
+    assert.match(((await run({ items: '{"a":1}' }, "c")) as { error: string }).error, /items must be array/);
+    assert.match(((await run({ other: "[1]" }, "c")) as { error: string }).error, /other/);
+    await run("plain", "c");
+    await run(null, "c");
+    // A schema that says nothing of a property leaves its text as it is.
+    const kept: unknown[] = [];
+    const bare = guardTool(
+      { name: "b", description: "d", parameters: { type: "object" }, execute: (args) => Promise.resolve(kept.push(args)) },
+      () => undefined,
+      new SessionImages(false),
+    );
+    await bare({ items: "[1]" }, "c");
+    assert.deepEqual(kept, [{ items: "[1]" }]);
+  });
 });
 
 describe("tool-calling check", () => {
