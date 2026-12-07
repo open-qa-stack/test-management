@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { DesignedTest } from "@open-qa-stack/agents";
-import { coupledBrief, coupledTests } from "../src/run/coupled-tests.ts";
+import { coupledBrief, coupledKinds, coupledTests } from "../src/run/coupled-tests.ts";
 
 /** A test of a design, with the verdict of its last run while it was written. */
 const designed = (path: string, verdict: DesignedTest["verdict"]): DesignedTest => ({ path, scenario: path, verdict, classes: [], runs: [] });
@@ -31,6 +31,17 @@ describe("the tests coupled to the data", () => {
       ]),
       "Repair the tests a.spec.ts, b.spec.ts: each passed alone when it was written, and failed when the whole suite ran, after the tests that change the data.",
     );
+  });
+
+  it("are repaired by a design of their kind: those of the screens, then those of the APIs", () => {
+    const repository = { appsDir: "apps", testsDir: "tests" };
+    const screen = { path: "apps/shop/tests/orders/list.spec.ts", reason: "x" };
+    const api = { path: "apps/shop/tests/api/orders/read.spec.ts", reason: "y" };
+    assert.deepEqual(coupledKinds([api, screen], repository), [
+      { api: false, tests: [screen] },
+      { api: true, tests: [api] },
+    ]);
+    assert.deepEqual(coupledKinds([api], repository), [{ api: true, tests: [api] }]);
   });
 
   it("match a test named by its file alone", () => {
