@@ -292,7 +292,20 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
       return [...status, ...values];
     });
   });
-  if (refusals.length > 0) return refusals;
+  // A negative scenario keeps its rule by the error the API answers: its body may hold nothing stable, such as a date and a trace.
+  const values = scenario.case === "negative" || scenario.steps.some((step) => step.expects.some((expect) => expect.values!.length > 0));
+  const said = (scenario.rule ?? "").trim() !== "";
+  const rule =
+    said && values
+      ? []
+      : [
+          {
+            code: "API-RULE",
+            message: `scenario ${id} ${said ? "expects no value of a body" : "names no business rule"}: a test of an API verifies what the operation does for the business, not only that it answers. Say in rule what it keeps, such as "a quote request starts in the state REQUESTED", and expect the values of the bodies that show it.`,
+          },
+        ];
+  // A step whose calls are unknown leaves nothing to judge in what the scenario calls: its operation, its case and what it does to the data.
+  if (refusals.some((refusal) => refusal.code === "API-CALLS")) return [...refusals, ...rule];
   const operation = scenario.operation!;
   const answers = calls.map((done) => done.answer!);
   const named = answers.some((answer) => onOperation(answer, operation))
@@ -316,17 +329,5 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
               : `scenario ${id} is ${scenario.case}, and its last call answered ${last.status}, an error: give it the case negative, or end it on a call the API carries out.`,
           },
         ];
-  // A negative scenario keeps its rule by the error the API answers: its body may hold nothing stable, such as a date and a trace.
-  const values = negative || scenario.steps.some((step) => step.expects.some((expect) => expect.values!.length > 0));
-  const said = (scenario.rule ?? "").trim() !== "";
-  const rule =
-    said && values
-      ? []
-      : [
-          {
-            code: "API-RULE",
-            message: `scenario ${id} ${said ? "expects no value of a body" : "names no business rule"}: a test of an API verifies what the operation does for the business, not only that it answers. Say in rule what it keeps, such as "a quote request starts in the state REQUESTED", and expect the values of the bodies that show it.`,
-          },
-        ];
-  return [...named, ...belied, ...rule, ...dataRefusals(scenario, calls)];
+  return [...refusals, ...named, ...belied, ...rule, ...dataRefusals(scenario, calls)];
 }

@@ -149,6 +149,11 @@ interface LocatedText {
   readonly element: ShownElement;
 }
 
+/** One reason a gate refuses a plan, with the scenarios it names by their id: none when it judges the plan as a whole. */
+interface PlanRefusal extends Refusal {
+  readonly scenarios: readonly string[];
+}
+
 /** What the harness asked the agent, once, about an element several elements share the locator of. */
 interface Question extends LocatedText {
   /** Its number, which the agent accepts it by. */
@@ -251,7 +256,11 @@ export interface PlanRules {
  * the plan accepted. The gates number the expects as the agent wrote them,
  * and pass over one left without a text, which the plan kept goes without. From
  * the third refusal of one reason, the agent is told only what the gate would accept, and the sixth plan the
- * gates refuse stops the design. A plan that keeps these rules is inscribed: the harness writes in each step
+ * gates refuse stops the design. A refused call keeps the scenarios no refusal names, as a call the gates let through
+ * does: the agent is told which the plan holds, and sends again only what it corrects or adds, a scenario that bears
+ * the id of one kept replacing it. The gates that judge the plan as a whole read the scenarios it holds with those of
+ * the call. A scenario of a refused call the harness has yet to ask about is not kept before it is asked, and is named
+ * as one to send again. A plan that keeps these rules is inscribed: the harness writes in each step
  * the lines of code of the actions it cites, and in each expect the element the screens showed each of its
  * texts in, when they showed it in one; the agent writes neither. Before that, the agent is asked once, in a
  * result that is no refusal, about each element several share the locator of: a proposal, when the harness
@@ -271,6 +280,8 @@ export class PlanProposal {
   private lastCodes: readonly string[] = [];
   private readonly streak = new RefusalStreak();
   private refusedPlans = 0;
+  /** Whether the gates refused the last call, which left scenarios to correct. */
+  private refusedLast = false;
   /** The call being checked, by its scenarios and the number of browser actions done before it. */
   private call = "";
   /** The last call refused, as `call` gives it. */
@@ -375,11 +386,15 @@ export class PlanProposal {
    * @returns The reminder; `undefined` once a plan is accepted or refused by the review.
    */
   public reminder(): string | undefined {
-    // An agent that stops once it was asked for more scenarios has none to add.
-    if (this.plan !== undefined || this.refusal !== undefined || this.drafted) return undefined;
+    if (this.plan !== undefined || this.refusal !== undefined) return undefined;
+    // An agent that stops once it was asked for more scenarios has none to add; one whose last call was refused may have some to correct.
+    if (this.drafted && !this.refusedLast) return undefined;
     this.journal.record("info", "The agent stopped without an accepted plan; it was reminded to submit one.");
     const state = this.lastCodes.length === 0 ? "No plan is accepted yet." : `The plan was last refused for: ${this.lastCodes.join(", ")}.`;
-    return `You stopped before the end. ${state}\n${PLAN_NEXT}`;
+    const next = this.drafted
+      ? `Next: correct what was refused and call ${PLAN_TOOL} with those scenarios alone, or call ${PLAN_TOOL} with "scenarios": [] to close the plan with those it holds.`
+      : PLAN_NEXT;
+    return `You stopped before the end. ${state}\n${next}`;
   }
 
   /**
@@ -577,15 +592,27 @@ export class PlanProposal {
     if (submitted.scenarios.length === 0 && awaited.length > 0) return this.masked(this.askAwaited(awaited));
     const done = this.rules.applications.flatMap((application) => this.rules.screens.actions(application)).length;
     this.call = `${JSON.stringify(submitted.scenarios)}#${done}`;
+    for (const number of submitted.accepts ?? []) this.accepts.add(number);
     const whole = { ...submitted, scenarios: this.draft.with(submitted.scenarios) };
     const count = this.countErrors(whole.scenarios.length, (submitted.uncovered ?? []).length > 0);
     if (count.length > 0) return this.refuse(count);
     const { plan: checked, emptied } = this.withoutEchoes(whole);
-    const refusals = this.errors(checked, emptied, submitted.scenarios);
-    if (refusals.length > 0) return this.refuse(refusals);
-    const changed = await this.staleErrors(submitted.scenarios);
-    if (changed.length > 0) return this.refuse(changed);
+    const gated = this.errors(checked, emptied, submitted.scenarios);
     const kept = withoutEmptied(checked, emptied);
+    // The scenarios of the call as the gates read them: those the plan held before are judged with them, and were kept already.
+    const sent = new Set(submitted.scenarios.map((scenario) => scenario.id));
+    const read = kept.scenarios.filter((scenario) => sent.has(scenario.id));
+    const refusals = [
+      ...gated,
+      ...(await this.staleErrors(unnamed(submitted.scenarios, gated))),
+      // What the reviewer of the plan judged at an earlier call is refused with the rest, not once the rest is corrected.
+      ...this.stateErrors(read.flatMap((scenario) => stateBoundResults(scenario, this.rules.screens))),
+    ];
+    if (refusals.length > 0) {
+      // What the call says no test can do stands with the scenarios kept of it, unless a declared value was found in the plan.
+      if (!refusals.some((refusal) => refusal.code === "PLAN-SECRET")) this.leave(submitted.uncovered);
+      return this.refuse(refusals, submitted.scenarios, read);
+    }
     // Several elements share the locator of an expected text: the agent is asked about each, once.
     const open = kept.scenarios.flatMap((scenario) => this.located(scenario)).filter((located) => located.element.count > 1 && !this.asked.has(keyOf(located)));
     if (open.length > 0) return this.masked(this.ask(open, submitted.scenarios));
@@ -593,13 +620,13 @@ export class PlanProposal {
     const unwarned = bound.filter((result) => !this.stateWarned.has(result.key));
     if (unwarned.length > 0) return this.masked(this.warnState(unwarned, submitted.scenarios));
     const unneeded = await this.unneededState(bound, kept.scenarios);
-    if (unneeded.length > 0) return this.refuse(unneeded);
-    if (submitted.uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(submitted.uncovered) : submitted.uncovered;
-    for (const number of submitted.accepts ?? []) this.accepts.add(number);
+    if (unneeded.length > 0) return this.refuse(unneeded, submitted.scenarios, read);
+    this.leave(submitted.uncovered);
     const alone = this.nominalAlone(submitted) ?? this.emptyAlone(submitted);
     if (alone !== undefined) return this.masked(alone);
     // A call the gates let through is progress: the refusals before it count no more.
     this.refusedPlans = 0;
+    this.refusedLast = false;
     const aside = await this.draft.keep(submitted.scenarios);
     const end = this.draft.ended(submitted.scenarios.length);
     if (end === undefined) return this.masked(this.askMore(aside));
@@ -612,13 +639,14 @@ export class PlanProposal {
    * call says in `uncovered` why no test can do what the brief asks, or the plan is of a later round, whose
    * brief the tests already written may cover. A plan holds as many scenarios as its brief takes.
    */
-  private countErrors(whole: number, explained: boolean): Refusal[] {
+  private countErrors(whole: number, explained: boolean): PlanRefusal[] {
     if (whole > 0 || explained || this.rules.later === true) return [];
     return [
       {
         code: "PLAN-COUNT",
         message:
           "the plan holds no scenario. Give one scenario at least, for what the brief is about; or, when no test can do what the brief asks, say so: give in uncovered what it asks and why, with no scenario.",
+        scenarios: [],
       },
     ];
   }
@@ -812,20 +840,44 @@ export class PlanProposal {
     };
   }
 
-  /** Refuses a plan, and counts it: from the third refusal of one reason the agent is told only what the gate would accept, and the last plan stops the design. */
-  private async refuse(found: readonly Refusal[]): Promise<string | { error: string }> {
+  /** Keeps what a call says the brief asks and no scenario covers, when it says so. */
+  private leave(uncovered: readonly UncoveredRequest[] | undefined): void {
+    if (uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(uncovered) : uncovered;
+  }
+
+  /**
+   * Refuses a call, and counts it: from the third refusal of one reason the agent is told only what the gate would
+   * accept, and the last call refused stops the design, or closes the plan with the scenarios it holds. The scenarios
+   * of the call that no refusal names are kept, as a call the gates let through keeps them: the agent is told which
+   * the plan holds, and sends again only what it corrects.
+   *
+   * @param found - The reasons, at least one.
+   * @param submitted - The scenarios of the call, as the agent gave them.
+   * @param read - The same, as the gates read them.
+   */
+  private async refuse(
+    found: readonly PlanRefusal[],
+    submitted: readonly SubmittedScenario[] = [],
+    read: readonly SubmittedScenario[] = [],
+  ): Promise<string | { error: string }> {
     // A refusal may name a value of the plan, which may be a declared one.
     const refusals = maskedRefusals(found, (text) => this.masked(text));
     this.lastCodes = [...new Set(refusals.map((refusal) => refusal.code))];
     journalRefusals(this.journal, "The plan was refused by the harness", refusals);
     this.refusedPlans += 1;
+    this.refusedLast = true;
+    // A scenario the harness has yet to ask about is kept only once it was asked: the plan is inscribed from the answers.
+    const passing = new Set(unnamed(read, found).map((scenario) => scenario.id));
+    const held = read.filter((scenario) => passing.has(scenario.id) && !this.answered(scenario)).map((scenario) => scenario.id);
+    const sound = submitted.filter((scenario) => passing.has(scenario.id) && !held.includes(scenario.id));
+    const aside = await this.taken(sound);
     // A plan that already holds scenarios is not lost for the ones that could not be added: it is closed with them.
     if (this.refusedPlans >= MAX_REFUSED_PLANS && this.draft.scenarios.length > 0) {
       this.journal.record(
         "info",
         `The harness refused ${MAX_REFUSED_PLANS} calls in a row, the last one for ${this.lastCodes.join(", ")}: the plan is closed with the scenarios it holds.`,
       );
-      return this.settle("refused");
+      return this.settle("refused", aside);
     }
     if (this.refusedPlans >= MAX_REFUSED_PLANS) {
       this.refusal = `the harness refused ${MAX_REFUSED_PLANS} plans, the last one for ${this.lastCodes.join(", ")}.`;
@@ -837,8 +889,50 @@ export class PlanProposal {
     // The same scenarios again, with no browser action since, are told so once: from the third refusal, what the gate would accept is told instead.
     const again = this.lastRefused === this.call;
     this.lastRefused = this.call;
-    if (times >= GUIDED_REFUSALS) return { error: repeatedText(code, times, refusals) };
-    return { error: again ? `${SAME_PLAN}\n${refusalText(refusals)}` : refusalText(refusals) };
+    const told = times >= GUIDED_REFUSALS ? repeatedText(code, times, refusals) : again ? `${SAME_PLAN}\n${refusalText(refusals)}` : refusalText(refusals);
+    return { error: [told, ...this.standing(aside, held).map((line) => this.masked(line))].join("\n") };
+  }
+
+  /** Keeps the scenarios of a refused call the gates refused nothing in, as the journal says, and gives those set aside as duplicates. */
+  private async taken(sound: readonly SubmittedScenario[]): Promise<readonly SetAsideScenario[]> {
+    if (sound.length === 0) return [];
+    this.journal.record("info", `The plan takes from the refused call what the gates refused nothing in: ${sound.map((scenario) => scenario.id).join(", ")}.`);
+    return this.draft.keep(sound);
+  }
+
+  /**
+   * What a refusal says of the plan besides its reasons, when it holds scenarios or the call had some the gates let
+   * through: those the plan holds, those of the call set aside, those not kept before the harness asked about them,
+   * then what to send next.
+   */
+  private standing(aside: readonly SetAsideScenario[], held: readonly string[]): string[] {
+    const kept = this.draft.scenarios.map((scenario) => scenario.id);
+    const one = held.length === 1;
+    const lines = [
+      ...(kept.length === 0 ? [] : [`The plan holds ${kept.length} ${kept.length === 1 ? "scenario" : "scenarios"}: ${kept.join(", ")}.`]),
+      ...aside.map(setAsideLine),
+      ...(held.length === 0
+        ? []
+        : [
+            `Not kept yet: ${held.join(", ")}. The harness has a question about ${one ? "it" : "them"}, which it asks once nothing is refused: send ${one ? "it" : "them"} again.`,
+          ]),
+    ];
+    if (lines.length === 0) return [];
+    return [
+      ...lines,
+      `Next: correct what is refused, and call ${PLAN_TOOL} with only the scenarios corrected or added${held.length === 0 ? "" : `, and ${one ? "the one" : "those"} not kept yet`}: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.`,
+    ];
+  }
+
+  /**
+   * Whether the harness has nothing left to ask about a scenario: it asked about each element several share the
+   * locator of, and each of its results bound to the state of the data was confirmed and judged.
+   */
+  private answered(scenario: SubmittedScenario): boolean {
+    return (
+      this.located(scenario).every((located) => located.element.count <= 1 || this.asked.has(keyOf(located))) &&
+      stateBoundResults(scenario, this.rules.screens).every((result) => this.stateJudged.has(result.key))
+    );
   }
 
   /** A text about the plan with the value of every declared variable masked. */
@@ -885,18 +979,20 @@ export class PlanProposal {
    * What the gates refuse in a plan its schema accepts: the count, the kinds, the sources and the shapes are
    * the schema's. The expects the harness emptied of echoes are passed over.
    */
-  private errors(plan: SubmittedPlan, emptied: ReadonlySet<SubmittedExpect>, submitted: readonly SubmittedScenario[]): Refusal[] {
+  private errors(plan: SubmittedPlan, emptied: ReadonlySet<SubmittedExpect>, submitted: readonly SubmittedScenario[]): PlanRefusal[] {
     // A scenario that bears the id of one kept replaces it: only the ids of one call may not repeat.
     const ids = submitted.map((scenario) => scenario.id);
     const repeated = [...new Set(ids.filter((id, at) => ids.indexOf(id) !== at))].map((id) => ({
       code: "PLAN-ID",
       message: `the id ${id} is given to several scenarios. Give each scenario its own id.`,
+      scenarios: [id],
     }));
     // The lines of code of the actions a step cites are written to the plan, with what they typed.
     const written = (scenario: SubmittedScenario) =>
       scenario.steps.flatMap((step) => this.cited(scenario, step.actions).flatMap((done) => [done.code, done.typed ?? ""]));
     const said = (plan.uncovered ?? []).flatMap(({ asked, reason }) => [asked, reason]);
-    const text = [...plan.scenarios.flatMap((scenario) => [...planText(scenario), ...written(scenario)]), ...said].join("\n");
+    const own = (scenario: SubmittedScenario) => [...planText(scenario), ...written(scenario)].join("\n");
+    const text = [...plan.scenarios.map(own), ...said].join("\n");
     // A text a test would assert may not hold an address of the configuration: no test holds a host, and no text of a plan is dropped later.
     const addressed = plan.scenarios.flatMap((scenario) =>
       scenario.steps.flatMap((step, at) =>
@@ -907,6 +1003,7 @@ export class PlanProposal {
               .map((address) => ({
                 code: "PLAN-ADDRESS",
                 message: `scenario ${scenario.id}, expect ${at + 1}.${k + 1}, names "${expected}", which holds ${address}, an address of the configuration: no test may hold a host. Leave this text out, and expect another text the screen showed after the step, such as a heading, a row or a message.`,
+                scenarios: [scenario.id],
               })),
           ),
         ),
@@ -922,6 +1019,7 @@ export class PlanProposal {
             .map((address) => ({
               code: "PLAN-ADDRESS",
               message: `scenario ${scenario.id}, step ${at + 1}, cites the action ${done.number} (${done.code}), which holds ${address}, an address of the configuration: a test of ${scenario.application} acts on the screens of ${scenario.application} alone, reached by a path relative to its base URL. Do the step on those screens, opened with ${scopedToolName(scenario.application, "goto")} and a path such as "/orders", and cite those actions; say in uncovered what only another address offers.`,
+              scenarios: [scenario.id],
             })),
         ),
       ),
@@ -929,9 +1027,11 @@ export class PlanProposal {
     const secrets = heldVariables(text, this.rules.secrets).map((variable) => ({
       code: "PLAN-SECRET",
       message: `the plan holds the value of ${variable}. Leave it out; a test reads it with process.env.${variable}.`,
+      scenarios: plan.scenarios.filter((scenario) => heldVariables(own(scenario), this.rules.secrets).includes(variable)).map((scenario) => scenario.id),
     }));
     // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
-    if (this.rules.api === true) return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => apiRefusals(scenario, this.rules.screens))];
+    if (this.rules.api === true)
+      return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => naming(scenario, apiRefusals(scenario, this.rules.screens)))];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
     // A smoke test only opens an address, and a journey ends as it must: what a wrong input is answered is a behaviour of a screen.
     const behaviours = functional.filter(verifiesBehaviour);
@@ -943,27 +1043,29 @@ export class PlanProposal {
               code: "PLAN-NEGATIVE",
               message:
                 'no functional scenario of the level functional is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
+              scenarios: [],
             },
           ]
         : [];
+    const each = (gate: (scenario: SubmittedScenario) => Refusal[]) => plan.scenarios.flatMap((scenario) => naming(scenario, gate(scenario)));
     const refused = [
       ...repeated,
       ...secrets,
       ...addressed,
       ...elsewhere,
       ...negative,
-      ...functional.flatMap((scenario) => [...this.expectErrors(scenario, emptied), ...this.inputErrors(scenario)]),
-      ...plan.scenarios.flatMap((scenario) => this.readErrors(scenario)),
+      ...functional.flatMap((scenario) => naming(scenario, [...this.expectErrors(scenario, emptied), ...this.inputErrors(scenario)])),
+      ...each((scenario) => this.readErrors(scenario)),
       ...this.unexploredErrors(plan),
-      ...plan.scenarios.flatMap((scenario) => this.actionErrors(scenario)),
-      ...plan.scenarios.flatMap((scenario) => this.signInErrors(scenario)),
-      ...plan.scenarios.flatMap((scenario) => this.elementErrors(scenario)),
-      ...plan.scenarios.flatMap((scenario) => this.levelErrors(scenario)),
-      ...plan.scenarios.flatMap((scenario) => this.effectErrors(scenario)),
-      ...plan.scenarios.flatMap((scenario) => this.callErrors(scenario)),
+      ...each((scenario) => this.actionErrors(scenario)),
+      ...each((scenario) => this.signInErrors(scenario)),
+      ...each((scenario) => this.elementErrors(scenario)),
+      ...each((scenario) => this.levelErrors(scenario)),
+      ...each((scenario) => this.effectErrors(scenario)),
+      ...each((scenario) => this.callErrors(scenario)),
     ];
-    // A step and its expect of two screens are told once nothing else is wrong: the other refusals say more of what they refuse.
-    return refused.length > 0 ? refused : plan.scenarios.flatMap((scenario) => this.screenErrors(scenario));
+    // A step and its expect of two screens are told once nothing else is wrong in their scenario: the other refusals say more of what they refuse.
+    return [...refused, ...unnamed(plan.scenarios, refused).flatMap((scenario) => naming(scenario, this.screenErrors(scenario)))];
   }
 
   /** What the gates refuse in what a scenario relies on: a source it cites and nothing was read of, a value its source never showed, a text no tool showed. */
@@ -1276,7 +1378,7 @@ export class PlanProposal {
    * The refusals of the results bound to the state the agent confirmed and the judge found the scenario does not need.
    * A result is judged once; without a judge, or when it fails, as the journal says, each is kept.
    */
-  private async unneededState(bound: readonly StateBoundResult[], scenarios: readonly SubmittedScenario[]): Promise<Refusal[]> {
+  private async unneededState(bound: readonly StateBoundResult[], scenarios: readonly SubmittedScenario[]): Promise<PlanRefusal[]> {
     const judge = this.rules.stateJudge;
     const unjudged = bound.filter((result) => !this.stateJudged.has(result.key));
     if (judge !== undefined && unjudged.length > 0) {
@@ -1299,11 +1401,22 @@ export class PlanProposal {
       this.stateJudged.set(key, { key, needed: true, reason: "kept as the agent confirmed it." });
       this.journal.record("info", this.masked(`The agent confirmed that ${what}, and it is kept.`));
     }
-    return bound.flatMap(({ key, what }) => {
-      const verdict = this.stateJudged.get(key)!;
-      return verdict.needed
+    return this.stateErrors(bound);
+  }
+
+  /** The refusals of the results bound to the state that the reviewer of the plan judged their scenario does not need; none for a result not judged yet. */
+  private stateErrors(bound: readonly StateBoundResult[]): PlanRefusal[] {
+    return bound.flatMap(({ key, what, scenario }) => {
+      const verdict = this.stateJudged.get(key);
+      return verdict === undefined || verdict.needed
         ? []
-        : [{ code: PLAN_STATE, message: `${what}, and the reviewer of the plan judged the scenario does not need it: ${verdict.reason} ${STATE_ADVICE}` }];
+        : [
+            {
+              code: PLAN_STATE,
+              message: `${what}, and the reviewer of the plan judged the scenario does not need it: ${verdict.reason} ${STATE_ADVICE}`,
+              scenarios: [scenario],
+            },
+          ];
     });
   }
 
@@ -1387,7 +1500,7 @@ export class PlanProposal {
    * What the gates refuse, once for each application with a user interface nothing was done on, whatever the
    * number of its scenarios and of their steps: the harness could write the code of none of them.
    */
-  private unexploredErrors(plan: SubmittedPlan): Refusal[] {
+  private unexploredErrors(plan: SubmittedPlan): PlanRefusal[] {
     const { screens } = this.rules;
     const applications = [...new Set(plan.scenarios.map((scenario) => scenario.application))];
     return applications
@@ -1398,6 +1511,7 @@ export class PlanProposal {
         return {
           code: "PLAN-LOCATOR",
           message: `you did nothing on the screens of ${application} in this session, and ${ids.length === 1 ? "scenario" : "the scenarios"} ${ids.join(", ")} ${ids.length === 1 ? "is" : "are"} about it: the harness writes the code of each step from the actions that did it. Open the first address of each scenario with ${goto}, do its steps with the browser tools, then give in actions of each step the numbers their results return in "action", such as "actions": [1, 2] for a step done by the actions 1 and 2.`,
+          scenarios: ids,
         };
       });
   }
@@ -1716,8 +1830,8 @@ export class PlanProposal {
    * read holds the plan to nothing. So does an application the agent signed in to: the harness reads the page
    * the agent is signed in to, and a test starts signed out.
    */
-  private async staleErrors(scenarios: readonly SubmittedScenario[]): Promise<Refusal[]> {
-    const refusals: Refusal[] = [];
+  private async staleErrors(scenarios: readonly SubmittedScenario[]): Promise<PlanRefusal[]> {
+    const refusals: PlanRefusal[] = [];
     for (const scenario of scenarios.filter((candidate) => candidate.effect === "write" && !this.resetBefore(candidate))) {
       const [first] = scenario.steps;
       const opening = this.cited(scenario, first!.actions);
@@ -1735,6 +1849,7 @@ export class PlanProposal {
       refusals.push({
         code: "PLAN-EFFECT",
         message: `scenario ${scenario.id} starts from ${missing.map((text) => JSON.stringify(text)).join(", ")} at step 1, and the harness, which opened ${address} again, no longer finds ${missing.length === 1 ? "it" : "them"} there: what you changed while you explored is still changed, and the test would fail at its first step. Put it back on the screens, as the last step of the scenario does, then submit the plan again. If it cannot be put back, start the scenario from what the page shows now.`,
+        scenarios: [scenario.id],
       });
     }
     return refusals;
@@ -1917,6 +2032,17 @@ export class PlanProposal {
 /** Whether a scenario verifies a behaviour of one screen, which a wrong input has one of: a functional scenario of the level functional. */
 function verifiesBehaviour(scenario: SubmittedScenario): boolean {
   return scenario.kind === "functional" && scenario.level === "functional";
+}
+
+/** The refusals of a gate that reads one scenario, each naming it. */
+function naming(scenario: SubmittedScenario, refusals: readonly Refusal[]): PlanRefusal[] {
+  return refusals.map((refusal) => ({ ...refusal, scenarios: [scenario.id] }));
+}
+
+/** The scenarios no refusal names. */
+function unnamed(scenarios: readonly SubmittedScenario[], refusals: readonly PlanRefusal[]): SubmittedScenario[] {
+  const named = new Set(refusals.flatMap((refusal) => refusal.scenarios));
+  return scenarios.filter((scenario) => !named.has(scenario.id));
 }
 
 /** The application the expects of a step are asserted on, when it is not that of its test: the one its last cited action was done on. */

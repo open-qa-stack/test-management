@@ -287,12 +287,17 @@ describe("the plan of a design", () => {
     assert.equal(outcome.ok, true, messages(outcome));
     assert.equal(
       told(server, "plan-twice"),
-      "Refused (PLAN-ID): the id list-orders is given to several scenarios. Give each scenario its own id.\nNothing else was refused.",
+      [
+        "Refused (PLAN-ID): the id list-orders is given to several scenarios. Give each scenario its own id.",
+        "Nothing else was refused.",
+        "The plan holds 1 scenario: follow-order.",
+        "Next: correct what is refused, and call propose_plan with only the scenarios corrected or added: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.",
+      ].join("\n"),
     );
     assert.match(messages(outcome), /\[PLAN-ID\] The plan was refused by the harness: the id list-orders/);
     // Once the plan is accepted, the session that plans is over: every call is refused.
     assert.match(toolResult(server, "plan-again"), /The plan is accepted, and this session is over\. Answer with one sentence; call no more tools\./);
-    assert.match(messages(outcome), /The plan was accepted: list-orders, place-order, follow-order\./);
+    assert.match(messages(outcome), /The plan was accepted: follow-order, list-orders, place-order\./);
   });
 
   it("reminds an agent that stopped after a refused plan of the codes it was refused for", async () => {
@@ -451,7 +456,7 @@ describe("what a plan may hold", () => {
       /Refused \(PLAN-SECRET\): the plan holds the value of SHOP_DB_URL\. Leave it out; a test reads it with process\.env\.SHOP_DB_URL\./,
     );
     assert.ok(!messages(outcome).includes(DB_URL));
-    assert.deepEqual(planOf(outcome).scenarios[0]!.sources, [{ source: "shop-guide", item: "Guide" }]);
+    assert.deepEqual(planOf(outcome).scenarios.find((kept) => kept.id === "list-orders")!.sources, [{ source: "shop-guide", item: "Guide" }]);
   });
 
   it("refuses a functional scenario none of whose texts an action of the agent made appear, and accepts it once the agent searched", async () => {
@@ -478,10 +483,10 @@ describe("what a plan may hold", () => {
       /Refused \(PLAN-RESULT\): no text scenario list-orders expects appeared, or went, after an action of yours on shop\. Do its steps with shop_goto, shop_fill and shop_click/,
     );
     assert.match(toolResult(server, "search"), /Order 42 of Ada/);
-    assert.match(told(server, "done"), /^The plan is not closed yet\. It holds 3 scenarios: list-orders, place-order, follow-order\.\n/);
-    // The plan kept holds the code of the action each step cites: the sheet of its first scenario gives it, and the text asserted on the element that shows it, a paragraph without a name.
+    assert.match(told(server, "done"), /^The plan is not closed yet\. It holds 3 scenarios: follow-order, list-orders, place-order\.\n/);
+    // The plan kept holds the code of the action each step cites: the sheet of the scenario gives it, after that of the one the plan kept first, and the text asserted on the element that shows it, a paragraph without a name.
     assert.ok(
-      asked(server, 1).includes(
+      asked(server, 2).includes(
         [
           '  await test.step("1. Open the orders", async () => {',
           '    await page.goto("/orders");',
@@ -493,9 +498,9 @@ describe("what a plan may hold", () => {
           "  });",
         ].join("\n"),
       ),
-      asked(server, 1),
+      asked(server, 2),
     );
-    assert.deepEqual(planOf(outcome).scenarios[0]!.steps, [
+    assert.deepEqual(planOf(outcome).scenarios[1]!.steps, [
       {
         action: "Open the orders",
         code: ['await page.goto("/orders");'],

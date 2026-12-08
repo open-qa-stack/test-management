@@ -54,7 +54,7 @@ describe("the instructions of the agent that plans", () => {
     );
     assert.equal(sections[5]!.length, 4);
     for (const said of [
-      'A result that starts with "Refused" says what is wrong',
+      'A result that starts with "Refused" says what is wrong: fix that, and only that, then call propose_plan again with only what you fixed.',
       'A result that starts with "The plan is not accepted yet" asks you, once,',
       'A result that starts with "The plan is not closed yet" kept your scenarios and asks what the brief still needs: call propose_plan with only the scenarios to add.',
       'Once every case of the brief has its scenario, say so: call propose_plan with "scenarios": [], which closes the plan.',
