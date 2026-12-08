@@ -421,6 +421,32 @@ describe("a value of a body at a position in a list of records", () => {
     assert.ok(journal.entries().some((entry) => entry.message.startsWith("The agent confirmed that scenario list-customers, expect 1.1 expects")));
   });
 
+  it("is not lost to a call with no scenario sent in answer to the warning, which closes the plan only when it comes again", async () => {
+    const TOLD = [
+      "The plan is not closed yet. The scenario of your last call, list-customers, is not kept yet: the harness asked you about it, and a call with no scenario answers nothing.",
+      'Next: call propose_plan again with that scenario, corrected or as it was: that keeps it. To leave it out instead, call propose_plan with "scenarios": [] again: that closes the plan without it.',
+    ].join("\n");
+    const warned = async () => {
+      const { proposal } = await called({ method: "GET", path: "/customers" }, { method: "GET", path: "/customers/c1" });
+      await submitted(proposal, scenario({ steps: [step([2], 200, [{ path: "name", value: "Ada" }])] }));
+      assert.match(
+        text(await submitted(proposal, listing())),
+        /\nNext: call propose_plan again with the scenarios of this call, corrected or as they are: none of them is kept yet\.$/,
+      );
+      assert.equal(await submitted(proposal), TOLD);
+      return proposal;
+    };
+    const confirmed = await warned();
+    assert.match(text(await submitted(confirmed, listing())), /^The plan is not closed yet\. It holds 2 scenarios: read-customer, list-customers\./);
+    // The same call again says the agent leaves the scenario out: the plan is closed with those kept before.
+    const left = await warned();
+    assert.match(text(await submitted(left)), /^The plan was accepted with 1 scenario: /);
+    assert.deepEqual(
+      left.accepted?.scenarios.map((kept) => kept.id),
+      ["read-customer"],
+    );
+  });
+
   it("is not asked about when the body holds no record, or the path stops before the list", async () => {
     const { proposal } = await called({ method: "GET", path: "/customers/c1" });
     assert.match(text(await submitted(proposal, scenario({ steps: [step([1], 200, [{ path: "tags.0", value: "vip" }])] }))), /^The plan is not closed yet/);

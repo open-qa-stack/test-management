@@ -255,7 +255,9 @@ export interface PlanRules {
  * texts in, when they showed it in one; the agent writes neither. Before that, the agent is asked once, in a
  * result that is no refusal, about each element several share the locator of: a proposal, when the harness
  * found the locator of one of them alone, or a warning; what it accepts with `accepts` is inscribed so, and
- * what it leaves unanswered is asserted on any of the elements, by their number. It then goes to the review, one plan at a
+ * what it leaves unanswered is asserted on any of the elements, by their number. The scenarios of a call answered by
+ * such a question, or by a warning, are not kept yet: a call with no scenario right after it, which would close the plan
+ * without them, is told so once instead, and closes the plan only when it comes again. It then goes to the review, one plan at a
  * time: accepted, it is frozen, the agent is told that its session is over, and no other may be submitted;
  * refused, the design stops. An application with a user interface nothing was done on is told once, for
  * all its scenarios.
@@ -284,6 +286,8 @@ export class PlanProposal {
   private readonly stateWarned = new Set<string>();
   /** What the judge said of each result bound to the state the agent confirmed, by its key. */
   private readonly stateJudged = new Map<string, JudgedState>();
+  /** The scenarios of the last call, by their id, when the harness answered it with a question or a warning: none of them is kept yet. */
+  private awaited: readonly string[] = [];
   private warnedNominal = false;
   /** Whether the agent was asked, once, about a plan it closed with no scenario. */
   private warnedEmpty = false;
@@ -566,6 +570,10 @@ export class PlanProposal {
     // Once a plan is refused, the designer refuses every call before it reaches a tool.
     if (this.plan !== undefined) return { error: this.closed() };
     if (this.refusal !== undefined) return { error: this.blocked() };
+    // A call with no scenario closes the plan: sent in answer to a question about scenarios not kept yet, it would lose them.
+    const awaited = this.awaited;
+    this.awaited = [];
+    if (submitted.scenarios.length === 0 && awaited.length > 0) return this.masked(this.askAwaited(awaited));
     const done = this.rules.applications.flatMap((application) => this.rules.screens.actions(application)).length;
     this.call = `${JSON.stringify(submitted.scenarios)}#${done}`;
     const whole = { ...submitted, scenarios: this.draft.with(submitted.scenarios) };
@@ -579,10 +587,10 @@ export class PlanProposal {
     const kept = withoutEmptied(checked, emptied);
     // Several elements share the locator of an expected text: the agent is asked about each, once.
     const open = kept.scenarios.flatMap((scenario) => this.located(scenario)).filter((located) => located.element.count > 1 && !this.asked.has(keyOf(located)));
-    if (open.length > 0) return this.masked(this.ask(open));
+    if (open.length > 0) return this.masked(this.ask(open, submitted.scenarios));
     const bound = kept.scenarios.flatMap((scenario) => stateBoundResults(scenario, this.rules.screens));
     const unwarned = bound.filter((result) => !this.stateWarned.has(result.key));
-    if (unwarned.length > 0) return this.masked(this.warnState(unwarned));
+    if (unwarned.length > 0) return this.masked(this.warnState(unwarned, submitted.scenarios));
     const unneeded = await this.unneededState(bound, kept.scenarios);
     if (unneeded.length > 0) return this.refuse(unneeded);
     if (submitted.uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(submitted.uncovered) : submitted.uncovered;
@@ -1193,7 +1201,8 @@ export class PlanProposal {
    * harness found the locator of one of them alone, which the agent checks; a warning otherwise, which the
    * agent confirms when any of the elements will do. The plan is not accepted yet.
    */
-  private ask(open: readonly LocatedText[]): string {
+  private ask(open: readonly LocatedText[], submitted: readonly SubmittedScenario[]): string {
+    this.awaited = submitted.map((scenario) => scenario.id);
     const told: string[] = [];
     for (const located of open) {
       const key = keyOf(located);
@@ -1231,7 +1240,8 @@ export class PlanProposal {
   }
 
   /** Warns the agent, once, of results that hold only in the state of the data: it may confirm them. The plan is not accepted yet. */
-  private warnState(results: readonly StateBoundResult[]): string {
+  private warnState(results: readonly StateBoundResult[], submitted: readonly SubmittedScenario[]): string {
+    this.awaited = submitted.map((scenario) => scenario.id);
     for (const { key, what } of results) {
       this.stateWarned.add(key);
       this.journal.record("info", `The harness warned the agent that ${what}, which holds only in the state of the data.`);
@@ -1240,6 +1250,24 @@ export class PlanProposal {
       `Warning (${PLAN_STATE}): the plan is not accepted yet. These results hold only in the state the data are in now, which other tests and runs change: the test that expects them would fail at a later run, though the application did nothing wrong.`,
       ...results.map(({ what }) => `- ${what}.`),
       `Are you sure the scenario needs them? ${STATE_ADVICE} If a position or a count is the rule itself, such as the order a list is sorted in, call ${PLAN_TOOL} again with them: that confirms them, and the reviewer of the plan judges each.`,
+      `Next: call ${PLAN_TOOL} again with the scenarios of this call, corrected or as they are: none of them is kept yet.`,
+    ].join("\n");
+  }
+
+  /**
+   * What the agent is told, once, of a call with no scenario that answers a question or a warning of the harness about
+   * the scenarios of the call before: they are not kept yet, and closing the plan now would lose them. The plan is not
+   * closed; the same call again leaves them out, and closes it.
+   */
+  private askAwaited(ids: readonly string[]): string {
+    const one = ids.length === 1;
+    this.journal.record(
+      "info",
+      `The agent submitted no scenario while ${ids.join(", ")} awaited its answer to a question of the harness; it was told once that ${one ? "it is" : "they are"} not kept yet.`,
+    );
+    return [
+      `The plan is not closed yet. The ${one ? "scenario" : "scenarios"} of your last call, ${ids.join(", ")}, ${one ? "is" : "are"} not kept yet: the harness asked you about ${one ? "it" : "them"}, and a call with no scenario answers nothing.`,
+      `Next: call ${PLAN_TOOL} again with ${one ? "that scenario" : "those scenarios"}, corrected or as ${one ? "it was" : "they were"}: that keeps ${one ? "it" : "them"}. To leave ${one ? "it" : "them"} out instead, call ${PLAN_TOOL} with "scenarios": [] again: that closes the plan without ${one ? "it" : "them"}.`,
     ].join("\n");
   }
 

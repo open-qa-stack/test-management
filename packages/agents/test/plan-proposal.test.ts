@@ -1672,6 +1672,25 @@ describe("the element of each expected text, as the harness checked its locator 
     ]);
   });
 
+  it("keeps the plan open, once, when a call with no scenario answers its questions: the scenarios asked about are not kept yet", async () => {
+    const { proposal: made, journal } = await opened();
+    assert.match((await add(made, submitted)) as string, /^The plan is not accepted yet\./);
+    const ids = submitted.scenarios.map((planned) => planned.id).join(", ");
+    assert.equal(
+      await add(made, { scenarios: [] }),
+      [
+        `The plan is not closed yet. The scenarios of your last call, ${ids}, are not kept yet: the harness asked you about them, and a call with no scenario answers nothing.`,
+        'Next: call propose_plan again with those scenarios, corrected or as they were: that keeps them. To leave them out instead, call propose_plan with "scenarios": [] again: that closes the plan without them.',
+      ].join("\n"),
+    );
+    assert.ok(
+      notes(journal).includes(
+        `The agent submitted no scenario while ${ids} awaited its answer to a question of the harness; it was told once that they are not kept yet.`,
+      ),
+    );
+    assert.equal(await submit(made, submitted), ACCEPTED);
+  });
+
   it("asks about an element the plan comes to name later, and only about it", async () => {
     const { proposal: made } = await opened();
     const first = { scenarios: [expecting("a", ["Active"]), expecting("b", ["Orders"]), expecting("c", ["Orders"])] };
