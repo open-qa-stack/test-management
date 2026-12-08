@@ -68,6 +68,8 @@ export const TEST_COHERENCE = "TEST-COHERENCE";
 export const TEST_QUALITY = "TEST-QUALITY";
 /** How what the agent is told of a scenario that is closed ends: its session is over. */
 const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
+/** The error of a comparison of a screen with its reference that found them different. */
+const SCREEN_DIFFERS = /expect\(.*\)\.toHaveScreenshot\(/;
 /** Longest error told to the agent for a test that did not pass. */
 const MAX_TOLD_ERROR = 1500;
 
@@ -537,27 +539,31 @@ export class TestProposals {
     // The rows of the databases a cleanup may be tried on are counted before the first run, which writes in them.
     if (scenario.effect !== "read") await this.rules.cleanups?.before(scenario.id);
     const first = await this.rules.runner.run(proposed);
-    // A test that writes is run again once it passed: it must not rely on the data its own run changed. So is a visual test: its
-    // screen must look the same from one run to the next, what changes on it masked.
-    const repeated = scenario.effect === "write" || scenario.kind === "visual";
-    const again = repeated && first.error === undefined && verdictOf(first) === "passed" ? await this.rules.runner.run(proposed) : undefined;
+    // A test that writes is run again once it passed: it must not rely on the data its own run changed. A visual test is not: its
+    // trial already ran it twice, to make its references, then against them.
+    const again = scenario.effect === "write" && first.error === undefined && verdictOf(first) === "passed" ? await this.rules.runner.run(proposed) : undefined;
     const replayed = again !== undefined && (again.error !== undefined || verdictOf(again) !== "passed");
     const trial = replayed ? again : first;
     this.streak.reset();
-    const twice = !replayed
-      ? []
-      : scenario.kind === "visual"
+    // A screen that differs from the reference the same trial made of it changed from one run to the next.
+    const unstable =
+      scenario.kind === "visual" &&
+      (trial.references ?? []).length > 0 &&
+      trial.tests.some((test) => test.verdict !== "passed" && SCREEN_DIFFERS.test(test.reason));
+    const twice = [
+      ...(replayed
         ? [
-            `The screen matched its reference, then differed when the test was run again right after: something on it changes from one run to the next. Look at the page at that step, find the zone that changes, and add it to mask with a locator of a snapshot, as precise as can be — the element, not the whole table or page — then call ${RUN_TOOL}. Never raise the tolerance.`,
-          ]
-        : [
             `The test passed, then failed when it was run again right after: it relies on data its own run changed. Enter data of its own, such as a made-up value no other run uses, or add a last step that puts back what the test changed, then call ${RUN_TOOL}.`,
-          ];
-    if (replayed)
-      this.journal.record(
-        "info",
-        `The test ${path} ${scenario.kind === "visual" ? "compares a screen" : "writes data"}, and failed when it was run again after it passed.`,
-      );
+          ]
+        : []),
+      ...(unstable
+        ? [
+            `The run made the reference of the screen, then the screen differed from it when the test was run again right after: something on it changes from one run to the next. Look at the page at that step, find the zone that changes, and add it to mask with a locator of a snapshot, as precise as can be — the element, not the whole table or page — then call ${RUN_TOOL}. Never raise the tolerance.`,
+          ]
+        : []),
+    ];
+    if (replayed) this.journal.record("info", `The test ${path} writes data, and failed when it was run again after it passed.`);
+    if (unstable) this.journal.record("info", `The test ${path} compares a screen, which differed from the reference its run had just made of it.`);
     if (trial.error !== undefined) {
       cursor.record(scenario.id, { content, startedAt: trial.startedAt, looks });
       this.journal.record("error", this.mask(`The test ${path} could not run: ${trial.error}`));
