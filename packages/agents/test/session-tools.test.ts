@@ -38,8 +38,8 @@ function config(): ResolvedConfig {
   return result.config;
 }
 
-/** The tools of a session on the applications and the sources of the configuration that are named. */
-function session(applications: readonly string[], sources: readonly string[], api = false) {
+/** The tools of a session on the applications and the sources of the configuration that are named, the bases named last read without free queries. */
+function session(applications: readonly string[], sources: readonly string[], api = false, withoutFreeQuery: readonly string[] = []) {
   const resolved = config();
   return sessionTools({
     config: resolved,
@@ -48,6 +48,7 @@ function session(applications: readonly string[], sources: readonly string[], ap
     environment: "local",
     applications: resolved.applications.filter((application) => applications.includes(application.id)),
     sources: resolved.knowledge.filter((source) => sources.includes(source.id)),
+    withoutFreeQuery,
     start: new Date("2026-11-13T10:00:00.000Z"),
     browser: undefined,
     api,
@@ -100,5 +101,13 @@ describe("the tools of a session of a design", () => {
       names(one.reads.tools()).filter((name) => name.startsWith("shop_db_")),
       [],
     );
+  });
+
+  it("are, for a base the run reads without free queries, its other tools alone", async () => {
+    const made = session([], ["shop-db"], false, ["shop-db"]);
+    assert.deepEqual(names(made.reads.tools()), ["shop_db_list_tables", "shop_db_describe_table", "shop_db_sample_rows", "shop_db_search"]);
+    // The first tool of the base, the one a session is told to read it with, is still there.
+    assert.equal(made.reads.firstTool("shop-db"), "shop_db_list_tables");
+    await made.close();
   });
 });

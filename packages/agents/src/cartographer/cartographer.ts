@@ -61,6 +61,11 @@ export interface CartographerOptions {
   readonly memory: MemoryStorePort;
   /** Makes the SQL client of a database; PostgreSQL by default. */
   readonly sqlClient?: KnowledgeAccess["sqlClient"];
+  /**
+   * The databases the run reads without free queries, by their identifiers, such as `freeQueryRefusals` of the tools
+   * finds them: the session that consolidates is not given the tool that runs one on them. None by default.
+   */
+  readonly withoutFreeQuery?: readonly string[];
   /** How the browser starts and waits; a headless Chromium with the default waits otherwise. */
   readonly browser?: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch">;
   /** Most sources mapped at once; one by default. */
@@ -142,7 +147,12 @@ export class Cartographer {
   private async map(trace: Trace, phases: TracedPhases, journal: Journal, now: () => Date): Promise<Omit<CartographyOutcome, "tracePath">> {
     const { config, environment, repositoryRoot, env } = this.options;
     const sources = runSources(config, environment);
-    const access = { repositoryRoot, env, ...(this.options.sqlClient === undefined ? {} : { sqlClient: this.options.sqlClient }) };
+    const access = {
+      repositoryRoot,
+      env,
+      withoutFreeQuery: this.options.withoutFreeQuery ?? [],
+      ...(this.options.sqlClient === undefined ? {} : { sqlClient: this.options.sqlClient }),
+    };
     phases.start("survey");
     const surveys = await Promise.all(
       sources.map(async (source) => {

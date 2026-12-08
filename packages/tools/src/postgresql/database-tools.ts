@@ -9,15 +9,16 @@ const tableArgs = { schema: { type: "string" }, table: { type: "string" } } as c
 
 /**
  * The tools of a PostgreSQL knowledge source: list its tables, describe one, sample its rows, search a
- * value, run a read query. Every read is read-only and bounded in rows; data values come back as text,
- * cut when long.
+ * value and, when free queries run on it, run a read query. Every read is read-only and bounded in rows;
+ * data values come back as text, cut when long.
  *
  * @param knowledgeId - Identifier of the knowledge source.
  * @param catalog - Its catalog.
  * @param data - Its data.
- * @returns The five tools.
+ * @param freeQuery - Whether the tool that runs a read query is among them.
+ * @returns The five tools, or the first four.
  */
-export function databaseTools(knowledgeId: string, catalog: DatabaseCatalog, data: DatabaseData): ToolDefinition[] {
+export function databaseTools(knowledgeId: string, catalog: DatabaseCatalog, data: DatabaseData, freeQuery: boolean): ToolDefinition[] {
   return [
     {
       name: scopedToolName(knowledgeId, "list_tables"),
@@ -65,16 +66,21 @@ export function databaseTools(knowledgeId: string, catalog: DatabaseCatalog, dat
         return data.search(schema, table, value, rowLimit(requested));
       },
     },
-    {
-      name: scopedToolName(knowledgeId, "query"),
-      description: `Runs one read-only SELECT or WITH query on the database ${knowledgeId}, without semicolons, and returns its rows, each value as text. Give each column its own name.`,
-      parameters: { type: "object", properties: { sql: { type: "string", minLength: 1 }, limit }, required: ["sql"], additionalProperties: false },
-      execute: (args) => {
-        const { sql, limit: requested } = args as { sql: string; limit?: number };
-        return data.query(sql, rowLimit(requested));
-      },
-    },
+    ...(freeQuery ? [queryTool(knowledgeId, data)] : []),
   ];
+}
+
+/** The tool that runs a read query of the agent's own on a database. */
+function queryTool(knowledgeId: string, data: DatabaseData): ToolDefinition {
+  return {
+    name: scopedToolName(knowledgeId, "query"),
+    description: `Runs one read-only SELECT or WITH query on the database ${knowledgeId}, without semicolons, and returns its rows, each value as text. Give each column its own name.`,
+    parameters: { type: "object", properties: { sql: { type: "string", minLength: 1 }, limit }, required: ["sql"], additionalProperties: false },
+    execute: (args) => {
+      const { sql, limit: requested } = args as { sql: string; limit?: number };
+      return data.query(sql, rowLimit(requested));
+    },
+  };
 }
 
 /** What a column is in the keys of its table: part of the primary key, and the column it references. */

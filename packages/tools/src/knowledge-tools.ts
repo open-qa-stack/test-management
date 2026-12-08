@@ -37,6 +37,11 @@ export interface KnowledgeAccess {
    * session that is not kept to some.
    */
   readonly applications?: readonly string[];
+  /**
+   * The databases read without free queries, by their identifiers, such as `freeQueryRefusals` finds them: the tool
+   * that runs one is not among theirs. None by default.
+   */
+  readonly withoutFreeQuery?: readonly string[];
 }
 
 /**
@@ -46,7 +51,8 @@ export interface KnowledgeAccess {
  * Every tool is bound to its source. A source that cannot be reached does not fail the session: the
  * call fails, and the model is told. A database whose connection string is not set fails the same way,
  * when called. Which sources a session gets, given their attachments, is for the caller to choose; the tools of
- * each say what it describes, as `withReach` tells.
+ * each say what it describes, as `withReach` tells. A database read without free queries has its other tools
+ * alone: no session is offered a tool every call of which would be refused.
  *
  * @param knowledge - The knowledge sources of the configuration.
  * @param access - How to reach them.
@@ -65,7 +71,8 @@ function sourceTools(source: ReachableKnowledge, access: KnowledgeAccess, taskSt
     case "postgresql": {
       const client = lazySqlClient(source.connectionStringEnv, access.env, access.sqlClient ?? defaultSqlClient);
       const catalog = new DatabaseCatalog(client);
-      return databaseTools(source.id, catalog, new DatabaseData(source.id, client, catalog));
+      const freeQuery = access.withoutFreeQuery?.includes(source.id) !== true;
+      return databaseTools(source.id, catalog, new DatabaseData(source.id, client, catalog), freeQuery);
     }
     case "document":
       return documentTools(source.id, new DocumentSet(access.repositoryRoot, source.path));

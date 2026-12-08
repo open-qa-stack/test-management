@@ -43,6 +43,7 @@ import {
   SKELETON_REFUSED,
   skeletonOf,
   FakeTestRunner,
+  KNOWLEDGE_BASE,
 } from "./designer-support.ts";
 
 describe("criterion 1 — three valid tests are written on a new branch, in the folder of their application, with a state", () => {
@@ -203,6 +204,27 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
     assert.ok(!written.includes("You plan the tests"));
     // The knowledge base is looked up, not given whole.
     assert.ok(!request.includes("Lists and places the orders of a customer."));
+  });
+
+  it("gives the agent no free query of a base the run reads without it, and names it nowhere", async () => {
+    // The orders are in the base too: the knowledge tools name the tools that read it.
+    const [orders, customers] = KNOWLEDGE_BASE.domains;
+    const based = {
+      ...KNOWLEDGE_BASE,
+      sources: [...KNOWLEDGE_BASE.sources, { id: "shop-db", type: "postgresql", state: "read" }],
+      domains: [{ ...orders!, references: [...orders!.references, { source: "shop-db", items: ["public.orders"] }] }, customers!],
+    };
+    const domain = { id: "d1", name: "knowledge_domain", arguments: { domain: "orders" } };
+    const { server } = await design(replies([[domain]]), { root: repository(based), plan: false, withoutFreeQuery: ["shop-db"] });
+    assert.deepEqual(
+      toolsOffered(server).filter((tool) => tool.startsWith("shop_db_")),
+      ["shop_db_list_tables", "shop_db_describe_table", "shop_db_sample_rows", "shop_db_search"],
+    );
+    assert.match(
+      toolResult(server, "d1"),
+      /- Source shop-db \(postgresql\): read it with shop_db_list_tables, shop_db_describe_table, shop_db_sample_rows, shop_db_search\. /,
+    );
+    assert.ok(!JSON.stringify(server.requests.map((request) => request.body)).includes("shop_db_query"));
   });
 
   it("names the branch after the date by default, ends the file with a new line, and leaves out a state and a plan git ignores", async () => {

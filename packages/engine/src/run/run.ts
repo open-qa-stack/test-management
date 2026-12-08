@@ -1,4 +1,4 @@
-import type { PageWatcher } from "@open-qa-stack/tools";
+import { freeQueryRefusals, type KnowledgeAccess, type PageWatcher } from "@open-qa-stack/tools";
 import { START_ADVICE } from "../configuration/start-advice.ts";
 import { posix, relative, sep } from "node:path";
 import {
@@ -12,6 +12,7 @@ import {
   storedDocumentSources,
   ExitCode,
   InvalidConfigurationError,
+  isReadIn,
   NoConfigurationError,
   roleConfig,
   scopedConfig,
@@ -136,6 +137,8 @@ export interface RunOptions {
   readonly openRuntime: (config: ResolvedConfig) => Promise<OpenRuntime>;
   /** Runs the commands of the machine and of the tests; a `LocalRunner` in the test repository by default. */
   readonly runner?: CommandRunner;
+  /** Makes the SQL client the role of each database is read with, before any agent is given its tools; PostgreSQL by default. */
+  readonly sqlClient?: KnowledgeAccess["sqlClient"];
   /** The clock; the system clock by default. */
   readonly now?: () => Date;
   /** The steps a person skips while the run goes on; none by default. */
@@ -162,6 +165,10 @@ export interface RunOptions {
  * configuration of the repository is left as it is. The journal goes to its output, which keeps it once the
  * prerequisites passed; every declared secret is masked. The guardrail of the
  * autonomy, counted from the start of the run, stops every task of the agents.
+ *
+ * The prerequisites read, once, the role each database of the environment is connected with. One whose role can
+ * reach its server is read without free queries: the journal says so there, naming the database, its applications
+ * and the role to declare instead, and no agent of the run is given the tool that runs them.
  *
  * While the run is going, a person speaks to its agents through its inbox: the session that leads the step
  * under way receives a message, and those that lead a step later in the run are recalled it. A message no
@@ -241,11 +248,20 @@ export class Run {
     };
     const runner = this.options.runner ?? new LocalRunner(this.options.repositoryRoot);
     const prerequisites = await timed("prerequisites", async () => {
-      const missing = await missingPrerequisites(config, this.options.repositoryRoot, runner, this.options.env);
+      const [missing, refusals] = await Promise.all([
+        missingPrerequisites(config, this.options.repositoryRoot, runner, this.options.env),
+        freeQueryRefusals(
+          config.knowledge.filter((source) => isReadIn(source, environment)),
+          { env: this.options.env, ...(this.options.sqlClient === undefined ? {} : { sqlClient: this.options.sqlClient }) },
+        ),
+      ]);
       for (const problem of missing) journal.record("prerequisites", "error", problem);
-      return { value: missing, ok: missing.length === 0 };
+      // A tool every call of which would be refused is given to no agent: the run says so once, here.
+      for (const { note } of refusals) journal.record("prerequisites", "info", note);
+      return { value: refusals.map(({ source }) => source), ok: missing.length === 0 };
     });
     if (!prerequisites.ok) return ExitCode.prerequisite;
+    const withoutFreeQuery = prerequisites.value;
     journal.keep(reference);
     const state = {
       formatVersion: 1 as const,
@@ -362,6 +378,7 @@ export class Run {
           runtime: await agents("cartographer"),
           memory: this.options.memory,
           concurrency: config.cartography.concurrency,
+          withoutFreeQuery,
           ...observed,
         }).run();
         this.relay(journal, "cartography", outcome.journal);
@@ -416,6 +433,7 @@ export class Run {
           levels,
           // The scenarios each plan accepts are done again by the later passes and rounds, and by a repair, in one call.
           routes: new KnownRoutes(),
+          withoutFreeQuery,
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),
           ...observed,

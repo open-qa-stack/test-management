@@ -69,6 +69,7 @@ describe("criterion 2 — every domain of every source is in a domain of the app
       "read_source_domain",
       "shop_api_list_operations",
       "shop_db_list_tables",
+      "shop_db_query",
       "order_specs_read_section",
       "shop_goto",
       "remember",
@@ -77,6 +78,16 @@ describe("criterion 2 — every domain of every source is in a domain of the app
     ])
       assert.ok(offered.includes(tool), tool);
     assert.deepEqual([outcome.knowledgeBase!.domains, outcome.knowledgeBase!.unassigned], [SUBMISSION.domains, SUBMISSION.unassigned]);
+  });
+
+  it("gives the orchestrator no free query of a base the run reads without it", async () => {
+    const { outcome, server } = await cartography(happy(), { withoutFreeQuery: ["shop-db"] });
+    assert.equal(outcome.knowledgeBase!.status, "complete", messages(outcome));
+    assert.deepEqual(
+      toolsOffered(server, 0).filter((tool) => tool.startsWith("shop_db_")),
+      ["shop_db_list_tables", "shop_db_describe_table", "shop_db_sample_rows", "shop_db_search"],
+    );
+    assert.ok(!JSON.stringify(server.requests.map((request) => request.body)).includes("shop_db_query"));
   });
 
   it("lets the orchestrator read the map of a source, and the source itself, before it hands the knowledge base in", async () => {

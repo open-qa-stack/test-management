@@ -11,6 +11,7 @@ export type { DocumentSection } from "./document/document-sections.ts";
 export { documentTools } from "./document/document-tools.ts";
 export type { SourceInventory } from "./common/source-inventory.ts";
 export { scopedToolName } from "./common/tool-name.ts";
+export { freeQueryRefusals, type FreeQueryRefusal } from "./free-query-refusals.ts";
 export { knowledgeInventory } from "./knowledge-inventory.ts";
 export { fingerprintOf } from "./common/fingerprint.ts";
 export { knowledgeTools, type KnowledgeAccess } from "./knowledge-tools.ts";

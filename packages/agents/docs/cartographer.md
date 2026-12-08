@@ -148,7 +148,7 @@ Its request lists, source by source, the domains its agent made — id, label, d
 | Tool | What it is for |
 |---|---|
 | `read_source_domain` | What the agent of a source wrote of one of its domains: the file of the domain when the source has one, cut past 8,000 characters, and otherwise its elements with their summary. |
-| The tools of the sources | Those of every knowledge source of the run — its tables, its contract, its documents, its code — to check in a source what its map leaves in doubt. |
+| The tools of the sources | Those of every knowledge source of the run — its tables, its contract, its documents, its code — to check in a source what its map leaves in doubt. A base named in `withoutFreeQuery`, whose role would have every free query refused, has its other tools alone. |
 | The browser of each application | Guarded as an exploration is: nothing that removes data is clicked, and nothing that creates or changes some unless the environment is `read-write`. |
 | `remember`, `recall` | The [memory](#memory): what the agents of the sources kept, and what the orchestrator keeps about the application as a whole. |
 | `submit_knowledge_base` | The domains of the application, each with its `id`, `label`, `description` and, in `from`, the domains of the sources it gathers: a `source`, a `domain` and, to cut a domain between two areas, the `items` this one takes. |

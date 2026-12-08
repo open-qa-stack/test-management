@@ -19,6 +19,8 @@ export interface SessionScope {
   readonly applications: readonly Application[];
   /** The knowledge sources the session has the tools of. */
   readonly sources: readonly ReachableKnowledge[];
+  /** The databases the run reads without free queries, by their identifiers: the session has their other tools alone. */
+  readonly withoutFreeQuery: readonly string[];
   /** When the task started: the tools of the logs read from there. */
   readonly start: Date;
   /** How the browser starts and waits; a headless Chromium with the default waits when `undefined`. */
@@ -45,13 +47,14 @@ export interface SessionTools {
  * The browser starts at the first call of a browser tool. The watch of the screens checks on the page, with
  * the browser of the session and without the model, the locators it builds itself. The search of each base says that the data of a
  * plan come from results such as its own; the tools of a source attached only to applications the session does not test
- * warn of it with each answer.
+ * warn of it with each answer. A base the run reads without free queries has no tool that runs one: neither the tools nor
+ * what the session is told of them, which comes from them, name it.
  *
  * @param scope - What the session works on.
  * @returns The watches, which give the tools, and the means to close the browser.
  */
 export function sessionTools(scope: SessionScope): SessionTools {
-  const { config, repositoryRoot, env, applications, sources } = scope;
+  const { config, repositoryRoot, env, applications, sources, withoutFreeQuery } = scope;
   const browser = browserTools(applications, {
     environment: scope.environment,
     env,
@@ -81,7 +84,7 @@ export function sessionTools(scope: SessionScope): SessionTools {
   watching.screens = screens;
   // A source attached only to applications the session does not test warns of it with each answer.
   const tested = applications.map((application) => application.id);
-  const tools = knowledgeTools(sources, { repositoryRoot, env, secrets, taskStart: scope.start, applications: tested });
+  const tools = knowledgeTools(sources, { repositoryRoot, env, secrets, taskStart: scope.start, applications: tested, withoutFreeQuery });
   return { screens, reads: new SourceWatch(sources, withDataHint(tools, sources), secrets), close: () => browser.close() };
 }
 
