@@ -7,6 +7,7 @@ import { recordAgain } from "./page-scripts.ts";
 import { pageSnapshot, type PageSnapshot } from "./page-snapshot.ts";
 import { distinguishable } from "./recommended-target.ts";
 import { holdsOne } from "./element-facts.ts";
+import { iconNamed } from "./icon-free-target.ts";
 import { renderedText } from "./rendered-text.ts";
 import { shortText } from "./short-text.ts";
 import { locate, targetCode, type NameMatch, type Target } from "./target.ts";
@@ -403,12 +404,12 @@ export class ApplicationPage {
     return new Error(`${reason}\n\n${page}`);
   }
 
-  /** What to say of a role and a name that match no element, when the page shows elements of that role that have no name. */
+  /** What to say of a role and a name that match no element, when the page shows elements of that role that have no name, or that name with an icon. */
   private async unnamed(target: Target): Promise<string> {
     if (!("role" in target) || target.name === undefined) return "";
     const count = await this.page.getByRole(target.role as Parameters<Page["getByRole"]>[0], { name: /^$/ }).count();
     return count === 0
-      ? ""
+      ? iconNamed(this.page, target.role, target.name)
       : ` The page shows ${count} ${target.role} without a name: the name of a target is the accessible name, not the text beside it. Use the locator the snapshot gives its line.`;
   }
 

@@ -155,19 +155,20 @@ describe("the clicks that write", () => {
       { text: "Go on" },
       { testId: "next" },
       { role: "button" },
+      { role: "link", hasText: "Quotes" },
     ];
     const told = [];
     for (const target of targets) told.push((await run(watch, "click", { target }))["wrote"]);
     // The agent is told of each click that wrote, which stays for the runs after.
     assert.deepEqual(
       told.map((note) => note !== undefined),
-      [false, true, true, true, true, true],
+      [false, true, true, true, true, true, true],
     );
     assert.match(told[1] as string, /^The click on "Request a Quote" changed the data of the environment, and it stays changed for every run after/);
     // The request sent before the first click, still listed, is none of theirs.
     assert.deepEqual(
       targets.map((_, at) => watch.action(at + 1)?.changes),
-      [undefined, "Request a Quote", "Next step", "Go on", "next", "button"],
+      [undefined, "Request a Quote", "Next step", "Go on", "next", "button", "Quotes"],
     );
   });
 
@@ -396,6 +397,30 @@ describe("the screens the designer watches", () => {
     assert.deepEqual(
       watch.unseen("shop", await locators('page.getByRole("row", { name: "Ada Brennick" })')).map((locator) => locator.code),
       ['getByRole("row", { name: "Ada Brennick" })'],
+    );
+  });
+
+  it("holds a name written without the icon a screen showed in it as shown, and gives its element by the locator of its line", async () => {
+    const icons = [
+      '- heading "Open \uf054 quotes" [level=2]',
+      '- link "\uf044 Customers" → page.getByRole("link").filter({ hasText: "Customers" })',
+      '- button "\uf044 Edit" → no unique locator without its icon: 2 elements match page.getByRole("button").filter({ hasText: "Edit" })',
+    ].join("\n");
+    const watch = new ScreenWatch(["shop"], page([icons]).tools);
+    await run(watch, "goto");
+    // A model copies the icon of a name as a space, or as nothing.
+    const test = `page.getByRole("heading", { name: "Open quotes" }); page.getByRole("link", { name: " Customers", exact: true }); page.getByRole("heading", { name: "Closed quotes" });`;
+    assert.deepEqual(
+      watch.unseen("shop", await locators(test)).map((locator) => locator.code),
+      ['getByRole("heading", { name: "Closed quotes" })'],
+    );
+    assert.equal(watch.shows("shop", "open quotes"), true);
+    assert.deepEqual(
+      [watch.locatorOf("shop", "Customers", false), watch.locatorOf("shop", "Edit", false)],
+      [
+        { locator: 'page.getByRole("link").filter({ hasText: "Customers" })', field: false, count: 1 },
+        { locator: 'page.getByRole("button").filter({ hasText: "Edit" })', field: false, count: 2 },
+      ],
     );
   });
 

@@ -2,7 +2,9 @@ import type { ElementHandle, Locator, Page } from "playwright-core";
 import { readFacts, sameElement, type ElementFacts } from "./element-facts.ts";
 import { readRole } from "./element-role.ts";
 import { readScope } from "./element-scope.ts";
-import { locate, type Target } from "./target.ts";
+import { iconFree } from "./icon-free-target.ts";
+import { holdsIcon } from "./icon-text.ts";
+import { locate, targetCode, type Target } from "./target.ts";
 
 /** The locator recommended for an element, or why there is none. */
 export type Recommendation =
@@ -17,8 +19,10 @@ export type Recommendation =
  * @remarks
  * The candidates follow the order of the Playwright documentation: role and accessible name, then label,
  * then test id, then text. An element with a role and no name, such as a list that shows only its placeholder, is tried
- * by its role and the first text it shows before its whole text, which runs its options together. The first that matches
- * this element, and no other, is recommended. When none
+ * by its role and the first text it shows before its whole text, which runs its options together. A candidate is
+ * written without the characters of an icon font (`iconFree`), and left out when it cannot be: an element named by an
+ * icon and a text is tried by its role and that text, and one named by an icon alone by its role, then by its other
+ * facts. The first that matches this element, and no other, is recommended. When none
  * does, they are tried again inside the closest row or dialog that holds the element, the way a
  * test finds a button repeated on each row. When none does there either, the first candidate that matches
  * several elements on the page is given with their number, so that the agent
@@ -83,19 +87,20 @@ async function recommendElement(page: Page, element: ElementHandle, ownCandidate
   return element
     .evaluate(readFacts)
     .then(async (facts) => {
-      const candidates = [...ownCandidates, ...factTargets(facts, ownCandidates)];
+      const candidates = writable([...ownCandidates, ...factTargets(facts, ownCandidates)]);
       const found = await firstUnique(page, element, candidates);
       if (found.kind !== "ambiguous") return found;
       const scope = await element.evaluate(readScope);
       if (scope === null) return found;
-      const scoped = await firstUnique(
-        page,
-        element,
-        candidates.map((target) => ({ ...target, within: scope })),
-      );
+      const scoped = await firstUnique(page, element, writable(candidates.map((target) => ({ ...target, within: scope }))));
       return scoped.kind === "unique" ? scoped : found;
     })
     .catch((): Recommendation => ({ kind: "changed" }));
+}
+
+/** The candidates a test can write: each without the characters of an icon font, those that hold one all the same left out. */
+function writable(candidates: readonly Target[]): Target[] {
+  return candidates.map(iconFree).filter((target) => !holdsIcon(targetCode(target)));
 }
 
 /** The first candidate that locates this element and no other, else the first that matches several. */

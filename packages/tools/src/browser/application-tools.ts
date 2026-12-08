@@ -15,6 +15,7 @@ import {
 import { scopedToolName } from "../common/tool-name.ts";
 import { LOG_CAPACITY, type ApplicationPage, type PageScope, type PageState, type TargetMatch, type Until } from "./application-page.ts";
 import type { BrowserSession } from "./browser-session.ts";
+import { iconFree } from "./icon-free-target.ts";
 import { secretForms } from "./redact.ts";
 import { TARGET_SCHEMA, targetCode, type Target } from "./target.ts";
 import { treeChanges } from "./tree-changes.ts";
@@ -71,7 +72,9 @@ const limit = (description: string) => ({ type: "integer", minimum: 1, maximum: 
  * calls the model makes at once do not interrupt each other. Tools that act return where the page is
  * afterwards, and the line of code a test writes to do the same: a path relative to the user interface for
  * an address of it, and the environment variable of a credential rather than its value. The agent may type a test account's credentials by
- * naming the account; nothing of them is masked: a test environment shows them.
+ * naming the account; nothing of them is masked: a test environment shows them. The element a call designates is
+ * written without the characters of an icon font (`iconFree`) before anything is done with it, so that the line of
+ * code is one a model can copy.
  *
  * @param application - The application.
  * @param environment - Its environment, which has a user interface.
@@ -90,7 +93,7 @@ export function applicationTools(application: Application, environment: Environm
     <T>(use: (page: ApplicationPage, args: T) => Promise<unknown>) =>
     (args: unknown) => {
       const run = queue.then(async () => {
-        return use(await access.session.page(scope), args as T);
+        return use(await access.session.page(scope), writable(args) as T);
       });
       queue = run.catch(() => undefined);
       return run;
@@ -341,7 +344,8 @@ export function applicationTools(application: Application, environment: Environm
 
 /**
  * Counts, on the page of an application as it is now, the elements each of several targets designates: what
- * a harness checks a locator against, without the model.
+ * a harness checks a locator against, without the model. A target is written without the characters of an icon
+ * font (`iconFree`) first: what is counted is what a test can write.
  *
  * @param application - The application.
  * @param environment - Its environment, which has a user interface.
@@ -358,8 +362,18 @@ export async function applicationMatches(
 ): Promise<TargetMatch[]> {
   const page = await session.page(pageScope(application.id, environment));
   const matches: TargetMatch[] = [];
-  for (const target of targets) matches.push(await page.matches(target));
+  for (const target of targets) matches.push(await page.matches(iconFree(target)));
   return matches;
+}
+
+/** The arguments of a call, the element they designate and the part of the page they read written without the characters of an icon font. */
+function writable(args: unknown): unknown {
+  const { target, within } = args as { readonly target?: Target; readonly within?: Target };
+  return {
+    ...(args as object),
+    ...(target === undefined ? {} : { target: iconFree(target) }),
+    ...(within === undefined ? {} : { within: iconFree(within) }),
+  };
 }
 
 /** An area forbidden, as a description of a tool says it: its name, its pages and its element. */

@@ -1,3 +1,5 @@
+import { withoutIcons } from "@open-qa-stack/tools";
+
 /** Fewest characters a text needs to be checked: a shorter one matches too much by chance. */
 const SHORTEST_CHECKED = 3;
 
@@ -63,7 +65,10 @@ export function sameText(text: string, other: string): boolean {
   return folded(text) === folded(other);
 }
 
-/** A text with its spaces collapsed, in lower case. */
+/**
+ * A text with its spaces collapsed, in lower case, the characters of an icon font aside: a screen shows one in the
+ * name of an element, and a model that copies that name writes a space in its place, or nothing.
+ */
 function folded(text: string): string {
-  return text.replace(/\s+/g, " ").trim().toLowerCase();
+  return withoutIcons(text).replace(/\s+/g, " ").trim().toLowerCase();
 }

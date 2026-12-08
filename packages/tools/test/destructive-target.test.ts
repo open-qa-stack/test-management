@@ -8,6 +8,8 @@ describe("an element whose name says it removes data", () => {
     assert.equal(destructiveName({ role: "menuitem", name: "Remove from the list" }), "Remove from the list");
     assert.equal(destructiveName({ label: "Supprimer le contrat" }), "Supprimer le contrat");
     assert.equal(destructiveName({ text: "Konto löschen" }), "Konto löschen");
+    // An element found by its role and a text it holds, as one whose name holds an icon is.
+    assert.equal(destructiveName({ role: "button", hasText: "Delete" }), "Delete");
   });
 
   it("is not seen in a word that only holds such a word, in an element without a name, nor in a test id", () => {
@@ -24,6 +26,7 @@ describe("an element whose name says it creates or changes data", () => {
     assert.equal(changingName({ role: "button", name: " Create Policy " }), "Create Policy");
     assert.equal(changingName({ label: "Enregistrer" }), "Enregistrer");
     assert.equal(changingName({ text: "Accept the request" }), "Accept the request");
+    assert.equal(changingName({ role: "button", hasText: "Save" }), "Save");
     // A search, a navigation and a word that only holds such a word change nothing.
     assert.equal(changingName({ role: "button", name: "Search" }), undefined);
     assert.equal(changingName({ role: "link", name: "Manage Policy" }), undefined);
