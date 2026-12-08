@@ -1,8 +1,5 @@
-import type { ScenarioKind, ScenarioLevel, UncoveredRequest } from "@open-qa-stack/domain";
+import { scenarioKindOf, type ScenarioKind, type ScenarioLevel, type UncoveredRequest } from "@open-qa-stack/domain";
 import type { SubmittedPlan, SubmittedScenario } from "./plan-proposal.ts";
-
-/** The kinds a scenario of the screens may have. */
-export const SCREEN_KINDS = ["functional", "visual", "accessibility", "other"] as const satisfies readonly ScenarioKind[];
 
 /** The levels of the pyramid of tests a model writes in `kind` in place of a kind. */
 export const LEVELS_AS_KIND = ["smoke", "business", "cross-application", "end-to-end"] as const satisfies readonly ScenarioLevel[];
@@ -43,13 +40,12 @@ export interface GivenPlan extends Omit<SubmittedPlan, "scenarios"> {
  * @returns The plan the gates check.
  */
 export function inPlace(given: GivenPlan, api: boolean): SubmittedPlan {
-  const kinds: readonly string[] = SCREEN_KINDS;
   const scenarios = given.scenarios.map((scenario): SubmittedScenario => {
     const { uncovered: _moved, kind, operation, ...rest } = scenario;
     const { rule, ...named } = operation ?? {};
     return {
       ...rest,
-      kind: api ? "api" : kinds.includes(kind!) ? (kind as ScenarioKind) : "functional",
+      kind: scenarioKindOf(kind, api),
       ...(operation === undefined ? {} : { operation: named as { method: string; path: string } }),
       ...(rest.rule === undefined && rule !== undefined ? { rule } : {}),
     };

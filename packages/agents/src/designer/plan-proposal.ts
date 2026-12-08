@@ -1,5 +1,6 @@
 import {
   baseUrlVariable,
+  SCREEN_KINDS,
   type ExpectedElement,
   type PlanEnd,
   type PlannedExpect,
@@ -16,7 +17,7 @@ import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
 import type { KnownRoutes } from "./known-routes.ts";
 import { assembled, checkable, observed, sameText } from "./observed.ts";
-import { inPlace, LEVELS_AS_KIND, SCREEN_KINDS, UNCOVERED_IN_SCENARIO, type GivenPlan } from "./given-plan.ts";
+import { inPlace, LEVELS_AS_KIND, UNCOVERED_IN_SCENARIO, type GivenPlan } from "./given-plan.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
 import { apiPlanTool, apiRefusals, withoutScreen } from "./api-plan-checks.ts";

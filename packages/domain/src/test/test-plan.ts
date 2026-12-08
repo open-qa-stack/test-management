@@ -1,6 +1,24 @@
 /** What a scenario of a test plan checks: `api` for one that calls the API of its application, without a browser. */
 export type ScenarioKind = "functional" | "visual" | "accessibility" | "api" | "other";
 
+/** The kinds a scenario of the screens may have. */
+export const SCREEN_KINDS = ["functional", "visual", "accessibility", "other"] as const satisfies readonly ScenarioKind[];
+
+/**
+ * The kind of a scenario, from what a call that proposes a plan gives for it: the gates of a plan and the thread of a
+ * run, which reads the same call, tell the same one.
+ *
+ * @param given - What the call gives as the kind of the scenario, if anything.
+ * @param api - Whether the scenario is of an API: it calls an operation, and its plan asks no kind of it.
+ * @returns `api` for a scenario of an API, whatever the call says; the kind given, when it is one of the screens;
+ * `functional` otherwise, such as for the name of a level a model wrote in its place.
+ */
+export function scenarioKindOf(given: unknown, api: boolean): ScenarioKind {
+  if (api) return "api";
+  const kinds: readonly unknown[] = SCREEN_KINDS;
+  return kinds.includes(given) ? (given as ScenarioKind) : "functional";
+}
+
 /**
  * Where a scenario stands in the pyramid of tests, from its base to its top: `smoke`, the application answers;
  * `functional`, one screen does and shows what it must, one behaviour a test; `business`, a whole journey

@@ -141,9 +141,10 @@ describe("the plan of a pass of the API", () => {
 
   it("puts in its place what a scenario gives elsewhere: its kind, whatever it says, and the rule written in its operation", async () => {
     const { kind: _kind, rule, ...bare } = scenario();
-    const nested = { ...bare, kind: "functional", operation: { ...bare.operation!, rule: rule! } };
+    // The plan asks no kind of a scenario of an API: one that gives none is of the kind api, as is one that gives another.
+    const nested = { ...bare, operation: { ...bare.operation!, rule: rule! } };
     // A rule the scenario gives in its place is its rule, whatever its operation holds.
-    const both = { ...scenario(), operation: { ...bare.operation!, rule: "Another rule." } };
+    const both = { ...scenario(), kind: "functional", operation: { ...bare.operation!, rule: "Another rule." } };
     for (const given of [nested, both]) {
       const { proposal } = await called({ method: "GET", path: "/customers/c1" });
       await proposal.tool().execute({ scenarios: [given] });
