@@ -19,6 +19,8 @@ export const MAX_REDIRECTS = 10;
 export const QUIET_MS = 300;
 /** How often the requests of a page are looked at while it settles, in milliseconds. */
 const POLL_MS = 50;
+/** Roles of the fields a label names. */
+const FIELD_ROLES = ["textbox", "searchbox", "combobox", "spinbutton", "listbox", "slider", "checkbox", "radio", "switch"] as const;
 /** The fields whose value a capture covers. */
 const PASSWORD_FIELDS = 'input[type="password"]';
 /** The fields whose value shows as text. */
@@ -78,7 +80,8 @@ export type Until = { readonly target: Target; readonly state: "visible" | "hidd
  * thus requested twice. A form sent with `POST` is sent once, the hops after a `303` going by `GET`. A refused navigation is cancelled the way a
  * browser cancels one, the page stays where it was, and the refusal shows in the network log. Requests that
  * are not navigations are not filtered. An action that fails says why, followed by a fresh snapshot of the
- * page, so that the agent can choose its next step without another call.
+ * page, so that the agent can choose its next step without another call: that its target matches no element,
+ * with the target of the one field a label that matches nothing names.
  */
 export class ApplicationPage {
   private readonly scope: PageScope;
@@ -409,11 +412,22 @@ export class ApplicationPage {
       : ` The page shows ${count} ${target.role} without a name: the name of a target is the accessible name, not the text beside it. Use the locator the snapshot gives its line.`;
   }
 
+  /** What to say of a label that matches no element, when one field of the page has it as its accessible name: the target of that field. */
+  private async namedField(target: Target): Promise<string> {
+    if (!("label" in target)) return "";
+    const fields = FIELD_ROLES.map((role) => ({ role, name: target.label, ...(target.within === undefined ? {} : { within: target.within }) }));
+    const counts = await Promise.all(fields.map((field) => locate(this.page, field).count()));
+    if (counts.reduce((sum, count) => sum + count) !== 1) return "";
+    const field = fields[counts.indexOf(1)]!;
+    return ` One ${field.role} has this accessible name, though no label of the page is this text alone: use the target ${JSON.stringify(field)}.`;
+  }
+
   private async reason(failure: unknown, late: string, target: Target | undefined, match: NameMatch): Promise<string> {
     if (target === undefined) return failure instanceof errors.TimeoutError ? late : firstLine(failure);
     const code = targetCode(target, match);
     if (failure instanceof errors.TimeoutError) {
-      if ((await locate(this.page, target, match).count()) === 0) return `${code} matches no element.${await this.unnamed(target)}`;
+      if ((await locate(this.page, target, match).count()) === 0)
+        return `${code} matches no element.${await this.unnamed(target)}${await this.namedField(target)}`;
       return late;
     }
     if (firstLine(failure).includes(NOT_A_SELECT))

@@ -141,6 +141,31 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
     );
   });
 
+  it("gives the target of the one field that a label which matches nothing names", async () => {
+    await withTools(async (tool) => {
+      await tool("shop_goto").execute({ url: "/signin" });
+      await reject(
+        tool("shop_fill").execute({ target: { label: "Email Address" }, value: "eve@example.com" }),
+        /^page\.getByLabel\("Email Address", \{ exact: true \}\) matches no element\. One textbox has this accessible name, though no label of the page is this text alone: use the target \{"role":"textbox","name":"Email Address"\}\.\n\nThe page is now at/,
+      );
+      // Nothing was typed in the field the label did not designate.
+      assert.match(await page(tool), /textbox "Email Address" \[ref=\w+\] →/);
+      await reject(
+        tool("shop_fill").execute({ target: { label: "Share", within: { role: "row", name: "Lena Veldane" } }, value: "5" }),
+        /matches no element\. One spinbutton has this accessible name, though no label of the page is this text alone: use the target \{"role":"spinbutton","name":"Share","within":\{"role":"row","name":"Lena Veldane"\}\}\.\n/,
+      );
+      // Two fields of that name, or none: no target to give.
+      await reject(
+        tool("shop_fill").execute({ target: { label: "Code" }, value: "x" }),
+        /^page\.getByLabel\("Code", \{ exact: true \}\) matches no element\.\n/,
+      );
+      await reject(
+        tool("shop_fill").execute({ target: { label: "Phone" }, value: "x" }),
+        /^page\.getByLabel\("Phone", \{ exact: true \}\) matches no element\.\n/,
+      );
+    });
+  });
+
   it("refuses a wait that names both an element and an address, or neither", async () => {
     await withTools(async (tool) => {
       const { parameters } = tool("shop_wait_for");
