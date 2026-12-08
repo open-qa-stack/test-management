@@ -81,7 +81,7 @@ export type Until = { readonly target: Target; readonly state: "visible" | "hidd
  * browser cancels one, the page stays where it was, and the refusal shows in the network log. Requests that
  * are not navigations are not filtered. An action that fails says why, followed by a fresh snapshot of the
  * page, so that the agent can choose its next step without another call: that its target matches no element,
- * with the target of the one field a label that matches nothing names.
+ * with the target of the one field a label that matches nothing names; or that its element is disabled.
  */
 export class ApplicationPage {
   private readonly scope: PageScope;
@@ -428,6 +428,8 @@ export class ApplicationPage {
     if (failure instanceof errors.TimeoutError) {
       if ((await locate(this.page, target, match).count()) === 0)
         return `${code} matches no element.${await this.unnamed(target)}${await this.namedField(target)}`;
+      if (failure.message.includes(NOT_ENABLED))
+        return `${code} is disabled: the page does not let it be used as it is now. Find in the page below what must be filled or chosen first; when nothing enables it, leave out what needs it, and say why.`;
       return late;
     }
     if (firstLine(failure).includes(NOT_A_SELECT))
@@ -440,6 +442,9 @@ export class ApplicationPage {
     return firstLine(failure);
   }
 }
+
+/** What Playwright writes in the log of an action that waited for a disabled element. */
+const NOT_ENABLED = "element is not enabled";
 
 /** What Playwright answers when asked to choose an option of an element that is no `select`, such as a list a library draws. */
 const NOT_A_SELECT = "not a <select> element";

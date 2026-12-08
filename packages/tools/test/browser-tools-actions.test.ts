@@ -128,9 +128,13 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
     );
   });
 
-  it("says that an element that is there did not become ready", async () => {
+  it("says that an element did not become ready, and of a disabled one that it is disabled", async () => {
     await withTools(
       async (tool) => {
+        await reject(
+          tool("shop_click").execute({ target: { role: "button", name: "Locked" } }),
+          /^page\.getByRole\("button", \{ name: "Locked", exact: true \}\) is disabled: the page does not let it be used as it is now\. Find in the page below what must be filled or chosen first; when nothing enables it, leave out what needs it, and say why\.\n\nThe page is now at/,
+        );
         await tool("shop_goto").execute({ url: "/late" });
         await reject(
           tool("shop_click").execute({ target: { testId: "never" } }),
