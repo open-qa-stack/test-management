@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { BrowserSession } from "../src/browser/browser-session.ts";
 import { ACTION_TIMEOUT_MS, NAVIGATION_TIMEOUT_MS } from "../src/browser/browser-tools.ts";
 import { browserTools } from "../src/index.ts";
-import { ENV, site, screenshots, applications, withTools, page, reject } from "./browser-tools-support.ts";
+import { ENV, site, screenshots, applications, withTools, page, reject, line } from "./browser-tools-support.ts";
 
 describe("criterion 3 — actions use the recommended locators, and a failed action says why with the page", () => {
   it("fills and clicks by role, label and test id", async () => {
@@ -27,6 +27,29 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
       assert.match(text, /paragraph \[ref=e\d+\]: Hello eve@example\.com$/m);
       assert.match(text, /textbox "Promo Code" \[ref=e\d+\]: SPRING "24" →/);
       assert.match(text, /: Card opened/);
+    });
+  });
+
+  it("finds a list without a name by the text it shows, opens it and clicks its option, and says so to who takes it for a select element", async () => {
+    await withTools(async (tool) => {
+      await tool("shop_goto").execute({ url: "/lists" });
+      const closed = await page(tool);
+      assert.match(line(closed, "- listbox"), /→ page\.getByRole\("listbox"\)\.filter\(\{ hasText: "Insurance Type" \}\)$/);
+      // The name of a target is the accessible name, which these lists lack.
+      await reject(
+        tool("shop_select_option").execute({ target: { role: "listbox", name: "Insurance Type" }, option: "Car Insurance" }),
+        /^page\.getByRole\("listbox", \{ name: "Insurance Type", exact: true \}\) matches no element\. The page shows 2 listbox without a name: the name of a target is the accessible name, not the text beside it\. Use the locator the snapshot gives its line\.\n/,
+      );
+      const list = { role: "listbox", hasText: "Insurance Type" };
+      await reject(
+        tool("shop_select_option").execute({ target: list, option: "Car Insurance" }),
+        /^page\.getByRole\("listbox"\)\.filter\(\{ hasText: "Insurance Type" \}\) is no select element: its options are elements of the page\. Click it to open its list, take a snapshot, then click the option the snapshot shows\.\n/,
+      );
+      const opened = (await tool("shop_click").execute({ target: list })) as { code: string };
+      assert.equal(opened.code, 'await page.getByRole("listbox").filter({ hasText: "Insurance Type" }).click();');
+      assert.match(line(await page(tool), 'option "Car Insurance"'), /→ page\.getByRole\("option", \{ name: "Car Insurance", exact: true \}\)$/);
+      await tool("shop_click").execute({ target: { role: "option", name: "Car Insurance" } });
+      assert.match(line(await page(tool), "- listbox"), /→ page\.getByRole\("listbox"\)\.filter\(\{ hasText: "Car Insurance" \}\)$/);
     });
   });
 

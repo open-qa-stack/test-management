@@ -214,14 +214,27 @@ describe("criterion 2 — a snapshot lists the elements one can act on, with rol
       textContent: null,
       ...more,
     });
-    assert.deepEqual(readFacts(element({ "data-testid": "t" }, { labels: [{ textContent: " Promo " }], textContent: " Go\n  now " })), {
-      testId: "t",
-      label: "Promo",
-      text: "Go now",
+    // The texts of the element, in the order of the page: the first that is not blank leads.
+    const texts = (...held: (string | null)[]) => ({
+      createTreeWalker: () => ({ nextNode: () => (held.length === 0 ? null : { textContent: held.shift()! }) }),
     });
-    assert.deepEqual(readFacts(element({ "aria-label": "Code" }, { labels: [], textContent: "" })), { testId: null, label: "Code", text: "" });
-    assert.deepEqual(readFacts(element({ "aria-label": "" }, { labels: [{ textContent: null }] })), { testId: null, label: null, text: "" });
-    assert.deepEqual(readFacts(element({}, { labels: null })), { testId: null, label: null, text: "" });
+    assert.deepEqual(
+      readFacts(
+        element(
+          { "data-testid": "t" },
+          { labels: [{ textContent: " Promo " }], textContent: " Go\n  now ", ownerDocument: texts(null, " \n", " Go\n", "now") },
+        ),
+      ),
+      { testId: "t", label: "Promo", text: "Go now", lead: "Go" },
+    );
+    assert.deepEqual(readFacts(element({ "aria-label": "Code" }, { labels: [], textContent: "", ownerDocument: texts() })), {
+      testId: null,
+      label: "Code",
+      text: "",
+      lead: "",
+    });
+    assert.deepEqual(readFacts(element({ "aria-label": "" }, { labels: [{ textContent: null }] })), { testId: null, label: null, text: "", lead: "" });
+    assert.deepEqual(readFacts(element({}, { labels: null, ownerDocument: null })), { testId: null, label: null, text: "", lead: "" });
     const one = {};
     assert.deepEqual([sameElement(one, one), sameElement(one, {})], [true, false]);
     const zone = { contains: (other: unknown) => other === one };
