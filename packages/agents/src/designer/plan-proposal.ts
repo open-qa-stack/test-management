@@ -227,8 +227,8 @@ export interface PlanRules {
  * domain, its sources, the values its test enters and its steps; each step has one action and the results
  * it expects, with the exact texts the screen shows, or no longer shows, after it. The schema of the tool
  * checks the shape. The gates of the harness refuse, all at once and each with its code, the slugs that
- * repeat, the value of a declared variable, a plan of two functional scenarios or more without a negative
- * one, a functional scenario whose expects name no text, for an application with a user interface a
+ * repeat, the value of a declared variable, a plan of two functional scenarios of the level functional or
+ * more without a negative one, a functional scenario whose expects name no text, for an application with a user interface a
  * functional scenario none of whose texts appeared, or went, after an action of the agent, a source cited
  * and never read, a value of the data its source never showed, a value said made up that a screen or a
  * source showed before the agent typed it, an expected text no tool showed — for an application with a user
@@ -386,7 +386,7 @@ export class PlanProposal {
     const texts = (description: string) => ({ type: "array", maxItems: 20, items: { type: "string", minLength: 1 }, description });
     const tool: ToolDefinition = {
       name: PLAN_TOOL,
-      description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
+      description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios of the level functional or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
       parameters: {
         type: "object",
         properties: {
@@ -662,13 +662,13 @@ export class PlanProposal {
 
   /**
    * The warning told once to an agent that closes a plan which leaves in doubt whether its brief is covered:
-   * levels asked that no scenario is of, or functional scenarios that are all of what works. The same call
-   * again confirms that the brief asks nothing more, and closes the plan.
+   * levels asked that no scenario is of, or functional scenarios of the level functional that are all of what
+   * works. The same call again confirms that the brief asks nothing more, and closes the plan.
    */
   private nominalAlone(submitted: SubmittedPlan): string | undefined {
     if (submitted.scenarios.length > 0 || this.draft.scenarios.length === 0 || this.warnedNominal) return undefined;
-    const functional = this.draft.scenarios.filter((scenario) => scenario.kind === "functional");
-    const nominal = functional.length > 0 && !functional.some((scenario) => scenario.case === "negative");
+    const behaviours = this.draft.scenarios.filter(verifiesBehaviour);
+    const nominal = behaviours.length > 0 && !behaviours.some((scenario) => scenario.case === "negative");
     const held = new Set(this.draft.scenarios.map((scenario) => scenario.level));
     const missing = this.rules.levels.filter((level) => !held.has(level));
     if (!nominal && missing.length === 0) return undefined;
@@ -912,14 +912,16 @@ export class PlanProposal {
     // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
     if (this.rules.api === true) return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => apiRefusals(scenario, this.rules.screens))];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
+    // A smoke test only opens an address, and a journey ends as it must: what a wrong input is answered is a behaviour of a screen.
+    const behaviours = functional.filter(verifiesBehaviour);
     // A plan of a later round adds to the scenarios of the rounds before, which held the negative ones.
     const negative =
-      this.rules.later !== true && functional.length >= 2 && !functional.some((scenario) => scenario.case === "negative")
+      this.rules.later !== true && behaviours.length >= 2 && !behaviours.some((scenario) => scenario.case === "negative")
         ? [
             {
               code: "PLAN-NEGATIVE",
               message:
-                'no functional scenario is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
+                'no functional scenario of the level functional is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
             },
           ]
         : [];
@@ -1869,6 +1871,11 @@ export class PlanProposal {
       },
     ];
   }
+}
+
+/** Whether a scenario verifies a behaviour of one screen, which a wrong input has one of: a functional scenario of the level functional. */
+function verifiesBehaviour(scenario: SubmittedScenario): boolean {
+  return scenario.kind === "functional" && scenario.level === "functional";
 }
 
 /** The application the expects of a step are asserted on, when it is not that of its test: the one its last cited action was done on. */

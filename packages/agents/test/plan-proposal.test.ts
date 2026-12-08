@@ -598,7 +598,7 @@ describe("the gates of a plan", () => {
     // A visual scenario that is negative verifies nothing of what the application answers.
     assert.deepEqual(await submit(made, submitted), {
       error: [
-        'Refused (PLAN-NEGATIVE): no functional scenario is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
+        'Refused (PLAN-NEGATIVE): no functional scenario of the level functional is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
         "Refused (PLAN-EXPECT): expect 1.1 of scenario a names no text. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Refused (PLAN-EXPECT): no step of scenario b has an expect. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Nothing else was refused.",
@@ -616,6 +616,14 @@ describe("the gates of a plan", () => {
       made.reminder(),
       "You stopped before the end. The plan was last refused for: PLAN-NEGATIVE, PLAN-EXPECT.\nNext: read what the brief is about and do it once on the screens, then call propose_plan.",
     );
+  });
+
+  it("ask no negative scenario of functional scenarios of another level, such as those of a smoke pass", async () => {
+    const { proposal: made } = await proposal({ levels: ["smoke"] });
+    const smoke = (id: string) => functional(id, { level: "smoke", steps: [{ action: "Open the orders", expects: [{ ...found, shows: ["Orders"] }] }] });
+    assert.match((await add(made, { scenarios: [smoke("a"), smoke("b")] })) as string, /^The plan is not closed yet\. It holds 2 scenarios: a, b\./);
+    // Nor is it asked, before it is closed, what the application answers to a wrong input.
+    assert.equal(await add(made, { scenarios: [] }), `${accepted(2)}\nNext: answer with one sentence. Call no more tools.`);
   });
 
   it("ask no negative functional scenario of a plan of a later round, which adds to those of the rounds before", async () => {
@@ -1721,7 +1729,7 @@ describe("a plan that verifies only what works", () => {
     );
   });
 
-  it("is closed at once when a scenario is negative, or none is functional", async () => {
+  it("is closed at once when none of its scenarios is a functional one of the level functional", async () => {
     const { proposal: made } = await proposal();
     await add(made, { scenarios: [scenario("a")] });
     assert.match((await add(made, { scenarios: [] })) as string, /^The plan was accepted/);
