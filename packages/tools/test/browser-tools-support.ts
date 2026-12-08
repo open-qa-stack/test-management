@@ -77,6 +77,13 @@ export const site: TestSite = await testSite(
     "/hangs": '<p id="data">waiting</p><script>fetch("/api/hang").then(() => { document.getElementById("data").textContent = "answered"; });</script>',
     "/form": '<form method="post" action="/submit"><button>Send</button></form><form method="post" action="/keep"><button>Keep</button></form>',
     "/login": '<form method="get" action="/second"><input name="p" aria-label="Password" type="password"><button>Go</button></form>',
+    // A sign-in form as a library draws it: a required field whose label ends with a mark its accessible name leaves out, and two fields of one name.
+    "/signin": `<label for="mail">Email Address <span aria-hidden="true">*</span></label><input id="mail"><p id="typed"></p>
+<label for="first">Code <span aria-hidden="true">*</span></label><input id="first"><label for="second">Code <span aria-hidden="true">*</span></label><input id="second">
+<table><tr><td>Lena Veldane</td><td><label>Share <span aria-hidden="true">%</span><input type="number"></label></td></tr></table>`,
+    // A button that comes after a while, and one that is there and not shown until later.
+    "/late": `<button onclick="setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<button>Late</button>'), 150); setTimeout(() => { veiled.style.visibility = 'visible'; }, 800)">Start</button>
+<button id="veiled" data-testid="veiled" style="visibility: hidden" onclick="out.textContent = 'Unveiled'">Veiled</button><p data-testid="never" style="visibility: hidden">Never</p><p id="out"></p>`,
     "/broken": `<img alt="Logo" src="http://127.0.0.1:${downPort}/logo.png">`,
     "/chatty": `<script>for (let i = 0; i < ${LOG_CAPACITY + 10}; i++) console.log("line " + i);</script>`,
     "/many": Array.from({ length: MAX_ANNOTATED_ELEMENTS + 5 }, (_, i) => `<button>B${i}</button>`).join(""),

@@ -19,6 +19,8 @@ export const MAX_REDIRECTS = 10;
 export const QUIET_MS = 300;
 /** How often the requests of a page are looked at while it settles, in milliseconds. */
 const POLL_MS = 50;
+/** Roles of the fields a label names. */
+const FIELD_ROLES = ["textbox", "searchbox", "combobox", "spinbutton", "listbox", "slider", "checkbox", "radio", "switch"] as const;
 /** The fields whose value a capture covers. */
 const PASSWORD_FIELDS = 'input[type="password"]';
 /** The fields whose value shows as text. */
@@ -38,6 +40,8 @@ export interface PageScope {
 export interface PageTimeouts {
   /** For an element to be ready for an action. */
   readonly actionMs: number;
+  /** For an element to act on to be on the page at all: an action on a target that matches nothing fails once it is over. */
+  readonly missingMs: number;
   /** For a navigation to load. */
   readonly navigationMs: number;
   /** For the requests of the page to end, after it is opened or acted on. */
@@ -76,7 +80,8 @@ export type Until = { readonly target: Target; readonly state: "visible" | "hidd
  * thus requested twice. A form sent with `POST` is sent once, the hops after a `303` going by `GET`. A refused navigation is cancelled the way a
  * browser cancels one, the page stays where it was, and the refusal shows in the network log. Requests that
  * are not navigations are not filtered. An action that fails says why, followed by a fresh snapshot of the
- * page, so that the agent can choose its next step without another call.
+ * page, so that the agent can choose its next step without another call: that its target matches no element,
+ * with the target of the one field a label that matches nothing names; or that its element is disabled.
  */
 export class ApplicationPage {
   private readonly scope: PageScope;
@@ -225,13 +230,23 @@ export class ApplicationPage {
   /**
    * Acts on one element, once Playwright finds it ready.
    *
+   * @remarks
+   * The page is settled when it is acted on: a target that matches no element is given the short time an
+   * element being drawn needs, not the whole time an element that is there is given to become ready.
+   *
    * @param target - The element.
    * @param action - What to do with its locator.
    * @throws Error saying why the action failed, with a snapshot of the page.
    */
   public async act(target: Target, action: (locator: Locator) => Promise<unknown>): Promise<void> {
+    const found = locate(this.page, target);
     try {
-      await action(locate(this.page, target));
+      await found.first().waitFor({ state: "attached", timeout: this.timeouts.missingMs });
+    } catch (failure) {
+      throw await this.failed(failure, `${targetCode(target)} did not appear within ${this.timeouts.missingMs} ms.`, target);
+    }
+    try {
+      await action(found);
     } catch (failure) {
       throw await this.failed(failure, `${targetCode(target)} did not become ready within ${this.timeouts.actionMs} ms.`, target);
     }
@@ -397,11 +412,26 @@ export class ApplicationPage {
       : ` The page shows ${count} ${target.role} without a name: the name of a target is the accessible name, not the text beside it. Use the locator the snapshot gives its line.`;
   }
 
+  /** What to say of a label that matches no element, when one field of the page has it as its accessible name: the target of that field. */
+  private async namedField(target: Target): Promise<string> {
+    if (!("label" in target)) return "";
+    const fields = FIELD_ROLES.map((role) => ({ role, name: target.label, ...(target.within === undefined ? {} : { within: target.within }) }));
+    const counts = await Promise.all(fields.map((field) => locate(this.page, field).count()));
+    if (counts.reduce((sum, count) => sum + count, 0) !== 1) return "";
+    const field = fields[counts.indexOf(1)]!;
+    return ` One ${field.role} has this accessible name, though no label of the page is this text alone: use the target ${JSON.stringify(field)}.`;
+  }
+
   private async reason(failure: unknown, late: string, target: Target | undefined, match: NameMatch): Promise<string> {
     if (target === undefined) return failure instanceof errors.TimeoutError ? late : firstLine(failure);
     const code = targetCode(target, match);
-    if (failure instanceof errors.TimeoutError)
-      return (await locate(this.page, target, match).count()) === 0 ? `${code} matches no element.${await this.unnamed(target)}` : late;
+    if (failure instanceof errors.TimeoutError) {
+      if ((await locate(this.page, target, match).count()) === 0)
+        return `${code} matches no element.${await this.unnamed(target)}${await this.namedField(target)}`;
+      if (failure.message.includes(NOT_ENABLED))
+        return `${code} is disabled: the page does not let it be used as it is now. Find in the page below what must be filled or chosen first; when nothing enables it, leave out what needs it, and say why.`;
+      return late;
+    }
     if (firstLine(failure).includes(NOT_A_SELECT))
       return `${code} is no select element: its options are elements of the page. Click it to open its list, take a snapshot, then click the option the snapshot shows.`;
     if (firstLine(failure).includes("strict mode violation")) {
@@ -412,6 +442,9 @@ export class ApplicationPage {
     return firstLine(failure);
   }
 }
+
+/** What Playwright writes in the log of an action that waited for a disabled element. */
+const NOT_ENABLED = "element is not enabled";
 
 /** What Playwright answers when asked to choose an option of an element that is no `select`, such as a list a library draws. */
 const NOT_A_SELECT = "not a <select> element";

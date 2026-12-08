@@ -196,7 +196,7 @@ interface Seen {
  * it beside the fields and the action removed a line beside them, the focus aside, and no action before found it — changed
  * what the page shows beside the fields while a line there showed it — the action adds a note: what was
  * typed matched nothing, and a part of it may; the watch keeps the value as searched in vain. A row the search found then removed is no such value. A snapshot is given without what a test has no use for — the reference of each
- * element, the address of each link — so that a long session holds more screens. It remembers, for
+ * element, the address of each link — so that a long session holds more screens; so is the page a call that failed quotes. It remembers, for
  * each application, every line the snapshots showed, those an action produced and those an action
  * removed. Each time it reads a snapshot, it checks on the page, without the model, the locator by role and
  * name of each named element the snapshot gives no locator of its own, for the lines the page did not show
@@ -250,9 +250,15 @@ export class ScreenWatch {
         owned.set(tool.name, {
           ...tool,
           ...(returns === undefined ? {} : { description: tool.description.replace(PAGE_STATE, returns) }),
-          execute: (args) => {
+          execute: async (args) => {
             seen.looks += 1;
-            return execute(tool, args);
+            try {
+              return await execute(tool, args);
+            } catch (failure) {
+              // The page a failed call quotes is a snapshot too: it is given as the others are.
+              if (failure instanceof Error) failure.message = compact({ page: failure.message }).page;
+              throw failure;
+            }
           },
         });
       };
