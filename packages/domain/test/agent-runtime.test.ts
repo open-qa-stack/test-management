@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
-import { AgentRuntimeError, ModelResponseError, ModelUnreachableError, ReplayMissError, SessionClosedError } from "../src/index.ts";
+import { AgentRuntimeError, FinalToolResult, ModelResponseError, ModelUnreachableError, ReplayMissError, SessionClosedError } from "../src/index.ts";
 
 describe("criterion 1 — the AgentRuntime contract depends on nothing", () => {
   it("imports nothing but the files of the package, as do the tests, the images and the contract of sessions a browser reads", () => {
@@ -18,6 +18,12 @@ describe("criterion 1 — the AgentRuntime contract depends on nothing", () => {
         );
       }
     }
+  });
+});
+
+describe("the result of a tool that ends the turn", () => {
+  it("holds what the events of the session report of the call", () => {
+    assert.deepEqual(new FinalToolResult({ recorded: 2 }).value, { recorded: 2 });
   });
 });
 

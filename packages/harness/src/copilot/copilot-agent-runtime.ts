@@ -89,16 +89,19 @@ export class CopilotAgentRuntime implements AgentRuntime {
     const browserTools = new Set(options.tools.filter((t) => t.browserAction === true).map((t) => t.name));
     const images = new SessionImages(this.options.vision === true);
     const reach = modelReach(this.options.endpoint, budget, this.options.reasoningEffort, this.options.provider);
+    // The tools are given to the session before it exists: the one that ends its turn reaches it through this.
+    const turn: { end?: () => Promise<void> } = {};
     const sdkSession = await this.client.createSession({
       model: this.options.model,
       ...reach.config,
       onPermissionRequest: approveAll,
       availableTools: options.tools.map((t) => t.name),
       systemMessage: { mode: "replace", content: options.instructions },
-      tools: options.tools.map((tool) => sdkTool(tool, relay, images)),
+      tools: options.tools.map((tool) => sdkTool(tool, relay, images, () => turn.end!())),
       hooks: { onPreToolUse: (input) => preToolUse(input, { budget, browserTools, refused }) },
       ...visionCapability(this.options.vision === true),
     });
+    turn.end = () => sdkSession.abort();
     const wiring = { ...reach.wiring, toolNames: new Set(options.tools.map((t) => t.name)), budget, refused };
     const session = new CopilotAgentSession(sdkSession, relay, wiring, () => this.sessions.delete(session));
     this.sessions.add(session);
@@ -157,9 +160,12 @@ export function visionCapability(vision: boolean): Pick<SessionConfig, "modelCap
   return vision ? { modelCapabilities: { supports: { vision: true } } } : {};
 }
 
-/** The SDK form of a tool, guarded, reporting to the session's relay, and giving the model the images it is shown. */
-function sdkTool(tool: ToolDefinition, relay: EventRelay, images: SessionImages): Tool {
-  const run = guardTool(tool, (event) => relay.push(event), images);
+/**
+ * The SDK form of a tool, guarded, reporting to the session's relay, giving the model the images it is shown, and
+ * ending the turn once it returned a final result.
+ */
+function sdkTool(tool: ToolDefinition, relay: EventRelay, images: SessionImages, endTurn: () => Promise<void>): Tool {
+  const run = guardTool(tool, (event) => relay.push(event), images, endTurn);
   return {
     name: tool.name,
     description: tool.description,

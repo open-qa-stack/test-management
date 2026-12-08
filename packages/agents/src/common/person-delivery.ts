@@ -1,4 +1,4 @@
-import { ImageToolResult, personTags, type PersonMessage, type ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, ImageToolResult, personTags, type PersonMessage, type ToolDefinition } from "@open-qa-stack/domain";
 import type { Inbox } from "./inbox.ts";
 import { PERSON_SAID_EARLIER, PERSON_SPOKE } from "./person-message.ts";
 
@@ -59,7 +59,8 @@ export class PersonDelivery {
    *
    * @param tools - The tools of the session.
    * @returns Them, the result of a call carrying the messages under `person`. A result that is no object,
-   * or that has a `person` of its own, is put under `result` beside them.
+   * or that has a `person` of its own, is put under `result` beside them; one that would end the turn carries them
+   * as its value does, and ends it no more.
    */
   public heard(tools: readonly ToolDefinition[]): ToolDefinition[] {
     return tools.map((tool) => ({
@@ -86,6 +87,8 @@ export class PersonDelivery {
 /** The result of a tool with the messages of the person beside what it returned. */
 function carrying(result: unknown, person: string): unknown {
   // The images of a result go on to the model: only what is read with them gains the messages.
+  // A result that would end the turn leaves it open: the agent has yet to read what the person says.
+  if (result instanceof FinalToolResult) return carrying(result.value, person);
   if (result instanceof ImageToolResult) return new ImageToolResult(carrying(result.value, person) as Readonly<Record<string, unknown>>, ...result.pngs);
   const plain = typeof result === "object" && result !== null && !Array.isArray(result) && !("person" in result);
   return plain ? { ...result, person } : { result, person };

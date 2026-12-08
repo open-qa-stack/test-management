@@ -1,4 +1,4 @@
-import { ImageToolResult, type SessionOptions, type TaskLimits, type ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, ImageToolResult, type SessionOptions, type TaskLimits, type ToolDefinition } from "@open-qa-stack/domain";
 import { answer, toolCalls } from "@open-qa-stack/testing";
 import { TOOL_CALLING_CHECK, type Clock } from "../src/index.ts";
 import { MODEL, png } from "./support.ts";
@@ -143,6 +143,14 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     message: "Take a screenshot of the page and say what it shows.",
     vision: true,
     session: (_clock, runs) => ({ instructions: "Explore the application.", tools: [screenshot(runs)] }),
+  },
+  "final-result.json": {
+    purpose: "The model hands in its result with a tool that ends the turn: it is not called again to say so.",
+    replies: [calls(["hand_in"]), answer(MODEL, "Done.")],
+    message: "Hand in the result.",
+    session: session(BOUNDED, (_clock, runs) => [
+      counted(runs, { name: "hand_in", description: "Hands in the result.", parameters: { type: "object" } }, () => new FinalToolResult("Recorded.")),
+    ]),
   },
   "limit-duration-small.json": {
     purpose: "With a limit of 1 minute, a tool call lets 61 seconds pass before the next model call.",

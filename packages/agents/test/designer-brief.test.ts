@@ -364,8 +364,8 @@ describe("the duplicates of a design", () => {
     // The test of place-order comes back as that of list-orders under another title: the agent is warned, and closes it as it is.
     const copied = spec("list-orders").replace('test("list-orders"', 'test("place-order"');
     const { outcome, root } = await design(
-      // The review runs in a session of its own while the plan is submitted: its turns come before the next of the agent that plans.
-      replies([[OPEN], [plan], [report], DONE, DONE, ...write("list-orders"), [run(copied, "r-copy")], [close("c-1")], [close("c-2")], DONE]),
+      // The review runs in a session of its own while the plan is submitted: its turn, which its report ends, comes before the next of the agent that plans.
+      replies([[OPEN], [plan], [report], DONE, ...write("list-orders"), [run(copied, "r-copy")], [close("c-1")], [close("c-2")], DONE]),
       { plan: false, reviewPlan: true },
     );
     assert.equal(outcome.ok, true, messages(outcome));

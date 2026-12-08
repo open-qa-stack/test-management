@@ -118,7 +118,7 @@ describe("a person who speaks while an agent reviews for the one that plans", ()
     const same = scenario("seen-orders", "other", { data: scenario("list-orders").data });
     const plan = { ...PLAN, arguments: { scenarios: [...IDS.map((id) => scenario(id)), same] } };
     const report = { id: "report", name: "report_duplicates", arguments: { duplicates: [] } };
-    const { outcome, server } = await design(replies([[OPEN], [plan], [report], DONE, DONE]), {
+    const { outcome, server } = await design(replies([[OPEN], [plan], [report], DONE]), {
       plan: false,
       reviewPlan: true,
       inbox: new SpokenInbox(path),
@@ -127,7 +127,13 @@ describe("a person who speaks while an agent reviews for the one that plans", ()
       },
     });
     assert.equal(returned(server, "plan")["person"], tag(1, "Plan the returns too."));
-    assert.doesNotMatch(toolResult(server, "report"), /person-message/);
+    // What its report was answered ended its turn, as the trace tells it.
+    const reported = readFileSync(outcome.tracePath!, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as TraceLine)
+      .flatMap((line) => (line.phase === "review" && line.event.type === "tool-result" ? [line.event.result] : []));
+    assert.deepEqual(reported, ["Recorded."]);
     const reviewer = sessions(server).find((session) => session.tools.some((tool) => tool.function.name === "report_duplicates"))!;
     assert.doesNotMatch(reviewer.messages[0]!.content, /Messages of the person/);
     assert.doesNotMatch(firstMessage(reviewer), /person-message/);
@@ -154,7 +160,7 @@ describe("a person who spoke during a pass of a design", () => {
     const same = scenario("seen-orders", "other", { data: scenario("list-orders").data });
     const plan = { ...PLAN, arguments: { scenarios: [...IDS.map((id) => scenario(id)), same] } };
     const report = { id: "report", name: "report_duplicates", arguments: { duplicates: [] } };
-    const next = await design(replies([[OPEN], [plan], [report], DONE, DONE]), { plan: false, reviewPlan: true, inbox });
+    const next = await design(replies([[OPEN], [plan], [report], DONE]), { plan: false, reviewPlan: true, inbox });
     const reviews = (session: { tools: { function: { name: string } }[] }) => session.tools.some((tool) => tool.function.name === "report_duplicates");
     const [planning] = sessions(next.server);
     assert.ok(firstMessage(planning!).endsWith(recalled));

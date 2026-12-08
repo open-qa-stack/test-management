@@ -862,21 +862,42 @@ describe("a test that writes data, run again once it passed", () => {
     );
   });
 
-  it("runs a visual test again once it passed, and tells the agent to find and mask what changed when the screen then differs", async () => {
+  it("runs a visual test once, its trial having run it against the references it made, and tells the agent to find and mask what changed when the screen then differed", async () => {
     const ledger = scenario("ledger", []);
     const visual = { ...ledger, kind: "visual" as const, steps: [{ ...ledger.steps[0]!, screenshot: { tolerance: 0.01 } }] };
-    assert.deepEqual((await tried(visual, "passed")).runs, ["passed", "passed"]);
-    const differing = await tried(visual, "passed", "failed");
-    assert.match(
-      differing.told,
-      /^The screen matched its reference, then differed when the test was run again right after: something on it changes from one run to the next\. Look at the page at that step, find the zone that changes, and add it to mask with a locator of a snapshot, as precise as can be — the element, not the whole table or page — then call run_test\. Never raise the tolerance\.\n/,
-    );
-    assert.ok(
-      differing.journal.includes(
-        "The test apps/ledger/tests/ledger/listing/open-ledger.spec.ts compares a screen, and failed when it was run again after it passed.",
-      ),
-      differing.journal.join("\n"),
-    );
+    assert.deepEqual((await tried(visual, "passed")).runs, ["passed"]);
+    const DIFFERS = "Error: expect(page).toHaveScreenshot(expected) failed\n\n  512 pixels (ratio 0.02 of all image pixels) are different.";
+    const references = [{ path: "apps/ledger/tests/open-ledger.spec.ts-snapshots/open-ledger-1.png", content: new Uint8Array([1]) }];
+    /** What the agent is told, and the journal, of a visual test whose trial failed for the given reason, with the references it made if any. */
+    const failing = async (planned: PlannedScenario, reason: string, made?: typeof references) => {
+      const journal = new Journal();
+      const run: TestRunner["run"] = async (test) => ({
+        startedAt: STARTED,
+        tests: [{ id: test.path, verdict: "failed", reason }],
+        ...(made === undefined ? {} : { references: made }),
+      });
+      const proposals = new TestProposals(rules({ run }), journal, { scenarios: [planned] });
+      proposals.begin(BLIND);
+      const told = String(await proposals.trialTool().execute({ content: acted(skeleton(planned, false)) }));
+      return { told, journal: journal.entries().map((entry) => entry.message) };
+    };
+    const MASK =
+      /^The run made the reference of the screen, then the screen differed from it when the test was run again right after: something on it changes from one run to the next\. Look at the page at that step, find the zone that changes, and add it to mask with a locator of a snapshot, as precise as can be — the element, not the whole table or page — then call run_test\. Never raise the tolerance\.\nRun of the file: failed\./;
+    const NOTED =
+      "The test apps/ledger/tests/ledger/listing/open-ledger.spec.ts compares a screen, which differed from the reference its run had just made of it.";
+    const differing = await failing(visual, DIFFERS, references);
+    assert.match(differing.told, MASK);
+    assert.ok(differing.journal.includes(NOTED), differing.journal.join("\n"));
+    // A failure that is no difference of the screen, references the repository already had, or a test that compares no screen: nothing is said of a mask.
+    for (const other of [
+      await failing(visual, "Error: expect(locator).toBeVisible() failed", references),
+      await failing(visual, DIFFERS),
+      await failing(visual, DIFFERS, []),
+      await failing(ledger, DIFFERS, references),
+    ]) {
+      assert.match(other.told, /^Run of the file: failed\./);
+      assert.equal(other.journal.includes(NOTED), false);
+    }
   });
 });
 

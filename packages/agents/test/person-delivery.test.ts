@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, it } from "vitest";
-import { ImageToolResult, type AgentEvent, type PersonMessage, type ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, ImageToolResult, type AgentEvent, type PersonMessage, type ToolDefinition } from "@open-qa-stack/domain";
 import { MAX_PERSON_TURNS, MAX_REMINDERS, runAgentTask, type AgentTask } from "../src/common/agent-task.ts";
 import { PersonDelivery } from "../src/common/person-delivery.ts";
 import { PERSON_RULE, PERSON_SAID_EARLIER, PERSON_SPOKE } from "../src/common/person-message.ts";
@@ -26,6 +26,7 @@ const TOOLS = [
   tool("nothing", null),
   tool("staff", { person: "Ada", role: "clerk" }),
   tool("shot", new ImageToolResult({ path: "shot.png" }, PNG)),
+  tool("hand_in", new FinalToolResult("Recorded.")),
 ];
 
 const tag = (number: number, text: string) => `<person-message number="${number}">${text}</person-message>`;
@@ -108,17 +109,18 @@ describe("a session that hears the person", () => {
     );
   });
 
-  it("finds it beside a result that is no object, or that has a person of its own, and with the image of a result that has one", async () => {
+  it("finds it beside a result that is no object, or that has a person of its own, with the image of a result that has one, and in place of the end of the turn of one that ends it", async () => {
     const { runtime } = await task((path) => [
       async (call) => {
-        for (const name of ["count", "rows", "nothing", "staff", "shot"]) {
+        for (const name of ["count", "rows", "nothing", "staff", "shot", "hand_in"]) {
           say(path, `After ${name}.`);
           await call(name);
         }
         return END;
       },
     ]);
-    const [count, rows, nothing, staff, shot] = runtime.results;
+    const [count, rows, nothing, staff, shot, handedIn] = runtime.results;
+    assert.deepEqual(handedIn, { result: "Recorded.", person: tag(6, "After hand_in.") });
     assert.deepEqual(
       [count, rows, nothing, staff],
       [

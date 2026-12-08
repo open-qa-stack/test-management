@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "vitest";
-import { type AgentEvent, ModelKeyRefusedError, ModelResponseError, ModelUnreachableError, ReplayMissError } from "@open-qa-stack/domain";
+import { type AgentEvent, FinalToolResult, ModelKeyRefusedError, ModelResponseError, ModelUnreachableError, ReplayMissError } from "@open-qa-stack/domain";
 import { answer, scriptedServer, toolCalls } from "@open-qa-stack/testing";
 import { runtimeEnvironment } from "../src/copilot/runtime-environment.ts";
 import { runtimeError } from "../src/copilot/runtime-error.ts";
@@ -159,6 +159,7 @@ describe("guarded tools", () => {
       { name: "t", description: "d", parameters: { type: "object" }, execute: () => Promise.reject("plain text") },
       (e) => events.push(e),
       new SessionImages(false),
+      () => Promise.resolve(),
     );
     assert.deepEqual(await run({}, "c"), { error: "plain text" });
     assert.deepEqual(events, [{ type: "tool-error", callId: "c", tool: "t", reason: "failed", message: "plain text" }]);
@@ -175,6 +176,7 @@ describe("guarded tools", () => {
       { name: "t", description: "d", parameters, execute: (args) => Promise.resolve(given.push(args)) },
       () => undefined,
       new SessionImages(false),
+      () => Promise.resolve(),
     );
     await run({ items: '[{"a":1}]', options: '{"b":2}', name: "[1]" }, "c");
     assert.deepEqual(given, [{ items: [{ a: 1 }], options: { b: 2 }, name: "[1]" }]);
@@ -189,9 +191,27 @@ describe("guarded tools", () => {
       { name: "b", description: "d", parameters: { type: "object" }, execute: (args) => Promise.resolve(kept.push(args)) },
       () => undefined,
       new SessionImages(false),
+      () => Promise.resolve(),
     );
     await bare({ items: "[1]" }, "c");
     assert.deepEqual(kept, [{ items: "[1]" }]);
+  });
+});
+
+describe("a tool whose result ends the turn", () => {
+  it("reports the value as its result, then ends the turn; any other result leaves it open", async () => {
+    const told: string[] = [];
+    const results = [new FinalToolResult("Recorded."), "refused"];
+    const run = guardTool(
+      { name: "hand_in", description: "d", parameters: { type: "object" }, execute: () => Promise.resolve(results.shift()) },
+      (event) => told.push(event.type),
+      new SessionImages(false),
+      () => Promise.resolve(void told.push("turn ended")),
+    );
+    assert.deepEqual(await run({}, "c"), { result: "Recorded." });
+    assert.deepEqual(told, ["tool-result", "turn ended"]);
+    assert.deepEqual(await run({}, "c"), { result: "refused" });
+    assert.deepEqual(told, ["tool-result", "turn ended", "tool-result"]);
   });
 });
 
