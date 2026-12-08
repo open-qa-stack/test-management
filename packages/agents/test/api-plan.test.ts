@@ -215,7 +215,9 @@ describe("the plan of a pass of the API", () => {
   it("refuses a step that cites no call, or a number no call of its API returned", async () => {
     const { proposal } = await called({ method: "GET", path: "/customers/c1" });
     const told = await submitted(proposal, scenario({ steps: [step([], 200), step([7], 200)] }));
-    assert.deepEqual(codes(told), ["API-CALLS", "API-CALLS"]);
+    // What the scenario calls cannot be judged without its calls; that it expects no value of a body can.
+    assert.deepEqual(codes(told), ["API-CALLS", "API-CALLS", "API-RULE"]);
+    assert.deepEqual(codes(await submitted(proposal, scenario({ steps: [step([7], 200, [{ path: "name", value: "Ada" }])] }))), ["API-CALLS"]);
     assert.match(
       (told as { error: string }).error,
       /step 1, "Read the customer", cites no call: .*step 2, "Read the customer", cites 7, which no call of ledger_call_api returned/s,
@@ -264,6 +266,24 @@ describe("the plan of a pass of the API", () => {
     assert.deepEqual(await refused({ steps: [step([1], 200)] }), ["API-RULE"]);
     assert.match(((await told({ rule: " " })) as { error: string }).error, /names no business rule/);
     assert.match(((await told({ steps: [step([1], 200)] })) as { error: string }).error, /expects no value of a body/);
+  });
+
+  it("refuses at once what a step expects wrongly and what its scenario gets wrong: its operation, its case, its rule", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/c1" });
+    const wrong = scenario({ operation: { method: "POST", path: "/customers" }, case: "negative", rule: " ", steps: [step([1], 201)] });
+    assert.deepEqual(codes(await submitted(proposal, wrong)), ["API-ANSWER", "API-OPERATION", "API-CASE", "API-RULE"]);
+  });
+
+  it("keeps the scenarios of a refused call it refuses nothing in, and takes next the one corrected alone", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/c1" }, { method: "GET", path: "/customers/zz" });
+    const unknown = (status: number) => scenario({ id: "unknown-customer", case: "negative", steps: [step([2], status)] });
+    const refused = (await submitted(proposal, scenario(), unknown(400))) as { error: string };
+    assert.deepEqual(refused.error.split("\n").slice(1), [
+      "Nothing else was refused.",
+      "The plan holds 1 scenario: read-customer.",
+      "Next: correct what is refused, and call propose_plan with only the scenarios corrected or added: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.",
+    ]);
+    assert.match(text(await submitted(proposal, unknown(404))), /^The plan is not closed yet\. It holds 2 scenarios: read-customer, unknown-customer\./);
   });
 
   it("keeps a negative scenario that ends on the error the API answers, and writes each step from the calls it cites", async () => {
@@ -375,6 +395,8 @@ describe("the data a scenario of an API writes", () => {
     assert.match((first as { error: string }).error, /\{\{3\.id\}\}/);
     // A record removed by its path written out is not named by the answer that created it: the scenario did not remove its own.
     assert.deepEqual(codes(await told([again, step([7], 204)])), ["API-DATA", "API-CLEANUP"]);
+    // What a step expects wrongly is told with what the scenario does to the data.
+    assert.deepEqual(codes(await told([step([5], 200, [{ path: "status", value: "NEW" }]), step([7], 204)])), ["API-ANSWER", "API-DATA", "API-CLEANUP"]);
   });
 
   it("refuses data a scenario creates and never removes, unless it says why it cannot; a PUT on its own record creates nothing more", async () => {
@@ -463,6 +485,25 @@ describe("a value of a body at a position in a list of records", () => {
     );
   });
 
+  it("is not kept of a refused call before the agent was warned of it, and is asked about once nothing is refused", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers" }, { method: "GET", path: "/customers/c1" });
+    const read = (status: number) => scenario({ steps: [step([2], status, [{ path: "name", value: "Ada" }])] });
+    const refused = (await submitted(proposal, listing(), read(201))) as { error: string };
+    assert.deepEqual(refused.error.split("\n").slice(1), [
+      "Nothing else was refused.",
+      "Not kept yet: list-customers. The harness has a question about it, which it asks once nothing is refused: send it again.",
+      "Next: correct what is refused, and call propose_plan with only the scenarios corrected or added, and the one not kept yet: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.",
+    ]);
+    assert.match(text(await submitted(proposal, listing(), read(200))), /^Warning \(PLAN-STATE\): the plan is not accepted yet\./);
+    // Once confirmed, it is kept though the call is refused for another scenario.
+    assert.match(text(await submitted(proposal, listing(), read(200))), /^The plan is not closed yet\. It holds 2 scenarios: list-customers, read-customer\./);
+    const kept = (await submitted(proposal, listing(), read(201))) as { error: string };
+    assert.deepEqual(kept.error.split("\n").slice(-2), [
+      "The plan holds 2 scenarios: list-customers, read-customer.",
+      "Next: correct what is refused, and call propose_plan with only the scenarios corrected or added: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.",
+    ]);
+  });
+
   it("is not asked about when the body holds no record, or the path stops before the list", async () => {
     const { proposal } = await called({ method: "GET", path: "/customers/c1" });
     assert.match(text(await submitted(proposal, scenario({ steps: [step([1], 200, [{ path: "tags.0", value: "vip" }])] }))), /^The plan is not closed yet/);
@@ -484,8 +525,12 @@ describe("a value of a body at a position in a list of records", () => {
       refused.error,
       /^Refused \(PLAN-STATE\): scenario list-customers, expect 1\.1 expects "Ada" at 0\.name, a position in a list of records, and the reviewer of the plan judged the scenario does not need it: The rule is that the customers are listed, not their order\. Expect what identifies a record/,
     );
-    // A result is judged once: the same plan is refused again without a new review.
-    await submitted(proposal, listing());
+    // A result is judged once: the same plan is refused again without a new review, with what the gates refuse beside it.
+    const again = (await submitted(proposal, listing(), scenario({ steps: [step([7], 200, [{ path: "name", value: "Ada" }])] }))) as { error: string };
+    assert.deepEqual(
+      [...again.error.matchAll(/^Refused \(([A-Z-]+)\)/gm)].map((match) => match[1]),
+      ["API-CALLS", "PLAN-STATE"],
+    );
     assert.deepEqual(asked, [["list-customers#value#0.name"]]);
     assert.ok(journal.entries().some((entry) => entry.message.includes("is not needed: The rule is that the customers")));
   });

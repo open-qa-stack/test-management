@@ -106,6 +106,12 @@ const RULES: Omit<PlanRules, "screens" | "reads"> = {
   review: { review: async () => ({ accepted: true }) },
 };
 
+/** What a refusal says, after its reasons, of the scenarios the plan holds. */
+const HOLDS = (...ids: string[]) => `The plan holds ${ids.length} ${ids.length === 1 ? "scenario" : "scenarios"}: ${ids.join(", ")}.`;
+/** How a refusal ends once the plan holds scenarios, or the call had some the harness has yet to ask about. */
+const CORRECT =
+  "Next: correct what is refused, and call propose_plan with only the scenarios corrected or added: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.";
+
 /** What the gates say of the scenarios of the shop when nothing was done on its screens. */
 const UNEXPLORED = (scenarios: string) =>
   `you did nothing on the screens of shop in this session, and ${scenarios} about it: the harness writes the code of each step from the actions that did it. Open the first address of each scenario with shop_goto, do its steps with the browser tools, then give in actions of each step the numbers their results return in "action", such as "actions": [1, 2] for a step done by the actions 1 and 2.`;
@@ -602,6 +608,8 @@ describe("the gates of a plan", () => {
         "Refused (PLAN-EXPECT): expect 1.1 of scenario a names no text. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Refused (PLAN-EXPECT): no step of scenario b has an expect. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Nothing else was refused.",
+        HOLDS("c"),
+        CORRECT,
       ].join("\n"),
     });
     assert.deepEqual(
@@ -610,11 +618,12 @@ describe("the gates of a plan", () => {
         "[PLAN-NEGATIVE] The plan was refused by the harness",
         "[PLAN-EXPECT] The plan was refused by the harness",
         "[PLAN-EXPECT] The plan was refused by the harness",
+        "The plan takes from the refused call what the gates refused nothing in",
       ],
     );
     assert.equal(
       made.reminder(),
-      "You stopped before the end. The plan was last refused for: PLAN-NEGATIVE, PLAN-EXPECT.\nNext: read what the brief is about and do it once on the screens, then call propose_plan.",
+      'You stopped before the end. The plan was last refused for: PLAN-NEGATIVE, PLAN-EXPECT.\nNext: correct what was refused and call propose_plan with those scenarios alone, or call propose_plan with "scenarios": [] to close the plan with those it holds.',
     );
   });
 
@@ -678,6 +687,8 @@ describe("the gates of a plan", () => {
         "Refused (PLAN-RESULT): no text scenario b",
         "Refused (PLAN-SHOWN): scenario a",
         "Nothing else was refused.",
+        HOLDS("c"),
+        CORRECT,
       ],
     );
     assert.match(
@@ -715,8 +726,12 @@ describe("the gates of a plan", () => {
       ],
     };
     assert.deepEqual(await submit(made, unread), {
-      error:
-        'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "ORD-2001", which nothing you read in this session showed. Copy the text as a tool of a source gives it.\nNothing else was refused.',
+      error: [
+        'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "ORD-2001", which nothing you read in this session showed. Copy the text as a tool of a source gives it.',
+        "Nothing else was refused.",
+        HOLDS("b", "c"),
+        CORRECT,
+      ].join("\n"),
     });
     assert.equal(await submit(made, submitted), ACCEPTED);
   });
@@ -727,8 +742,12 @@ describe("the gates of a plan", () => {
     assert.deepEqual(
       await submit(made, { scenarios: [scenario("a", { steps }), scenario("b", { data: [{ value: "s3cret-pass", from: "made-up" }] }), scenario("c")] }),
       {
-        error:
-          "Refused (PLAN-SECRET): the plan holds the value of SHOP_PASSWORD. Leave it out; a test reads it with process.env.SHOP_PASSWORD.\nNothing else was refused.",
+        error: [
+          "Refused (PLAN-SECRET): the plan holds the value of SHOP_PASSWORD. Leave it out; a test reads it with process.env.SHOP_PASSWORD.",
+          "Nothing else was refused.",
+          HOLDS("c"),
+          CORRECT,
+        ].join("\n"),
       },
     );
   });
@@ -816,6 +835,31 @@ describe("the gates of a plan", () => {
       error: string;
     };
     assert.match(told.error, /^Refused \(PLAN-SECRET\): the plan holds the value of SHOP_PASSWORD\./);
+    // Its scenarios hold none, and are kept; what it says no test can do is not.
+    assert.match(told.error, /\nThe plan holds 3 scenarios: a, b, c\.\n/);
+    assert.equal(await submit(secret, { scenarios: [] }), ACCEPTED);
+    assert.equal("uncovered" in secret.accepted!, false);
+  });
+
+  it("keep the scenarios of a refused call they refuse nothing in, and take next only those corrected: the plan accepted holds them all", async () => {
+    const { proposal: made } = await proposal();
+    const uncovered = [{ asked: "Change the address of a customer.", reason: "No screen of shop offers to edit an address." }];
+    const refused = (await add(made, { scenarios: [scenario("a", { level: "business" }), scenario("b"), scenario("c")], uncovered })) as { error: string };
+    assert.deepEqual(refused.error.split("\n"), [
+      "Refused (PLAN-LEVEL): scenario a is of the level business, which this plan is not asked for. The levels asked: functional. Give it one of them, or leave the scenario out and say so in uncovered.",
+      "Nothing else was refused.",
+      HOLDS("b", "c"),
+      CORRECT,
+    ]);
+    assert.equal(made.drafted, true);
+    assert.match((await add(made, { scenarios: [scenario("a")] })) as string, /^The plan is not closed yet\. It holds 3 scenarios: b, c, a\./);
+    assert.equal(await add(made, { scenarios: [] }), ACCEPTED);
+    assert.deepEqual(
+      made.accepted!.scenarios.map((kept) => kept.id),
+      ["b", "c", "a"],
+    );
+    // What the refused call said no test can do stands, though no later call said it again.
+    assert.deepEqual(made.accepted!.uncovered, uncovered);
   });
 
   it("tell only the first error of a reason refused three times, and stop the design at the sixth plan they refuse", async () => {
@@ -951,13 +995,18 @@ describe("the gates of a plan", () => {
     });
     // A text the base gave, and no screen of the application: a test could not find it as the screen gives it.
     assert.deepEqual(await submit(made, fixed(["Mira Veldane", "zzqx", "Orders"])), {
-      error:
-        'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "Mira Veldane", which no screen of shop showed in this session. Do step 1, "Search zzqx", with the browser tools, then copy a text that appeared after it, as the screen gives it.\nNothing else was refused.',
+      error: [
+        'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "Mira Veldane", which no screen of shop showed in this session. Do step 1, "Search zzqx", with the browser tools, then copy a text that appeared after it, as the screen gives it.',
+        "Nothing else was refused.",
+        HOLDS("b", "c"),
+        CORRECT,
+      ].join("\n"),
     });
     // A value put together from fields its source showed apart is read only when each part was.
     assert.deepEqual(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane ORD-9999", from: "orders-db" }])), {
       error:
-        'Refused (PLAN-DATA): no result of orders-db showed "Veldane ORD-9999" in this session. Read it first with orders_db_search, or correct the value. A value the test invents has from "made-up".\nNothing else was refused.',
+        'Refused (PLAN-DATA): no result of orders-db showed "Veldane ORD-9999" in this session. Read it first with orders_db_search, or correct the value. A value the test invents has from "made-up".\nNothing else was refused.\n' +
+        [HOLDS("b", "c"), CORRECT].join("\n"),
     });
     // The values of the data of a source, spaces and case aside, whole or in parts, a part too short to check left aside; a source without any tool is held to nothing.
     assert.equal(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane, ORD-1042 9", from: "orders-db" }])), ACCEPTED);
@@ -1000,6 +1049,8 @@ describe("the gates of a plan", () => {
       'Refused (PLAN-SHOWN): scenario a, expect 1.1, names in absent "zzqx", which the screens of shop showed only in a field: the field keeps what you typed whatever the application answers. Put in absent a text the action removed, such as a row the search filtered out.',
       'Refused (PLAN-NOMINAL): scenario b is nominal: its data is what it finds, and "Lena Brook" in absent of expect 1.1 says it finds nothing. Put it in shows, or make the scenario negative; if a step removes it, put it in shows of the step before that makes or finds it. If the screens found nothing with "Lena Brook", try a part of it, such as a first or a last name, with the browser tools.',
       "Nothing else was refused.",
+      HOLDS("c"),
+      CORRECT,
     ]);
     // A value a step before shows is removed, not searched in vain; an application without a user interface is held to none of its screens.
     const found = { action: "Find the order of Lena Brook", actions: [1], expects: [{ result: "Its order shows", shows: ["Lena Brook"], absent: [] }] };
@@ -1045,6 +1096,8 @@ describe("the gates of a plan", () => {
       'Refused (PLAN-INPUT): scenario a, step 1, "Enter Lena in the search field", types a value, and the scenario has no data: its test may type only values of its data. Put the value the step types in data, with from "shop" for one a screen of shop showed, or from "made-up" for one the test invents, such as { "value": "zqxw", "from": "made-up" }. A step that types nothing, such as one that leaves a field empty, says what it clicks instead.',
       'Refused (PLAN-INPUT): scenario a, expect 1.1, names "Search orders", which the screens of shop showed only as the name of a field: no text of the page holds it, and a test finds the field by it. Put in shows a text the screens showed beside the fields, such as a heading, a row or a count of results.',
       "Nothing else was refused.",
+      HOLDS("b", "c"),
+      CORRECT,
     ]);
     // A value of the data the agent typed and the screens showed nowhere else is an echo of the field.
     assert.deepEqual((await submit(made, submitted([{ value: "Lena", from: "shop" }], ["ORD-1042"]))) as string, ACCEPTED);
@@ -1070,6 +1123,8 @@ describe("the gates of a plan", () => {
       'Refused (PLAN-INPUT): scenario a, expect 1.1, names "Quill Zed", which the screens of shop showed only in a field you typed it in: the field echoes what the test types, whatever the application answers. Put in shows what the application answered beside the fields, such as a row, a message or a count of results.',
       'Refused (PLAN-DATA): no result of shop showed "Quill Zed" in this session. Read it first with shop_goto, or correct the value. A value the test invents has from "made-up".',
       "Nothing else was refused.",
+      HOLDS("b", "c"),
+      CORRECT,
     ]);
     assert.equal(screens.onlyInFields("shop", "zzqx"), "value");
     assert.equal(screens.onlyInFields("ledger", "zzqx"), undefined);
@@ -1108,16 +1163,24 @@ describe("the gates of a plan", () => {
     const [first, , third] = await told(typed);
     assert.equal(
       first,
-      'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "Quill Zed", a value of its data that no field of shop held in this session. Type it with shop_fill and do the step, then expect what the screen answered: the field only echoes the value.\nNothing else was refused.',
+      [
+        'Refused (PLAN-SHOWN): scenario a, expect 1.1, names "Quill Zed", a value of its data that no field of shop held in this session. Type it with shop_fill and do the step, then expect what the screen answered: the field only echoes the value.',
+        "Nothing else was refused.",
+        HOLDS("b", "c"),
+        CORRECT,
+      ].join("\n"),
     );
     const remedy =
       'Type "Quill Zed" with shop_fill and do the step, then put in shows what the screen answered after it, such as a message or a count of results.';
-    assert.equal(third, `Third refusal for the same reason. Do this:\n${remedy}\nThe last line of code that filled a field, with another value: ${filled}`);
+    assert.equal(
+      third,
+      `Third refusal for the same reason. Do this:\n${remedy}\nThe last line of code that filled a field, with another value: ${filled}\n${HOLDS("b", "c")}\n${CORRECT}`,
+    );
     // Without a line of code that filled a field, the remedy gives none.
     const silent = shopTools().map((tool) => (tool.name === "shop_fill" ? { ...tool, execute: async () => ({}) } : tool));
     const plain = new ScreenWatch(["shop"], silent);
     for (const action of ["goto", "fill", "click"]) await act(plain, action);
-    assert.equal((await told(plain))[2], `Third refusal for the same reason. Do this:\n${remedy}`);
+    assert.equal((await told(plain))[2], `Third refusal for the same reason. Do this:\n${remedy}\n${HOLDS("b", "c")}\n${CORRECT}`);
   });
 
   it("take out the echo of a value a step only types before another step, and keep every other text", async () => {
@@ -1160,6 +1223,8 @@ describe("the gates of a plan", () => {
         'Refused (PLAN-SHOWN): scenario c, expect 1.1, names "Quill Zed", a value of its data that no field of shop held in this session. Type it with shop_fill and do the step, then expect what the screen answered: the field only echoes the value.',
         'Refused (PLAN-SHOWN): scenario c, expect 2.1, names "Quill Zed", a value of its data that no field of shop held in this session. Type it with shop_fill and do the step, then expect what the screen answered: the field only echoes the value.',
         "Nothing else was refused.",
+        HOLDS("z"),
+        CORRECT,
       ].join("\n"),
     });
     // The agent is told what the harness took out of its plan.
@@ -1173,7 +1238,7 @@ describe("the gates of a plan", () => {
       ].join("\n"),
     );
     assert.deepEqual(
-      made.accepted!.scenarios.slice(0, 2).map((kept) => kept.steps.map((step) => step.expects.map((expect) => [expect.shows, expect.absent]))),
+      made.accepted!.scenarios.slice(1).map((kept) => kept.steps.map((step) => step.expects.map((expect) => [expect.shows, expect.absent]))),
       [
         [[[[], ["ORD-1057"]]], [[["ORD-1042"], []]]],
         [[[["Lena Brook", "Orders"], []]], [[["ORD-1042"], []]]],
@@ -1185,10 +1250,11 @@ describe("the gates of a plan", () => {
         .filter((entry) => entry.level === "info")
         .map((entry) => entry.message),
       [
+        "The plan takes from the refused call what the gates refused nothing in: z.",
         'The harness took "Quill Zed" out of expect 1.1 of scenario a: the field echoes what the step types.',
         'The harness took "quill  zed" out of expect 1.2 of scenario a: the field echoes what the step types.',
         "The harness asked for no more scenarios: the agent said the brief is covered.",
-        "The plan was accepted: a, b, z.",
+        "The plan was accepted: z, a, b.",
       ],
     );
   });
@@ -1249,10 +1315,19 @@ describe("the gates of a plan", () => {
     // A scenario that writes types what it saves: a value a form took is none it searched.
     const saving = { ...searched("f", "nominal"), effect: "write" as const };
     const submitted = { scenarios: [searched("a", "nominal"), searched("b", "negative"), opened, part, unnamed, saving] };
-    assert.deepEqual(await submit(made, submitted), { error: [refused("a"), refused("e"), "Nothing else was refused."].join("\n") });
+    // What the call repeats of a scenario kept is set aside, and told with the refusal.
+    const held = [
+      HOLDS("b", "c", "d"),
+      "Set aside (PLAN-DUPLICATE): scenario f is a duplicate of b. It does the same steps with the same values as b, and expects nothing b does not.",
+      CORRECT,
+    ];
+    assert.deepEqual(await submit(made, submitted), { error: [refused("a"), refused("e"), "Nothing else was refused.", ...held].join("\n") });
     await submit(made, submitted);
-    assert.deepEqual(await submit(made, submitted), { error: ["Third refusal for the same reason. Do this:", remedy("a"), remedy("e")].join("\n") });
-    assert.equal(await submit(made, { scenarios: [searched("a", "negative"), opened] }), `${accepted(2)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.deepEqual(await submit(made, submitted), {
+      error: ["Third refusal for the same reason. Do this:", remedy("a"), remedy("e"), ...held].join("\n"),
+    });
+    // The scenarios refused are left out: the plan closes with those it holds.
+    assert.equal(await submit(made, { scenarios: [] }), `${accepted(3)}\nNext: answer with one sentence. Call no more tools.`);
   });
 
   it("take a made-up value a source returned once a field held it: the test made it", async () => {
@@ -1272,7 +1347,7 @@ describe("the gates of a plan", () => {
     for (let at = 0; at < 2; at += 1) await submit(made, wrong);
     assert.equal(
       ((await submit(made, wrong)) as { error: string }).error,
-      `Third refusal for the same reason. Do this:\nRead "Veldano" with orders_db_search, or take a value orders-db showed you last:\n- ORD-1042\n- Mira Veldane\n- 7\n- ${"Long ".repeat(40)}…`,
+      `Third refusal for the same reason. Do this:\nRead "Veldano" with orders_db_search, or take a value orders-db showed you last:\n- ORD-1042\n- Mira Veldane\n- 7\n- ${"Long ".repeat(40)}…\n${HOLDS("b", "c")}\n${CORRECT}`,
     );
   });
 });
@@ -1338,7 +1413,9 @@ describe("the actions a plan cites", () => {
     await act("shop_snapshot");
     assert.deepEqual(await submit(made, submitted), { error: `Refused (PLAN-LOCATOR): ${UNEXPLORED("the scenarios a, b, c are")}\nNothing else was refused.` });
     const one = { ...submitted, scenarios: [submitted.scenarios[0]!, scenario("b", { application: "ledger" }), scenario("c", { application: "ledger" })] };
-    assert.deepEqual(await submit(made, one), { error: `Refused (PLAN-LOCATOR): ${UNEXPLORED("scenario a is")}\nNothing else was refused.` });
+    assert.deepEqual(await submit(made, one), {
+      error: `Refused (PLAN-LOCATOR): ${UNEXPLORED("scenario a is")}\nNothing else was refused.\n${HOLDS("b", "c")}\n${CORRECT}`,
+    });
     const { proposal: again } = await proposal({ screens, applications: ["shop", "desk"] }, false);
     assert.deepEqual(await act("shop_goto"), {
       url: "/orders",
@@ -1358,7 +1435,7 @@ describe("the actions a plan cites", () => {
     await submit(again, submitted);
     assert.equal(
       ((await submit(again, submitted)) as { error: string }).error,
-      `Third refusal for the same reason. Do this:\nGive in actions of each step the numbers of the actions that did it. The last actions on shop, each after its number:\n2: ${OPENED}`,
+      `Third refusal for the same reason. Do this:\nGive in actions of each step the numbers of the actions that did it. The last actions on shop, each after its number:\n2: ${OPENED}\n${HOLDS("c")}\n${CORRECT}`,
     );
     const fixed = {
       scenarios: ["a", "b", "c"].map((id) => scenario(id, { steps: [{ action: "Open the orders", actions: [2], expects: [shown("Orders")] }] })),
@@ -1498,10 +1575,10 @@ describe("the actions a plan cites", () => {
       { value: "Lena Brook", from: "shop" },
     ];
     assert.deepEqual(await submit(made, { scenarios: [typing("a", data), typing("b", [...data, { value: "Paid", from: "made-up" }]), scenario("c")] }), {
-      error: [refused("a", '"Paid"'), "Nothing else was refused."].join("\n"),
+      error: [refused("a", '"Paid"'), "Nothing else was refused.", HOLDS("b", "c"), CORRECT].join("\n"),
     });
     assert.deepEqual(await submit(made, { scenarios: [typing("a", [{ value: "Lena Brook", from: "shop" }]), scenario("b"), scenario("c")] }), {
-      error: [refused("a", '"Quill Zed"'), refused("a", '"Paid"'), "Nothing else was refused."].join("\n"),
+      error: [refused("a", '"Quill Zed"'), refused("a", '"Paid"'), "Nothing else was refused.", HOLDS("b", "c"), CORRECT].join("\n"),
     });
   });
 
@@ -1623,8 +1700,12 @@ describe("the element of each expected text, as the harness checked its locator 
   it("refuses a text whose element designated nothing the page showed", async () => {
     const { proposal: made } = await opened();
     assert.deepEqual(await submit(made, { scenarios: [expecting("a", ["Ghost"]), expecting("b", ["Orders"]), expecting("c", ["Orders"])] }), {
-      error:
-        'Refused (PLAN-ELEMENT): scenario a, expect 1.1, names "Ghost", and its element, page.getByRole("cell", { name: "Ghost", exact: true }), designated nothing the page showed when the harness looked for it: a test would not find it. Take shop_snapshot of the screen that shows the text, then expect a text as a line of that snapshot gives it, such as the name of a heading or of a row, or the text of a message.\nNothing else was refused.',
+      error: [
+        'Refused (PLAN-ELEMENT): scenario a, expect 1.1, names "Ghost", and its element, page.getByRole("cell", { name: "Ghost", exact: true }), designated nothing the page showed when the harness looked for it: a test would not find it. Take shop_snapshot of the screen that shows the text, then expect a text as a line of that snapshot gives it, such as the name of a heading or of a row, or the text of a message.',
+        "Nothing else was refused.",
+        HOLDS("b", "c"),
+        CORRECT,
+      ].join("\n"),
     });
   });
 
@@ -1691,6 +1772,44 @@ describe("the element of each expected text, as the harness checked its locator 
     assert.equal(await submit(made, submitted), ACCEPTED);
   });
 
+  it("keeps no scenario of a refused call before it asked about its elements, and says which to send again", async () => {
+    const { proposal: made } = await opened();
+    const ghost = expecting("a", ["Ghost"]);
+    const one = (await add(made, { scenarios: [ghost, expecting("b", ["Active"]), expecting("c", ["Orders"])] })) as { error: string };
+    assert.deepEqual(one.error.split("\n").slice(1), [
+      "Nothing else was refused.",
+      HOLDS("c"),
+      "Not kept yet: b. The harness has a question about it, which it asks once nothing is refused: send it again.",
+      `Next: correct what is refused, and call propose_plan with only the scenarios corrected or added, and the one not kept yet: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.`,
+    ]);
+    const fixed = { scenarios: [expecting("a", ["Orders"]), expecting("b", ["Active"])] };
+    assert.match((await add(made, fixed)) as string, /asks you about 1 of them, once:\nProposal 1: "Active"/);
+    assert.equal(await submit(made, { ...fixed, accepts: [1] }), ACCEPTED);
+    assert.deepEqual(
+      made.accepted!.scenarios.map((kept) => kept.id),
+      ["c", "a", "b"],
+    );
+    // A call none of whose scenarios is kept says so of each, and of no plan.
+    const { proposal: none } = await opened();
+    const all = (await add(none, { scenarios: [ghost, expecting("b", ["Active"]), expecting("d", ["Orders"], ["Paid"])] })) as { error: string };
+    assert.deepEqual(all.error.split("\n").slice(1), [
+      "Nothing else was refused.",
+      "Not kept yet: b, d. The harness has a question about them, which it asks once nothing is refused: send them again.",
+      `Next: correct what is refused, and call propose_plan with only the scenarios corrected or added, and those not kept yet: those the plan holds are not sent again, and one that bears the id of one of them replaces it. Leave out a scenario that cannot be corrected, and say why in uncovered.`,
+    ]);
+    assert.equal(none.drafted, false);
+  });
+
+  it("keeps a scenario of a refused call it asked about already, with what the call accepts", async () => {
+    const { proposal: made } = await opened();
+    const active = expecting("b", ["Active"]);
+    assert.match((await add(made, { scenarios: [active] })) as string, /^The plan is not accepted yet\./);
+    const refused = (await add(made, { scenarios: [expecting("a", ["Ghost"]), active], accepts: [1] })) as { error: string };
+    assert.deepEqual(refused.error.split("\n").slice(2), [HOLDS("b"), CORRECT]);
+    assert.match((await add(made, { scenarios: [] })) as string, /^The plan was accepted with 1 scenario: /);
+    assert.deepEqual(elementsOf(made), [[{ text: "Active", locator: IN_ROW, field: false }]]);
+  });
+
   it("asks about an element the plan comes to name later, and only about it", async () => {
     const { proposal: made } = await opened();
     const first = { scenarios: [expecting("a", ["Active"]), expecting("b", ["Orders"]), expecting("c", ["Orders"])] };
@@ -1724,6 +1843,18 @@ describe("a step and what it expects, held to one screen", () => {
       'Refused (PLAN-SHOWN): scenario a, expect 2.1, names "ORD-1042", which the screen did not show after the last action step 2 cites (2): it showed it after the action 3. A test asserts what a step expects once its last action is done, and would not find it. End the step on the action that leads to the screen that shows "ORD-1042" — make another step of what comes after —, or expect what the screen showed after the action 2.',
     );
     assert.match((await submit(made, { scenarios: [search([2, 3])] })) as string, /^The plan was accepted with 1 scenario/);
+  });
+
+  it("tells it with what the gates refuse in the other scenarios, and after what they refuse in its own", async () => {
+    const { proposal: made, screens } = await proposal();
+    await act(screens, "fill", { value: "zzqx" });
+    await act(screens, "click");
+    const elsewhere = { ...search([2]), id: "c", level: "business" as const };
+    const refused = (await add(made, { scenarios: [search([2]), scenario("b", { level: "business" }), elsewhere] })) as { error: string };
+    assert.deepEqual(
+      [...refused.error.matchAll(/^Refused \((PLAN-[A-Z]+)\): scenario (\w)/gm)].map((match) => `${match[1]} ${match[2]}`),
+      ["PLAN-LEVEL b", "PLAN-LEVEL c", "PLAN-SHOWN a"],
+    );
   });
 });
 
@@ -1884,7 +2015,7 @@ describe("the level of a scenario, held to what its actions went through", () =>
     const refused = (await add(made, { scenarios: [scenario("a"), scenario("b", { kind: "visual" })] })) as { error: string };
     assert.match(
       refused.error,
-      /^Refused \(PLAN-VISUAL\): scenario a has the kind other, and this plan is of visual tests alone: the other tests of the brief are written already\. Give it the kind visual .*, or leave it out\.\nNothing else was refused\.$/,
+      /^Refused \(PLAN-VISUAL\): scenario a has the kind other, and this plan is of visual tests alone: the other tests of the brief are written already\. Give it the kind visual .*, or leave it out\.\nNothing else was refused\.\nThe plan holds 1 scenario: b\.\nNext: /,
     );
   });
 
@@ -2311,6 +2442,16 @@ describe("the start of a scenario that writes, looked at again by the harness", 
       /^Refused \(PLAN-EFFECT\): scenario a starts from "ORD-1042" at step 1, and the harness, which opened \/orders again, no longer finds it there: what you changed while you explored is still changed, and the test would fail at its first step\. Put it back on the screens, [^]* If it cannot be put back, start the scenario from what the page shows now\./,
     );
     assert.ok(journal.entries().some((entry) => entry.message === 'The harness opened /orders of shop again: it no longer shows "ORD-1042".'));
+  });
+
+  it("looks at it again whatever the gates refuse in the other scenarios, and tells both at once", async () => {
+    const { made } = await changedAgain();
+    const journey = scenario("b", { level: "business", steps: [step("Open the orders", [1], ["Orders"])] });
+    const refused = (await made.tool().execute({ scenarios: [journey, renaming] })) as { error: string };
+    assert.deepEqual(
+      [...refused.error.matchAll(/^Refused \((PLAN-[A-Z]+)\): scenario (\w)/gm)].map((match) => `${match[1]} ${match[2]}`),
+      ["PLAN-LEVEL b", "PLAN-EFFECT a"],
+    );
   });
 
   it("keeps the plan of an application whose data are reset before each run: the reset brings back what the exploration changed", async () => {

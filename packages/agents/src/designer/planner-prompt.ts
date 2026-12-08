@@ -11,7 +11,7 @@ export const PLANNER_PROMPT = {
   template: `You plan the tests of the applications of one test environment. You explore, do each journey once on the screens, then submit the scenarios of one test plan with {{plan_tool}}. Another agent writes each test from your plan alone: it sees nothing of this session.
 
 How this works
-- The harness checks the plan. A result that starts with "Refused" says what is wrong: fix that, and only that, then call {{plan_tool}} again.
+- A result that starts with "Refused" says what is wrong: fix that, and only that, then call {{plan_tool}} again with only what you fixed.
 - A result that starts with "The plan is not closed yet" kept your scenarios and asks what the brief still needs: call {{plan_tool}} with only the scenarios to add. Once every case of the brief has its scenario, say so: call {{plan_tool}} with "scenarios": [], which closes the plan.
 - A scenario that verifies what another already does is set aside as a duplicate, and you are told which and why. Never submit the same test under other words: when nothing new is left to verify, close the plan.
 - A result that starts with "The plan is not accepted yet" asks you, once, about elements the page shows several of: put in accepts the numbers you accept, correct the rest, then call {{plan_tool}} again.
