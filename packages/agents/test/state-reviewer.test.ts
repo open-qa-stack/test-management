@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { TerminalEvent } from "@open-qa-stack/domain";
+import { FinalToolResult, type TerminalEvent } from "@open-qa-stack/domain";
 import type { ReviewSession } from "../src/plan-reviewer/plan-reviewer.ts";
 import { StateReviewer } from "../src/plan-reviewer/state-reviewer.ts";
 import { STATE_REVIEWER_INSTRUCTIONS } from "../src/plan-reviewer/state-reviewer-prompt.ts";
@@ -18,7 +18,7 @@ describe("the reviewer of a plan, asked about results bound to the state of the 
     const reviewer = new StateReviewer(async (task) => {
       tasks.push(task);
       const reminded = task.reminder();
-      await task.tools[0]!.execute({
+      const answer = await task.tools[0]!.execute({
         results: [
           { key: "list#value#0.id", needed: false, reason: `The rule is that\n the requests are listed. ${"x".repeat(400)}` },
           { key: "sorted#text#1 - 1 of 1", needed: true, reason: "The rule is the page." },
@@ -27,6 +27,8 @@ describe("the reviewer of a plan, asked about results bound to the state of the 
           null,
         ],
       });
+      // The report ends the turn: the model is not called again to say so.
+      assert.deepEqual(answer, new FinalToolResult("Recorded."));
       assert.deepEqual([typeof reminded, task.reminder()], ["string", undefined]);
       return END;
     });

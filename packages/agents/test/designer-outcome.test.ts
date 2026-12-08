@@ -243,25 +243,21 @@ describe("the count of the harness — each scenario of a plan is accounted for"
 describe("the review of each test for coherence with its scenario", () => {
   it("is done by an agent of its own, in a session of its own, once the test passed, and kept with the test", async () => {
     const report = (id: string, findings: unknown[]): Call => ({ id, name: "report_findings", arguments: { findings } });
-    // The review of a test runs while its scenario is closed: its turns come before the next of the agent that writes.
-    const reviewed = (name: string, findings: unknown[] = []) => [
-      [run(spec(name), `r-${name}`)],
-      [close(`c-${name}`)],
-      [report(`f-${name}`, findings)],
-      DONE,
-      DONE,
-    ];
+    // The review of a test runs while its scenario is closed: its turn, which its report ends, comes before the next of the agent that writes.
+    const reviewed = (name: string, findings: unknown[] = []) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`, findings)], DONE];
     const fault = [{ where: "step 1", what: "No assertion verifies the orders." }];
     const turns = [
       ...reviewed("list-orders"),
       // The second test is found at fault: the agent that wrote it is told once, and keeps it as it is.
-      ...reviewed("place-order", fault).slice(0, 4),
+      ...reviewed("place-order", fault).slice(0, 3),
       [close("c2-place-order")],
       DONE,
       ...reviewed("follow-order"),
     ];
     const { outcome, server } = await design(replies(turns), { reviewTests: true });
     assert.equal(outcome.ok, true, messages(outcome));
+    // No call to the model but those of the plan and these turns: a review is one call.
+    assert.equal(server.requests.length, 3 + turns.length);
     assert.deepEqual(
       outcome.tests.map((test) => [test.scenario, test.classes.at(-1)!.class, test.review?.findings]),
       [
@@ -279,14 +275,12 @@ describe("the review of the code of each test for its quality", () => {
   it("is done by an agent of its own, with the instructions of the caller, after the review of coherence, and kept with the test", async () => {
     const report = (id: string, name: string, findings: unknown[]): Call => ({ id, name, arguments: { findings } });
     const dated = [{ where: "step 1", what: "The count asserted changes with the data.", concerns: "plan" }];
-    // Each review runs in a session of its own while the scenario is closed: coherence first, then the code.
+    // Each review runs in a session of its own while the scenario is closed, and its report ends it: coherence first, then the code.
     const reviewed = (name: string, findings: unknown[] = []) => [
       [run(spec(name), `r-${name}`)],
       [close(`c-${name}`)],
       [report(`f-${name}`, "report_findings", [])],
-      DONE,
       [report(`q-${name}`, "report_quality", findings)],
-      DONE,
       DONE,
     ];
     const { outcome, server } = await design(replies([...reviewed("list-orders", dated), ...reviewed("place-order"), ...reviewed("follow-order")]), {

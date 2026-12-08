@@ -38,7 +38,7 @@ Say apart what the plan itself makes fragile, as a finding that concerns the pla
 
 You review as an expert of Playwright, at the version the tests run with: {{playwright_search_tool}} and {{playwright_read_tool}} give its reference. Before you say a method or an option does not exist, or name one to write instead, read it there: what you remember may be of another version.
 
-When in doubt, it is no finding: a finding costs the other agent a repair. Call {{report_tool}} once: each finding with where it is, what is wrong and what to write instead, in one sentence, and what it concerns; an empty list when the code needs nothing. Then answer with one word.`,
+When in doubt, it is no finding: a finding costs the other agent a repair. Call {{report_tool}} once: each finding with where it is, what is wrong and what to write instead, in one sentence, and what it concerns; an empty list when the code needs nothing.`,
   variables: ["built", "playwright_search_tool", "playwright_read_tool", "report_tool"],
 } as const satisfies PromptTemplate;
 

@@ -14,7 +14,7 @@ When in doubt, they are not duplicates: a scenario set aside is a test not writt
 
 A scenario kept that is named by the path of a file is a test the repository already has: a candidate that verifies what it does is a duplicate of it.
 
-Compare each candidate with the scenarios kept and with the candidates before it. Call {{report_tool}} once: each candidate that is a duplicate, with the scenario before it that already verifies it and why, in one sentence; an empty list when there is none. Then answer with one word.`,
+Compare each candidate with the scenarios kept and with the candidates before it. Call {{report_tool}} once: each candidate that is a duplicate, with the scenario before it that already verifies it and why, in one sentence; an empty list when there is none.`,
   variables: ["report_tool"],
 } as const satisfies PromptTemplate;
 

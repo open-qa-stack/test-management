@@ -13,6 +13,7 @@ export { ReplayMissError } from "./agent/errors/replay-miss-error.ts";
 export { SessionClosedError } from "./agent/errors/session-closed-error.ts";
 export type { StopReason, TaskCounters, TaskLimits } from "./agent/task-limits.ts";
 export type { JsonSchema, ToolDefinition } from "./agent/tool-definition.ts";
+export { FinalToolResult } from "./agent/final-tool-result.ts";
 export { isRecord, parseJson, textOf } from "./json.ts";
 export { byCodeUnits } from "./text-order.ts";
 export { imageTokens, PIXELS_PER_TOKEN } from "./image/image-tokens.ts";

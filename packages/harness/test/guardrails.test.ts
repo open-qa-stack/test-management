@@ -269,3 +269,21 @@ describe("budgets of concurrent sessions", () => {
     }
   });
 });
+
+describe("a tool whose result ends the turn", () => {
+  it("reports its result and ends the turn without another call to the model", async () => {
+    const file = "final-result.json";
+    const runs = new Map<string, number>();
+    const events = await withRuntime({ kind: "replay", recording: loadRecording(file) }, MODEL, (runtime) =>
+      exchange(runtime, SCENARIOS[file]!.session(new ManualClock(), runs), SCENARIOS[file]!.message),
+    );
+    assert.equal(loadRecording(file).exchanges.length, 1);
+    assert.equal(runs.get("hand_in"), 1);
+    assert.deepEqual(
+      events.filter((event) => event.type !== "text").map((event) => (event.type === "tool-result" ? event.result : event.type)),
+      ["tool-call", "Recorded.", "end"],
+    );
+    const last = events.at(-1)!;
+    assert.equal(last.type === "end" && last.counters?.iterations, 1);
+  });
+});

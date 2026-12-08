@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { PlannedScenario, TerminalEvent } from "@open-qa-stack/domain";
+import { FinalToolResult, type PlannedScenario, type TerminalEvent } from "@open-qa-stack/domain";
 import { CoherenceReviewer, type CoherenceSession } from "../src/coherence-reviewer/coherence-reviewer.ts";
 import { COHERENCE_REVIEWER_INSTRUCTIONS } from "../src/coherence-reviewer/coherence-reviewer-prompt.ts";
 
@@ -32,7 +32,7 @@ describe("the agent that reviews a test against its scenario", () => {
     const reviewer = new CoherenceReviewer(async (task) => {
       tasks.push(task);
       const reminded = task.reminder();
-      await task.tools[0]!.execute({
+      const answer = await task.tools[0]!.execute({
         findings: [
           { where: "step 2", what: `No assertion\n verifies the order.  ${"x".repeat(400)}` },
           { where: "step 1" },
@@ -41,6 +41,8 @@ describe("the agent that reviews a test against its scenario", () => {
           ...Array.from({ length: 6 }, (_, at) => ({ where: `step ${at}`, what: "One more." })),
         ],
       });
+      // The report ends the turn: the model is not called again to say so.
+      assert.deepEqual(answer, new FinalToolResult("Recorded."));
       assert.deepEqual([typeof reminded, task.reminder()], ["string", undefined]);
       return END;
     });

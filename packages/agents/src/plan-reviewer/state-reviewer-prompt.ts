@@ -14,7 +14,7 @@ A scenario needs such a result when its rule is that very position or count: the
 
 When in doubt, the scenario needs it: a result refused is a test rewritten.
 
-Call {{report_tool}} once: for each result, whether the scenario needs it and why, in one sentence. Then answer with one word.`,
+Call {{report_tool}} once: for each result, whether the scenario needs it and why, in one sentence.`,
   variables: ["report_tool"],
 } as const satisfies PromptTemplate;
 

@@ -42,7 +42,7 @@ describe("a design whose tests are written in French", () => {
 
   it("tells it the agents that review no test", async () => {
     const report = (id: string): Call => ({ id, name: "report_findings", arguments: { findings: [] } });
-    const reviewed = (name: string) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`)], DONE, DONE];
+    const reviewed = (name: string) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`)], DONE];
     const { outcome, server } = await design(replies(["list-orders", "place-order", "follow-order"].flatMap(reviewed)), {
       reviewTests: true,
       testLanguage: "fr",

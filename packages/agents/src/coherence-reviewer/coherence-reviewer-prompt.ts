@@ -16,7 +16,7 @@ A test is coherent with its scenario when a person who reads the scenario would 
 Report only what breaks one of these: a step that does something else or nothing, a result no assertion verifies, an assertion that cannot fail, an intent the test never verifies. A locator, a wait, a name or a layout you would have written otherwise is no finding.
 When in doubt, it is no finding: a finding costs the other agent a repair.
 
-Call {{findings_tool}} once: each finding with where it is — the step, by its number — and what is wrong, in one sentence; an empty list when the test is coherent with its scenario. Then answer with one word.`,
+Call {{findings_tool}} once: each finding with where it is — the step, by its number — and what is wrong, in one sentence; an empty list when the test is coherent with its scenario.`,
   variables: ["findings_tool"],
 } as const satisfies PromptTemplate;
 

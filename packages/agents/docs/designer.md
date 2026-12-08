@@ -443,7 +443,7 @@ Each block of a file given bears its identifier before the file is written: the 
 
 ### The review of a test for coherence
 
-A rule of the harness measures the steps of a test, their titles, the texts expected and the locators. Whether the test verifies what its scenario means is a matter of meaning, asked of an agent of its own: the coherence reviewer, in a session of its own, with the scenario, the test and `report_findings` as its only tool. It sees nothing of the session of the agent that wrote the test, reviews neither duplicates nor the quality of the code, and is told that a doubt is no finding.
+A rule of the harness measures the steps of a test, their titles, the texts expected and the locators. Whether the test verifies what its scenario means is a matter of meaning, asked of an agent of its own: the coherence reviewer, in a session of its own, with the scenario, the test and `report_findings` as its only tool. It sees nothing of the session of the agent that wrote the test, reviews neither duplicates nor the quality of the code, and is told that a doubt is no finding. Its report ends its session: once the harness recorded it, the model is not called again to say so. The same holds for the code reviewer and for the reviews of a plan.
 
 With the option `reviewTests` (the key `design.reviewTests` of the configuration, `true` by default), a test that passed is reviewed when its scenario is closed:
 
@@ -570,7 +570,7 @@ A plan is not closed by its first call. Once the scenarios of a call pass the ga
 Each scenario submitted passes two guards against duplicates, in order:
 
 1. **By the code.** The harness compares what the test of the scenario would do with each scenario kept, whatever their titles and intents: the same application, the same values entered, the same steps — the lines of code of the actions each cites, or its sentence when it cites none — and no text expected that the other does not expect at the same step. Such a scenario is set aside with the check `PLAN-DUPLICATE`.
-2. **By the agent that reviews the plan**, when `design.reviewPlan` of the configuration is not `false`. It is an agent of its own, `PlanReviewer`: each review runs in a session of its own, with its own instructions and `report_duplicates` as its only tool, given the scenarios as the harness describes them and nothing of the session that plans. It is asked about the scenarios the code let through. The harness keeps of its report only what names a scenario submitted and a scenario before it, and goes on without it when its session fails. Its lines of the trace bear the phase `review`.
+2. **By the agent that reviews the plan**, when `design.reviewPlan` of the configuration is not `false`. It is an agent of its own, `PlanReviewer`: each review runs in a session of its own, with its own instructions and `report_duplicates` as its only tool, given the scenarios as the harness describes them and nothing of the session that plans. It is asked about the scenarios the code let through. The harness keeps of its report only what names a scenario submitted and a scenario before it, and goes on without it when its session fails. The report ends the session. Its lines of the trace bear the phase `review`.
 
 A scenario set aside is never lost: the plan keeps it in `setAside`, with the scenario that covers it, who decided — `{ "by": "harness", "check": "PLAN-DUPLICATE" }` or `{ "by": "agent", "role": "plan-reviewer" }` — why and when; the journal says it, the agent is told it, and the file of the plan lists it under `Set aside`.
 

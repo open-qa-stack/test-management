@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type ToolDefinition } from "@open-qa-stack/domain";
 import type { JudgedState, StateItem, StateJudge } from "../designer/state-bound.ts";
 import { MAX_REASON_LENGTH, type ReviewSession } from "./plan-reviewer.ts";
 import { STATE_REVIEWER_INSTRUCTIONS, STATE_REVIEWER_VALUES, STATE_TOOL, stateRequest } from "./state-reviewer-prompt.ts";
@@ -9,7 +9,7 @@ import { STATE_REVIEWER_INSTRUCTIONS, STATE_REVIEWER_VALUES, STATE_TOOL, stateRe
  * @remarks
  * Each review runs in a session of its own, with `report_state` as its only tool, and sees the results and their
  * scenarios as the harness describes them. An entry whose key the request did not give is left out, each reason on one
- * line. A review whose session fails, reaches a limit or ends without a report throws.
+ * line. The report ends the session. A review whose session fails, reaches a limit or ends without a report throws.
  */
 export class StateReviewer implements StateJudge {
   private readonly run: ReviewSession;
@@ -46,7 +46,7 @@ export class StateReviewer implements StateJudge {
       },
       execute: async (args) => {
         reported = judgedOf(args).filter((judged) => keys.has(judged.key));
-        return "Recorded. Answer with one word; call no more tools.";
+        return new FinalToolResult("Recorded.");
       },
     };
     const reminder = () => (reported === undefined ? `Call ${STATE_TOOL} now, with each key.` : undefined);

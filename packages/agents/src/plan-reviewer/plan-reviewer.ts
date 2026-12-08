@@ -1,4 +1,4 @@
-import type { TerminalEvent, ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type TerminalEvent, type ToolDefinition } from "@open-qa-stack/domain";
 import type { AgentTask } from "../common/agent-task.ts";
 import type { DuplicateJudge, JudgedDuplicate, JudgedItem } from "../designer/duplicate-judge.ts";
 import { PLAN_REVIEWER_INSTRUCTIONS, PLAN_REVIEWER_VALUES, REPORT_TOOL, reviewRequest } from "./plan-reviewer-prompt.ts";
@@ -20,8 +20,9 @@ export type ReviewSession = (task: Pick<AgentTask, "agent" | "instructions" | "v
  * says is the matter of another agent.
  *
  * What it reports is taken as it is given, an entry that is not a duplicate with its two slugs and its
- * reason left out, each reason on one line: the harness checks the slugs against the plan. A review whose
- * session fails, reaches a limit or ends without a report throws.
+ * reason left out, each reason on one line: the harness checks the slugs against the plan. The report ends
+ * the session, the model not called again to say so. A review whose session fails, reaches a limit or ends
+ * without a report throws.
  */
 export class PlanReviewer implements DuplicateJudge {
   private readonly run: ReviewSession;
@@ -57,7 +58,7 @@ export class PlanReviewer implements DuplicateJudge {
       },
       execute: async (args) => {
         reported = duplicatesOf(args);
-        return "Recorded. Answer with one word; call no more tools.";
+        return new FinalToolResult("Recorded.");
       },
     };
     const reminder = () => (reported === undefined ? `Call ${REPORT_TOOL} now, with an empty list when no candidate is a duplicate.` : undefined);

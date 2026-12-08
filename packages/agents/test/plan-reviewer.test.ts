@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { TerminalEvent } from "@open-qa-stack/domain";
+import { FinalToolResult, type TerminalEvent } from "@open-qa-stack/domain";
 import { PlanReviewer, type ReviewSession } from "../src/plan-reviewer/plan-reviewer.ts";
 import { PLAN_REVIEWER_INSTRUCTIONS } from "../src/plan-reviewer/plan-reviewer-prompt.ts";
 
@@ -49,7 +49,8 @@ describe("the agent that reviews a plan for duplicates", () => {
         "Next: call report_duplicates with the candidates that are duplicates, or with an empty list.",
       ].join("\n\n"),
     );
-    assert.deepEqual(answers, ["Recorded. Answer with one word; call no more tools."]);
+    // The report ends the turn: the model is not called again to say so.
+    assert.deepEqual(answers, [new FinalToolResult("Recorded.")]);
     // It reviews scenarios, and neither writes one nor reads a test.
     assert.match(
       PLAN_REVIEWER_INSTRUCTIONS,

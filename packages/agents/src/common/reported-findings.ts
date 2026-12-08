@@ -1,4 +1,4 @@
-import type { AgentKey, JsonSchema, TerminalEvent, ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type AgentKey, type JsonSchema, type TerminalEvent, type ToolDefinition } from "@open-qa-stack/domain";
 import type { AgentTask } from "./agent-task.ts";
 
 /** Runs the session of one review, and gives how it ended. */
@@ -27,7 +27,8 @@ export interface FindingsReport<T> {
 }
 
 /**
- * Runs the session of a review whose agent reports a list of findings with one tool, and gives the list.
+ * Runs the session of a review whose agent reports a list of findings with one tool, and gives the list. The
+ * report ends the session: the model is not called again once it is recorded.
  *
  * @param run - Runs the session, under the limits and with the trace of its caller.
  * @param report - What the review asks of its agent.
@@ -44,7 +45,8 @@ export async function reportedFindings<T>(run: ReviewSession, report: FindingsRe
     execute: async (args) => {
       const given = (args as { findings?: unknown } | null)?.findings;
       reported = report.parse(Array.isArray(given) ? (given as readonly unknown[]) : []);
-      return "Recorded. Answer with one word; call no more tools.";
+      // The report is all the session was for: its turn ends here, without a call to the model that would only say so.
+      return new FinalToolResult("Recorded.");
     },
   };
   const reminder = () => (reported === undefined ? `Call ${report.tool} now, with an empty list ${report.whenEmpty}.` : undefined);
