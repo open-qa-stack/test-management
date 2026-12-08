@@ -417,7 +417,7 @@ export class ApplicationPage {
     if (!("label" in target)) return "";
     const fields = FIELD_ROLES.map((role) => ({ role, name: target.label, ...(target.within === undefined ? {} : { within: target.within }) }));
     const counts = await Promise.all(fields.map((field) => locate(this.page, field).count()));
-    if (counts.reduce((sum, count) => sum + count) !== 1) return "";
+    if (counts.reduce((sum, count) => sum + count, 0) !== 1) return "";
     const field = fields[counts.indexOf(1)]!;
     return ` One ${field.role} has this accessible name, though no label of the page is this text alone: use the target ${JSON.stringify(field)}.`;
   }
