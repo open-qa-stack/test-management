@@ -28,9 +28,13 @@ export interface BatchLimits {
  * The batch ends when it wrote the tests it may, after the idle rounds it may make in a row, when the
  * deadline passed before a round starts, or at a round a limit cut short, that could not start or that
  * repaired tests. Its first round is always made. The first three ends are those of a batch that went well:
- * what its rounds gave is given together, as the passes of a round give theirs. The visual tests, when the
- * design makes some, are one design after the last round, within the tests the batch may still write, unless
- * a round stopped the batch or the deadline passed.
+ * what its rounds gave is given together, as the passes of a round give theirs.
+ *
+ * The visual tests, when the design makes some, are a design of their own, within the tests the batch may still
+ * write. It comes once the first round is over, when another round follows: a batch that never runs out of new
+ * tests still gives the visual ones the brief asks for. It comes again after the last round of a batch its idle
+ * rounds ended before the deadline, when the rounds wrote tests since, which it builds on; a batch of one round
+ * has it there alone. A visual design a limit cut short stops the batch as a round does.
  */
 export class DesignRounds {
   readonly #options: DesignerOptions;
@@ -65,7 +69,7 @@ export class DesignRounds {
     let endedBy: BatchEnd | undefined;
     const late = () => now() >= deadline;
     /** Runs one design of the batch, within the tests it may still write, and adds what it gave to the rest. */
-    const design = async (run: DesignRun, changes: Partial<DesignerOptions>, name = `Round ${rounds.length + 1}`): Promise<DesignOutcome> => {
+    const design = async (run: DesignRun, changes: Partial<DesignerOptions>, name: string): Promise<DesignOutcome> => {
       const outcome = await run({
         ...this.#options,
         ...changes,
@@ -79,17 +83,27 @@ export class DesignRounds {
       merged = mergedOutcomes(merged, outcome, said);
       return outcome;
     };
+    /** The tests of the batch once its visual design was last made; none before the first. */
+    let pictured: number | undefined;
+    let made = 0;
+    const picture = async (): Promise<DesignOutcome> => {
+      const outcome = await design(this.#visual!, { round: made + 1, visual: true }, "Visual tests");
+      pictured = seen.size;
+      return outcome;
+    };
     while (endedBy === undefined) {
-      const outcome = await design(this.#round, { round: rounds.length + 1 });
+      made += 1;
+      const outcome = await design(this.#round, { round: made }, `Round ${made}`);
       idle = rounds.at(-1) === 0 ? idle + 1 : 0;
       if (outcome.stoppedBy !== undefined || outcome.unstarted === true || outcome.repaired === true) endedBy = "stopped";
       else if (maxTests !== null && seen.size >= maxTests) endedBy = "tests";
       else if (idle >= maxIdleRounds) endedBy = "idle-rounds";
       else if (late()) endedBy = "guardrail";
+      // The visual tests the brief asks for do not wait for rounds that may never run out of new tests.
+      else if (made === 1 && this.#visual !== undefined && (await picture()).stoppedBy !== undefined) endedBy = "stopped";
     }
-    // The visual tests build on every test the rounds gave: their design comes once, after the last round.
-    if (this.#visual !== undefined && endedBy === "idle-rounds" && !late())
-      await design(this.#visual, { round: rounds.length + 1, visual: true }, "Visual tests");
+    // The visual tests build on every test the rounds gave: their design comes after the last round, unless nothing was written since it was made.
+    if (this.#visual !== undefined && endedBy === "idle-rounds" && !late() && pictured !== seen.size) await picture();
     return { ...merged, batch: { rounds, tests: seen.size, endedBy } };
   }
 }

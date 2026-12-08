@@ -542,7 +542,7 @@ A design may be made in several rounds, each a design of its own that plans what
 | `guardrail` | `limits.deadline` passed once a round was over: no other is started, and the tests of the rounds before are kept. |
 | `stopped` | A round was cut short by a limit, could not start, or repaired tests: the outcome says which, as that of a design does. |
 
-The first round is always made. The visual tests, when the design makes some, are one design after the last round, within what the batch may still write, and only for a batch its idle rounds ended before the deadline. Within a round, the passes share the scenarios the batch may still write: each may plan what the tests of the passes before left, and no pass starts once nothing is left.
+The first round is always made. The visual tests, when the design makes some, are a design of their own, within what the batch may still write. It is made once the first round is over, when another round follows, so that a batch whose rounds keep bringing tests still gives the visual ones; and again after the last round of a batch its idle rounds ended before the deadline, when a round wrote a test since. A batch of one round has it there alone. A visual design a limit cut short stops the batch, as a round does. Within a round, the passes share the scenarios the batch may still write: each may plan what the tests of the passes before left, and no pass starts once nothing is left.
 
 Three options of the designer say where a design stands in its batch, which the rounds and the passes set:
 
