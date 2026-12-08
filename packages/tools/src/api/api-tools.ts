@@ -29,6 +29,11 @@ export interface ApiAccess {
    * harness that numbers the actions of the browser too gives its own count, so that both share one numbering.
    */
   readonly number?: () => number;
+  /**
+   * Told the whole body of each answer, by the number of its action and with its secrets masked: the model is given a
+   * long body cut, and a harness that checks what a plan expects of an answer needs all of it. None by default.
+   */
+  readonly whole?: (action: number, body: unknown) => void;
 }
 
 /** The body a call answered with, kept by its number for the placeholders of later calls. */
@@ -160,6 +165,7 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           if (response.ok && (call.method === "POST" || call.method === "PUT"))
             for (const record of recordsOf(call.method, path, location, body)) created.add(record);
           if (response.ok && call.method === "DELETE") created.delete(path);
+          access.whole?.(action, redact(body, secrets));
           const shown = JSON.stringify(body);
           const answered: Answered = {
             action,

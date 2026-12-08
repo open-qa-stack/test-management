@@ -200,11 +200,20 @@ describe("the tool that calls the API of an application", () => {
 
   it("masks the passwords of the accounts and the secrets in what it answers, and cuts a long body", async () => {
     const long = "x".repeat(MAX_ANSWER_CHARACTERS + 10);
-    const { call } = called(shop(), [json({ echo: "s3cret!", key: "sk-1" }), json({ long })], { secrets: ["sk-1"] });
+    const whole: [number, unknown][] = [];
+    const { call } = called(shop(), [json({ echo: "s3cret!", key: "sk-1" }), json({ long })], {
+      secrets: ["sk-1"],
+      whole: (action, body) => whole.push([action, body]),
+    });
     assert.deepEqual((await call({ method: "GET", path: "/echo" }))["body"], { echo: "[secret]", key: "[secret]" });
     const cut = await call({ method: "GET", path: "/long" });
     assert.equal(cut["truncated"], true);
     assert.equal(String(cut["body"]).length, MAX_ANSWER_CHARACTERS + 1);
+    // Who checks an answer is told all of it, its secrets masked as in what the model is given.
+    assert.deepEqual(whole, [
+      [1, { echo: "[secret]", key: "[secret]" }],
+      [2, { long }],
+    ]);
   });
 
   it("calls the API named among several, and numbers its calls as the harness counts them", async () => {

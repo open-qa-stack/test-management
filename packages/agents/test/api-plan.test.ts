@@ -33,6 +33,8 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
   "PATCH /customers/c1": { status: 200, body: { customerId: "c1", status: "ACTIVE" } },
   "PATCH /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "DELETE /customers/c2": { status: 204, body: null },
+  // A body longer than what the model is given of an answer, its status after what is cut.
+  "GET /customers/c7": { status: 200, body: { customerId: "c7", notes: "x".repeat(20_000), status: "ACTIVE" } },
   "POST /auth": { status: 200, body: { token: "t1" } },
   "PUT /orders/o1": { status: 200, body: { orderId: "o1" } },
   "DELETE /orders/o1": { status: 204, body: null },
@@ -148,6 +150,19 @@ describe("the plan of a pass of the API", () => {
       ],
     );
     assert.equal(screens.nextNumber(), 3);
+  });
+
+  it("checks what a plan expects against the whole body of an answer, which the model was given cut", async () => {
+    const reading = { method: "GET", path: "/customers/c7" };
+    const expecting = scenario({ steps: [step([1], 200, [{ path: "status", value: "ACTIVE" }])] });
+    // Without the whole body, the watch holds what the model was given.
+    const cut = await called(reading);
+    assert.equal(typeof cut.screens.actions("ledger")[0]!.answer!.body, "string");
+    assert.deepEqual(codes(await submitted(cut.proposal, expecting)), ["API-ANSWER"]);
+    const whole = await called();
+    whole.screens.keep(1, ANSWERS["GET /customers/c7"]!.body);
+    assert.equal(((await whole.call(reading)) as { truncated?: boolean }).truncated, true);
+    assert.deepEqual(codes(await submitted(whole.proposal, expecting)), []);
   });
 
   it("refuses a step that cites no call, or a number no call of its API returned", async () => {

@@ -207,6 +207,8 @@ interface Seen {
 export class ScreenWatch {
   private readonly seen = new Map<string, Seen>();
   private readonly done: WatchedAction[] = [];
+  /** The whole body each action of an API answered, by its number. */
+  private readonly bodies = new Map<number, unknown>();
   /** For each action, by its number: the lines the page showed between it and the next action on its application, and those it removed. */
   private readonly after = new Map<number, { readonly shown: Set<string>; readonly removed: Set<string> }>();
   private readonly watched: ToolDefinition[];
@@ -363,7 +365,7 @@ export class ScreenWatch {
               method,
               path,
               status: result.status as number,
-              body: result.body,
+              body: this.bodies.has(result.action) ? this.bodies.get(result.action) : result.body,
               ...(result.changing === undefined ? {} : { changing: result.changing }),
               sent: [query, body].flatMap(stringsOf).filter((value) => !value.includes("{{")),
               signsIn: [query, body].flatMap(stringsOf).some(sendsPassword),
@@ -386,6 +388,17 @@ export class ScreenWatch {
    */
   public nextNumber(): number {
     return this.done.length + 1;
+  }
+
+  /**
+   * Keeps the whole body an action of an API answered, which its tool gives the model cut when it is long: what a plan
+   * expects of the answer is checked against all of it.
+   *
+   * @param action - The number of the action.
+   * @param body - The whole body.
+   */
+  public keep(action: number, body: unknown): void {
+    this.bodies.set(action, body);
   }
 
   /** The requests the page of an application sent last, by its own network tool; none without one, or when it cannot be read. */
