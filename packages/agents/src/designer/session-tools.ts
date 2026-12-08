@@ -66,7 +66,13 @@ export function sessionTools(scope: SessionScope): SessionTools {
   // application alone: the one a test of the screens is given the address of.
   const watching: { screens?: ScreenWatch } = {};
   const callable = scope.api === true ? applications : applications.map(firstApiOnly);
-  const calls = apiTools(callable, { environment: scope.environment, env, secrets, number: () => watching.screens!.nextNumber() });
+  const calls = apiTools(callable, {
+    environment: scope.environment,
+    env,
+    secrets,
+    number: () => watching.screens!.nextNumber(),
+    whole: (action, body) => watching.screens!.keep(action, body),
+  });
   const screens = new ScreenWatch(
     applications.map((application) => application.id),
     scope.api === true ? calls : [...browser.tools, ...calls],
