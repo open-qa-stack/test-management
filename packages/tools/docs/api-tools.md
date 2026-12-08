@@ -39,6 +39,7 @@ A placeholder that names no declared account, no field `username` or `password`,
 
 - In an environment explored `read-only` — the default —, the methods that write, `POST`, `PUT`, `PATCH` and `DELETE`, are refused before anything is sent, with what to do instead: read what the API answers, note what the operation needs.
 - In an environment explored `read-write`, a call may write, and `DELETE` removes only a record the session created: one a `POST` or a `PUT` answered `2xx` for, by where its answer said (`location`), by an identifier its body gives — `id`, or a field ending in `Id` or `_id` — under its path, or, for `PUT`, at its path. A record removed is no longer the session's to remove.
+- A test account is the one every test signs in with, and the tool cannot tell what a call changes of it. A call acts as an account when it reads a value of the answer of a call that sent the credentials of that account, or of one that acted as it. The first such call that writes and is answered `2xx`, for each account, gets a `note` with its answer: what it changed of the account itself, or of what the account is tied to, every test finds changed; the agent reads again what the account gives, puts back what differs, and tries what cannot be put back with an account it creates, where the application lets one sign up. The description of the tool says so from the start, where the application declares an account.
 
 ## One numbering with the browser
 

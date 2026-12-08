@@ -51,6 +51,8 @@ interface Answered {
   readonly changing?: readonly string[];
   /** The lines of code that make the call again in a test. */
   readonly code: string;
+  /** What the first call that wrote as a test account is told of that account, which every test signs in with. */
+  readonly note?: string;
 }
 
 /** The methods that read: a call of one is made twice, to tell the values of its body that change from one call to the next. */
@@ -66,6 +68,11 @@ const READING_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * `{{3.id}}` for the value `id` of the body the action 3 answered, so that a test reads it from that answer. A method
  * that writes is refused in an environment explored `read-only`, and `DELETE` on a record the session did not create.
  *
+ * A test account is the one every test signs in with. A call acts as an account when it reads a value of the answer of a
+ * call that sent the credentials of that account, or of one that acted as it. The first such call that wrote, for each
+ * account, is told so with its answer: what it changed of the account stays for every test, and the tools cannot tell
+ * what that is.
+ *
  * @param applications - The applications of the configuration.
  * @param access - The environment, the credentials and how to send.
  * @returns The tools, one for each application that has an API in the environment.
@@ -74,6 +81,9 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
   let count = 0;
   const number = access.number ?? (() => (count += 1));
   const answers: Answers = new Map();
+  // The test account each answer was got as, by the number of its action, and the accounts a call was already told of.
+  const actors = new Map<number, string>();
+  const told = new Set<string>();
   return applications.flatMap((application) => {
     const environment = application.environments.find((candidate) => candidate.name === access.environment);
     const apis = environment?.apis ?? [];
@@ -94,7 +104,7 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           `Calls the API of ${application.name} in the environment ${access.environment}: ${names.join(", ")}. Give the method and the path relative to the address of the API, then the query, the headers and the JSON body it needs.`,
           `Write {{<account>.username}} or {{<account>.password}} for a credential of a test account (accounts: ${accounts.length === 0 ? "none" : accounts.map((account) => account.name).join(", ")}), and {{<action>.<path>}} for a value of the body an earlier call answered, such as {{3.id}}: never the value itself.`,
           writes
-            ? "Methods that write create, change or remove data: create the data of each test, with a value of its own, and remove only what you created."
+            ? `Methods that write create, change or remove data: create the data of each test, with a value of its own, and remove only what you created.${accounts.length === 0 ? "" : " Every test signs in with the test accounts: change nothing of an account itself, such as its profile, its password or what it is tied to, and try a call that would with an account you create, where the application lets one sign up."}`
             : "This environment is explored without changing any data: only GET, HEAD and OPTIONS are sent.",
           'Returns the status, where a record created is, the body, the lines of code that make the call again in a test, and "action", its number: a plan cites it in the steps the call does.',
           'A call that reads is made twice: "changing" lists the values of the body that changed between the two, such as a date or a generated identifier; a test never expects them.',
@@ -161,6 +171,11 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
           const changing = again === undefined ? [] : changingPaths(body, again);
           const action = number();
           answers.set(action, body);
+          const actor = actorOf(call, actors);
+          if (actor !== undefined) actors.set(action, actor.account);
+          // A sign-in writes nothing of its account; the first call that writes with what one answered is told whose data it changed.
+          const shared = response.ok && WRITING_METHODS.includes(call.method) && actor?.signedIn === false && !told.has(actor.account);
+          if (shared) told.add(actor.account);
           const location = locationOf(response.headers.get("location"), api.baseUrl);
           if (response.ok && (call.method === "POST" || call.method === "PUT"))
             for (const record of recordsOf(call.method, path, location, body)) created.add(record);
@@ -175,6 +190,11 @@ export function apiTools(applications: readonly Application[], access: ApiAccess
             ...(shown.length > MAX_ANSWER_CHARACTERS ? { truncated: true as const } : {}),
             ...(changing.length === 0 ? {} : { changing }),
             code: apiCallCode(call, action, json && text !== "", variable),
+            ...(shared
+              ? {
+                  note: `This call wrote as the test account ${actor.account}, which every test signs in with: what it changed of the account itself, or of what the account is tied to, every test finds changed. Read again what the account gives, and put back what differs. Try what cannot be put back with an account you create, where the application lets one sign up.`,
+                }
+              : {}),
           };
           return redact(answered, secrets);
         },
@@ -221,15 +241,35 @@ function credentialVariable(accounts: readonly Account[], account: string, field
   return field === "username" ? declared.usernameEnv : declared.passwordEnv;
 }
 
+/**
+ * The test account a call acts as: the one whose credentials it sends, which signs in, or else the one the answer it
+ * reads a value of was got as. None for a call that names neither.
+ */
+function actorOf(call: ApiCall, actors: ReadonlyMap<number, string>): { readonly account: string; readonly signedIn: boolean } | undefined {
+  const references = stringsOfCall(call)
+    .flatMap(placeholdersOf)
+    .map((written) => referenceOf(written)!);
+  const account = references
+    .map((reference) => (reference.kind === "credential" ? reference.account : actors.get(reference.action)))
+    .find((name) => name !== undefined);
+  return account === undefined ? undefined : { account, signedIn: references.some((reference) => reference.kind === "credential") };
+}
+
+/** Every string of a call a placeholder may be written in: its path, the values of its query and of its headers, and those of its body. */
+function stringsOfCall(call: ApiCall): string[] {
+  return [call.path, ...Object.values(call.query ?? {}), ...Object.values(call.headers ?? {}), ...stringsOf(call.body)];
+}
+
 /** The placeholders of a call that name no declared account, or no value of an earlier answer. */
 function unknownPlaceholders(call: ApiCall, accounts: readonly Account[], answers: Answers): string[] {
-  const strings = [call.path, ...Object.values(call.query ?? {}), ...Object.values(call.headers ?? {}), ...stringsOf(call.body)];
-  return strings.flatMap(placeholdersOf).filter((written) => {
-    const reference = referenceOf(written);
-    if (reference === undefined) return true;
-    if (reference.kind === "credential") return !accounts.some((account) => account.name === reference.account);
-    return !answers.has(reference.action) || valueAt(answers.get(reference.action), reference.path) === undefined;
-  });
+  return stringsOfCall(call)
+    .flatMap(placeholdersOf)
+    .filter((written) => {
+      const reference = referenceOf(written);
+      if (reference === undefined) return true;
+      if (reference.kind === "credential") return !accounts.some((account) => account.name === reference.account);
+      return !answers.has(reference.action) || valueAt(answers.get(reference.action), reference.path) === undefined;
+    });
 }
 
 /** Every string of a JSON value, however deep. */

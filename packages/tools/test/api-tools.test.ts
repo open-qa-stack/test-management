@@ -237,6 +237,43 @@ describe("the tool that calls the API of an application", () => {
   });
 });
 
+describe("a call that writes as a test account", () => {
+  const NOTE = /^This call wrote as the test account demo, which every test signs in with: .* Try what cannot be put back with an account you create/;
+  const signIn = { method: "POST", path: "/auth", body: { email: "{{demo.username}}", password: "{{demo.password}}" } };
+
+  it("is told once whose data it changed: neither the sign-in, nor a read, nor a write the API refused, nor one as nobody", async () => {
+    const { call, tools } = called(shop("read-write"), [
+      json({ token: "t1" }),
+      json({ id: "me" }),
+      json({ message: "no city" }, 400),
+      json({ id: 7 }),
+      json({ id: 8 }),
+      json({ id: 9 }),
+    ]);
+    assert.match(tools[0]!.description, /Every test signs in with the test accounts: change nothing of an account itself/);
+    const as = { headers: { "X-Auth-Token": "{{1.token}}" } };
+    assert.equal((await call(signIn))["note"], undefined);
+    assert.equal((await call({ method: "GET", path: "/user", ...as }))["note"], undefined);
+    assert.equal((await call({ method: "POST", path: "/customers", ...as, body: {} }))["note"], undefined);
+    assert.match((await call({ method: "POST", path: "/customers", ...as, body: { city: "Zurich" } }))["note"] as string, NOTE);
+    // The account was told of: the calls after it are not told again.
+    assert.equal((await call({ method: "POST", path: "/customers", ...as, body: { city: "Bern" } }))["note"], undefined);
+    assert.equal((await call({ method: "POST", path: "/customers", body: { city: "Basel" } }))["note"], undefined);
+  });
+
+  it("is one that reads a value of an answer got as the account, however far from its sign-in", async () => {
+    const { call } = called(shop("read-write"), [json({ token: "t1" }), json({ id: "me" }), json({ id: 3 })]);
+    await call(signIn);
+    await call({ method: "GET", path: "/user", headers: { "X-Auth-Token": "{{1.token}}" } });
+    assert.match((await call({ method: "PUT", path: "/customers/{{2.id}}/address", body: { city: "Zurich" } }))["note"] as string, NOTE);
+  });
+
+  it("is told nothing of accounts where the application declares none", () => {
+    const open: Application = { ...shop("read-write"), authentication: { method: "none" } };
+    assert.doesNotMatch(apiTools([open], { environment: "local", env: {} })[0]!.description, /test accounts/);
+  });
+});
+
 describe("a call that reads, made twice", () => {
   it("tells the values of the body that changed between the two, and nothing when none did, when the second got no answer, or for a call that writes", async () => {
     const { call, sent, repeated } = called(shop("read-write"), [
