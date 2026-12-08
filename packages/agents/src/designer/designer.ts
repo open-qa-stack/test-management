@@ -683,11 +683,12 @@ export class Designer {
           applications: applications.filter((application) => [about, ...(scenario.applications ?? [])].includes(application.id)),
           sources: cited,
         });
-        // The journal of the scenario belongs to the phase of its session, which the run the harness makes of its skeleton opens.
+        // The journal of the scenario belongs to the phase of its session, which opens once the scenario is: a phase that writes is
+        // told with the scenario opened before it.
         phase = "write";
-        phases.start("write");
         proposals.begin(session);
-        // The skeleton is submitted before the agent is called: its sheet ends with what that gave.
+        phases.start("write");
+        // The skeleton is submitted in that phase, before the agent is called: its sheet ends with what that gave.
         await proposals.runSkeleton();
         const sheet = proposals.sheet!;
         const beyond = new SheetWatch(scenario, () => proposals.failedSoFar, journal);
