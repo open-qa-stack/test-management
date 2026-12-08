@@ -13,10 +13,14 @@ export interface TargetScope {
  * How a browser tool designates an element: by the locators the test charter recommends, and nothing
  * else, so that what the agent explores is what a test can write; inside a part of the page when the
  * element repeats, such as a button on each row. `exact` is what the locators of a snapshot end with: a
- * model that copies it changes nothing, names being matched exactly either way.
+ * model that copies it changes nothing, names being matched exactly either way. An element the page gives a role and no
+ * name, such as a list that shows only its placeholder, is told from the others of its role by a text it holds.
  */
 export type Target = (
-  { readonly role: string; readonly name?: string } | { readonly label: string } | { readonly testId: string } | { readonly text: string }
+  | { readonly role: string; readonly name?: string; readonly hasText?: string }
+  | { readonly label: string }
+  | { readonly testId: string }
+  | { readonly text: string }
 ) & { readonly within?: TargetScope; readonly exact?: true; readonly filters?: readonly LocatorFilter[] };
 
 const text = { type: "string", minLength: 1 } as const;
@@ -32,12 +36,20 @@ const within = {
 /** What a model copies from the locators of a snapshot, which all end with it: names, labels and texts are always matched exactly, so it changes nothing. */
 const exact = { const: true, description: "Names, labels and texts are always matched exactly: may be left out." } as const;
 
+/** What tells an element without a name from the others of its role, as the locators of a snapshot write it: `.filter({ hasText: "…" })`. */
+const hasText = {
+  type: "string",
+  minLength: 1,
+  description:
+    'A text the element holds, for an element the page gives no name, such as a list that shows its placeholder: for a locator page.getByRole("listbox").filter({ hasText: "Country" }), the role listbox and hasText "Country", copied from the snapshot.',
+} as const;
+
 /** JSON Schema of a `Target`, for the parameters of the tools. */
 export const TARGET_SCHEMA = {
   description:
-    "The element, as the page snapshot recommends: by role and accessible name, by label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
+    "The element, as the page snapshot recommends: by role and accessible name, by role and a text it holds when it has no name, by label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
   oneOf: [
-    { type: "object", properties: { role: text, name: { type: "string" }, exact, within }, required: ["role"], additionalProperties: false },
+    { type: "object", properties: { role: text, name: { type: "string" }, hasText, exact, within }, required: ["role"], additionalProperties: false },
     { type: "object", properties: { label: text, exact, within }, required: ["label"], additionalProperties: false },
     { type: "object", properties: { testId: text, within }, required: ["testId"], additionalProperties: false },
     { type: "object", properties: { text, exact, within }, required: ["text"], additionalProperties: false },
@@ -70,8 +82,13 @@ export function locate(page: Page, target: Target | LocatedElement, match: NameM
 
 /** What a part of a locator finds, from the page or from the part that holds it. */
 function found(base: Page | Locator, target: Target | HeldElement, match: NameMatch): Locator {
-  if ("role" in target)
-    return base.getByRole(target.role as AriaRole, target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) });
+  if ("role" in target) {
+    const byRole = base.getByRole(
+      target.role as AriaRole,
+      target.name === undefined ? {} : { name: target.name, ...(match === "exact" ? { exact: true } : {}) },
+    );
+    return "hasText" in target && target.hasText !== undefined ? byRole.filter({ hasText: target.hasText }) : byRole;
+  }
   if ("label" in target) return base.getByLabel(target.label, { exact: true });
   if ("testId" in target) return base.getByTestId(target.testId);
   if ("css" in target) return base.locator(target.css);
@@ -116,9 +133,11 @@ export function targetCode(target: Target, match: NameMatch = "exact"): string {
         ? `page.getByRole(${quote(scope.role)})`
         : `page.getByRole(${quote(scope.role)}, { name: ${quote(scope.name)} })`;
   if ("role" in target) {
-    return target.name === undefined
-      ? `${base}.getByRole(${quote(target.role)})`
-      : `${base}.getByRole(${quote(target.role)}, { name: ${quote(target.name)}${match === "exact" ? ", exact: true" : ""} })`;
+    const byRole =
+      target.name === undefined
+        ? `${base}.getByRole(${quote(target.role)})`
+        : `${base}.getByRole(${quote(target.role)}, { name: ${quote(target.name)}${match === "exact" ? ", exact: true" : ""} })`;
+    return target.hasText === undefined ? byRole : `${byRole}.filter({ hasText: ${quote(target.hasText)} })`;
   }
   if ("label" in target) return `${base}.getByLabel(${quote(target.label)}, { exact: true })`;
   if ("testId" in target) return `${base}.getByTestId(${quote(target.testId)})`;

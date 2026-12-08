@@ -388,10 +388,22 @@ export class ApplicationPage {
     return new Error(`${reason}\n\n${page}`);
   }
 
+  /** What to say of a role and a name that match no element, when the page shows elements of that role that have no name. */
+  private async unnamed(target: Target): Promise<string> {
+    if (!("role" in target) || target.name === undefined) return "";
+    const count = await this.page.getByRole(target.role as Parameters<Page["getByRole"]>[0], { name: /^$/ }).count();
+    return count === 0
+      ? ""
+      : ` The page shows ${count} ${target.role} without a name: the name of a target is the accessible name, not the text beside it. Use the locator the snapshot gives its line.`;
+  }
+
   private async reason(failure: unknown, late: string, target: Target | undefined, match: NameMatch): Promise<string> {
     if (target === undefined) return failure instanceof errors.TimeoutError ? late : firstLine(failure);
     const code = targetCode(target, match);
-    if (failure instanceof errors.TimeoutError) return (await locate(this.page, target, match).count()) === 0 ? `${code} matches no element.` : late;
+    if (failure instanceof errors.TimeoutError)
+      return (await locate(this.page, target, match).count()) === 0 ? `${code} matches no element.${await this.unnamed(target)}` : late;
+    if (firstLine(failure).includes(NOT_A_SELECT))
+      return `${code} is no select element: its options are elements of the page. Click it to open its list, take a snapshot, then click the option the snapshot shows.`;
     if (firstLine(failure).includes("strict mode violation")) {
       const found = locate(this.page, target, match);
       if (await distinguishable(this.page, target, found)) return `${code} matches more than one element; use a locator that matches one.`;
@@ -400,6 +412,9 @@ export class ApplicationPage {
     return firstLine(failure);
   }
 }
+
+/** What Playwright answers when asked to choose an option of an element that is no `select`, such as a list a library draws. */
+const NOT_A_SELECT = "not a <select> element";
 
 function firstLine(failure: unknown): string {
   return (failure instanceof Error ? failure.message : String(failure)).split("\n")[0]!;

@@ -16,7 +16,9 @@ export type Recommendation =
  *
  * @remarks
  * The candidates follow the order of the Playwright documentation: role and accessible name, then label,
- * then test id, then text. The first that matches this element, and no other, is recommended. When none
+ * then test id, then text. An element with a role and no name, such as a list that shows only its placeholder, is tried
+ * by its role and the first text it shows before its whole text, which runs its options together. The first that matches
+ * this element, and no other, is recommended. When none
  * does, they are tried again inside the closest row or dialog that holds the element, the way a
  * test finds a button repeated on each row. When none does there either, the first candidate that matches
  * several elements on the page is given with their number, so that the agent
@@ -81,7 +83,7 @@ async function recommendElement(page: Page, element: ElementHandle, ownCandidate
   return element
     .evaluate(readFacts)
     .then(async (facts) => {
-      const candidates = [...ownCandidates, ...factTargets(facts)];
+      const candidates = [...ownCandidates, ...factTargets(facts, ownCandidates)];
       const found = await firstUnique(page, element, candidates);
       if (found.kind !== "ambiguous") return found;
       const scope = await element.evaluate(readScope);
@@ -108,6 +110,7 @@ async function firstUnique(page: Page, element: ElementHandle, candidates: reado
   return ambiguous;
 }
 
-function factTargets({ testId, label, text }: ElementFacts): Target[] {
-  return [...(label === null ? [] : [{ label }]), ...(testId === null ? [] : [{ testId }]), ...(text === "" ? [] : [{ text }])];
+function factTargets({ testId, label, text, lead }: ElementFacts, own: readonly Target[]): Target[] {
+  const unnamed = own.flatMap((target) => ("role" in target && target.name === undefined && lead !== "" ? [{ role: target.role, hasText: lead }] : []));
+  return [...(label === null ? [] : [{ label }]), ...(testId === null ? [] : [{ testId }]), ...unnamed, ...(text === "" ? [] : [{ text }])];
 }

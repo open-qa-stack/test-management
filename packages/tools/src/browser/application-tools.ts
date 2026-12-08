@@ -209,7 +209,7 @@ export function applicationTools(application: Application, environment: Environm
     },
     {
       name: name("select_option"),
-      description: `Chooses an option, by its label or value, in a list of the page ${where}. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
+      description: `Chooses an option, by its label or value, in a select element of the page ${where}. A list that is no select element is opened with ${name("click")}, and its option clicked. Returns where the page is, and the line of code that does the same in a test.${forbiddenNote}`,
       parameters: {
         type: "object",
         properties: { target: TARGET_SCHEMA, option: { type: "string" } },

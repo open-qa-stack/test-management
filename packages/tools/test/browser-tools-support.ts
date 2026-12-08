@@ -53,6 +53,20 @@ export const site: TestSite = await testSite(
     "/second": "<h2>Second page</h2>",
     // A page with a button that removes an order.
     "/removes": `<p id="order">Order 42</p><button onclick="order.remove()">Delete order</button><button onclick="order.textContent = 'Order 42, kept'">Keep</button>`,
+    // Two lists a library draws: a role and no name, a placeholder, and options the page shows once the list is open.
+    "/lists": ["Insurance Type:Life Insurance,Car Insurance", "Deductible:300 CHF,500 CHF"]
+      .map((list) => list.split(":") as [string, string])
+      .map(
+        ([title, options]) =>
+          `<div><span>${title}</span><div role="listbox" tabindex="0" onclick="this.lastElementChild.hidden = false"><div role="alert">${title}</div><div hidden>${options
+            .split(",")
+            .map(
+              (option) =>
+                `<div role="option" onclick="event.stopPropagation(); this.parentElement.hidden = true; this.parentElement.previousElementSibling.textContent = this.textContent">${option}</div>`,
+            )
+            .join("")}</div></div></div>`,
+      )
+      .join(""),
     // Elements repeated from one row or dialog to the next, from one list item to the next, which no locator names, and on rows of the same name.
     "/rows": `<table><tr><td></td><td>Lena Veldane</td><td><button onclick="out.textContent = 'Managing Lena'">Manage</button></td></tr><tr><td>Tom Arvel</td><td><button>Manage</button></td></tr></table>
 <ul><li><span>Lena Veldane</span><button>Open</button></li><li><span>Tom Arvel</span><button>Open</button></li></ul>

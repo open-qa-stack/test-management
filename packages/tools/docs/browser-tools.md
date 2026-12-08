@@ -8,7 +8,7 @@
 | `<id>_snapshot` | Returns the accessibility tree of the page, each element one can act on followed by its recommended locator; with `within`, an element designated as for an action, only the tree of that element, such as a table, a row or a dialog; found by role, it is named by a part of its name, as the part of the page that holds an element is. | no |
 | `<id>_click` | Clicks an element; one whose name says it removes data only with `confirm`. | yes |
 | `<id>_fill` | Fills a field with a text, or with the credential of a declared test account. | yes |
-| `<id>_select_option` | Chooses an option of a list, by its label or value. | yes |
+| `<id>_select_option` | Chooses an option of a select element, by its label or value. A list a library draws is no select element: the tool says to click it, then its option. | yes |
 | `<id>_check` | Checks or unchecks a checkbox or a radio button. | yes |
 | `<id>_wait_for` | Waits until an element is visible or hidden, or until the address contains a text. | no |
 | `<id>_screenshot` | Writes a PNG image of the viewport, or of the whole page, and returns its path; to a model that reads images, it also gives the image, or that of one element, as [below](#screenshots-the-model-reads). | no |
@@ -24,6 +24,8 @@ With `access.watch`, a `PageWatcher`, the page of each application is recorded w
 What an agent removes while it explores is gone for every test and every user of the environment. `click` therefore refuses an element whose name says it removes data — a word such as Delete, Remove, Erase, Supprimer or Löschen in its accessible name, its label or its text — until the agent calls again with `"confirm": true`: `Nothing was clicked: "Delete order" may remove data of the application, …`. The refusal says the other ways: read the source, or plan a test that stops before the removal, such as one that cancels its confirmation. It is a guess from words: an element that removes data under another name is not seen, and one that only opens a confirmation is seen all the same.
 
 What the people of the project forbid the agents in an application — the [forbidden areas](../../domain/docs/configuration.md#forbidden-area) of its environment — is said in the description of each tool that acts, with its pages and its locator, and refused. `goto` opens no page an area forbids whole; `click`, `fill`, `select_option` and `check` act on no element of such a page, nor on an element an area forbids on that page, nor on one inside a zone it forbids — the elements the target designates on the page as it is then. Nothing is done, and the tool answers `Nothing was done: the people of the project forbid the agents "The administration", the page /admin/users. Do not look for another way to it: carry on without it, and if the task cannot be done without it, say so in your result.` Reading a page forbidden — its snapshot, a wait, a screenshot — is allowed.
+
+An element the page gives a role and no accessible name, such as a list that shows only its placeholder, is designated by its role and a text it holds: the snapshot writes `page.getByRole("listbox").filter({ hasText: "Country" })`, and the target is `{ "role": "listbox", "hasText": "Country" }`. A role and a name that match no element while the page shows elements of that role without a name say so.
 
 `goto`, `click`, `fill`, `select_option` and `check` return the address and the title of the page afterwards, and in `code` the line a Playwright test writes to do the same:
 
