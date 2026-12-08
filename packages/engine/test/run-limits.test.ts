@@ -29,7 +29,7 @@ describe("a run whose design a limit of the autonomy stopped", () => {
     }
   });
 
-  it("runs none of the tests it kept when a scenario of its plan is left without one", async () => {
+  it("runs once the tests it kept when a scenario of its plan is left without one, and still exits with 5", async () => {
     const four = [...IDS, "test-4"];
     // The check of the server, the cartography, a plan of four scenarios, three tests, then the session of the fourth cut at its fourth call.
     const server = await scriptedServer([
@@ -46,9 +46,10 @@ describe("a run whose design a limit of the autonomy stopped", () => {
       const run = await ran([], { environment: "local", modelUrl: server.baseUrl, config: boundedTo(4) });
       assert.equal(run.code, 5, run.err);
       const stopped = stateOf(run.root);
-      assert.deepEqual([stopped.stoppedBy, stopped.designed.length, stopped.tests.length], [{ step: "design", limit: "iterations" }, 3, 0]);
+      assert.deepEqual([stopped.stoppedBy, stopped.designed.length, stopped.tests.length], [{ step: "design", limit: "iterations" }, 3, 3]);
       assert.match(run.err, DESIGN_STOPPED);
-      assert.equal(run.runner.finalRuns, 0);
+      assert.match(run.err, /The design was cut short by a limit: the tests it gave are run once, none is repaired, and the run ends as interrupted\./);
+      assert.equal(run.runner.finalRuns, 1);
     } finally {
       await server.close();
     }

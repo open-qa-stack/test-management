@@ -97,8 +97,8 @@ describe("the rounds of a design", () => {
     let clock = 0;
     const now = () => (clock += 400);
     const { outcome } = await batch([gave("a.spec.ts"), gave("b.spec.ts"), gave("c.spec.ts")], { now }, {}, gave("v.spec.ts"));
-    // The first round is always made; the clock is read after each round that ends nothing.
-    assert.deepEqual(outcome.batch, { rounds: [1, 1, 1], tests: 3, endedBy: "guardrail" });
+    // The first round is always made, and the visual tests after it; the clock is read after each round that ends nothing.
+    assert.deepEqual(outcome.batch, { rounds: [1, 1, 1, 1], tests: 4, endedBy: "guardrail" });
     assert.equal(outcome.stoppedBy, undefined);
   });
 
@@ -107,29 +107,61 @@ describe("the rounds of a design", () => {
     ["could not start", { unstarted: true }],
     ["repaired tests", { repaired: true }],
   ] as const) {
-    it(`stop at a round ${name}, and make no visual test`, async () => {
+    it(`stop at a round ${name}, and make no visual test after it`, async () => {
       const { outcome, asked } = await batch([gave("a.spec.ts"), { ...gave(), ...cut }], {}, {}, gave("v.spec.ts"));
-      assert.equal(asked.length, 2);
-      assert.deepEqual(outcome.batch, { rounds: [1, 0], tests: 1, endedBy: "stopped" });
+      assert.deepEqual(
+        asked.map(([round, , , visual]) => [round, visual]),
+        [
+          [1, undefined],
+          [2, true],
+          [2, undefined],
+        ],
+      );
+      assert.deepEqual(outcome.batch, { rounds: [1, 1, 0], tests: 2, endedBy: "stopped" });
       const { stoppedBy, unstarted, repaired } = outcome;
       assert.deepEqual({ stoppedBy, unstarted, repaired }, { stoppedBy: undefined, unstarted: undefined, repaired: undefined, ...cut });
     });
   }
 
-  it("end with one design of the visual tests, after the last round, within what the batch may still write", async () => {
-    const { outcome, asked } = await batch([gave("a.spec.ts")], { maxIdleRounds: 1 }, {}, gave("v.spec.ts"));
+  it("make the visual tests once the first round is over, without waiting for rounds that keep bringing tests", async () => {
+    const { outcome, asked } = await batch([gave("a.spec.ts"), gave("b.spec.ts")], { maxIdleRounds: 1 }, {}, gave("v.spec.ts"));
     assert.deepEqual(asked, [
       [1, 40, [], undefined],
-      [2, 39, ["a.spec.ts"], undefined],
-      [3, 39, ["a.spec.ts"], true],
+      [2, 39, ["a.spec.ts"], true],
+      [2, 38, ["a.spec.ts", "v.spec.ts"], undefined],
+      [3, 37, ["a.spec.ts", "v.spec.ts", "b.spec.ts"], undefined],
+      // The second round wrote a test since: the visual tests are designed again, on all the rounds gave.
+      [4, 37, ["a.spec.ts", "v.spec.ts", "b.spec.ts"], true],
     ]);
-    assert.deepEqual(outcome.batch, { rounds: [1, 0, 1], tests: 2, endedBy: "idle-rounds" });
-    assert.deepEqual(outcome.journal.at(-1), said("Visual tests: 1 new, 2 of 40 in the batch."));
+    assert.deepEqual(outcome.batch, { rounds: [1, 1, 1, 0, 0], tests: 3, endedBy: "idle-rounds" });
+    assert.deepEqual(outcome.journal[1], said("Visual tests: 1 new, 2 of 40 in the batch."));
+  });
+
+  it("design the visual tests once when no round after the first wrote a test, and at the end of a batch of one round", async () => {
+    const settled = await batch([gave("a.spec.ts")], { maxIdleRounds: 1 }, {}, gave("v.spec.ts"));
+    assert.deepEqual(
+      settled.asked.map(([round, , , visual]) => [round, visual]),
+      [
+        [1, undefined],
+        [2, true],
+        [2, undefined],
+      ],
+    );
+    assert.deepEqual(settled.outcome.batch, { rounds: [1, 1, 0], tests: 2, endedBy: "idle-rounds" });
+    // A first round that brings nothing ends the batch: the visual tests come after it, on the tests the repository has.
+    const single = await batch([], { maxIdleRounds: 1 }, {}, gave("v.spec.ts"));
+    assert.deepEqual([single.asked.length, single.asked[1]![3], single.outcome.batch.rounds], [2, true, [0, 1]]);
     // A batch that wrote the tests it may has no room for them, and one whose deadline passed no time.
     const full = await batch([gave("a.spec.ts")], { maxTests: 1 }, {}, gave("v.spec.ts"));
     assert.equal(full.asked.length, 1);
     let clock = 0;
     const late = await batch([], { maxIdleRounds: 1, now: () => (clock += 1200) }, {}, gave("v.spec.ts"));
     assert.deepEqual([late.asked.length, late.outcome.batch.endedBy], [1, "idle-rounds"]);
+  });
+
+  it("stop at a design of the visual tests a limit cut short", async () => {
+    const { outcome, asked } = await batch([gave("a.spec.ts"), gave("b.spec.ts")], {}, {}, { ...gave(), stoppedBy: "duration" });
+    assert.equal(asked.length, 2);
+    assert.deepEqual([outcome.batch, outcome.stoppedBy], [{ rounds: [1, 0], tests: 1, endedBy: "stopped" }, "duration"]);
   });
 });

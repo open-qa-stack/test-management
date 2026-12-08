@@ -473,10 +473,18 @@ export class Run {
       if (stoppedBy !== undefined) found = { ...found, stoppedBy: { step: "design", limit: stoppedBy } };
       const { run, leftOut } = runnableTests(designed.value.tests);
       // A design that left a scenario without a test still gave the others: they are run, and the run does not end as passed.
-      // One a limit cut short runs none of them, and one that gave no test to run has nothing to go on with.
+      // One that gave no test to run has nothing to go on with. One a limit cut short has its tests run once, so that the run
+      // says what they are worth together; no agent is left to repair them, and the run ends as interrupted.
       const partial = !designed.ok;
-      if (partial && (stoppedBy !== undefined || run.length === 0)) return ExitCode.interrupted;
-      if (partial) journal.record("design", "info", "The design is incomplete: the tests it gave are run, and the run cannot end as passed.");
+      const cut = stoppedBy !== undefined;
+      if ((partial || cut) && run.length === 0) return ExitCode.interrupted;
+      if (cut)
+        journal.record(
+          "design",
+          "info",
+          "The design was cut short by a limit: the tests it gave are run once, none is repaired, and the run ends as interrupted.",
+        );
+      else if (partial) journal.record("design", "info", "The design is incomplete: the tests it gave are run, and the run cannot end as passed.");
       // The tests the repository already had are run again after the new ones, which may have broken what they verify; those a
       // design set aside are not. A design that gave no new test, the brief being covered, has them run all the same.
       const earlier = await this.earlierTests(config.repository, tests);
@@ -520,10 +528,12 @@ export class Run {
         // passed without the tests of the run and fails after them was broken by them: the agent repairs them, and the suite runs
         // again, as long as each round leaves fewer to repair.
         let left = Number.POSITIVE_INFINITY;
+        // A design a limit cut short leaves no agent to repair a test.
+        const mend = cut ? undefined : repair;
         while (this.options.stop?.aborted !== true) {
           const coupled = coupledTests(designed.value.tests, outcome.result.tests);
           const failedEarlier = failedTests(earlier, outcome.result.tests);
-          if (coupled.length + failedEarlier.length === 0 || repair === undefined) break;
+          if (coupled.length + failedEarlier.length === 0 || mend === undefined) break;
           // A suite an API refused calls to, for their rate, fails tests whatever their data: no repair would make them pass.
           if (outcome.result.tests.some((test) => test.verdict === "failed" && rateLimited(test.reason))) {
             journal.record(
@@ -560,7 +570,7 @@ export class Run {
             );
           // A design reads the tests of its kind alone: those of the APIs are repaired by a design of the APIs, the others by one of the screens.
           for (const { api, tests: kind } of coupledKinds(repairs, config.repository)) {
-            const repaired = await repair({
+            const repaired = await mend({
               brief: coupledBrief(kind),
               suiteFailures: new Map(kind.map(({ path, reason }) => [path, reason])),
               // A design that gave a test that passed committed it on its branch: the repair goes on with it.
@@ -591,6 +601,7 @@ export class Run {
         ...(result.report === undefined ? {} : { report: result.report }),
         tests: result.tests.map((test) => ({ ...test, reason: journal.mask(test.reason) })),
       };
+      if (cut) return ExitCode.interrupted;
       const code = exitCodeOf(result.tests.map((test) => test.verdict));
       return partial && code === ExitCode.passed ? ExitCode.unsettled : code;
     };
