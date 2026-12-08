@@ -1,6 +1,7 @@
 import type { PlannedScenario } from "@open-qa-stack/domain";
 import type { SpecOutline } from "@open-qa-stack/tools";
 import { apiAssertions, lastCall } from "./api-skeleton.ts";
+import { MADE_UP } from "./plan-proposal.ts";
 import type { Refusal } from "./refusal.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";
 
@@ -17,15 +18,31 @@ const bare = (code: string): string => code.replace(/\s+/g, "").replace(/;$/, ""
 /** The names the skeleton gives the response and the body of a call, `response3` and `body3`: a test may name them otherwise. */
 const NAMED = /\b(?:response|body)\d+\b/g;
 
+/** A value a test computes rather than writes: a name, such as `email`, or a template, such as `` `user-${Date.now()}` ``. */
+const COMPUTED = "[A-Za-z_$`].*";
+
 /**
  * A pattern of an assertion of the skeleton, `expect(subject).toBe(value);`, which holds whichever matcher of equality it
  * uses and whatever names the test gives the response and the body it reads, such as `customerResponse`.
+ *
+ * @param line - The assertion of the skeleton.
+ * @param unique - The values, as JSON, the test may make unique to its run: a computed value holds in their place.
  */
-function assertionPattern(line: string): RegExp {
+function assertionPattern(line: string, unique: ReadonlySet<string>): RegExp {
   const [, subject, value] = /^expect\((.*)\)\.toBe\((.*)\)$/.exec(bare(line))!;
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const named = escape(subject!).replace(NAMED, "[A-Za-z_$][\\w$]*");
-  return new RegExp(`^expect\\(${named}\\)\\.${EQUAL}\\(${escape(value!)}\\)$`);
+  const expected = unique.has(value!) ? `(?:${escape(value!)}|${COMPUTED})` : escape(value!);
+  return new RegExp(`^expect\\(${named}\\)\\.${EQUAL}\\(${expected}\\)$`);
+}
+
+/**
+ * The values a scenario that writes invents, as JSON: its sheet asks the test to make the one the application keeps
+ * unique, such as an email, unique to the run, so its assertion may expect the value the test computed.
+ */
+function uniqueValues(scenario: PlannedScenario): ReadonlySet<string> {
+  if (scenario.effect !== "write") return new Set();
+  return new Set(scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => bare(JSON.stringify(entry.value))));
 }
 
 /**
@@ -49,6 +66,7 @@ export function apiTestErrors(outline: SpecOutline, content: string, scenario: P
             message: `the test takes ${browsing.join(", ")}: a test of an API calls it with the request fixture alone, and opens no browser. Take { request }, as the skeleton does.`,
           },
         ];
+  const unique = uniqueValues(scenario);
   const answers = scenario.steps.flatMap((step, at): Refusal[] => {
     const number = at + 1;
     const call = lastCall(step);
@@ -61,10 +79,10 @@ export function apiTestErrors(outline: SpecOutline, content: string, scenario: P
     const remedy = [`Step ${number} must hold all of these, after its calls:`, ...step.expects.flatMap((expect) => apiAssertions(expect, call))].join("\n");
     return step.expects.flatMap((expect, k) =>
       apiAssertions(expect, call)
-        .filter((line) => !asserted.some((code) => assertionPattern(line).test(code)))
+        .filter((line) => !asserted.some((code) => assertionPattern(line, unique).test(code)))
         .map((line) => ({
           code: "TEST-ANSWER",
-          message: `step ${number} must assert ${line} expect ${number}.${k + 1} of the plan names it (${expect.result}). An expected status or value is never changed or dropped; when the API answers otherwise, keep the assertion and call ${PROPOSE_TOOL} with diagnosis.`,
+          message: `step ${number} must assert ${line} expect ${number}.${k + 1} of the plan names it (${expect.result}). An expected status or value is never changed or dropped; when the API answers otherwise, keep the assertion and call ${PROPOSE_TOOL} with diagnosis.${unique.size === 0 ? "" : " A made-up value the test makes unique to its run is expected through the name that holds it."}`,
           remedy,
         })),
     );

@@ -407,7 +407,7 @@ The gates of every test apply — one test, its steps in order, a call in each s
 | Gate | Refused |
 |---|---|
 | `TEST-BROWSER` | A function of the test takes `page`, `context` or `browser`: a test of an API opens no browser. |
-| `TEST-ANSWER` | A status or a value an expect of the plan names that no assertion of its step holds, with `toBe`, `toEqual` or `toStrictEqual`. The refusal gives every assertion of the step. |
+| `TEST-ANSWER` | A status or a value an expect of the plan names that no assertion of its step holds, with `toBe`, `toEqual` or `toStrictEqual`. In a scenario that writes, a made-up value may be expected through a name or a template, since the test makes it unique to its run. The refusal gives every assertion of the step. |
 
 When a run fails, the agent is told to read what the API answered at the failed step, and to fix the form of a call or of an assertion; an expected status or value is never changed.
 

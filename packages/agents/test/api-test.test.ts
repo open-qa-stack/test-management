@@ -9,6 +9,7 @@ import { moduleSyntax } from "@open-qa-stack/tools";
 import { Journal } from "../src/common/journal.ts";
 import { apiTestErrors } from "../src/designer/api-test-gates.ts";
 import { DesignCursor } from "../src/designer/design-cursor.ts";
+import { MADE_UP } from "../src/designer/plan-proposal.ts";
 import { scenarioSheet, skeleton } from "../src/designer/scenario-sheet.ts";
 import { ScreenWatch } from "../src/designer/screen-watch.ts";
 import { SourceWatch } from "../src/designer/source-watch.ts";
@@ -245,6 +246,25 @@ describe("the gates of a test of an API", () => {
     // The test may name the response and the body of a call as it likes.
     const renamed = content.replace(/\bbody1\b/g, "created").replace(/\bresponse1\b/g, "createdResponse");
     assert.match(String(await run(proposals, renamed)), /^Run of the file: passed\./);
+  });
+
+  it("lets a scenario that writes expect a made-up value through the name the test made it unique with, and only such a value", async () => {
+    const inventing: PlannedScenario = { ...CREATING, data: [{ value: "Oqas Ada", from: MADE_UP }] };
+    const unique = skeleton(inventing, false).replace('expect(body2.customer.name).toBe("Oqas Ada");', "expect(body2.customer.name).toBe(name);");
+    const syntax = await moduleSyntax(unique);
+    assert.ok(syntax.ok);
+    assert.deepEqual(apiTestErrors(syntax.outline, unique, inventing), []);
+    const templated = await moduleSyntax(unique.replace("toBe(name)", "toBe(`Oqas Ada ${stamp}`)"));
+    assert.ok(templated.ok);
+    assert.deepEqual(apiTestErrors(templated.outline, unique, inventing), []);
+    const other = await moduleSyntax(unique.replace("toBe(name)", 'toBe("Oqas Bob")'));
+    assert.ok(other.ok);
+    assert.match(apiTestErrors(other.outline, unique, inventing)[0]!.message, /through the name that holds it\.$/);
+    const reading = { ...inventing, effect: "read" as const };
+    assert.match(
+      apiTestErrors(syntax.outline, unique, reading)[0]!.message,
+      /must assert expect\(body2\.customer\.name\)\.toBe\("Oqas Ada"\); .*with diagnosis\.$/,
+    );
   });
 
   it("leaves a step the test lacks, and one that makes no call, to the gates of every test", async () => {
