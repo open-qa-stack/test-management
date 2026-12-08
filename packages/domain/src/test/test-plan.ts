@@ -50,8 +50,8 @@ export interface ExpectedElement {
 /** A value the body an API answered holds at a path, such as `customer.name`, `items.0.id`. */
 export interface AnswerValue {
   readonly path: string;
-  /** The value there, as JSON gives it. */
-  readonly value: string | number | boolean | null;
+  /** The value there, as JSON gives it: a text, a number, a boolean, null, or the empty list of a list that holds nothing. */
+  readonly value: string | number | boolean | null | readonly [];
 }
 
 /** A result a step expects to see after its action. */

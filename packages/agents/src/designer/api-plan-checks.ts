@@ -3,6 +3,7 @@ import type { ToolDefinition } from "@open-qa-stack/domain";
 import { scopedToolName } from "@open-qa-stack/tools";
 import type { Refusal } from "./refusal.ts";
 import type { ScreenWatch, WatchedAction, WatchedAnswer } from "./screen-watch.ts";
+import { RULE_IN_OPERATION } from "./given-plan.ts";
 import type { SubmittedPlan, SubmittedScenario } from "./plan-proposal.ts";
 
 /** A JSON schema, as the tool that submits a plan gives it. */
@@ -10,7 +11,7 @@ type Schema = Record<string, unknown> & { properties?: Record<string, Schema>; i
 
 /** What a scenario of an API is, beside what every scenario is. */
 const API_SCENARIO: Record<string, Schema> = {
-  kind: { type: "string", enum: ["api"] },
+  kind: { type: "string", description: "Leave it out: every scenario of this plan has the kind api, which the harness writes." },
   case: {
     type: "string",
     enum: ["nominal", "alternative", "negative"],
@@ -22,6 +23,7 @@ const API_SCENARIO: Record<string, Schema> = {
     properties: {
       method: { type: "string", minLength: 1 },
       path: { type: "string", minLength: 1, description: "The path of the operation in its contract, such as /customers/{customerId}." },
+      rule: { type: "string", description: RULE_IN_OPERATION },
     },
     required: ["method", "path"],
     additionalProperties: false,
@@ -54,7 +56,11 @@ const API_EXPECT: Schema = {
         type: "object",
         properties: {
           path: { type: "string", minLength: 1, description: "Where the body holds it, from its root, such as customer.name or items.0.id." },
-          value: { type: ["string", "number", "boolean", "null"], description: "The value there, as the body answered it." },
+          value: {
+            type: ["string", "number", "boolean", "null", "array"],
+            maxItems: 0,
+            description: "The value there, as the body answered it; [] for a list that holds nothing.",
+          },
         },
         required: ["path", "value"],
         additionalProperties: false,
@@ -78,7 +84,8 @@ export function apiPlanTool(tool: ToolDefinition): ToolDefinition {
   const scenario = parameters.properties!["scenarios"]!.items!;
   const step = scenario.properties!["steps"]!.items!;
   Object.assign(scenario.properties!, API_SCENARIO);
-  scenario.required = [...scenario.required!, "operation", "rule"];
+  // The harness knows the kind of each scenario, and takes the rule where the agent wrote it: the gates refuse a scenario without one.
+  scenario.required = [...scenario.required!.filter((property) => property !== "kind"), "operation"];
   delete step.properties!["restores"];
   step.properties!["actions"] = {
     ...step.properties!["actions"],
@@ -262,7 +269,7 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
                 message: `${at2} expects the status ${expect.status}, and the last call of the step answered ${last.status}. Expect what it answered, or make the call that answers what the rule says.`,
               },
             ];
-      // The schema of the tool asks for the values of each expect and the rule of each scenario: the harness refused a plan without them.
+      // The schema of the tool asks for the values of each expect: the harness refused a plan without them.
       const values = expect.values!.flatMap(({ path, value }): Refusal[] => {
         // A value that changed when the call was made again is none a test can expect: a date, a time, a generated identifier.
         const changed = (last.changing ?? []).find((changing) => overlaps(path, changing));
@@ -311,7 +318,7 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
         ];
   // A negative scenario keeps its rule by the error the API answers: its body may hold nothing stable, such as a date and a trace.
   const values = negative || scenario.steps.some((step) => step.expects.some((expect) => expect.values!.length > 0));
-  const said = scenario.rule!.trim() !== "";
+  const said = (scenario.rule ?? "").trim() !== "";
   const rule =
     said && values
       ? []

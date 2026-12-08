@@ -26,7 +26,7 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
       { customerId: "c9", name: "Bob" },
     ],
   },
-  "GET /customers/c1": { status: 200, body: { customerId: "c1", name: "Ada", status: "ACTIVE", tags: ["vip"] } },
+  "GET /customers/c1": { status: 200, body: { customerId: "c1", name: "Ada", status: "ACTIVE", tags: ["vip"], orders: [] } },
   "GET /customers/zz": { status: 404, body: { error: "Not Found", message: "No customer zz" } },
   "POST /customers": { status: 201, body: { customerId: "c2", status: "NEW" } },
   "PATCH /customers/c2": { status: 200, body: { customerId: "c2", status: "ACTIVE" } },
@@ -90,7 +90,7 @@ async function judgedBy(stateJudge: StateJudge | undefined, ...calls: { method: 
 }
 
 /** A step of the ledger: the calls it cites, and what it expects of the last. */
-const step = (actions: number[], status: number, values: { path: string; value: string | number | boolean | null }[] = []): SubmittedStep =>
+const step = (actions: number[], status: number, values: { path: string; value: string | number | boolean | null | [] }[] = []): SubmittedStep =>
   ({ action: "Read the customer", actions, expects: [{ result: "The customer answers", status, values }] }) as unknown as SubmittedStep;
 
 /** A scenario of the ledger API, reading the customer c1 by default. */
@@ -129,11 +129,57 @@ describe("the plan of a pass of the API", () => {
     assert.match(tool.description, /^Submits the test plan of the API, /);
     const item = (tool.parameters as { properties: { scenarios: { items: { properties: Record<string, { enum?: string[] }>; required: string[] } } } })
       .properties.scenarios.items;
-    assert.deepEqual([item.properties["kind"]!.enum, item.properties["case"]!.enum], [["api"], ["nominal", "alternative", "negative"]]);
-    assert.ok(item.required.includes("operation") && item.required.includes("rule"));
+    assert.deepEqual(item.properties["case"]!.enum, ["nominal", "alternative", "negative"]);
+    // The kind is the harness's to write, and the rule is taken where the agent wrote it: the schema asks for neither.
+    assert.equal(item.properties["kind"]!.enum, undefined);
+    assert.ok(item.required.includes("operation") && !item.required.includes("kind") && !item.required.includes("rule"));
+    assert.ok("rule" in (item.properties["operation"] as unknown as { properties: object }).properties);
     const steps = item.properties["steps"] as unknown as { items: { properties: Record<string, { items?: { required: string[] } }> } };
     assert.equal(steps.items.properties["restores"], undefined);
     assert.deepEqual(steps.items.properties["expects"]!.items!.required, ["result", "status", "values"]);
+  });
+
+  it("puts in its place what a scenario gives elsewhere: its kind, whatever it says, and the rule written in its operation", async () => {
+    const { kind: _kind, rule, ...bare } = scenario();
+    const nested = { ...bare, kind: "functional", operation: { ...bare.operation!, rule: rule! } };
+    // A rule the scenario gives in its place is its rule, whatever its operation holds.
+    const both = { ...scenario(), operation: { ...bare.operation!, rule: "Another rule." } };
+    for (const given of [nested, both]) {
+      const { proposal } = await called({ method: "GET", path: "/customers/c1" });
+      await proposal.tool().execute({ scenarios: [given] });
+      await proposal.tool().execute({ scenarios: [] });
+      assert.deepEqual(
+        proposal.accepted?.scenarios.map((kept) => [kept.kind, kept.operation, kept.rule]),
+        [["api", bare.operation, rule]],
+      );
+    }
+    // A scenario that gives its rule nowhere is refused by the gates, which say what to give.
+    const { proposal: other } = await called({ method: "GET", path: "/customers/c1" });
+    const told = (await other.tool().execute({ scenarios: [bare] })) as { error: string };
+    assert.match(told.error, /^Refused \(API-RULE\): scenario read-customer names no business rule: /);
+  });
+
+  it("takes an empty list for the value of a list that holds nothing", async () => {
+    const { proposal } = await called({ method: "GET", path: "/customers/c1" });
+    const value = (
+      proposal.tool().parameters as {
+        properties: {
+          scenarios: {
+            items: {
+              properties: {
+                steps: { items: { properties: { expects: { items: { properties: { values: { items: { properties: { value: object } } } } } } } } };
+              };
+            };
+          };
+        };
+      }
+    ).properties.scenarios.items.properties.steps.items.properties.expects.items.properties.values.items.properties.value;
+    assert.deepEqual({ ...value, description: "" }, { type: ["string", "number", "boolean", "null", "array"], maxItems: 0, description: "" });
+    assert.equal(typeof (await submitted(proposal, scenario({ steps: [step([1], 200, [{ path: "orders", value: [] }])] }))), "string");
+    assert.match(
+      text(await submitted(proposal, scenario({ steps: [step([1], 200, [{ path: "tags", value: [] }])] }))),
+      /expects \[\] at tags, and the body the last call of the step answered holds \["vip"\] there\./,
+    );
   });
 
   it("numbers a call among the actions, and keeps what it answered; a call refused is no action", async () => {

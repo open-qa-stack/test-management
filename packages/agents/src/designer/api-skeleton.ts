@@ -40,14 +40,18 @@ export function lastCall(step: PlannedStep): number | undefined {
  *
  * @param expect - The expect.
  * @param call - The number of the last call of the step.
- * @returns The lines of code, such as `expect(response3.status()).toBe(201);` and `expect(body3.customer.name).toBe("Ada");`.
+ * @returns The lines of code, such as `expect(response3.status()).toBe(201);` and `expect(body3.customer.name).toBe("Ada");`, or
+ * `expect(body3.items).toEqual([]);` for a list that holds nothing.
  */
 export function apiAssertions(expect: PlannedExpect, call: number): string[] {
   const path = (written: string) => written.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));
   return [
     // The schema of a plan of an API asks each expect for its status and its values: the harness refused a plan without them.
     `expect(response${call}.status()).toBe(${expect.status!});`,
-    ...expect.values!.map(({ path: at, value }) => `expect(${answerExpression(call, path(at))}).toBe(${JSON.stringify(value)});`),
+    // A list is compared by what it holds: no two empty lists are the same one.
+    ...expect.values!.map(
+      ({ path: at, value }) => `expect(${answerExpression(call, path(at))}).${Array.isArray(value) ? "toEqual" : "toBe"}(${JSON.stringify(value)});`,
+    ),
   ];
 }
 

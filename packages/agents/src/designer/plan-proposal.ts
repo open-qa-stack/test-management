@@ -16,6 +16,7 @@ import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
 import type { KnownRoutes } from "./known-routes.ts";
 import { assembled, checkable, observed, sameText } from "./observed.ts";
+import { inPlace, LEVELS_AS_KIND, SCREEN_KINDS, UNCOVERED_IN_SCENARIO, type GivenPlan } from "./given-plan.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
 import { apiPlanTool, apiRefusals, withoutScreen } from "./api-plan-checks.ts";
@@ -226,7 +227,7 @@ export interface PlanRules {
  * A session that ends meanwhile closes the plan with the scenarios kept. Each names its case, its application, its
  * domain, its sources, the values its test enters and its steps; each step has one action and the results
  * it expects, with the exact texts the screen shows, or no longer shows, after it. The schema of the tool
- * checks the shape. The gates of the harness refuse, all at once and each with its code, the slugs that
+ * checks the shape, and `inPlace` puts where it goes what a model often writes elsewhere. The gates of the harness refuse, all at once and each with its code, the slugs that
  * repeat, the value of a declared variable, a plan of two functional scenarios of the level functional or
  * more without a negative one, a functional scenario whose expects name no text, for an application with a user interface a
  * functional scenario none of whose texts appeared, or went, after an action of the agent, a source cited
@@ -384,6 +385,23 @@ export class PlanProposal {
   public tool(): ToolDefinition {
     // A detail screen shows a field per value: a result may check a dozen texts, each one assertion.
     const texts = (description: string) => ({ type: "array", maxItems: 20, items: { type: "string", minLength: 1 }, description });
+    const uncovered = {
+      type: "array",
+      maxItems: 40,
+      items: {
+        type: "object",
+        properties: {
+          asked: { type: "string", minLength: 1, description: "What the brief asks, in one sentence." },
+          reason: {
+            type: "string",
+            minLength: 1,
+            description: "Why no test does it: what you saw of the application or read of its sources, or that the plan has no room for it.",
+          },
+        },
+        required: ["asked", "reason"],
+        additionalProperties: false,
+      },
+    };
     const tool: ToolDefinition = {
       name: PLAN_TOOL,
       description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios of the level functional or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
@@ -402,7 +420,12 @@ export class PlanProposal {
                 },
                 title: { type: "string", minLength: 1 },
                 intent: { type: "string", minLength: 1, description: "What the scenario verifies, and why, in one sentence." },
-                kind: { type: "string", enum: ["functional", "visual", "accessibility", "other"] },
+                kind: {
+                  type: "string",
+                  enum: [...SCREEN_KINDS, ...LEVELS_AS_KIND],
+                  description:
+                    "functional for a test of what the application does, whatever its level, which level says; visual, accessibility or other otherwise. The name of a level given here is read as functional.",
+                },
                 level: {
                   type: "string",
                   enum: [...this.rules.levels],
@@ -509,29 +532,16 @@ export class PlanProposal {
                     additionalProperties: false,
                   },
                 },
+                uncovered: { ...uncovered, description: UNCOVERED_IN_SCENARIO },
               },
               required: ["id", "title", "intent", "kind", "level", "case", "effect", "application", "domain", "feature", "sources", "data", "steps"],
               additionalProperties: false,
             },
           },
           uncovered: {
-            type: "array",
-            maxItems: 40,
+            ...uncovered,
             description:
               "What the brief asks that no scenario covers — a business rule, an information, a behaviour — because the application does not let a test do it, such as an action no screen offers — not because a scenario writes, while the application lets it create the data it starts from — or because the plan has no room for it: say it here rather than plan another test in its place without a word. Leave it out when the plan covers the brief. A plan may hold no scenario at all when it says here why no test can do what the brief asks.",
-            items: {
-              type: "object",
-              properties: {
-                asked: { type: "string", minLength: 1, description: "What the brief asks, in one sentence." },
-                reason: {
-                  type: "string",
-                  minLength: 1,
-                  description: "Why no test does it: what you saw of the application or read of its sources, or that the plan has no room for it.",
-                },
-              },
-              required: ["asked", "reason"],
-              additionalProperties: false,
-            },
           },
           accepts: {
             type: "array",
@@ -543,14 +553,16 @@ export class PlanProposal {
         required: ["scenarios"],
         additionalProperties: false,
       },
-      execute: async (args) => this.serial(() => this.submit(args as SubmittedPlan)),
+      execute: async (args) => this.serial(() => this.submit(args as GivenPlan)),
     };
     return this.rules.api === true ? apiPlanTool(tool) : tool;
   }
 
-  private async submit(given: SubmittedPlan): Promise<string | { error: string }> {
+  private async submit(given: GivenPlan): Promise<string | { error: string }> {
+    // What the agent wrote out of its place is put where it goes, rather than refused.
+    const placed = inPlace(given, this.rules.api === true);
     // A result of a call of an API shows no text on a screen: its expects say none, which the gates of a screen then find empty.
-    const submitted = this.rules.api === true ? withoutScreen(given) : given;
+    const submitted = this.rules.api === true ? withoutScreen(placed) : placed;
     // Once a plan is refused, the designer refuses every call before it reaches a tool.
     if (this.plan !== undefined) return { error: this.closed() };
     if (this.refusal !== undefined) return { error: this.blocked() };

@@ -1708,6 +1708,36 @@ describe("a step and what it expects, held to one screen", () => {
   });
 });
 
+describe("what a call gives out of its place", () => {
+  it("is put where it goes: the name of a level given as a kind is read as functional, and what a scenario says uncovered is the plan's", async () => {
+    const { proposal: made } = await proposal({ levels: ["smoke"] });
+    const kinds = (made.tool().parameters as { properties: { scenarios: { items: { properties: { kind: { enum: string[] } } } } } }).properties.scenarios.items
+      .properties.kind.enum;
+    assert.deepEqual(kinds, ["functional", "visual", "accessibility", "other", "smoke", "business", "cross-application", "end-to-end"]);
+    const asked = { asked: "Export the orders", reason: "No screen offers it." };
+    const other = { asked: "Print an order", reason: "No screen offers it." };
+    const smoke = { ...scenario("a", { level: "smoke" }), kind: "smoke", uncovered: [asked] };
+    await made.tool().execute(cited({ scenarios: [smoke as unknown as Scenario, scenario("b", { level: "smoke", kind: "visual" })], uncovered: [other] }));
+    await add(made, { scenarios: [] });
+    assert.deepEqual(
+      made.accepted?.scenarios.map((kept) => [kept.kind, "uncovered" in kept]),
+      [
+        ["functional", false],
+        ["visual", false],
+      ],
+    );
+    assert.deepEqual(made.accepted?.uncovered, [other, asked]);
+  });
+
+  it("is the whole of what the plan leaves uncovered, when the plan says nothing of it beside its scenarios", async () => {
+    const { proposal: made } = await proposal();
+    const asked = { asked: "Export the orders", reason: "No screen offers it." };
+    await made.tool().execute(cited({ scenarios: [{ ...scenario("a"), uncovered: [asked] } as unknown as Scenario] }));
+    await add(made, { scenarios: [] });
+    assert.deepEqual(made.accepted?.uncovered, [asked]);
+  });
+});
+
 describe("a plan that verifies only what works", () => {
   const nominal = () => scenario("a", { kind: "functional" });
 
