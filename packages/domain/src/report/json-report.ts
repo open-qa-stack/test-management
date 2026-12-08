@@ -13,6 +13,8 @@ export interface JsonSpec {
   readonly title: string;
   readonly file: string;
   readonly line: number;
+  /** Its tags, without their `@`. */
+  readonly tags?: readonly string[];
   readonly tests: readonly JsonTest[];
 }
 
@@ -73,6 +75,8 @@ export interface ReportEntry {
   readonly file: string;
   /** Its titles, those of the `describe` that hold it then its own, as `<describe>… › <title>`: with its file, what names the test from one run to the next. */
   readonly title: string;
+  /** The tags of its `test(…)`, without their `@`. */
+  readonly tags: readonly string[];
   readonly test: JsonTest;
 }
 
@@ -101,6 +105,7 @@ function walk(suite: JsonSuite, titles: readonly string[]): ReportEntry[] {
       id: [test.projectName, `${spec.file}:${spec.line}`, ...path, spec.title].join(" › "),
       file: spec.file,
       title: [...path, spec.title].join(" › "),
+      tags: spec.tags ?? [],
       test,
     })),
   );

@@ -2,6 +2,8 @@
 export interface ListedTest {
   /** Identifier of the test, stable between the list and the run: its project, file, line and titles. */
   readonly id: string;
+  /** Whether it writes data, by its tag `@data-write`. */
+  readonly writes?: true;
 }
 
 /** Status of a test as the runner reports it, against what was expected of it. */

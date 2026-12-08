@@ -20,7 +20,7 @@ Each step is a command run without a shell, in the test repository. It gets `OQA
 3. **Check the version** installed against the locked one.
 4. **List** the given files with `playwright test --list --reporter=json`: these are the listed tests.
 5. **Check the addresses**: each address of the applications of the environment, interface and APIs, is called as declared. It answers when any HTTP response comes within the time limit, whatever its status.
-6. **Run** the given files with `playwright test --reporter=json`, the JSON and what the runner leaves, traces and screenshots, written to the run folder.
+6. **Run** the given files with `playwright test --reporter=json`, the JSON and what the runner leaves, traces and screenshots, written to the run folder. The tests tagged `@data-write` run after the others, one at a time, so that no test reads data another changes meanwhile: the tests that read run first, side by side, with `--grep-invert=@data-write`, then those that write with `--grep=@data-write --workers=1`, each pass in its own folder of results, `test-results` then `test-results-writes`. The two reports make one `report.json`, and the progress counts the tests of both passes. A run of one kind of tests only is one pass.
 7. **Check again** the declared addresses that failed tests met a network error towards.
 
 When the lockfile cannot be read, the dependencies or the browsers cannot be installed, the versions differ, the list fails or the addresses cannot be checked, no test runs, and each given file gets `not_run` with the reason. When an address does not answer before the run, no test runs, and each listed test gets `blocked` with the address.
