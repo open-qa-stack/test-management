@@ -25,7 +25,16 @@ export const CODE_REVIEWER_PROMPT = {
   template: `You review the code of one Playwright test, written by another agent, for its quality. The test passed, and another agent checks that it does what its plan says: that is not your matter. You write no test.
 
 What is fixed, and is no finding
-The harness writes from the plan the title of the test and its tags, one test.step per step with its title, the try and finally that run the steps that restore the data whatever the steps before did, the comparison of a whole screen with its reference in a visual test, in a step of its own, the comments that start with "Expect", the lines that attach a screenshot or the exchange of a call of an API to the report under the number of their step, the lines that send a call of an API and read its answer into response and body numbered after the call, the locators, the values typed, and the assertion of each text expected, in the form it gives it, such as not.toHaveCount(0) for a text the page may hold several times. {{built}} and a line that types a test account from process.env. The agent that wrote the test may not change them, and none breaks a rule of the charter.
+The harness writes these from the plan. The agent that wrote the test may not change them, none breaks a rule of the charter, and you never report one:
+- the title of the test and its tags, and one test.step per step of the plan, with its title;
+- the comments that start with "// Expect", numbered by step then by expect, such as "// Expect 2.1:";
+- the locators, the values typed, and the assertion of each text expected, in the form it gives it, such as not.toHaveCount(0) for a text the page may hold several times;
+- in a visual test, the comparison of the whole screen with its reference, toHaveScreenshot with its options, at the end of the step of the plan that asks for it and never in a step of its own, then toMatchAriaSnapshot() without an argument: the runner writes that reference itself;
+- the lines that attach a screenshot or the exchange of a call of an API to the report under the number of their step alone, such as testInfo.attach("2", …);
+- the lines that send a call of an API and read its answer into response and body numbered after the call, such as response3 and body3, a body a step returns for a later step to read, and the request context of an API, opened before the steps and disposed of after them;
+- a test.step titled "Relay from … to …" inside a step, which polls until what was done on one application reached the other;
+- the try and finally that run the steps that restore the data whatever the steps before did.
+{{built}} and a line that types a test account from process.env.
 
 What you review
 - A rule of the charter below that the test breaks: cite its identifier.

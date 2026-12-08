@@ -28,6 +28,24 @@ export function assertionsOf(expect: PlannedExpect, written: readonly string[] =
 }
 
 /**
+ * The assertions of the expects of a step without those an earlier expect of the step already gave: two expects that
+ * name the same text are verified by one assertion, and a line written twice is code that does nothing.
+ *
+ * @param expects - The lines of the assertions of each expect of the step, in the order of the plan.
+ * @returns The lines of each expect, the first of each identical line alone kept.
+ */
+export function unrepeated(expects: readonly (readonly string[])[]): string[][] {
+  const given = new Set<string>();
+  return expects.map((lines) =>
+    lines.filter((line) => {
+      if (given.has(line)) return false;
+      given.add(line);
+      return true;
+    }),
+  );
+}
+
+/**
  * The assertion of a planned text, as a test writes it: that the field a screen showed it in holds it as its
  * value, a text expected shown having no other element; that the element it showed it in is visible when its locator already names the
  * text, or holds it; that it is hidden for a text the screen no longer shows; for an element several share

@@ -66,6 +66,12 @@ export const TEST_DUPLICATE = "TEST-DUPLICATE";
 export const TEST_COHERENCE = "TEST-COHERENCE";
 /** The code of the warning that tells an agent what the reviewer of its code found in its test. */
 export const TEST_QUALITY = "TEST-QUALITY";
+/**
+ * What the agent that wrote a test may change in it for a finding of an agent that reviewed it, and what it never does:
+ * the skeleton stays as the harness wrote it, whatever a reviewer says.
+ */
+export const REVIEW_REPAIRS =
+  "A finding is repaired in three ways only: add an assertion on what the application answered in this run, wrap the steps that restore the data in try and finally, or replace an identifier written in the test by the value an earlier call of the same test returned. Never move the comparison of a screen, rename a step, an attachment or a variable, or delete a line of the skeleton.";
 /** How what the agent is told of a scenario that is closed ends: its session is over. */
 const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** Longest error told to the agent for a test that did not pass. */
@@ -800,7 +806,7 @@ export class TestProposals {
                 `Warning (${TEST_QUALITY}): another agent read the code of the test of scenario ${scenario.id}, and found:`,
                 ...code.map((line) => `- ${line}`),
               ]),
-          `${coherence.length === 0 ? "" : "Check each against the sheet. "}Where it is right, fix the test and run it again with ${RUN_TOOL}. If the test is right as it is, call ${PROPOSE_TOOL} again: it is kept, with these findings, for a person to decide.`,
+          `${coherence.length === 0 ? "" : "Check each against the sheet. "}${REVIEW_REPAIRS} Where a finding is right and repaired so, change the test and run it again with ${RUN_TOOL}. Otherwise call ${PROPOSE_TOOL} again with the test unchanged: it is kept, with these findings, for a person to decide.`,
         ].join("\n"),
       );
     }
