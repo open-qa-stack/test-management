@@ -9,6 +9,7 @@ import { runtimeEnvironment } from "../src/copilot/runtime-environment.ts";
 import { runtimeError } from "../src/copilot/runtime-error.ts";
 import { canonicalRequest, describeRequest } from "../src/model-gateway/canonical-request.ts";
 import { SYSTEM_CLOCK } from "../src/guardrails/clock.ts";
+import { CallQueue } from "../src/tools/call-queue.ts";
 import { SessionImages } from "../src/tools/session-images.ts";
 import {
   CopilotAgentRuntime,
@@ -212,6 +213,47 @@ describe("a tool whose result ends the turn", () => {
     assert.deepEqual(told, ["tool-result", "turn ended"]);
     assert.deepEqual(await run({}, "c"), { result: "refused" });
     assert.deepEqual(told, ["tool-result", "turn ended", "tool-result"]);
+  });
+});
+
+describe("the calls of a session", () => {
+  const later = <T>(value: T, ms: number): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), ms));
+
+  it("run one after the other in the order they came, a call that threw leaving the next to run", async () => {
+    const calls = new CallQueue();
+    const ran: string[] = [];
+    const call = (name: string, ms: number) => async () => {
+      ran.push(`${name} started`);
+      await later(undefined, ms);
+      ran.push(`${name} ended`);
+      if (name === "click") throw new Error("no element");
+      return name;
+    };
+    const settled = await Promise.allSettled([
+      calls.run(call("fill", 20), "skipped"),
+      calls.run(call("click", 5), "skipped"),
+      calls.run(call("read", 0), "skipped"),
+    ]);
+    assert.deepEqual(ran, ["fill started", "fill ended", "click started", "click ended", "read started", "read ended"]);
+    assert.deepEqual(
+      settled.map((result) => (result.status === "fulfilled" ? result.value : (result.reason as Error).message)),
+      ["fill", "no element", "read"],
+    );
+  });
+
+  it("are left unrun behind the one that ended the turn, and run again once none waits", async () => {
+    const calls = new CallQueue();
+    const handIn = async () => {
+      calls.halt();
+      return "handed in";
+    };
+    const read = () => Promise.resolve("read");
+    assert.deepEqual(await Promise.all([calls.run(handIn, "skipped"), calls.run(read, "skipped"), calls.run(read, "skipped")]), [
+      "handed in",
+      "skipped",
+      "skipped",
+    ]);
+    assert.equal(await calls.run(read, "skipped"), "read");
   });
 });
 

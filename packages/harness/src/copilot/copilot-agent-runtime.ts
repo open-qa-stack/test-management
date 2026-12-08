@@ -5,7 +5,8 @@ import { TaskBudget } from "../guardrails/task-budget.ts";
 import type { ModelChannel } from "../model-gateway/model-channel.ts";
 import type { ModelEndpoint } from "../model-gateway/model-endpoint.ts";
 import type { RequestGate } from "../model-gateway/request-gate.ts";
-import { guardTool } from "../tools/guard-tool.ts";
+import { CallQueue } from "../tools/call-queue.ts";
+import { guardTool, type ToolReply } from "../tools/guard-tool.ts";
 import { SessionImages } from "../tools/session-images.ts";
 import { CopilotAgentSession } from "./copilot-agent-session.ts";
 import { DIRECT_PROVIDER_NAMES, type DirectProvider } from "./direct-provider.ts";
@@ -91,17 +92,21 @@ export class CopilotAgentRuntime implements AgentRuntime {
     const reach = modelReach(this.options.endpoint, budget, this.options.reasoningEffort, this.options.provider);
     // The tools are given to the session before it exists: the one that ends its turn reaches it through this.
     const turn: { end?: () => Promise<void> } = {};
+    const calls = new CallQueue();
     const sdkSession = await this.client.createSession({
       model: this.options.model,
       ...reach.config,
       onPermissionRequest: approveAll,
       availableTools: options.tools.map((t) => t.name),
       systemMessage: { mode: "replace", content: options.instructions },
-      tools: options.tools.map((tool) => sdkTool(tool, relay, images, () => turn.end!())),
+      tools: options.tools.map((tool) => sdkTool(tool, relay, images, calls, () => turn.end!())),
       hooks: { onPreToolUse: (input) => preToolUse(input, { budget, browserTools, refused }) },
       ...visionCapability(this.options.vision === true),
     });
-    turn.end = () => sdkSession.abort();
+    turn.end = () => {
+      calls.halt();
+      return sdkSession.abort();
+    };
     const wiring = { ...reach.wiring, toolNames: new Set(options.tools.map((t) => t.name)), budget, refused };
     const session = new CopilotAgentSession(sdkSession, relay, wiring, () => this.sessions.delete(session));
     this.sessions.add(session);
@@ -160,18 +165,22 @@ export function visionCapability(vision: boolean): Pick<SessionConfig, "modelCap
   return vision ? { modelCapabilities: { supports: { vision: true } } } : {};
 }
 
+/** What a call gives when the turn ended before it could run: the model reads it, if at all, in a later turn. */
+const TURN_ENDED: ToolReply = { error: "The turn ended before this call ran." };
+
 /**
  * The SDK form of a tool, guarded, reporting to the session's relay, giving the model the images it is shown, and
- * ending the turn once it returned a final result.
+ * ending the turn once it returned a final result. Its calls run in the queue of the session: one after the other,
+ * in the order the model wrote them.
  */
-function sdkTool(tool: ToolDefinition, relay: EventRelay, images: SessionImages, endTurn: () => Promise<void>): Tool {
+function sdkTool(tool: ToolDefinition, relay: EventRelay, images: SessionImages, calls: CallQueue, endTurn: () => Promise<void>): Tool {
   const run = guardTool(tool, (event) => relay.push(event), images, endTurn);
   return {
     name: tool.name,
     description: tool.description,
     parameters: { ...tool.parameters },
     handler: async (args, invocation) => {
-      const reply = await run(args, invocation.toolCallId);
+      const reply = await calls.run(() => run(args, invocation.toolCallId), TURN_ENDED);
       if (!("images" in reply)) return JSON.stringify(reply);
       const { images, ...text } = reply;
       return { textResultForLlm: JSON.stringify(text), binaryResultsForLlm: images.map((image) => ({ type: "image", ...image })), resultType: "success" };
