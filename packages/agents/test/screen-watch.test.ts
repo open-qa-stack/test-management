@@ -340,6 +340,18 @@ describe("the screens the designer watches", () => {
     assert.deepEqual(String(result["gone"]).split("\n").slice(19), ['- row "Order 19"', "5 more lines went."]);
   });
 
+  it("gives the page a call that failed quotes as it gives a snapshot, and what is no error as it was thrown", async () => {
+    const failing = (thrown: unknown) =>
+      new ScreenWatch(
+        ["shop"],
+        page([LIST]).tools.map((tool) => (tool.name === "shop_click" ? { ...tool, execute: () => Promise.reject(thrown) } : tool)),
+      );
+    const refused = new Error(`The button matches no element.\n\nThe page is now at http://127.0.0.1/orders:\n${LIST}`);
+    await assert.rejects(run(failing(refused), "click"), (failure) => failure === refused);
+    assert.equal(refused.message, `The button matches no element.\n\nThe page is now at http://127.0.0.1/orders:\n${SHOWN}`);
+    await assert.rejects(run(failing("plain"), "click"), (failure) => failure === "plain");
+  });
+
   it("compares an action with the last snapshot of the whole page, not with one of its parts", async () => {
     const { tools, calls } = page([LIST, LIST, FOUND]);
     const watch = new ScreenWatch(["shop"], tools);
