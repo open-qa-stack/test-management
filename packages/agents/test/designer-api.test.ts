@@ -21,6 +21,7 @@ import {
   toolsOffered,
   write,
   type Call,
+  close,
 } from "./designer-support.ts";
 
 /** The API of the ledger, which lists one customer. */
@@ -64,7 +65,7 @@ const KEPT: PlannedScenario = {
   steps: [
     {
       action: "List the customers",
-      code: ['const response1 = await request.get("customers");\nconst body1 = await response1.json();'],
+      code: ['const response1 = await request.get("customers");\nconst body1 = await response1.json().catch(() => undefined);'],
       expects: [{ result: "Ada is listed", shows: [], absent: [], elements: [], status: 200, values: [{ path: "items.0.name", value: "Ada" }] }],
     },
   ],
@@ -86,7 +87,8 @@ describe("a design of the APIs", () => {
     git(root, "commit", "-qm", "A test of the screens");
     const content = skeleton(KEPT, false, { module: "../../../../../shared/fixtures.ts", applications: [] });
     const runner = new FakeTestRunner();
-    const { outcome, server: model } = await design(replies([[CALL], [PLAN], [PLAN], [], ...write("list-customers", content)]), {
+    // The harness ran the skeleton before the agent was called: the agent closes the scenario without sending the file.
+    const { outcome, server: model } = await design(replies([[CALL], [PLAN], [PLAN], [], [close("c-list-customers")], []]), {
       root,
       runner,
       plan: false,
@@ -100,7 +102,10 @@ describe("a design of the APIs", () => {
       [[path, "passed"]],
     );
     // The test run is the skeleton of the request fixture, its tags and its identifier written by the harness.
-    assert.equal(runner.runs[0]!.content, withTags(content, KEPT, TEST_ID));
+    assert.deepEqual(
+      runner.runs.map((run) => run.content),
+      [withTags(content, KEPT, TEST_ID)],
+    );
     const offered = toolsOffered(model);
     // Each application that has an API is called by its tool, and no tool of the browser is offered.
     assert.ok(offered.includes("ledger_call_api") && offered.includes("shop_call_api"), offered.join(", "));

@@ -300,6 +300,18 @@ export const replies = (turns: readonly (readonly Call[])[]) => [
 /** A call that looks at the page again, as the agent must between two runs that failed. */
 export const look = (id: string): Call => ({ id, name: "shop_snapshot", arguments: {} });
 
+/**
+ * A check that finds fault with the skeleton of a scenario as the harness submits it, and with nothing else: the skeleton alone
+ * holds the comment of an expect. The session of a scenario then starts with no run.
+ */
+export const SKELETON_REFUSED: TestCheck = {
+  check: async ({ content }) =>
+    content.includes("// Expect 1.1") ? [{ kind: "charter", rule: "PW-WAIT-01", line: 1, column: 1, message: "The skeleton is refused." }] : [],
+};
+
+/** The skeleton of a sheet: its text from its import to the end of its test, before what the harness tells of its run or the next call. */
+export const skeletonOf = (sheet: string) => sheet.slice(sheet.indexOf("import "), sheet.search(/\n(The harness already called|Next:)/));
+
 /** A test that fails when it runs. */
 export const broken = (title: string) => `${spec(title)}// BROKEN\n`;
 

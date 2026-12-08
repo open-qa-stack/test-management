@@ -2,8 +2,8 @@ import type { PlannedScenario } from "@open-qa-stack/domain";
 import type { SpecOutline } from "@open-qa-stack/tools";
 import { apiAssertions, lastCall } from "./api-skeleton.ts";
 import { unrepeated } from "./assertion-line.ts";
-import { MADE_UP } from "./plan-proposal.ts";
 import type { Refusal } from "./refusal.ts";
+import { inventedValues } from "./scenario-sheet.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";
 
 /** The fixtures of a test that open a browser. */
@@ -44,8 +44,7 @@ function assertionPattern(line: string, unique: ReadonlySet<string>): RegExp {
  * unique, such as an email, unique to the run, so its assertion may expect the value the test computed.
  */
 function uniqueValues(scenario: PlannedScenario): ReadonlySet<string> {
-  if (scenario.effect !== "write") return new Set();
-  return new Set(scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => bare(JSON.stringify(entry.value))));
+  return new Set(inventedValues(scenario).map((value) => bare(value)));
 }
 
 /**

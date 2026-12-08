@@ -26,6 +26,7 @@ import {
   planOf,
   specsOf,
   write,
+  SKELETON_REFUSED,
 } from "./designer-support.ts";
 import { interruptedScenarios } from "../src/designer/existing-tests.ts";
 
@@ -234,7 +235,9 @@ describe("the count of the harness — each scenario of a plan is accounted for"
   });
 
   it("fails when a scenario has neither a test that counts nor a reason, and says how many are expected", async () => {
-    const { outcome } = await design(replies([...valid(1), [run(broken("place-order"), "r-place-order")], [givenUp("g1")], [givenUp("g2")], DONE]));
+    const { outcome } = await design(replies([...valid(1), [run(broken("place-order"), "r-place-order")], [givenUp("g1")], [givenUp("g2")], DONE]), {
+      check: SKELETON_REFUSED,
+    });
     assert.equal(outcome.ok, false);
     assert.match(messages(outcome), /The design failed: 1 test was obtained, 2 are expected, one per scenario of the plan\./);
   });

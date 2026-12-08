@@ -40,11 +40,16 @@ import {
   stateOf,
   planOf,
   specsOf,
+  SKELETON_REFUSED,
+  skeletonOf,
+  FakeTestRunner,
 } from "./designer-support.ts";
 
 describe("criterion 1 — three valid tests are written on a new branch, in the folder of their application, with a state", () => {
   it("writes exactly three spec files and the state that lists them, commits them on the branch, and stays on it", async () => {
-    const { outcome, root, server } = await design(replies(valid(3)));
+    // The harness ran the skeleton of each scenario before its agent was called: the first agent closes its scenario with it.
+    const runner = new FakeTestRunner();
+    const { outcome, root, server } = await design(replies([[close("c-list-orders")], DONE, ...valid(3).slice(3)]), { runner });
     assert.equal(outcome.ok, true);
     assert.equal(git(root, "branch", "--show-current"), BRANCH);
     assert.deepEqual(specsOf(root), [
@@ -52,7 +57,18 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
       "apps/shop/tests/orders/listing/list-orders.spec.ts",
       "apps/shop/tests/orders/listing/place-order.spec.ts",
     ]);
-    assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "list-orders.spec.ts"), "utf8"), tagged(spec("list-orders")));
+    const skeletons = [1, 2, 3].map((rank) => tagged(skeletonOf(asked(server, rank))));
+    assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "list-orders.spec.ts"), "utf8"), skeletons[0]);
+    assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "place-order.spec.ts"), "utf8"), tagged(spec("place-order")));
+    assert.deepEqual(
+      runner.runs.map((run) => run.content),
+      [skeletons[0], skeletons[1], tagged(spec("place-order")), skeletons[2], tagged(spec("follow-order"))],
+    );
+    // Nothing is hidden: the journal says the harness made the call, before the run it gave.
+    assert.match(
+      messages(outcome),
+      /The scenario list-orders was opened; its test is apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts\.\nThe harness submitted the skeleton of the test of list-orders to run_test, unchanged, before its agent was called\.\nThe test apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts was run: passed\.\n/,
+    );
     // The fixtures the tests import are written for a repository that has none, and committed with them.
     assert.ok(filesOf(root).includes("apps/shared/fixtures.ts"));
     assert.match(readFileSync(join(root, "apps", "shared", "fixtures.ts"), "utf8"), /^export const test = base\.extend<Applications>\(\{\n {2}shop: /m);
@@ -69,7 +85,8 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
         scenario: id,
         verdict: "passed",
         classes: PASSED,
-        runs: [{ verdict: "passed" }],
+        // The run of the skeleton, then the run of the text of the agent, for a scenario whose agent sent one.
+        runs: id === "list-orders" ? [{ verdict: "passed" }] : [{ verdict: "passed" }, { verdict: "passed" }],
       })),
     );
     assert.deepEqual([state.formatVersion, state.plan, state.brief], [4, ".oqas/designs/design-20261113T100000Z.plan.md", undefined]);
@@ -98,7 +115,7 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
     );
     assert.equal(git(root, "status", "--porcelain", "--untracked-files=no"), "");
     // The session that plans, then one per scenario: each ends with an answer of the agent.
-    assert.equal(server.requests.length, 12);
+    assert.equal(server.requests.length, 11);
     assert.deepEqual(
       sessions(server).map((body) => firstMessage(body).split("\n")[0]),
       ["Plan Playwright tests for the environment local.", ...IDS.map(() => "Write the test of this scenario for the environment local.")],
@@ -303,8 +320,13 @@ describe("criterion 2 — each scenario of a plan gives one test", () => {
 
 describe("criterion 3 — with two valid tests the design fails, the journal says 2, and both files are on the branch", () => {
   it("reminds the agent, then keeps the two tests, and the skeleton of the third as an unfinished test, and fails", async () => {
-    const { outcome, root, server } = await design(replies(valid(2)));
+    // The skeleton of each scenario is refused: none ran before its agent was called.
+    const { outcome, root, server } = await design(replies(valid(2)), { check: SKELETON_REFUSED });
     assert.equal(outcome.ok, false);
+    assert.match(
+      asked(server, 3),
+      / What run_test answered:\nRefused \(TEST-CHECK\): Line 1, column 1 \(rule PW-WAIT-01\): The skeleton is refused\.\nNothing else was refused\.\nNext: check the skeleton of follow-order against its steps, complete what a comment asks, then call run_test with the whole file\.$/,
+    );
     assert.match(messages(outcome), /The design failed: 2 tests were obtained, 3 are expected, one per scenario of the plan\./);
     assert.match(messages(outcome), /The agent stopped before scenario follow-order was closed; it was reminded to go on\./);
     assert.match(
@@ -330,7 +352,7 @@ describe("criterion 3 — with two valid tests the design fails, the journal say
           at: "2026-11-13T10:00:00.000Z",
           class: "unfinished",
           origin: { by: "harness", check: "SESSION-END" },
-          reason: "Its session ended before the scenario was closed. Tried: no run; no refusal.",
+          reason: "Its session ended before the scenario was closed. Tried: no run; refusals: TEST-CHECK ×1.",
         },
       ],
       runs: [],

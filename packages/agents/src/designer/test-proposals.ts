@@ -38,7 +38,8 @@ import { JOURNEY_LEVELS } from "./journey-levels.ts";
 import { BlockProposals, blocksImported, type BlockFiles, type ProposedBlock } from "./block-proposals.ts";
 import { WrittenFiles } from "./written-files.ts";
 import { scenarioErrors } from "./scenario-gates.ts";
-import { scenarioSheet, skeleton } from "./scenario-sheet.ts";
+import { TO_COMPLETE } from "./api-skeleton.ts";
+import { inventedValues, scenarioSheet, skeleton } from "./scenario-sheet.ts";
 import { snapshotLines, type ScreenWatch } from "./screen-watch.ts";
 import type { SourceWatch } from "./source-watch.ts";
 import { fixturesFor, type FixturesFile } from "./test-fixtures.ts";
@@ -167,7 +168,8 @@ const JOURNEY_WITHOUT_BLOCKS =
  * @remarks
  * A cursor opens the first scenario of the plan not closed, and names the file of its test. Each scenario is
  * written in a session of its own, which `begin` binds to it: until then, and once the scenario is closed,
- * `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`. `run_test`
+ * `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`. `runSkeleton` then submits the skeleton of the
+ * scenario as the agent would, so that its session starts from what that gave. `run_test`
  * takes the whole text of that file, checks it, and runs it against the application. A text is refused,
  * with every reason of the first tier that refuses it and its code:
  *
@@ -217,6 +219,8 @@ export class TestProposals {
   private readonly cursor: DesignCursor;
   /** The session that writes the scenario open; none before `begin`, and once the scenario is closed. */
   private session: WritingSession | undefined;
+  /** What the session of the scenario open is told of the run the harness made of its skeleton; none when it made none. */
+  private skeletonRun: string | undefined;
   /** The codes that refused a call about the scenario open, in order. */
   private refusedCodes: string[] = [];
   /** The refusals of the calls about the scenario open since its test last ran. */
@@ -302,7 +306,7 @@ export class TestProposals {
   public get sheet(): string | undefined {
     return this.cursor.scenario === undefined
       ? undefined
-      : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys, this.created.catalog);
+      : scenarioSheet(this.cursor, this.rules.screenshots, this.rules.fixtures, this.rules.keys, this.created.catalog, this.skeletonRun);
   }
 
   /**
@@ -339,9 +343,53 @@ export class TestProposals {
    */
   public begin(session: WritingSession): void {
     this.session = session;
+    this.skeletonRun = undefined;
     this.refusedCodes = [];
     this.streak.reset();
     this.journal.record("info", `The scenario ${this.cursor.scenario!.id} was opened; its test is ${this.cursor.path}.`);
+  }
+
+  /**
+   * Submits the skeleton of the scenario open as the agent would with `run_test`, before the agent is called: most first
+   * submissions are that very text, and copying it costs requests and loses characters. The sheet then ends with what the
+   * call answered — a refusal, a failure or a pass — in place of the line that names the first call.
+   *
+   * @remarks
+   * The call is the one of the tool, and counts as the agent's own would: a run that fails is one of the failed runs the
+   * scenario may have, its text may not run again unchanged, the agent looks before it runs another, and a refusal counts
+   * towards those that close the scenario. The run did reach the application, and the runs kept with the test list it: a
+   * count that left it out would tell the agent and the person two different stories. The journal says the harness made
+   * the call.
+   *
+   * Four skeletons are not submitted, and their session starts as before: one of a test the repository has, which is run
+   * as the repository has it; one that leaves a step to the agent, which does nothing there; one of a journey across
+   * applications, which calls no block until the agent writes it with some; and one of a scenario that invents a value it
+   * writes, which the sheet asks the agent to make unique to the run where the application keeps it so — the plan entered
+   * that value already, and a run that entered it again would write for nothing.
+   *
+   * A call that throws, as a runner that stopped does, leaves the session to start as before too: the journal says it, and
+   * the agent submits the skeleton itself.
+   */
+  public async runSkeleton(): Promise<void> {
+    const { cursor } = this;
+    const scenario = cursor.scenario!;
+    if (cursor.repairing || this.isJourney(scenario) || inventedValues(scenario).length > 0) return;
+    const content = skeleton(scenario, this.rules.screenshots, fixturesFor(cursor.path!, this.rules.fixtures), this.rules.keys);
+    if (content.includes(TO_COMPLETE)) return;
+    this.journal.record("info", `The harness submitted the skeleton of the test of ${scenario.id} to ${RUN_TOOL}, unchanged, before its agent was called.`);
+    try {
+      const answered = await this.serial(() => this.tryTest(content, []));
+      this.skeletonRun = [
+        `The harness already called ${RUN_TOOL} with this skeleton, unchanged, before you were called: that call counts as yours. Call ${RUN_TOOL} again, with the whole file, only once you changed the file; ${PROPOSE_TOOL} closes the scenario with the file that ran last. What ${RUN_TOOL} answered:`,
+        // A refusal names no next call: the one of a scenario that has not run follows it.
+        typeof answered === "string" ? answered : `${answered.error}\n${cursor.next()}`,
+      ].join("\n");
+    } catch (error) {
+      this.journal.record(
+        "error",
+        this.mask(`The call the harness made with the skeleton of the test of ${scenario.id} failed, and its agent submits it: ${(error as Error).message}`),
+      );
+    }
   }
 
   /**

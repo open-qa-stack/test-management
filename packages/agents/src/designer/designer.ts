@@ -432,8 +432,8 @@ export class Designer {
     const phases = new TracedPhases(opened, "plan");
     const used = { iterations: 0, actions: 0, durationMs: 0 };
     /**
-     * Runs one session of the design as a phase of its trace, under limits of its own, and gives how it ended.
-     * The phase ends as done when the session ended with what it was for, as `settled` tells. The session hears the
+     * Runs one session of the design in the phase of its trace its caller opened, under limits of its own, and gives how
+     * it ended. The phase ends as done when the session ended with what it was for, as `settled` tells. The session hears the
      * person while `listening` tells it may still act on what they say; as long as it is open by default.
      */
     const sessionOf = async (
@@ -443,7 +443,6 @@ export class Designer {
       settled: () => boolean,
       listening?: () => boolean,
     ): Promise<TerminalEvent> => {
-      phases.start(name);
       const events: AgentEvent[] = [];
       const sent = (text: string) => opened.harness(name, { type: "message", text });
       const received = (event: AgentEvent) => {
@@ -593,6 +592,7 @@ export class Designer {
           "info",
           `The design a limit stopped on ${continuedBranch} is gone on with: the scenarios its plan, as it was accepted, leaves without a test are written now, without planning again: ${resumed.map((scenario) => scenario.id).join(", ")}.`,
         );
+      if (resumed.length === 0) phases.start("plan");
       const last = resumed.length > 0 ? undefined : await sessionOf("plan", session, task, settled, open);
       // A session that ends once scenarios are kept closes the plan with them: none is lost.
       await plan.close();
@@ -683,10 +683,13 @@ export class Designer {
           applications: applications.filter((application) => [about, ...(scenario.applications ?? [])].includes(application.id)),
           sources: cited,
         });
-        const sheet = proposals.sheet!;
-        // The journal of the scenario belongs to the phase of its session.
+        // The journal of the scenario belongs to the phase of its session, which the run the harness makes of its skeleton opens.
         phase = "write";
+        phases.start("write");
         proposals.begin(session);
+        // The skeleton is submitted before the agent is called: its sheet ends with what that gave.
+        await proposals.runSkeleton();
+        const sheet = proposals.sheet!;
         const beyond = new SheetWatch(scenario, () => proposals.failedSoFar, journal);
         const looking = beyond.watched([...session.screens.tools(), ...session.reads.tools(), ...this.#sharedBrowser()]);
         const tools = [
