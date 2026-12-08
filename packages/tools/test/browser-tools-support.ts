@@ -72,6 +72,14 @@ export const site: TestSite = await testSite(
 <ul><li><span>Lena Veldane</span><button>Open</button></li><li><span>Tom Arvel</span><button>Open</button></li></ul>
 <table><tr><td>Same</td><td><button>Edit</button></td></tr><tr><td>Same</td><td><button>Edit</button></td></tr></table>
 <dialog open><button>Close</button></dialog><button>Close</button><p id="out"></p>`,
+    // Elements an icon font names: an icon its style draws before a text, or alone, and one written in the text, a label or a cell.
+    "/icons": `<style>.pen::before { content: "\\f044"; } .bin::before { content: "\\f1f8"; } .back::before { content: "\\f053"; } .more::before { content: "\\f054"; }</style>
+<h2><i class="pen"></i> Open quotes</h2><p><i class="pen"></i> Draft saved</p>
+<a href="/second"><i class="pen"></i> Customers</a><a href="/second"><i class="pen"></i> Quotes</a><a href="/second">Quotes archive</a><a href="/second">&#xe001; Claims</a>
+<button onclick="out.textContent = 'Removed'"><i class="bin"></i> Delete</button>
+<button><i class="back"></i></button><button><i class="more"></i></button><button data-testid="more" onclick="out.textContent = 'More'"><i class="more"></i></button>
+<table><tr><td>&#xe001; Lena Veldane</td><td><button onclick="out.textContent = 'Editing Lena'"><i class="pen"></i></button></td></tr></table>
+<button aria-label="&#xe002; Close"><svg width="10" height="10"></svg></button><p id="out"></p>`,
     // A page that loads its data from another local service, at once and on demand, as an interface does from its API.
     "/loads": `<p id="data">loading</p><button onclick="fetch('/api/ping').then(() => { document.getElementById('more').hidden = false; })">More</button><p id="more" hidden>More data</p><script>fetch("${elsewhere.origin}/api/ping").then((r) => r.json()).then((body) => { document.getElementById("data").textContent = "pong " + body.pong; }, () => { document.getElementById("data").textContent = "refused"; });</script>`,
     "/hangs": '<p id="data">waiting</p><script>fetch("/api/hang").then(() => { document.getElementById("data").textContent = "answered"; });</script>',

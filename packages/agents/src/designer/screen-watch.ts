@@ -58,8 +58,8 @@ function within(scope: string, application: string): boolean {
 
 /** The site an address without one is read on: only its route is kept. */
 const LOCAL = "https://screen.local";
-/** How a snapshot ends the line of an element several elements share the locator of: their number, then the locator. */
-const SHARED = / → no unique locator: (\d+) elements match (page\..+)$/;
+/** How a snapshot ends the line of an element several elements share the locator of: their number, then the locator, which leaves out the icon of a name that holds one. */
+const SHARED = / → no unique locator(?: without its icon)?: (\d+) elements match (page\..+)$/;
 /** Most lines told as the closest to a locator no screen showed. */
 const MAX_NEAREST = 5;
 /** The start of the line of a field a value is typed in, up to that value when it holds one: its role, its name and its states. */
@@ -1178,7 +1178,7 @@ function writingClick(target: Target, before: readonly SentRequest[] | undefined
   return wrote ? (named ?? targetName(target)) : undefined;
 }
 
-/** The name a person reads of an element, or its test id. */
+/** The name a person reads of an element, the text it is found by when its role has none, or its test id. */
 function targetName(target: Target): string {
-  return "role" in target ? (target.name ?? target.role) : "label" in target ? target.label : "text" in target ? target.text : target.testId;
+  return "role" in target ? (target.name ?? target.hasText ?? target.role) : "label" in target ? target.label : "text" in target ? target.text : target.testId;
 }

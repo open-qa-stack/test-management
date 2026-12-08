@@ -14,7 +14,9 @@ export interface TargetScope {
  * else, so that what the agent explores is what a test can write; inside a part of the page when the
  * element repeats, such as a button on each row. `exact` is what the locators of a snapshot end with: a
  * model that copies it changes nothing, names being matched exactly either way. An element the page gives a role and no
- * name, such as a list that shows only its placeholder, is told from the others of its role by a text it holds.
+ * name, such as a list that shows only its placeholder, is told from the others of its role by a text it holds. So is
+ * an element whose name holds a character of an icon font, which no model copies: a target is written without those
+ * characters (`iconFree`) before a tool looks for its element.
  */
 export type Target = (
   | { readonly role: string; readonly name?: string; readonly hasText?: string }
@@ -36,18 +38,21 @@ const within = {
 /** What a model copies from the locators of a snapshot, which all end with it: names, labels and texts are always matched exactly, so it changes nothing. */
 const exact = { const: true, description: "Names, labels and texts are always matched exactly: may be left out." } as const;
 
-/** What tells an element without a name from the others of its role, as the locators of a snapshot write it: `.filter({ hasText: "…" })`. */
+/**
+ * What tells an element without a name, or with a name no locator can write, from the others of its role, as the
+ * locators of a snapshot write it: `.filter({ hasText: "…" })`.
+ */
 const hasText = {
   type: "string",
   minLength: 1,
   description:
-    'A text the element holds, for an element the page gives no name, such as a list that shows its placeholder: for a locator page.getByRole("listbox").filter({ hasText: "Country" }), the role listbox and hasText "Country", copied from the snapshot.',
+    'A text the element holds, for an element the page gives no name, such as a list that shows its placeholder, or a name with an icon, a character no locator can write: for a locator page.getByRole("listbox").filter({ hasText: "Country" }), the role listbox and hasText "Country", copied from the snapshot.',
 } as const;
 
 /** JSON Schema of a `Target`, for the parameters of the tools. */
 export const TARGET_SCHEMA = {
   description:
-    "The element, as the page snapshot recommends: by role and accessible name, by role and a text it holds when it has no name, by label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
+    "The element, as the page snapshot recommends: by role and accessible name, by role and a text it holds when it has no name or a name with an icon, by label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
   oneOf: [
     { type: "object", properties: { role: text, name: { type: "string" }, hasText, exact, within }, required: ["role"], additionalProperties: false },
     { type: "object", properties: { label: text, exact, within }, required: ["label"], additionalProperties: false },

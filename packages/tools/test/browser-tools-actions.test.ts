@@ -53,6 +53,51 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
     });
   });
 
+  it("acts on an element an icon font names by a locator without its icon, and says of a name copied without it that an icon is missing", async () => {
+    await withTools(
+      async (tool) => {
+        await tool("shop_goto").execute({ url: "/icons" });
+        // A model copies the icon of a name as nothing, or as a space: the name then is that of no element.
+        for (const name of ["Customers", " Customers"])
+          await reject(
+            tool("shop_click").execute({ target: { role: "link", name } }),
+            new RegExp(
+              String.raw`^page\.getByRole\("link", \{ name: "${name}", exact: true \}\) matches no element\. The page shows 1 link named so but for an icon, a character no locator can write: use the locator the snapshot gives its line\.\n\nThe page is now at`,
+            ),
+          );
+        await reject(
+          tool("shop_click").execute({ target: { role: "button", name: " " } }),
+          /^page\.getByRole\("button", \{ name: " ", exact: true \}\) matches no element\. The page shows 4 button named so but for an icon, /,
+        );
+        // A name no element has, with an icon or without, is only missing.
+        await reject(
+          tool("shop_click").execute({ target: { role: "link", name: 'Quotes "of" (May) >> all' } }),
+          /^page\.getByRole\("link", \{ name: "Quotes \\"of\\" \(May\) >> all", exact: true \}\) matches no element\.\n\nThe page is now at/,
+        );
+        // The target the snapshot gives finds the element; so does its name with the icon, written the same way.
+        const removal = { role: "button", hasText: "Delete" };
+        const asked = (await tool("shop_click").execute({ target: removal })) as { error: string };
+        assert.match(asked.error, /^Nothing was clicked: "Delete" may remove data of the application/);
+        assert.deepEqual(await tool("shop_click").execute({ target: { role: "button", name: " Delete" } }), asked);
+        const removed = (await tool("shop_click").execute({ target: removal, confirm: true })) as { code: string };
+        assert.equal(removed.code, 'await page.getByRole("button").filter({ hasText: "Delete" }).click();');
+        assert.match(await page(tool), /paragraph \[ref=\w+\]: Removed$/m);
+        const row = { role: "row", name: " Lena Veldane" };
+        const edited = (await tool("shop_click").execute({ target: { role: "button", name: "", within: row } })) as { code: string };
+        assert.equal(edited.code, 'await page.getByRole("row", { name: "Lena Veldane" }).getByRole("button").click();');
+        assert.match(await page(tool), /paragraph \[ref=\w+\]: Editing Lena$/m);
+        assert.match(((await tool("shop_snapshot").execute({ within: row })) as { page: string }).page, /^- row \[ref=\w+\]:\n/);
+        const opened = (await tool("shop_click").execute({ target: { role: "link", name: " Customers" } })) as { code: string; url: string };
+        assert.deepEqual(opened, {
+          url: `${site.origin}/second`,
+          title: "/second",
+          code: 'await page.getByRole("link").filter({ hasText: "Customers" }).click();',
+        });
+      },
+      { actionTimeoutMs: 300 },
+    );
+  });
+
   it("chooses an option, checks a box, and waits for an element, a hidden one or an address", async () => {
     await withTools(async (tool) => {
       const codes = [

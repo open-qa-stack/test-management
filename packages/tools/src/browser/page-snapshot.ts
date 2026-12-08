@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright-core";
+import { holdsIcon } from "./icon-text.ts";
 import { recommendTarget, type Recommendation } from "./recommended-target.ts";
 import { shortText } from "./short-text.ts";
 import { targetCode } from "./target.ts";
@@ -41,7 +42,8 @@ export interface PageSnapshot {
   readonly title: string;
   /**
    * The accessibility tree of the page, one element per line. Each element an agent can act on ends with
-   * `→` and the Playwright locator a test should use for it, or the reason there is none.
+   * `→` and the Playwright locator a test should use for it, or the reason there is none. A locator holds no
+   * character of an icon font, whatever the name of its element.
    */
   readonly page: string;
   /** Whether the tree was cut to `MAX_SNAPSHOT_LENGTH`, or some elements left without a locator. */
@@ -88,7 +90,7 @@ export async function pageSnapshot(page: Page, within?: Locator): Promise<PageSn
       truncated = true;
     } else {
       annotated++;
-      lines.push(`${line} → ${describe(await recommendTarget(page, element.ref, element.role, element.name))}`);
+      lines.push(`${line} → ${describe(await recommendTarget(page, element.ref, element.role, element.name), holdsIcon(element.name))}`);
     }
     if (element?.role === "iframe" && frameIndent === undefined) frameIndent = element.indent;
   }
@@ -104,14 +106,19 @@ function snapshotElement(line: string): SnapshotElement | undefined {
   return { indent: indent.length, role, name, ref: REF.exec(line)?.[1], clickable: line.includes("[cursor=pointer]") };
 }
 
-function describe(recommendation: Recommendation): string {
+/**
+ * What the line of an element ends with: its locator, or why it has none. Of an element whose name holds a character
+ * of an icon font, it says that no locator finds it without that character, which none writes.
+ */
+function describe(recommendation: Recommendation, iconed: boolean): string {
+  const left = iconed ? " without its icon" : "";
   switch (recommendation.kind) {
     case "unique":
       return targetCode(recommendation.target);
     case "ambiguous":
-      return `no unique locator: ${recommendation.matches} elements match ${targetCode(recommendation.target)}`;
+      return `no unique locator${left}: ${recommendation.matches} elements match ${targetCode(recommendation.target)}`;
     case "none":
-      return "no locator by role, label, test id or text";
+      return `no locator by role, label, test id or text${left}`;
     case "changed":
       return "the element changed while the snapshot was taken; take another one";
   }

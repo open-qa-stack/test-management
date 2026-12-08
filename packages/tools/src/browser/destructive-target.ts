@@ -18,9 +18,10 @@ const CHANGING =
  * Tells whether clicking an element may remove data of the application, from the name it is designated by.
  *
  * @remarks
- * The name is the accessible name of a role, a label or a text; a test id names nothing a person reads. It is
- * a guess from words: an element that removes data under another name is not seen, and one that only opens a
- * confirmation is seen all the same.
+ * The name is the accessible name of a role, or the text an element found by its role holds when it has no
+ * name a locator writes, a label or a text; a test id names nothing a person reads. It is a guess from words:
+ * an element that removes data under another name is not seen, and one that only opens a confirmation is seen
+ * all the same.
  *
  * @param target - The element.
  * @returns The name that says so, or `undefined` when none does.
@@ -42,7 +43,7 @@ export function changingName(target: Target): string | undefined {
   return name !== undefined && CHANGING.test(name) ? name.trim() : undefined;
 }
 
-/** The name a person reads of an element: that of its role, its label or its text; none for a test id. */
+/** The name a person reads of an element: that of its role, else the text it is found by, its label or its text; none for a test id. */
 function nameOf(target: Target): string | undefined {
-  return "role" in target ? target.name : "label" in target ? target.label : "text" in target ? target.text : undefined;
+  return "role" in target ? (target.name ?? target.hasText) : "label" in target ? target.label : "text" in target ? target.text : undefined;
 }

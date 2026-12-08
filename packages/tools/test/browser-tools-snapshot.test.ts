@@ -69,6 +69,55 @@ describe("criterion 2 — a snapshot lists the elements one can act on, with rol
     });
   });
 
+  it("gives an element an icon font names a locator without its icon: by its role and its text, else by another of its facts, and says when none is left", async () => {
+    await withTools(async (tool, toolset) => {
+      await tool("shop_goto").execute({ url: "/icons" });
+      const text = await page(tool);
+      const located = (element: string) => line(text, element).split(" → ")[1];
+      // An icon the style of the page draws before the text, and one written in the text.
+      assert.equal(located('link " Customers"'), 'page.getByRole("link").filter({ hasText: "Customers" })');
+      assert.equal(located('link " Claims"'), 'page.getByRole("link").filter({ hasText: "Claims" })');
+      assert.equal(located('button " Delete"'), 'page.getByRole("button").filter({ hasText: "Delete" })');
+      // Another link holds that text too: its exact text tells this one.
+      assert.equal(located('link " Quotes"'), 'page.getByText("Quotes", { exact: true })');
+      // A button an icon alone names is one of its role like the others: a test id or its row tells it, or nothing does.
+      assert.deepEqual(
+        text
+          .split("\n")
+          .filter((l) => /button "[]"/.test(l))
+          .map((l) => l.split(" → ")[1]),
+        [
+          'no unique locator without its icon: 6 elements match page.getByRole("button")',
+          'no unique locator without its icon: 6 elements match page.getByRole("button")',
+          'page.getByTestId("more")',
+          'page.getByRole("row", { name: "Lena Veldane" }).getByRole("button")',
+        ],
+      );
+      // A label that holds an icon is no label a locator writes.
+      assert.equal(located('button " Close"'), "no locator by role, label, test id or text without its icon");
+      assert.doesNotMatch(
+        text
+          .split("\n")
+          .flatMap((l) => l.split(" → ")[1] ?? [])
+          .join("\n"),
+        /[-]/,
+      );
+      // What a harness counts is written the same way, whatever the names it read on the page.
+      assert.deepEqual(
+        await toolset.matches("shop", [
+          { role: "heading", name: " Open quotes" },
+          { text: " Draft saved" },
+          { role: "button", name: "", within: { role: "row", name: " Lena Veldane" } },
+        ]),
+        [
+          { code: 'page.getByRole("heading").filter({ hasText: "Open quotes" })', count: 1, visible: true },
+          { code: 'page.getByText("Draft saved", { exact: true })', count: 1, visible: true },
+          { code: 'page.getByRole("row", { name: "Lena Veldane" }).getByRole("button")', count: 1, visible: true },
+        ],
+      );
+    });
+  });
+
   it("recommends, for an element repeated on each row, its locator inside the row named by its first cell, and acts on it", async () => {
     await withTools(async (tool) => {
       await tool("shop_goto").execute({ url: "/rows" });
