@@ -563,6 +563,7 @@ export class Designer {
       const request = planRequest(brief, knowledgeBase.environment, map.domains(), applications, levels, this.options.visual === true, {
         round,
         api,
+        apisApart: this.options.apisApart === true,
         ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
       });
       const notes = agentMemory(config, this.options.memory, env, { role: "planner", task: id, now });

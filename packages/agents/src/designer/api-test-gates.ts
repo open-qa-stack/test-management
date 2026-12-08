@@ -12,6 +12,8 @@ const BROWSER_FIXTURES = ["page", "context", "browser"];
 const TAKEN = /async\s*\(\s*\{([^}]*)\}/g;
 /** The matchers an assertion of a status or of a value may use: each holds only for that value. */
 const EQUAL = "(?:toBe|toEqual|toStrictEqual)";
+/** Those an assertion of a list may use: `toBe` holds for no list a body answers, which is never the one the test writes. */
+const EQUAL_LIST = "(?:toEqual|toStrictEqual)";
 
 /** A line of code without its spaces nor its last semicolon, to compare two forms of the same statement. */
 const bare = (code: string): string => code.replace(/\s+/g, "").replace(/;$/, "");
@@ -23,18 +25,18 @@ const NAMED = /\b(?:response|body)\d+\b/g;
 const COMPUTED = "[A-Za-z_$`].*";
 
 /**
- * A pattern of an assertion of the skeleton, `expect(subject).toBe(value);`, which holds whichever matcher of equality it
+ * A pattern of an assertion of the skeleton, `expect(subject).toBe(value);`, or `expect(subject).toEqual([]);` for a list, which holds whichever matcher of equality it
  * uses and whatever names the test gives the response and the body it reads, such as `customerResponse`.
  *
  * @param line - The assertion of the skeleton.
  * @param unique - The values, as JSON, the test may make unique to its run: a computed value holds in their place.
  */
 function assertionPattern(line: string, unique: ReadonlySet<string>): RegExp {
-  const [, subject, value] = /^expect\((.*)\)\.toBe\((.*)\)$/.exec(bare(line))!;
+  const [, subject, matcher, value] = /^expect\((.*)\)\.(toBe|toEqual)\((.*)\)$/.exec(bare(line))!;
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const named = escape(subject!).replace(NAMED, "[A-Za-z_$][\\w$]*");
   const expected = unique.has(value!) ? `(?:${escape(value!)}|${COMPUTED})` : escape(value!);
-  return new RegExp(`^expect\\(${named}\\)\\.${EQUAL}\\(${expected}\\)$`);
+  return new RegExp(`^expect\\(${named}\\)\\.${matcher === "toBe" ? EQUAL : EQUAL_LIST}\\(${expected}\\)$`);
 }
 
 /**

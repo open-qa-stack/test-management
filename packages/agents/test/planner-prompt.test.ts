@@ -145,6 +145,30 @@ describe("the request of the session that plans", () => {
     assert.doesNotMatch(planRequest("Test the search of an order.", "local", DOMAINS, [SHOP], ["smoke", "functional"]), /This plan is of the level/);
   });
 
+  it("names, in a plan of the smoke tests, the applications it can test alone", () => {
+    const smoke = (batch: { api?: boolean; apisApart?: boolean }, applications = [SHOP, LEDGER, OPEN]) =>
+      /At this level the brief only names the applications it is about: (.*) Never say in uncovered/.exec(
+        planRequest("Test the orders.", "local", DOMAINS, applications, ["smoke"], false, batch),
+      )![1];
+    const screens =
+      "plan, for each, one scenario of one step that opens its first address and expects one text of the page. The brief itself is not done here.";
+    // Where the APIs have no pass of their own, a plan of the screens is that of every application.
+    assert.equal(smoke({}), `${screens} Among shop, ledger, desk, leave no application of the brief without its scenario.`);
+    assert.equal(
+      smoke({ apisApart: true }),
+      `${screens} Among shop, leave no application of the brief without its scenario. Plan none for ledger, desk, which have no screens: a pass of the APIs tests them.`,
+    );
+    assert.equal(
+      smoke({ apisApart: true }, [SHOP, LEDGER]),
+      `${screens} Among shop, leave no application of the brief without its scenario. Plan none for ledger, which has no screens: a pass of the APIs tests it.`,
+    );
+    // A plan of the APIs is given the applications that have one, and calls them.
+    assert.equal(
+      smoke({ api: true, apisApart: true }, [LEDGER, OPEN]),
+      "plan, for each, one scenario of one step that calls one operation that only reads and expects its status and one value of its body. The brief itself is not done here. Among ledger, desk, leave no application of the brief without its scenario.",
+    );
+  });
+
   it("tells a later round of a design to plan what the tests written leave out, and a bounded plan how many scenarios it may hold", () => {
     const first = planRequest("Test the search of an order.", "local", DOMAINS, [SHOP], ["functional"], false, { round: 1 });
     assert.doesNotMatch(first, /round|may hold/);

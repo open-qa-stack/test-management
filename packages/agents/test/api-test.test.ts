@@ -278,6 +278,23 @@ describe("the gates of a test of an API", () => {
     assert.match(String(await run(proposals, renamed)), /^Run of the file: passed\./);
   });
 
+  it("asserts a list that holds nothing by what it holds, which toBe would never find", async () => {
+    const listing: PlannedScenario = {
+      ...CREATING,
+      steps: [step("List the orders", READ.code, [answered("No order is listed", 200, [{ path: "orders", value: [] }])])],
+    };
+    const content = skeleton(listing, false);
+    assert.match(content, /\n {4}expect\(body2\.orders\)\.toEqual\(\[\]\);\n/);
+    const errors = async (text: string) => {
+      const syntax = await moduleSyntax(text);
+      assert.ok(syntax.ok);
+      return apiTestErrors(syntax.outline, text, listing).map((refusal) => refusal.message.split(" expect 1.1")[0]);
+    };
+    assert.deepEqual(await errors(content), []);
+    assert.deepEqual(await errors(content.replace("toEqual([])", "toStrictEqual([])")), []);
+    assert.deepEqual(await errors(content.replace("toEqual([])", "toBe([])")), ["step 1 must assert expect(body2.orders).toEqual([]);"]);
+  });
+
   it("lets a scenario that writes expect a made-up value through the name the test made it unique with, and only such a value", async () => {
     const inventing: PlannedScenario = { ...CREATING, data: [{ value: "Oqas Ada", from: MADE_UP }] };
     const unique = skeleton(inventing, false).replace('expect(body2.customer.name).toBe("Oqas Ada");', "expect(body2.customer.name).toBe(name);");

@@ -1,5 +1,6 @@
 import {
   baseUrlVariable,
+  SCREEN_KINDS,
   type ExpectedElement,
   type PlanEnd,
   type PlannedExpect,
@@ -16,6 +17,7 @@ import type { Journal } from "../common/journal.ts";
 import type { DuplicateJudge } from "./duplicate-judge.ts";
 import type { KnownRoutes } from "./known-routes.ts";
 import { assembled, checkable, observed, sameText } from "./observed.ts";
+import { inPlace, LEVELS_AS_KIND, UNCOVERED_IN_SCENARIO, type GivenPlan } from "./given-plan.ts";
 import { PlanDraft } from "./plan-draft.ts";
 import { planEndText } from "./plan-end.ts";
 import { apiPlanTool, apiRefusals, withoutScreen } from "./api-plan-checks.ts";
@@ -226,9 +228,9 @@ export interface PlanRules {
  * A session that ends meanwhile closes the plan with the scenarios kept. Each names its case, its application, its
  * domain, its sources, the values its test enters and its steps; each step has one action and the results
  * it expects, with the exact texts the screen shows, or no longer shows, after it. The schema of the tool
- * checks the shape. The gates of the harness refuse, all at once and each with its code, the slugs that
- * repeat, the value of a declared variable, a plan of two functional scenarios or more without a negative
- * one, a functional scenario whose expects name no text, for an application with a user interface a
+ * checks the shape, and `inPlace` puts where it goes what a model often writes elsewhere. The gates of the harness refuse, all at once and each with its code, the slugs that
+ * repeat, the value of a declared variable, a plan of two functional scenarios of the level functional or
+ * more without a negative one, a functional scenario whose expects name no text, for an application with a user interface a
  * functional scenario none of whose texts appeared, or went, after an action of the agent, a source cited
  * and never read, a value of the data its source never showed, a value said made up that a screen or a
  * source showed before the agent typed it, an expected text no tool showed — for an application with a user
@@ -254,7 +256,9 @@ export interface PlanRules {
  * texts in, when they showed it in one; the agent writes neither. Before that, the agent is asked once, in a
  * result that is no refusal, about each element several share the locator of: a proposal, when the harness
  * found the locator of one of them alone, or a warning; what it accepts with `accepts` is inscribed so, and
- * what it leaves unanswered is asserted on any of the elements, by their number. It then goes to the review, one plan at a
+ * what it leaves unanswered is asserted on any of the elements, by their number. The scenarios of a call answered by
+ * such a question, or by a warning, are not kept yet: a call with no scenario right after it, which would close the plan
+ * without them, is told so once instead, and closes the plan only when it comes again. It then goes to the review, one plan at a
  * time: accepted, it is frozen, the agent is told that its session is over, and no other may be submitted;
  * refused, the design stops. An application with a user interface nothing was done on is told once, for
  * all its scenarios.
@@ -283,6 +287,8 @@ export class PlanProposal {
   private readonly stateWarned = new Set<string>();
   /** What the judge said of each result bound to the state the agent confirmed, by its key. */
   private readonly stateJudged = new Map<string, JudgedState>();
+  /** The scenarios of the last call, by their id, when the harness answered it with a question or a warning: none of them is kept yet. */
+  private awaited: readonly string[] = [];
   private warnedNominal = false;
   /** Whether the agent was asked, once, about a plan it closed with no scenario. */
   private warnedEmpty = false;
@@ -384,9 +390,26 @@ export class PlanProposal {
   public tool(): ToolDefinition {
     // A detail screen shows a field per value: a result may check a dozen texts, each one assertion.
     const texts = (description: string) => ({ type: "array", maxItems: 20, items: { type: "string", minLength: 1 }, description });
+    const uncovered = {
+      type: "array",
+      maxItems: 40,
+      items: {
+        type: "object",
+        properties: {
+          asked: { type: "string", minLength: 1, description: "What the brief asks, in one sentence." },
+          reason: {
+            type: "string",
+            minLength: 1,
+            description: "Why no test does it: what you saw of the application or read of its sources, or that the plan has no room for it.",
+          },
+        },
+        required: ["asked", "reason"],
+        additionalProperties: false,
+      },
+    };
     const tool: ToolDefinition = {
       name: PLAN_TOOL,
-      description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
+      description: `Submits the test plan, once you have read the sources and done the brief once on the screens. As many scenarios as the brief needs, each verifying something the others do not: one per business rule, information or behaviour the brief is about; with two functional scenarios of the level functional or more, one is negative. Each scenario gives its data (every value the test enters, ${MAX_DATA} at most, with the source that showed it, or "${MADE_UP}" for a value the test invents), then its steps as a user does them, ${MAX_STEPS} at most: cut a longer journey in several scenarios. A step has one action, in actions the numbers of the browser actions that did it when you explored, ${MAX_STEP_ACTIONS} at most, and 0 to ${MAX_EXPECTS} expects; an expect states one result seen after the action, with in shows the exact texts the screen then displays and in absent the exact texts it no longer displays. The tests run one after the other on the same data, and some change it: expect what the scenario itself identified, such as the row it searched for or the record it created, never a total, a count of rows, a pagination text or which row comes first. Each step becomes one test.step, and each text one assertion: the harness writes their code and their locators from the actions you cite and the screens you saw; you never write a locator. The harness refuses a value or a text no tool showed you.`,
       parameters: {
         type: "object",
         properties: {
@@ -402,7 +425,12 @@ export class PlanProposal {
                 },
                 title: { type: "string", minLength: 1 },
                 intent: { type: "string", minLength: 1, description: "What the scenario verifies, and why, in one sentence." },
-                kind: { type: "string", enum: ["functional", "visual", "accessibility", "other"] },
+                kind: {
+                  type: "string",
+                  enum: [...SCREEN_KINDS, ...LEVELS_AS_KIND],
+                  description:
+                    "functional for a test of what the application does, whatever its level, which level says; visual, accessibility or other otherwise. The name of a level given here is read as functional.",
+                },
                 level: {
                   type: "string",
                   enum: [...this.rules.levels],
@@ -509,29 +537,16 @@ export class PlanProposal {
                     additionalProperties: false,
                   },
                 },
+                uncovered: { ...uncovered, description: UNCOVERED_IN_SCENARIO },
               },
               required: ["id", "title", "intent", "kind", "level", "case", "effect", "application", "domain", "feature", "sources", "data", "steps"],
               additionalProperties: false,
             },
           },
           uncovered: {
-            type: "array",
-            maxItems: 40,
+            ...uncovered,
             description:
               "What the brief asks that no scenario covers — a business rule, an information, a behaviour — because the application does not let a test do it, such as an action no screen offers — not because a scenario writes, while the application lets it create the data it starts from — or because the plan has no room for it: say it here rather than plan another test in its place without a word. Leave it out when the plan covers the brief. A plan may hold no scenario at all when it says here why no test can do what the brief asks.",
-            items: {
-              type: "object",
-              properties: {
-                asked: { type: "string", minLength: 1, description: "What the brief asks, in one sentence." },
-                reason: {
-                  type: "string",
-                  minLength: 1,
-                  description: "Why no test does it: what you saw of the application or read of its sources, or that the plan has no room for it.",
-                },
-              },
-              required: ["asked", "reason"],
-              additionalProperties: false,
-            },
           },
           accepts: {
             type: "array",
@@ -543,17 +558,23 @@ export class PlanProposal {
         required: ["scenarios"],
         additionalProperties: false,
       },
-      execute: async (args) => this.serial(() => this.submit(args as SubmittedPlan)),
+      execute: async (args) => this.serial(() => this.submit(args as GivenPlan)),
     };
     return this.rules.api === true ? apiPlanTool(tool) : tool;
   }
 
-  private async submit(given: SubmittedPlan): Promise<string | { error: string }> {
+  private async submit(given: GivenPlan): Promise<string | { error: string }> {
+    // What the agent wrote out of its place is put where it goes, rather than refused.
+    const placed = inPlace(given, this.rules.api === true);
     // A result of a call of an API shows no text on a screen: its expects say none, which the gates of a screen then find empty.
-    const submitted = this.rules.api === true ? withoutScreen(given) : given;
+    const submitted = this.rules.api === true ? withoutScreen(placed) : placed;
     // Once a plan is refused, the designer refuses every call before it reaches a tool.
     if (this.plan !== undefined) return { error: this.closed() };
     if (this.refusal !== undefined) return { error: this.blocked() };
+    // A call with no scenario closes the plan: sent in answer to a question about scenarios not kept yet, it would lose them.
+    const awaited = this.awaited;
+    this.awaited = [];
+    if (submitted.scenarios.length === 0 && awaited.length > 0) return this.masked(this.askAwaited(awaited));
     const done = this.rules.applications.flatMap((application) => this.rules.screens.actions(application)).length;
     this.call = `${JSON.stringify(submitted.scenarios)}#${done}`;
     const whole = { ...submitted, scenarios: this.draft.with(submitted.scenarios) };
@@ -567,10 +588,10 @@ export class PlanProposal {
     const kept = withoutEmptied(checked, emptied);
     // Several elements share the locator of an expected text: the agent is asked about each, once.
     const open = kept.scenarios.flatMap((scenario) => this.located(scenario)).filter((located) => located.element.count > 1 && !this.asked.has(keyOf(located)));
-    if (open.length > 0) return this.masked(this.ask(open));
+    if (open.length > 0) return this.masked(this.ask(open, submitted.scenarios));
     const bound = kept.scenarios.flatMap((scenario) => stateBoundResults(scenario, this.rules.screens));
     const unwarned = bound.filter((result) => !this.stateWarned.has(result.key));
-    if (unwarned.length > 0) return this.masked(this.warnState(unwarned));
+    if (unwarned.length > 0) return this.masked(this.warnState(unwarned, submitted.scenarios));
     const unneeded = await this.unneededState(bound, kept.scenarios);
     if (unneeded.length > 0) return this.refuse(unneeded);
     if (submitted.uncovered !== undefined) this.uncovered = this.rules.api === true ? this.apiUncovered(submitted.uncovered) : submitted.uncovered;
@@ -662,13 +683,13 @@ export class PlanProposal {
 
   /**
    * The warning told once to an agent that closes a plan which leaves in doubt whether its brief is covered:
-   * levels asked that no scenario is of, or functional scenarios that are all of what works. The same call
-   * again confirms that the brief asks nothing more, and closes the plan.
+   * levels asked that no scenario is of, or functional scenarios of the level functional that are all of what
+   * works. The same call again confirms that the brief asks nothing more, and closes the plan.
    */
   private nominalAlone(submitted: SubmittedPlan): string | undefined {
     if (submitted.scenarios.length > 0 || this.draft.scenarios.length === 0 || this.warnedNominal) return undefined;
-    const functional = this.draft.scenarios.filter((scenario) => scenario.kind === "functional");
-    const nominal = functional.length > 0 && !functional.some((scenario) => scenario.case === "negative");
+    const behaviours = this.draft.scenarios.filter(verifiesBehaviour);
+    const nominal = behaviours.length > 0 && !behaviours.some((scenario) => scenario.case === "negative");
     const held = new Set(this.draft.scenarios.map((scenario) => scenario.level));
     const missing = this.rules.levels.filter((level) => !held.has(level));
     if (!nominal && missing.length === 0) return undefined;
@@ -912,14 +933,16 @@ export class PlanProposal {
     // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
     if (this.rules.api === true) return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => apiRefusals(scenario, this.rules.screens))];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
+    // A smoke test only opens an address, and a journey ends as it must: what a wrong input is answered is a behaviour of a screen.
+    const behaviours = functional.filter(verifiesBehaviour);
     // A plan of a later round adds to the scenarios of the rounds before, which held the negative ones.
     const negative =
-      this.rules.later !== true && functional.length >= 2 && !functional.some((scenario) => scenario.case === "negative")
+      this.rules.later !== true && behaviours.length >= 2 && !behaviours.some((scenario) => scenario.case === "negative")
         ? [
             {
               code: "PLAN-NEGATIVE",
               message:
-                'no functional scenario is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
+                'no functional scenario of the level functional is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
             },
           ]
         : [];
@@ -1179,7 +1202,8 @@ export class PlanProposal {
    * harness found the locator of one of them alone, which the agent checks; a warning otherwise, which the
    * agent confirms when any of the elements will do. The plan is not accepted yet.
    */
-  private ask(open: readonly LocatedText[]): string {
+  private ask(open: readonly LocatedText[], submitted: readonly SubmittedScenario[]): string {
+    this.awaited = submitted.map((scenario) => scenario.id);
     const told: string[] = [];
     for (const located of open) {
       const key = keyOf(located);
@@ -1217,7 +1241,8 @@ export class PlanProposal {
   }
 
   /** Warns the agent, once, of results that hold only in the state of the data: it may confirm them. The plan is not accepted yet. */
-  private warnState(results: readonly StateBoundResult[]): string {
+  private warnState(results: readonly StateBoundResult[], submitted: readonly SubmittedScenario[]): string {
+    this.awaited = submitted.map((scenario) => scenario.id);
     for (const { key, what } of results) {
       this.stateWarned.add(key);
       this.journal.record("info", `The harness warned the agent that ${what}, which holds only in the state of the data.`);
@@ -1226,6 +1251,24 @@ export class PlanProposal {
       `Warning (${PLAN_STATE}): the plan is not accepted yet. These results hold only in the state the data are in now, which other tests and runs change: the test that expects them would fail at a later run, though the application did nothing wrong.`,
       ...results.map(({ what }) => `- ${what}.`),
       `Are you sure the scenario needs them? ${STATE_ADVICE} If a position or a count is the rule itself, such as the order a list is sorted in, call ${PLAN_TOOL} again with them: that confirms them, and the reviewer of the plan judges each.`,
+      `Next: call ${PLAN_TOOL} again with the scenarios of this call, corrected or as they are: none of them is kept yet.`,
+    ].join("\n");
+  }
+
+  /**
+   * What the agent is told, once, of a call with no scenario that answers a question or a warning of the harness about
+   * the scenarios of the call before: they are not kept yet, and closing the plan now would lose them. The plan is not
+   * closed; the same call again leaves them out, and closes it.
+   */
+  private askAwaited(ids: readonly string[]): string {
+    const one = ids.length === 1;
+    this.journal.record(
+      "info",
+      `The agent submitted no scenario while ${ids.join(", ")} awaited its answer to a question of the harness; it was told once that ${one ? "it is" : "they are"} not kept yet.`,
+    );
+    return [
+      `The plan is not closed yet. The ${one ? "scenario" : "scenarios"} of your last call, ${ids.join(", ")}, ${one ? "is" : "are"} not kept yet: the harness asked you about ${one ? "it" : "them"}, and a call with no scenario answers nothing.`,
+      `Next: call ${PLAN_TOOL} again with ${one ? "that scenario" : "those scenarios"}, corrected or as ${one ? "it was" : "they were"}: that keeps ${one ? "it" : "them"}. To leave ${one ? "it" : "them"} out instead, call ${PLAN_TOOL} with "scenarios": [] again: that closes the plan without ${one ? "it" : "them"}.`,
     ].join("\n");
   }
 
@@ -1869,6 +1912,11 @@ export class PlanProposal {
       },
     ];
   }
+}
+
+/** Whether a scenario verifies a behaviour of one screen, which a wrong input has one of: a functional scenario of the level functional. */
+function verifiesBehaviour(scenario: SubmittedScenario): boolean {
+  return scenario.kind === "functional" && scenario.level === "functional";
 }
 
 /** The application the expects of a step are asserted on, when it is not that of its test: the one its last cited action was done on. */

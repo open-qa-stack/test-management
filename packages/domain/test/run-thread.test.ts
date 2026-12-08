@@ -485,6 +485,34 @@ describe("the thread of a run", () => {
     ]);
   });
 
+  it("tells the kind of each scenario of an accepted plan as the gates of the plan read it, not as the call wrote it", () => {
+    const operation = { method: "GET", path: "/customers/{id}" };
+    const events = threadOf([
+      ...propose(
+        1,
+        "p1",
+        [
+          // The name of a level a model wrote as the kind of a scenario of the screens is read as functional.
+          { id: "opens", level: "smoke", kind: "smoke" },
+          { id: "looks", level: "functional", kind: "visual" },
+          // A scenario that names an operation is of an API, whether it gives no kind or another.
+          { id: "reads", level: "functional", operation },
+          { id: "lists", level: "functional", kind: "functional", operation },
+        ],
+        ACCEPTED,
+      ),
+    ]);
+    assert.deepEqual(
+      ofType(events, "plan_accepted")[0]?.scenarios.map(({ id, kind }) => [id, kind]),
+      [
+        ["opens", "functional"],
+        ["looks", "visual"],
+        ["reads", "api"],
+        ["lists", "api"],
+      ],
+    );
+  });
+
   it("gives an accepted plan the scenarios the harness names when it journals the acceptance, in that order, and no other", () => {
     assert.deepEqual(
       planned([

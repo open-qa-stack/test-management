@@ -62,6 +62,7 @@ export type {
   TestPlan,
   UncoveredRequest,
 } from "./test/test-plan.ts";
+export { scenarioKindOf, SCREEN_KINDS } from "./test/test-plan.ts";
 export { activityRefusal, type EnvironmentActivity } from "./config/environment-activity.ts";
 export { leftDataOf, MAX_RESET_INSTRUCTIONS, resetApplications, resetCommandOf, resetInstructionsOf, restoredApplications } from "./config/data-reset.ts";
 export { coversPage, forbiddenAreas, forbiddenElements, forbiddenPage } from "./config/forbidden-areas.ts";

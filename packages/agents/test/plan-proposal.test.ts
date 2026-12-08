@@ -598,7 +598,7 @@ describe("the gates of a plan", () => {
     // A visual scenario that is negative verifies nothing of what the application answers.
     assert.deepEqual(await submit(made, submitted), {
       error: [
-        'Refused (PLAN-NEGATIVE): no functional scenario is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
+        'Refused (PLAN-NEGATIVE): no functional scenario of the level functional is negative. One must verify what the application answers when the input matches nothing, is wrong or is forbidden; set its case to "negative".',
         "Refused (PLAN-EXPECT): expect 1.1 of scenario a names no text. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Refused (PLAN-EXPECT): no step of scenario b has an expect. Give in shows the exact text the screen displays after the action, or in absent the text it no longer displays, as you read it: a name, a number, a message.",
         "Nothing else was refused.",
@@ -616,6 +616,14 @@ describe("the gates of a plan", () => {
       made.reminder(),
       "You stopped before the end. The plan was last refused for: PLAN-NEGATIVE, PLAN-EXPECT.\nNext: read what the brief is about and do it once on the screens, then call propose_plan.",
     );
+  });
+
+  it("ask no negative scenario of functional scenarios of another level, such as those of a smoke pass", async () => {
+    const { proposal: made } = await proposal({ levels: ["smoke"] });
+    const smoke = (id: string) => functional(id, { level: "smoke", steps: [{ action: "Open the orders", expects: [{ ...found, shows: ["Orders"] }] }] });
+    assert.match((await add(made, { scenarios: [smoke("a"), smoke("b")] })) as string, /^The plan is not closed yet\. It holds 2 scenarios: a, b\./);
+    // Nor is it asked, before it is closed, what the application answers to a wrong input.
+    assert.equal(await add(made, { scenarios: [] }), `${accepted(2)}\nNext: answer with one sentence. Call no more tools.`);
   });
 
   it("ask no negative functional scenario of a plan of a later round, which adds to those of the rounds before", async () => {
@@ -1664,6 +1672,25 @@ describe("the element of each expected text, as the harness checked its locator 
     ]);
   });
 
+  it("keeps the plan open, once, when a call with no scenario answers its questions: the scenarios asked about are not kept yet", async () => {
+    const { proposal: made, journal } = await opened();
+    assert.match((await add(made, submitted)) as string, /^The plan is not accepted yet\./);
+    const ids = submitted.scenarios.map((planned) => planned.id).join(", ");
+    assert.equal(
+      await add(made, { scenarios: [] }),
+      [
+        `The plan is not closed yet. The scenarios of your last call, ${ids}, are not kept yet: the harness asked you about them, and a call with no scenario answers nothing.`,
+        'Next: call propose_plan again with those scenarios, corrected or as they were: that keeps them. To leave them out instead, call propose_plan with "scenarios": [] again: that closes the plan without them.',
+      ].join("\n"),
+    );
+    assert.ok(
+      notes(journal).includes(
+        `The agent submitted no scenario while ${ids} awaited its answer to a question of the harness; it was told once that they are not kept yet.`,
+      ),
+    );
+    assert.equal(await submit(made, submitted), ACCEPTED);
+  });
+
   it("asks about an element the plan comes to name later, and only about it", async () => {
     const { proposal: made } = await opened();
     const first = { scenarios: [expecting("a", ["Active"]), expecting("b", ["Orders"]), expecting("c", ["Orders"])] };
@@ -1700,6 +1727,36 @@ describe("a step and what it expects, held to one screen", () => {
   });
 });
 
+describe("what a call gives out of its place", () => {
+  it("is put where it goes: the name of a level given as a kind is read as functional, and what a scenario says uncovered is the plan's", async () => {
+    const { proposal: made } = await proposal({ levels: ["smoke"] });
+    const kinds = (made.tool().parameters as { properties: { scenarios: { items: { properties: { kind: { enum: string[] } } } } } }).properties.scenarios.items
+      .properties.kind.enum;
+    assert.deepEqual(kinds, ["functional", "visual", "accessibility", "other", "smoke", "business", "cross-application", "end-to-end"]);
+    const asked = { asked: "Export the orders", reason: "No screen offers it." };
+    const other = { asked: "Print an order", reason: "No screen offers it." };
+    const smoke = { ...scenario("a", { level: "smoke" }), kind: "smoke", uncovered: [asked] };
+    await made.tool().execute(cited({ scenarios: [smoke as unknown as Scenario, scenario("b", { level: "smoke", kind: "visual" })], uncovered: [other] }));
+    await add(made, { scenarios: [] });
+    assert.deepEqual(
+      made.accepted?.scenarios.map((kept) => [kept.kind, "uncovered" in kept]),
+      [
+        ["functional", false],
+        ["visual", false],
+      ],
+    );
+    assert.deepEqual(made.accepted?.uncovered, [other, asked]);
+  });
+
+  it("is the whole of what the plan leaves uncovered, when the plan says nothing of it beside its scenarios", async () => {
+    const { proposal: made } = await proposal();
+    const asked = { asked: "Export the orders", reason: "No screen offers it." };
+    await made.tool().execute(cited({ scenarios: [{ ...scenario("a"), uncovered: [asked] } as unknown as Scenario] }));
+    await add(made, { scenarios: [] });
+    assert.deepEqual(made.accepted?.uncovered, [asked]);
+  });
+});
+
 describe("a plan that verifies only what works", () => {
   const nominal = () => scenario("a", { kind: "functional" });
 
@@ -1721,7 +1778,7 @@ describe("a plan that verifies only what works", () => {
     );
   });
 
-  it("is closed at once when a scenario is negative, or none is functional", async () => {
+  it("is closed at once when none of its scenarios is a functional one of the level functional", async () => {
     const { proposal: made } = await proposal();
     await add(made, { scenarios: [scenario("a")] });
     assert.match((await add(made, { scenarios: [] })) as string, /^The plan was accepted/);

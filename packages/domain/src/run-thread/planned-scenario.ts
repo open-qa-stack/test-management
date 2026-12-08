@@ -1,4 +1,5 @@
 import { isRecord } from "../json.ts";
+import { scenarioKindOf } from "../test/test-plan.ts";
 import type { PlannedExpect, PlannedScenario, PlannedSource, PlannedStep, PlannedValue } from "../sessions/session-event.ts";
 
 /** The fields of an object read from JSON. */
@@ -65,9 +66,19 @@ function listed<Item>(fields: Fields, name: string, read: (entry: Fields) => Ite
 }
 
 /**
+ * The kind of a scenario, as an entry of what is told: the one the gates of the plan read in the call, not what the
+ * call wrote. A scenario that names an operation is of an API, and needs give no kind; another that gives none is
+ * told without one.
+ */
+function kindOf(fields: Fields): Readonly<Record<string, string>> {
+  const api = isRecord(fields["operation"]);
+  return api || text(fields, "kind") !== undefined ? { kind: scenarioKindOf(fields["kind"], api) } : {};
+}
+
+/**
  * Reads a scenario an agent proposed in a plan, as the contract of sessions tells it: all the plan says of it that
- * a person reads — what it verifies, its sources, its data, its steps and what each expects — and not the numbers
- * of the browser actions it cites, which only the harness reads.
+ * a person reads — what it verifies, its kind as the harness reads it, its sources, its data, its steps and what
+ * each expects — and not the numbers of the browser actions it cites, which only the harness reads.
  *
  * @param proposed - A scenario of the arguments of a call that proposes a plan.
  * @param level - The level of the pass, for a scenario that names none.
@@ -85,7 +96,7 @@ export function plannedScenarioOf(proposed: unknown, level: string | undefined):
     ...told(proposed, "application"),
     ...told(proposed, "case"),
     ...told(proposed, "intent"),
-    ...told(proposed, "kind"),
+    ...kindOf(proposed),
     ...told(proposed, "effect"),
     ...told(proposed, "domain"),
     ...told(proposed, "feature"),
