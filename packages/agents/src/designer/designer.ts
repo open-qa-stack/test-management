@@ -165,6 +165,11 @@ export interface DesignerOptions {
   readonly continuedBranch?: string;
   /** How the browser starts and waits; a headless Chromium with the default waits otherwise. */
   readonly browser?: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch">;
+  /**
+   * The databases the run reads without free queries, by their identifiers, such as `freeQueryRefusals` of the tools
+   * finds them: no session is given the tool that runs one on them, and nothing it is told names it. None by default.
+   */
+  readonly withoutFreeQuery?: readonly string[];
   /** Receives each line of the trace as it is written, to follow the design while it runs. */
   readonly observe?: (line: TraceLine) => void;
   /** The inbox of the run: the session that plans and that of each scenario are given the messages a person sends while they are open, and recalled those delivered earlier in the run. No session hears anyone without it. */
@@ -273,7 +278,7 @@ const PLAYWRIGHT_CONFIG_FILE = "playwright.config.ts";
  * autonomy. The first plans: the agent gets the brief and what the knowledge base holds for it, or the domains of
  * the knowledge base when nothing of it echoes the brief, not the knowledge base whole, which it explores by levels with
  * `knowledge_domain`, `knowledge_list` and `knowledge_read`; the browser tools of the applications, the tools of every knowledge source of the
- * environment — the bases read only — and the notes. It submits the scenarios of a test plan with
+ * environment — the bases read only, those of `withoutFreeQuery` without the tool that runs a free query — and the notes. It submits the scenarios of a test plan with
  * `propose_plan`, in as many calls as the harness asks for what is left to cover, each step
  * citing the actions of its exploration that did it: the harness writes in the plan the lines of code of
  * those actions and the element the screens showed each expected text in. `planReview` accepts or refuses
@@ -423,6 +428,7 @@ export class Designer {
       environment: knowledgeBase.environment,
       applications,
       sources: readable,
+      withoutFreeQuery: this.options.withoutFreeQuery ?? [],
       start,
       browser: this.options.browser,
       api,

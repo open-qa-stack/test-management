@@ -15,6 +15,10 @@ const TEXT_TYPES = new Set(["text", "character varying", "character", "uuid"]);
 /** The SQLSTATE codes of a query that names a column, or a table, the database does not have. */
 const UNKNOWN_NAMES = new Set(["42703", "42P01"]);
 
+/** Why no free query runs on a connection whose role can reach the server, and what to declare instead: the end of the sentence that tells it. */
+export const SERVER_ACCESS_REFUSAL =
+  "the role of the database connection can reach the server's files or programs. Declare a connection with a role that is neither a superuser nor a member of pg_read_server_files, pg_write_server_files or pg_execute_server_program.";
+
 /**
  * Reads the data of a database: samples, searches and free read queries, always bounded.
  *
@@ -97,12 +101,7 @@ export class DatabaseData {
     } catch (refusal) {
       return { error: (refusal as Error).message };
     }
-    if (await this.catalog.hasServerAccess()) {
-      return {
-        error:
-          "Free queries are refused: the role of the database connection can reach the server's files or programs. Declare a connection with a role that is neither a superuser nor a member of pg_read_server_files, pg_write_server_files or pg_execute_server_program.",
-      };
-    }
+    if (await this.catalog.hasServerAccess()) return { error: `Free queries are refused: ${SERVER_ACCESS_REFUSAL}` };
     return this.named(async () => {
       const { columns } = await this.client.query(`SELECT * FROM ${subquery} LIMIT 0`, []);
       const repeated = columns.find((name, index) => columns.indexOf(name) !== index);

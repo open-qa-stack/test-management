@@ -398,6 +398,8 @@ export interface Setup {
   readonly cleanup?: boolean;
   readonly cleanupDatabase?: DesignerOptions["cleanupDatabase"];
   readonly installPackages?: DesignerOptions["installPackages"];
+  /** The bases the run reads without free queries. */
+  readonly withoutFreeQuery?: DesignerOptions["withoutFreeQuery"];
 }
 
 export interface Run {
@@ -484,6 +486,7 @@ export async function design(script: readonly { status?: number; body: unknown }
       ...(setup.inbox === undefined ? {} : { inbox: setup.inbox }),
       ...(setup.cleanupDatabase === undefined ? {} : { cleanupDatabase: setup.cleanupDatabase }),
       ...(setup.installPackages === undefined ? {} : { installPackages: setup.installPackages }),
+      ...(setup.withoutFreeQuery === undefined ? {} : { withoutFreeQuery: setup.withoutFreeQuery }),
       ...setup.batch,
     });
     return { outcome: await designer.run(), root, server, before };

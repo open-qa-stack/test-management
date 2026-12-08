@@ -118,6 +118,8 @@ export interface Setup {
   readonly prepare?: (root: string) => void;
   /** The inbox of the run the cartography is of, when a person may speak to it. */
   readonly inbox?: Inbox;
+  /** The bases the run reads without free queries. */
+  readonly withoutFreeQuery?: readonly string[];
 }
 
 export function configFor(modelUrl: string, setup: Setup = {}): ResolvedConfig {
@@ -338,6 +340,7 @@ export async function cartography(
       ...(setup.autonomous === true ? {} : { now: () => new Date("2026-11-13T10:00:00.000Z") }),
       ...(setup.observe === undefined ? {} : { observe: setup.observe }),
       ...(setup.inbox === undefined ? {} : { inbox: setup.inbox }),
+      ...(setup.withoutFreeQuery === undefined ? {} : { withoutFreeQuery: setup.withoutFreeQuery }),
     });
     return { outcome: await cartographer.run(), server, root, database, before };
   } finally {
