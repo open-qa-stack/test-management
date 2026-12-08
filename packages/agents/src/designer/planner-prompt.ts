@@ -63,10 +63,8 @@ export const PLANNER_VALUES: PromptValues<typeof PLANNER_PROMPT> = {
  */
 export const PLANNER_INSTRUCTIONS = promptOf(PLANNER_PROMPT, PLANNER_VALUES);
 
-/** What a plan of one level alone makes of a brief, whatever the brief asks as a whole. */
-const LEVEL_READINGS: Readonly<Record<ScenarioLevel, string>> = {
-  smoke:
-    "At this level the brief only names the applications it is about: plan, for each, one scenario of one step that opens its first address and expects one text of the page. The brief itself is not done here. Leave no application of the brief without its scenario.",
+/** What a plan of one level above the smoke tests alone makes of a brief, whatever the brief asks as a whole. */
+const LEVEL_READINGS: Readonly<Record<Exclude<ScenarioLevel, "smoke">, string>> = {
   functional:
     "At this level, take the screens the brief goes through one at a time. For each, plan many small scenarios, one for each behaviour of that screen: each rule of a form, each message, each way to search or to filter, each input that is wrong or matches nothing. A scenario may go through other screens to reach its own, such as the one that signs in; everything it expects is on that one screen. Be exhaustive: leave no behaviour of a screen of the brief without its scenario.",
   business:
@@ -76,6 +74,25 @@ const LEVEL_READINGS: Readonly<Record<ScenarioLevel, string>> = {
   "end-to-end":
     "At this level, plan the scenarios that follow a journey of the brief through three applications or more. A journey through two applications is of the level cross-application, which a pass of its own plans: when no journey of the brief goes through three, plan none here, and say in uncovered that none does.",
 };
+
+/**
+ * What a plan of the smoke tests alone makes of a brief: a scenario for each application it names, among those the plan
+ * can test, which are named so that none is planned for another.
+ *
+ * @param tested - Identifiers of the applications the plan can test: those that have screens, or an API for a plan of the APIs.
+ * @param untested - Identifiers of the others, which have no screens.
+ * @param api - Whether the plan is of the APIs alone.
+ */
+function smokeReading(tested: readonly string[], untested: readonly string[], api: boolean): string {
+  const scenario = api
+    ? "calls one operation that only reads and expects its status and one value of its body"
+    : "opens its first address and expects one text of the page";
+  const apart =
+    untested.length === 0
+      ? ""
+      : ` Plan none for ${untested.join(", ")}, which ${untested.length === 1 ? "has" : "have"} no screens: a pass of the APIs tests ${untested.length === 1 ? "it" : "them"}.`;
+  return `At this level the brief only names the applications it is about: plan, for each, one scenario of one step that ${scenario}. The brief itself is not done here. Among ${tested.join(", ")}, leave no application of the brief without its scenario.${apart}`;
+}
 
 /** What a plan of visual tests alone makes of a brief. */
 const VISUAL_READING =
@@ -116,7 +133,8 @@ function preparing(applications: readonly Application[], environment: string): s
  * @param applications - The applications a test may be about.
  * @param visual - Whether the plan is of visual tests alone; `false` by default.
  * @param batch - Where the plan stands in the batch of its design: its round, the first by default, and the scenarios it may hold, when they are bounded;
- * and whether the plan is of the APIs alone.
+ * whether the plan is of the APIs alone; and whether the APIs are tested in passes of their own, a plan of the screens then
+ * testing the applications that have screens alone.
  * @returns The message to send to the agent that plans.
  */
 export function planRequest(
@@ -126,9 +144,13 @@ export function planRequest(
   applications: readonly Application[],
   levels: readonly ScenarioLevel[],
   visual = false,
-  batch: { readonly round?: number; readonly maxScenarios?: number; readonly api?: boolean } = {},
+  batch: { readonly round?: number; readonly maxScenarios?: number; readonly api?: boolean; readonly apisApart?: boolean } = {},
 ): string {
-  const { round = 1, maxScenarios, api = false } = batch;
+  const { round = 1, maxScenarios, api = false, apisApart = false } = batch;
+  // A plan of the APIs is given the applications that have one; a plan of the screens tests those without screens too, unless the APIs have passes of their own.
+  const ids = (tested: boolean) =>
+    applications.filter((application) => (api || !apisApart || hasScreens(application, environment)) === tested).map((application) => application.id);
+  const reading = (level: ScenarioLevel) => (level === "smoke" ? smokeReading(ids(true), ids(false), api) : LEVEL_READINGS[level]);
   const asked =
     brief === undefined
       ? "No brief was given: plan the tests that matter most across the domains below."
@@ -154,7 +176,7 @@ export function planRequest(
       ? [VISUAL_READING]
       : levels.length === 1
         ? [
-            `This plan is of the level ${levels[0]!} alone, and the tests of the levels below it are written already. ${LEVEL_READINGS[levels[0]!]} Never say in uncovered that this level cannot do the whole brief: plan what it verifies of it.`,
+            `This plan is of the level ${levels[0]!} alone, and the tests of the levels below it are written already. ${reading(levels[0]!)} Never say in uncovered that this level cannot do the whole brief: plan what it verifies of it.`,
           ]
         : []),
     ...(round > 1
@@ -197,6 +219,12 @@ function signIn(application: Application, environment: string): string {
   const accounts = application.authentication.accounts ?? [];
   if (accounts.length === 0) return "no sign-in.";
   const names = `${accounts.length === 1 ? "the account" : "the accounts"} ${accounts.map((account) => account.name).join(", ")}`;
-  const screens = application.environments.some((candidate) => candidate.name === environment && candidate.uiUrl !== undefined);
-  return screens ? `sign in with ${scopedToolName(application.id, "fill")} and ${names}.` : `no screens; its tests sign in with ${names}.`;
+  return hasScreens(application, environment)
+    ? `sign in with ${scopedToolName(application.id, "fill")} and ${names}.`
+    : `no screens; its tests sign in with ${names}.`;
+}
+
+/** Whether an application has a user interface in an environment. */
+function hasScreens(application: Application, environment: string): boolean {
+  return application.environments.some((candidate) => candidate.name === environment && candidate.uiUrl !== undefined);
 }
