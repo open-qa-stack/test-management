@@ -38,6 +38,8 @@ export interface PageScope {
 export interface PageTimeouts {
   /** For an element to be ready for an action. */
   readonly actionMs: number;
+  /** For an element to act on to be on the page at all: an action on a target that matches nothing fails once it is over. */
+  readonly missingMs: number;
   /** For a navigation to load. */
   readonly navigationMs: number;
   /** For the requests of the page to end, after it is opened or acted on. */
@@ -225,13 +227,23 @@ export class ApplicationPage {
   /**
    * Acts on one element, once Playwright finds it ready.
    *
+   * @remarks
+   * The page is settled when it is acted on: a target that matches no element is given the short time an
+   * element being drawn needs, not the whole time an element that is there is given to become ready.
+   *
    * @param target - The element.
    * @param action - What to do with its locator.
    * @throws Error saying why the action failed, with a snapshot of the page.
    */
   public async act(target: Target, action: (locator: Locator) => Promise<unknown>): Promise<void> {
+    const found = locate(this.page, target);
     try {
-      await action(locate(this.page, target));
+      await found.first().waitFor({ state: "attached", timeout: this.timeouts.missingMs });
+    } catch (failure) {
+      throw await this.failed(failure, `${targetCode(target)} did not appear within ${this.timeouts.missingMs} ms.`, target);
+    }
+    try {
+      await action(found);
     } catch (failure) {
       throw await this.failed(failure, `${targetCode(target)} did not become ready within ${this.timeouts.actionMs} ms.`, target);
     }
@@ -400,8 +412,10 @@ export class ApplicationPage {
   private async reason(failure: unknown, late: string, target: Target | undefined, match: NameMatch): Promise<string> {
     if (target === undefined) return failure instanceof errors.TimeoutError ? late : firstLine(failure);
     const code = targetCode(target, match);
-    if (failure instanceof errors.TimeoutError)
-      return (await locate(this.page, target, match).count()) === 0 ? `${code} matches no element.${await this.unnamed(target)}` : late;
+    if (failure instanceof errors.TimeoutError) {
+      if ((await locate(this.page, target, match).count()) === 0) return `${code} matches no element.${await this.unnamed(target)}`;
+      return late;
+    }
     if (firstLine(failure).includes(NOT_A_SELECT))
       return `${code} is no select element: its options are elements of the page. Click it to open its list, take a snapshot, then click the option the snapshot shows.`;
     if (firstLine(failure).includes("strict mode violation")) {

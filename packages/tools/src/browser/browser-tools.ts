@@ -8,6 +8,8 @@ import type { Target } from "./target.ts";
 
 /** Default wait for an element to be ready for an action, in milliseconds. */
 export const ACTION_TIMEOUT_MS = 5000;
+/** Default wait for an element to act on to be on the page at all, in milliseconds: an action on a target that matches nothing fails once it is over. */
+export const MISSING_TIMEOUT_MS = 1000;
 /** Default wait for a navigation to load, in milliseconds. */
 export const NAVIGATION_TIMEOUT_MS = 15_000;
 /** Longest wait for the requests of a page to end once it is opened or acted on, in milliseconds. */
@@ -23,6 +25,8 @@ export interface BrowserAccess {
   readonly screenshotsDir: string;
   /** Wait for an element to be ready for an action; `ACTION_TIMEOUT_MS` by default. */
   readonly actionTimeoutMs?: number;
+  /** Wait for an element to act on to be on the page at all, the wait for it to be ready at most; `MISSING_TIMEOUT_MS` by default. */
+  readonly missingTimeoutMs?: number;
   /** Wait for a navigation to load; `NAVIGATION_TIMEOUT_MS` by default. */
   readonly navigationTimeoutMs?: number;
   /** Wait for the requests of a page to end once it is opened or acted on; `SETTLE_TIMEOUT_MS` by default. */
@@ -70,10 +74,12 @@ export interface BrowserToolset {
  * @returns The tools, application after application, and the means to close the browser.
  */
 export function browserTools(applications: readonly Application[], access: BrowserAccess): BrowserToolset {
+  const actionMs = access.actionTimeoutMs ?? ACTION_TIMEOUT_MS;
   const session = new BrowserSession(
     access.launch ?? (() => chromium.launch()),
     {
-      actionMs: access.actionTimeoutMs ?? ACTION_TIMEOUT_MS,
+      actionMs,
+      missingMs: Math.min(access.missingTimeoutMs ?? MISSING_TIMEOUT_MS, actionMs),
       navigationMs: access.navigationTimeoutMs ?? NAVIGATION_TIMEOUT_MS,
       settleMs: access.settleTimeoutMs ?? SETTLE_TIMEOUT_MS,
     },

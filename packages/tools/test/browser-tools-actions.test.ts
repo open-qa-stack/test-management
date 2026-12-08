@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { chromium } from "playwright-core";
 import { BrowserSession } from "../src/browser/browser-session.ts";
-import { ACTION_TIMEOUT_MS, NAVIGATION_TIMEOUT_MS } from "../src/browser/browser-tools.ts";
+import { ACTION_TIMEOUT_MS, MISSING_TIMEOUT_MS, NAVIGATION_TIMEOUT_MS } from "../src/browser/browser-tools.ts";
 import { browserTools } from "../src/index.ts";
 import { ENV, site, screenshots, applications, withTools, page, reject, line } from "./browser-tools-support.ts";
 
@@ -85,12 +85,6 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
         ),
       );
       await reject(
-        tool("shop_click").execute({ target: { role: "button", name: "Locked" } }),
-        new RegExp(
-          String.raw`^page\.getByRole\("button", \{ name: "Locked", exact: true \}\) did not become ready within ${ACTION_TIMEOUT_MS} ms\.\n\nThe page is now at`,
-        ),
-      );
-      await reject(
         tool("shop_click").execute({ target: { text: "Again" } }),
         // Two buttons that nothing tells apart: the page lacks what a test needs, not the agent.
         /^page\.getByText\("Again", \{ exact: true \}\) matches 2 elements, and no locator the test charter allows tells them apart: the page gives them no label of their own, no test id, and no row or dialog that holds one alone\. This is a defect of testability of the application, not of the test\. Leave out what needs one of them, and say why, naming them: the application should give each its own label or a test id\.\n\nThe page is now at/,
@@ -114,6 +108,39 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
     });
   });
 
+  it("gives up early on a target that matches nothing, and waits for an element that is there to be ready", async () => {
+    await withTools(
+      async (tool) => {
+        await tool("shop_goto").execute({ url: "/late" });
+        const started = Date.now();
+        await reject(
+          tool("shop_click").execute({ target: { role: "button", name: "Late" } }),
+          /^page\.getByRole\("button", \{ name: "Late", exact: true \}\) matches no element\./,
+        );
+        assert.ok(Date.now() - started < ACTION_TIMEOUT_MS);
+        await tool("shop_click").execute({ target: { role: "button", name: "Start" } });
+        // Drawn within the short wait, then shown after it: both are acted on.
+        await tool("shop_click").execute({ target: { role: "button", name: "Late" } });
+        await tool("shop_click").execute({ target: { testId: "veiled" } });
+        assert.match(await page(tool), /paragraph \[ref=\w+\]: Unveiled/);
+      },
+      { missingTimeoutMs: 500, settleTimeoutMs: 0 },
+    );
+  });
+
+  it("says that an element that is there did not become ready", async () => {
+    await withTools(
+      async (tool) => {
+        await tool("shop_goto").execute({ url: "/late" });
+        await reject(
+          tool("shop_click").execute({ target: { testId: "never" } }),
+          /^page\.getByTestId\("never"\) did not become ready within 300 ms\.\n\nThe page is now at/,
+        );
+      },
+      { actionTimeoutMs: 300 },
+    );
+  });
+
   it("refuses a wait that names both an element and an address, or neither", async () => {
     await withTools(async (tool) => {
       const { parameters } = tool("shop_wait_for");
@@ -127,7 +154,12 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
   });
 
   it("reports what an action threw when it is not an error, and a page it cannot read", async () => {
-    const session = new BrowserSession(() => chromium.launch(), { actionMs: ACTION_TIMEOUT_MS, navigationMs: NAVIGATION_TIMEOUT_MS, settleMs: 0 });
+    const session = new BrowserSession(() => chromium.launch(), {
+      actionMs: ACTION_TIMEOUT_MS,
+      missingMs: MISSING_TIMEOUT_MS,
+      navigationMs: NAVIGATION_TIMEOUT_MS,
+      settleMs: 0,
+    });
     try {
       const shop = await session.page({ applicationId: "shop", uiUrl: site.origin, origins: new Set([site.origin]) });
       await reject(
