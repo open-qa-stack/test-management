@@ -144,6 +144,36 @@ test("Create a customer", { tag: ["@level-functional","@domain-customers","@feat
     // A body no later step reads stays in its step.
     assert.ok(leaving.includes('  await test.step("1. Create the customer", async () => {'), leaving);
   });
+
+  it("writes once an assertion two expects of a step give, which the gate asks for once", async () => {
+    const twice = { ...CREATING, steps: [CREATE, step(READ.action, READ.code, [...READ.expects, answered("It is found", 200)]), REMOVE] };
+    const content = skeleton(twice, false);
+    assert.ok(
+      content.includes(
+        [
+          "      // Expect 2.1: It reads active.",
+          "      expect(response2.status()).toBe(200);",
+          '      expect(body2.customer.name).toBe("Oqas Ada");',
+          "      // Expect 2.2: It is found.",
+          "    });",
+        ].join("\n"),
+      ),
+      content,
+    );
+    const kept = await moduleSyntax(content);
+    assert.ok(kept.ok);
+    assert.deepEqual(apiTestErrors(kept.outline, content, twice), []);
+    const dropped = await moduleSyntax(content.replace("      expect(response2.status()).toBe(200);\n", ""));
+    assert.ok(dropped.ok);
+    assert.deepEqual(
+      apiTestErrors(dropped.outline, content, twice).map((refusal) => refusal.remedy),
+      Array.from({ length: 2 }, () =>
+        ["Step 2 must hold all of these, after its calls:", "expect(response2.status()).toBe(200);", 'expect(body2.customer.name).toBe("Oqas Ada");'].join(
+          "\n",
+        ),
+      ),
+    );
+  });
 });
 
 describe("the sheet of a scenario of an API", () => {

@@ -2,7 +2,7 @@ import { effectWords, scenarioTags } from "./scenario-tags.ts";
 import { applicationVariable, tabVariable, type ApiKey, type Block, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
 import { apiContextLine, apiContextVariable, onApiContext } from "./api-context.ts";
 import { apiSkeleton, laterBodies } from "./api-skeleton.ts";
-import { assertionsOf, writtenValues } from "./assertion-line.ts";
+import { assertionsOf, unrepeated, writtenValues } from "./assertion-line.ts";
 import { blockSheet } from "./block-sheet.ts";
 import { JOURNEY_LEVELS } from "./journey-levels.ts";
 import type { DesignCursor } from "./design-cursor.ts";
@@ -15,7 +15,8 @@ import { fixturesFor, PLAYWRIGHT_ALONE, type FixturesFile, type TestFixtures } f
 /**
  * The skeleton of the test of a scenario: one test, one `test.step` per step of the plan, titled by its
  * number then its action, with the lines of code the plan gives for it, then, for each expect, an assertion
- * of each text it names: that the page shows it, or no longer does.
+ * of each text it names: that the page shows it, or no longer does. An assertion an earlier expect of the step
+ * already gave is written once.
  *
  * @remarks
  * It parses and keeps the charter as it is. A step the plan gives no code for, such as one of an application
@@ -54,17 +55,14 @@ export function skeleton(
     // Arriving on another application, the step first polls until what was done on the one before reached it.
     const relay = relayAt(scenario, at);
     const relayed = relay === undefined ? [] : relayLines(relay, /\.goto\(/.test(doing.at(-1)!)).map(here);
-    const expects = step.expects.flatMap((expect, k) => [
-      `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
-      ...assertionsOf(expect, written).map(here),
-    ]);
+    const asserted = unrepeated(step.expects.map((expect) => assertionsOf(expect, written)));
+    const expects = step.expects.flatMap((expect, k) => [`// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`, ...asserted[k]!.map(here)]);
     // A visual step ends with the comparison of the whole page with its reference, its image then its accessibility tree. What
-    // changes from one run to the next is for the agent that writes the test to find and mask.
+    // changes from one run to the next is for the agent that writes the test to find and mask, as its sheet tells it.
     const compared =
       step.screenshot === undefined
         ? []
         : [
-            "// When the screen differs from one run to the next, add mask: [a locator of the zone that changes], as precise as can be; never raise the tolerance.",
             here(`await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: ${step.screenshot.tolerance} });`),
             here(`await expect(page.locator("body")).toMatchAriaSnapshot();`),
           ];
@@ -165,8 +163,19 @@ function madeUpLine(scenario: PlannedScenario): string[] {
 }
 
 /**
+ * What a scenario that compares a screen is told of its comparison: where the skeleton holds it, and how the test masks
+ * what changes from one run to the next. It is told beside the test, whose code holds no instruction.
+ */
+function comparedLine(scenario: PlannedScenario): string[] {
+  if (scenario.steps.every((step) => step.screenshot === undefined)) return [];
+  return [
+    "Compared: a step that ends with toHaveScreenshot compares the whole screen with its reference, and the comparison stays at the end of that step. When the screen differs from one run to the next, add mask: [a locator of the zone that changes] to its options, as precise as can be; never raise the tolerance.",
+  ];
+}
+
+/**
  * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
- * and the business rule, and why it leaves its data when it does —, its data, the elements of the
+ * and the business rule, and why it leaves its data when it does —, its data, how it masks what changes on a screen it compares, the elements of the
  * sources it cites, its file, the blocks it may import and the skeleton of its test, then the line that names the next call. A scenario that repairs a
  * test the repository has is given no skeleton: its test is that one, which the request gives.
  *
@@ -198,6 +207,7 @@ export function scenarioSheet(
     ...(scenario.leaves === undefined ? [] : [`Leaves its data: ${oneLine(scenario.leaves)}.`]),
     `Data: ${data}.`,
     ...madeUpLine(scenario),
+    ...comparedLine(scenario),
     `Cited: ${cited.join("; ")}.`,
     `File: ${cursor.path}`,
     ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks, JOURNEY_LEVELS.has(scenario.level)),

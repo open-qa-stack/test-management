@@ -951,6 +951,10 @@ describe("a scenario the agent that writes it gives up", () => {
   });
 });
 
+/** What a warning of a reviewer ends with: what the agent may change for a finding, what it never does, and the way out. */
+const REPAIRED =
+  "A finding is repaired in three ways only: add an assertion on what the application answered in this run, wrap the steps that restore the data in try and finally, or replace an identifier written in the test by the value an earlier call of the same test returned. Never move the comparison of a screen, rename a step, an attachment or a variable, or delete a line of the skeleton. Where a finding is right and repaired so, change the test and run it again with run_test. Otherwise call propose_test again with the test unchanged: it is kept, with these findings, for a person to decide.";
+
 describe("a test that passed, read against its scenario by the coherence reviewer", () => {
   const planned = scenario("ledger", []);
   const passing: TestRunner = { run: async (test) => ({ startedAt: STARTED, tests: [{ id: test.path, verdict: "passed", reason: "Every attempt passed." }] }) };
@@ -989,7 +993,7 @@ describe("a test that passed, read against its scenario by the coherence reviewe
       [
         "Warning (TEST-COHERENCE): another agent read the test of scenario open-ledger against its sheet, and says it does not do or verify all of it:",
         "- step 1: No assertion verifies that the ledger opens.",
-        "Check each against the sheet. Where it is right, fix the test and run it again with run_test. If the test is right as it is, call propose_test again: it is kept, with these findings, for a person to decide.",
+        `Check each against the sheet. ${REPAIRED}`,
       ].join("\n"),
     );
     assert.equal(proposals.accepted.length, 0);
@@ -1054,7 +1058,7 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
         "Warning (TEST-QUALITY): another agent read the code of the test of scenario open-ledger, and found:",
         "- line 7 (PW-KEEP-01): A try and catch hides the failure: remove it.",
         "- line 2: The import of expect is not used: remove it.",
-        "Where it is right, fix the test and run it again with run_test. If the test is right as it is, call propose_test again: it is kept, with these findings, for a person to decide.",
+        REPAIRED,
       ].join("\n"),
     );
     assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
@@ -1088,7 +1092,7 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
         "- step 1: No assertion verifies that the ledger opens.",
         "Warning (TEST-QUALITY): another agent read the code of the test of scenario open-ledger, and found:",
         "- line 2: The import of expect is not used: remove it.",
-        "Check each against the sheet. Where it is right, fix the test and run it again with run_test. If the test is right as it is, call propose_test again: it is kept, with these findings, for a person to decide.",
+        `Check each against the sheet. ${REPAIRED}`,
       ].join("\n"),
     );
   });

@@ -1,6 +1,7 @@
 import type { PlannedScenario } from "@open-qa-stack/domain";
 import type { SpecOutline } from "@open-qa-stack/tools";
 import { apiAssertions, lastCall } from "./api-skeleton.ts";
+import { unrepeated } from "./assertion-line.ts";
 import { MADE_UP } from "./plan-proposal.ts";
 import type { Refusal } from "./refusal.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";
@@ -76,7 +77,10 @@ export function apiTestErrors(outline: SpecOutline, content: string, scenario: P
     const asserted = outline.assertions
       .filter((assertion) => range.start <= assertion.start && assertion.start < range.end)
       .map((assertion) => bare(assertion.code));
-    const remedy = [`Step ${number} must hold all of these, after its calls:`, ...step.expects.flatMap((expect) => apiAssertions(expect, call))].join("\n");
+    const remedy = [
+      `Step ${number} must hold all of these, after its calls:`,
+      ...unrepeated(step.expects.map((expect) => apiAssertions(expect, call))).flat(),
+    ].join("\n");
     return step.expects.flatMap((expect, k) =>
       apiAssertions(expect, call)
         .filter((line) => !asserted.some((code) => assertionPattern(line, unique).test(code)))

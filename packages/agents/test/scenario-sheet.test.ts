@@ -198,7 +198,7 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
     assert.deepEqual(await new CharterCheck({ repository, rules: charter.rules }).check({ path: "apps/shop/put-back.spec.ts", content }), []);
   });
 
-  it("ends a visual step with the comparison of the whole page with its references, its image then its tree, and says how the agent masks what changes", () => {
+  it("ends a visual step with the comparison of the whole page with its references, its image then its tree, and holds no instruction for the agent", () => {
     const visual = {
       ...SEARCH,
       kind: "visual" as const,
@@ -215,7 +215,6 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
       skeleton(visual, false).includes(
         [
           '    await page.goto("/orders");',
-          "    // When the screen differs from one run to the next, add mask: [a locator of the zone that changes], as precise as can be; never raise the tolerance.",
           '    await expect(page).toHaveScreenshot({ fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });',
           '    await expect(page.locator("body")).toMatchAriaSnapshot();',
           "  });",
@@ -223,6 +222,20 @@ test("Search an order by \\"customer\\" name", { tag: ["@level-functional","@dom
       ),
       skeleton(visual, false),
     );
+    assert.doesNotMatch(skeleton(visual, false), /mask/);
+  });
+
+  it("writes once an assertion two expects of a step give, under the first of them", () => {
+    const [open, search] = SEARCH.steps as [PlannedScenario["steps"][number], PlannedScenario["steps"][number]];
+    const twice = { ...SEARCH, steps: [open, { ...search, expects: [search.expects[0]!, { ...search.expects[1]!, shows: ["ORD-1042", "1 order"] }] }] };
+    assert.deepEqual(skeleton(twice, false).split("\n").slice(8, 14), [
+      "    // Expect 2.1: The table lists the order of Mira Veldane only.",
+      '    await expect(page.getByText("ORD-1042").filter({ visible: true })).not.toHaveCount(0);',
+      '    await expect(page.getByText("Mira Veldane").filter({ visible: true })).not.toHaveCount(0);',
+      '    await expect(page.getByText("ORD-1057")).toBeHidden();',
+      "    // Expect 2.2: The count says one.",
+      '    await expect(page.getByText("1 order").filter({ visible: true })).not.toHaveCount(0);',
+    ]);
   });
 
   it("asserts a text several elements share the locator of by their number: one at least, or none left", () => {
@@ -490,6 +503,18 @@ describe("the sheet of a scenario", () => {
     );
     assert.ok(!sheetOf({ ...SEARCH, data }).some((line) => line.startsWith("Made up:")));
     assert.ok(!sheetOf({ ...SEARCH, effect: "write" }).some((line) => line.startsWith("Made up:")));
+  });
+
+  it("tells a scenario that compares a screen, beside its skeleton, where the comparison stays and how to mask what changes, and no other", () => {
+    const sheetOf = (scenario: PlannedScenario) => scenarioSheet(new DesignCursor({ scenarios: [scenario] }, () => "x.spec.ts"), false).split("\n");
+    const [open, search] = SEARCH.steps as [PlannedScenario["steps"][number], PlannedScenario["steps"][number]];
+    const told = sheetOf({ ...SEARCH, kind: "visual", steps: [open, { ...search, screenshot: { tolerance: 0.01 } }] });
+    assert.equal(
+      told[3],
+      "Compared: a step that ends with toHaveScreenshot compares the whole screen with its reference, and the comparison stays at the end of that step. When the screen differs from one run to the next, add mask: [a locator of the zone that changes] to its options, as precise as can be; never raise the tolerance.",
+    );
+    assert.equal(told.filter((line) => line.includes("mask")).length, 1);
+    assert.ok(!sheetOf(SEARCH).some((line) => line.startsWith("Compared:")));
   });
 });
 

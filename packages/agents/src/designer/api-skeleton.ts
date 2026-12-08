@@ -1,5 +1,6 @@
 import type { PlannedExpect, PlannedScenario, PlannedStep } from "@open-qa-stack/domain";
 import { answerExpression } from "@open-qa-stack/tools";
+import { unrepeated } from "./assertion-line.ts";
 import { oneLine } from "./one-line.ts";
 import { scenarioTags } from "./scenario-tags.ts";
 import { PLAYWRIGHT_ALONE, type TestFixtures } from "./test-fixtures.ts";
@@ -72,7 +73,7 @@ export function exchangeLine(code: string, call: number, number: number): string
 /**
  * The skeleton of the test of a scenario of an API: one test given the `request` fixture alone, one `test.step` per step
  * of the plan with the code of its calls, what its last call exchanged attached to the report, then, for each expect, the
- * assertion of its status and of each of its values.
+ * assertion of its status and of each of its values, one an earlier expect of the step already gave written once.
  *
  * @remarks
  * A step returns the bodies a later step reads, such as the identifier of the record it created. The steps from the one
@@ -91,10 +92,8 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
     const doing = codes[at]!.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the tool that calls the API returned.`] : codes[at]!;
     // What the step exchanged is attached before its assertions: a step that fails still tells what the API answered.
     const attached = call === undefined ? [] : [exchangeLine(codes[at]!.join("\n"), call, number)];
-    const expects = step.expects.flatMap((expect, k) => [
-      `// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`,
-      ...(call === undefined ? [] : apiAssertions(expect, call)),
-    ]);
+    const asserted = unrepeated(step.expects.map((expect) => (call === undefined ? [] : apiAssertions(expect, call))));
+    const expects = step.expects.flatMap((expect, k) => [`// Expect ${number}.${k + 1}: ${oneLine(expect.result)}.`, ...asserted[k]!]);
     // A body a later step reads leaves the step it was answered in.
     const kept = laterBodies(codes, at);
     const returned = kept.length === 0 ? [] : [`return { ${kept.join(", ")} };`];

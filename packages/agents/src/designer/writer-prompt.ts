@@ -1,7 +1,7 @@
 import type { Account, Application, TestArchitecture } from "@open-qa-stack/domain";
 import { PLAYWRIGHT_READ_TOOL } from "@open-qa-stack/tools";
 import { promptOf, type PromptTemplate, type PromptValues } from "../common/prompt-template.ts";
-import { PROPOSE_TOOL, RUN_TOOL } from "./test-proposals.ts";
+import { PROPOSE_TOOL, REVIEW_REPAIRS, RUN_TOOL } from "./test-proposals.ts";
 
 /** What the agent that writes a test copies from its sheet, by how the tests of the repository are built. */
 const COPIED: Readonly<Record<TestArchitecture, string>> = {
@@ -27,7 +27,7 @@ const ASSERTING = {
 } as const;
 
 /**
- * The prompt of the agent that writes a test: how it works with the harness, its method, what it always does and what
+ * The prompt of the agent that writes a test: how it works with the harness, what it may change for a finding of a reviewer, its method, what it always does and what
  * it never does, with what it copies from its sheet and the tools it names. The charter follows it.
  */
 export const WRITER_PROMPT = {
@@ -36,6 +36,7 @@ export const WRITER_PROMPT = {
 How this works
 - The harness checks the test against the plan and the charter, then runs it. A result that starts with "Refused" says what is wrong: fix that, and only that, then call the same tool again.
 - The results of {{run_tool}} and {{propose_tool}} end with a line "Next:" that names the next call. Make that call.
+- A result that starts with "Warning" and tells what another agent found in the test is no refusal. ${REVIEW_REPAIRS} Otherwise call {{propose_tool}} again with the test unchanged.
 - If no test can do what the scenario asks, do not force one: call {{propose_tool}} with unfeasible and your reason.
 - {{playwright_read_tool}} gives what the reference of Playwright says of a method, at the version installed: read it rather than guess.
 - The plan is fixed: do not explore again. When the sheet is not enough, take one snapshot at that step, or read a source the sheet cites; never guess. The harness records each such look.

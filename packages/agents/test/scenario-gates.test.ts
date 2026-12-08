@@ -224,6 +224,21 @@ describe("the gates of a test against its scenario", () => {
     ]);
   });
 
+  it("hold two expects of a step that name the same text to one assertion, which a refusal gives once", async () => {
+    const [first, step] = SEARCH.steps as [PlannedScenario["steps"][number], PlannedScenario["steps"][number]];
+    const again = { ...step.expects[0]!, result: "The order is still listed", shows: ["ORD-1042"], absent: [] };
+    const twice = { ...SEARCH, steps: [first, { ...step, expects: [step.expects[0]!, again] }] };
+    assert.deepEqual(await refusals(spec(FILLED), HELP, twice), []);
+    const dropped = await refusals(spec([FILLED[0]!, FILLED[2]!]), HELP, twice);
+    assert.deepEqual(
+      dropped.map((refusal) => [refusal.code, /expect 2\.\d/.exec(refusal.message)![0], refusal.remedy]),
+      [
+        ["TEST-VALUE", "expect 2.1", STEP_TWO],
+        ["TEST-VALUE", "expect 2.2", STEP_TWO],
+      ],
+    );
+  });
+
   it("give what they would accept: the skeleton for the form of the test, an assertion of each text in its step", async () => {
     const flat = `import { test } from "@playwright/test";\n\ntest("one", async () => {});\ntest("two", async () => {});\n`;
     assert.deepEqual(

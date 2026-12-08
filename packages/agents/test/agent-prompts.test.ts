@@ -25,7 +25,7 @@ describe("the prompts of the agents", () => {
 });
 
 describe("the prompt of the writer", () => {
-  it("says how the harness works, a method whose every step says when it is done, three things to always do and three never to do, and stays out of the reviewer's", () => {
+  it("says how the harness works, what a finding of a reviewer lets it change, a method whose every step says when it is done, three things to always do and three never to do, and stays out of the reviewer's", () => {
     const instructions = writerInstructions("page-objects");
     assert.deepEqual(
       instructions.split("\n\n").map((section) => section.split("\n")[0]),
@@ -38,13 +38,17 @@ describe("the prompt of the writer", () => {
       ],
     );
     const lines = (heading: string) => instructions.split(`\n\n${heading}\n`)[1]!.split("\n\n")[0]!.split("\n");
-    assert.equal(lines("How this works").length, 5);
+    assert.equal(lines("How this works").length, 6);
     for (const heading of ["Always", "Never"]) assert.equal(lines(heading).length, 3);
     assert.deepEqual(
       lines("Method. Each step says when it is done.").map((step) => /^\d\. .* Done when [^.]+[.:]/.test(step)),
       [true, true, true, true],
     );
     assert.match(instructions, /^- Never change an expected text, remove, reverse or weaken an assertion, or skip a test, to make it pass\./m);
+    assert.match(
+      instructions,
+      /^- A result that starts with "Warning" and tells what another agent found in the test is no refusal\. A finding is repaired in three ways only: add an assertion [^\n]*, wrap the steps that restore the data in try and finally, or replace an identifier [^\n]*\. Never move the comparison of a screen, rename a step, an attachment or a variable, or delete a line of the skeleton\. Otherwise call propose_test again with the test unchanged\.$/m,
+    );
     assert.match(instructions, /^- The plan is fixed: do not explore again\./m);
     assert.match(instructions, /The results of run_test and propose_test end with a line "Next:"/);
     assert.match(instructions, /^- playwright_read gives what the reference of Playwright says of a method/m);
@@ -63,7 +67,7 @@ describe("the prompt of the writer", () => {
     const charter = resolveCharter({ disable: [], add: [] });
     assert.ok(charter.ok);
     const whole = `${writerInstructions("page-objects")}\n\n${writerCharter(charter.rules, DEFAULT_REPOSITORY)}`;
-    assert.ok(whole.length <= 4300, String(whole.length));
+    assert.ok(whole.length <= 4900, String(whole.length));
   });
 });
 
@@ -74,8 +78,14 @@ describe("the prompt of the reviewer of the code of a test", () => {
       "A rule of the charter below that the test breaks: cite its identifier.",
       "What is fixed, and is no finding",
       "not.toHaveCount(0)",
-      "into response and body numbered after the call",
-      "under the number of their step",
+      "at the end of the step of the plan that asks for it and never in a step of its own",
+      "toMatchAriaSnapshot() without an argument: the runner writes that reference itself",
+      'the comments that start with "// Expect", numbered by step then by expect',
+      "one test.step per step of the plan, with its title",
+      "into response and body numbered after the call, such as response3 and body3",
+      'under the number of their step alone, such as testInfo.attach("2", …)',
+      'a test.step titled "Relay from … to …" inside a step',
+      "you never report one",
       "context.newPage()",
       "process.env.OQAS_BASE_URL_",
       "none breaks a rule of the charter",

@@ -1,6 +1,6 @@
 import { relayTitle, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
 import type { SpecAssertion, SpecOutline } from "@open-qa-stack/tools";
-import { assertionsOf, writtenValues } from "./assertion-line.ts";
+import { assertionsOf, unrepeated, writtenValues } from "./assertion-line.ts";
 import { checkable, observed } from "./observed.ts";
 import { relayAt, relayLines } from "./relay.ts";
 import { onTab } from "./tab-variable.ts";
@@ -101,7 +101,7 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
     // The whole step, for a model that would keep only the lines it is given.
     const remedy = [
       `Step ${number} must hold all of these, with its actions:`,
-      ...step.expects.flatMap((expect) => assertionsOf(expect, writtenValues(scenario))),
+      ...unrepeated(step.expects.map((expect) => assertionsOf(expect, writtenValues(scenario)))).flat(),
     ].join("\n");
     step.expects.forEach((expect, k) => {
       const texts = [...expect.shows.map((text) => ({ text, negative: false })), ...expect.absent.map((text) => ({ text, negative: true }))].filter(
