@@ -1,7 +1,7 @@
 import { effectWords, scenarioTags } from "./scenario-tags.ts";
 import { applicationVariable, tabVariable, type ApiKey, type Block, type PlannedScenario, type PlannedStep } from "@open-qa-stack/domain";
 import { apiContextLine, apiContextVariable, onApiContext } from "./api-context.ts";
-import { apiSkeleton, laterBodies } from "./api-skeleton.ts";
+import { apiSkeleton, laterBodies, TO_COMPLETE } from "./api-skeleton.ts";
 import { assertionsOf, unrepeated, writtenValues } from "./assertion-line.ts";
 import { blockSheet } from "./block-sheet.ts";
 import { JOURNEY_LEVELS } from "./journey-levels.ts";
@@ -51,7 +51,7 @@ export function skeleton(
     const number = at + 1;
     // The expects of a step done on another application are asserted on the tab of that application.
     const here = (line: string) => (step.application === undefined ? line : onTab(line, step.application));
-    const doing = step.code.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the browser tools returned.`] : codes[at]!;
+    const doing = step.code.length === 0 ? [`${TO_COMPLETE}${oneLine(step.action)}. Copy the code lines the browser tools returned.`] : codes[at]!;
     // Arriving on another application, the step first polls until what was done on the one before reached it.
     const relay = relayAt(scenario, at);
     const relayed = relay === undefined ? [] : relayLines(relay, /\.goto\(/.test(doing.at(-1)!)).map(here);
@@ -151,12 +151,23 @@ function codeOf(step: PlannedStep): string[] {
 }
 
 /**
+ * The values a scenario that writes invents, as JSON: each of its runs enters them again, so its test may have to make
+ * one unique to the run. A scenario that only reads invents none.
+ *
+ * @param scenario - The scenario.
+ * @returns The values, in the order of its data.
+ */
+export function inventedValues(scenario: PlannedScenario): string[] {
+  return scenario.effect !== "write" ? [] : scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => JSON.stringify(entry.value));
+}
+
+/**
  * What a scenario that writes is told of the values it invents: the plan entered them once already when it explored,
  * and each run enters them again, so an application that keeps one unique refuses the very first run.
  */
 function madeUpLine(scenario: PlannedScenario): string[] {
-  const invented = scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => JSON.stringify(entry.value));
-  if (scenario.effect !== "write" || invented.length === 0) return [];
+  const invented = inventedValues(scenario);
+  if (invented.length === 0) return [];
   return [
     `Made up: ${invented.join(", ")}. The plan entered them already when it explored, and each run enters them again: one the application keeps unique, such as an email or a name, is refused as taken. Make such a value unique to the run, such as with a suffix of Date.now(), and use that same value wherever the test enters or expects it.`,
   ];
@@ -176,7 +187,8 @@ function comparedLine(scenario: PlannedScenario): string[] {
 /**
  * The sheet of the scenario open: what it is and what it is meant to verify — for a scenario of an API, the operation
  * and the business rule, and why it leaves its data when it does —, its data, how it masks what changes on a screen it compares, the elements of the
- * sources it cites, its file, the blocks it may import and the skeleton of its test, then the line that names the next call. A scenario that repairs a
+ * sources it cites, its file, the blocks it may import and the skeleton of its test, then the line that names the next call — or, when the harness
+ * already ran that skeleton, what its run gave, which ends with that line. A scenario that repairs a
  * test the repository has is given no skeleton: its test is that one, which the request gives.
  *
  * @param cursor - Where the design stands, with a scenario open.
@@ -184,6 +196,7 @@ function comparedLine(scenario: PlannedScenario): string[] {
  * @param fixtures - The file of the fixtures the tests of the repository share, if any.
  * @param keys - The key the API of each application asks of every call, by the identifier of the application; none by default.
  * @param blocks - The blocks of the test repository, which the test may import; none by default.
+ * @param ran - What the harness tells of the run it made of the skeleton, ending with the next call, when it made one.
  * @returns The text the agent is told.
  */
 export function scenarioSheet(
@@ -192,6 +205,7 @@ export function scenarioSheet(
   fixtures?: FixturesFile,
   keys: Readonly<Record<string, ApiKey>> = {},
   blocks: readonly Block[] = [],
+  ran?: string,
 ): string {
   const scenario = cursor.scenario!;
   const data = scenario.data.length === 0 ? "none" : scenario.data.map((entry) => `${JSON.stringify(entry.value)} (${entry.from})`).join("; ");
@@ -212,6 +226,6 @@ export function scenarioSheet(
     `File: ${cursor.path}`,
     ...blockSheet(cursor.path!, [scenario.application, ...(scenario.applications ?? [])], blocks, JOURNEY_LEVELS.has(scenario.level)),
     ...(cursor.repairing ? [] : ["", skeleton(scenario, screenshots, fixturesFor(cursor.path!, fixtures), keys)]),
-    cursor.next(),
+    ran ?? cursor.next(),
   ].join("\n");
 }

@@ -580,6 +580,85 @@ describe("the session of a scenario", () => {
   };
   const written = acted(skeleton(first, false));
 
+  // The plan gives the code of the step: nothing of the skeleton is left to the agent.
+  const whole: PlannedScenario = { ...first, steps: [{ ...first.steps[0]!, code: ['await page.goto("/ledger");'] }] };
+
+  it("starts from the run the harness made of its skeleton, which the agent closes its scenario with, and from the next call alone for a skeleton the harness does not submit", async () => {
+    const ran: string[] = [];
+    const runner: TestRunner = { run: async (test) => (ran.push(test.content), passing.run(test)) };
+    const journal = new Journal();
+    const proposals = new TestProposals(rules(runner), journal, { scenarios: [whole] });
+    proposals.begin(BLIND);
+    await proposals.runSkeleton();
+    assert.deepEqual(ran, [withTags(skeleton(whole, false), whole, ID)]);
+    assert.ok(
+      proposals.sheet!.endsWith(
+        [
+          "});",
+          "",
+          "The harness already called run_test with this skeleton, unchanged, before you were called: that call counts as yours. Call run_test again, with the whole file, only once you changed the file; propose_test closes the scenario with the file that ran last. What run_test answered:",
+          "Run of the file: passed.",
+          "- apps/ledger/tests/ledger/listing/open-ledger.spec.ts: passed.",
+          "Next: call propose_test.",
+        ].join("\n"),
+      ),
+      proposals.sheet,
+    );
+    assert.deepEqual(
+      journal.entries().map((entry) => entry.message),
+      [
+        "The scenario open-ledger was opened; its test is apps/ledger/tests/ledger/listing/open-ledger.spec.ts.",
+        "The harness submitted the skeleton of the test of open-ledger to run_test, unchanged, before its agent was called.",
+        "The test apps/ledger/tests/ledger/listing/open-ledger.spec.ts was run: passed.",
+      ],
+    );
+    // The agent sends nothing again: the scenario is closed with the text that ran.
+    assert.equal(await proposals.tool().execute({}), "Scenario open-ledger closed: passed.\nNext: answer with one sentence. Call no more tools.");
+    assert.deepEqual([proposals.accepted[0]!.content, proposals.accepted[0]!.runs], [ran[0], [{ verdict: "passed" }]]);
+    // A skeleton that leaves a step to the agent, one of a journey, which calls no block yet, one that writes a value its scenario invents,
+    // which the agent may have to make unique to the run, and the test a scenario repairs are not submitted.
+    const repaired = { path: "apps/ledger/tests/ledger/listing/open-ledger.spec.ts", content: skeleton(whole, false) };
+    for (const [planned, more] of [
+      [first, {}],
+      [{ ...whole, level: "cross-application" }, { journeysDir: "journeys" }],
+      [{ ...whole, effect: "write", data: [{ value: "ada@example.org", from: "made-up" }] }, {}],
+      [whole, { repairs: new Map([[whole.id, repaired]]) }],
+    ] as const) {
+      const quiet = new Journal();
+      const unsubmitted = new TestProposals({ ...rules(runner), ...more }, quiet, { scenarios: [planned] });
+      unsubmitted.begin(BLIND);
+      await unsubmitted.runSkeleton();
+      assert.match(unsubmitted.sheet!, /\nNext: [^\n]*$/);
+      assert.doesNotMatch(unsubmitted.sheet!, /The harness already called/);
+      assert.equal(quiet.entries().length, 1);
+    }
+    assert.equal(ran.length, 1);
+  });
+
+  it("starts from the next call alone when the call the harness made with its skeleton threw, which the journal says", async () => {
+    const stopped: TestRunner = {
+      run: async () => {
+        throw new Error("The runner stopped.");
+      },
+    };
+    const journal = new Journal();
+    const proposals = new TestProposals(rules(stopped), journal, { scenarios: [whole] });
+    proposals.begin(BLIND);
+    await proposals.runSkeleton();
+    assert.match(proposals.sheet!, /\nNext: check the skeleton of open-ledger against its steps[^\n]*$/);
+    assert.doesNotMatch(proposals.sheet!, /The harness already called/);
+    assert.deepEqual(
+      journal
+        .entries()
+        .slice(1)
+        .map((entry) => `${entry.level}: ${entry.message}`),
+      [
+        "info: The harness submitted the skeleton of the test of open-ledger to run_test, unchanged, before its agent was called.",
+        "error: The call the harness made with the skeleton of the test of open-ledger failed, and its agent submits it: The runner stopped.",
+      ],
+    );
+  });
+
   it("is the only one that may run and close its scenario: before it begins, and once the scenario is closed, every call is refused", async () => {
     const journal = new Journal();
     const proposals = new TestProposals(rules(passing), journal, { scenarios: [first, second] });

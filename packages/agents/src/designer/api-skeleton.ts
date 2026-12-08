@@ -56,6 +56,12 @@ export function apiAssertions(expect: PlannedExpect, call: number): string[] {
   ];
 }
 
+/**
+ * How the line of a skeleton starts that leaves a step to the agent that writes the test: the plan gave no code for it. A
+ * skeleton that holds one does nothing at that step until it is completed.
+ */
+export const TO_COMPLETE = "// Do: ";
+
 /** The type of what a step of a test of an API attaches to the report, under its number: what it exchanged with the API, as JSON. */
 const EXCHANGE_TYPE = "application/json";
 
@@ -93,7 +99,7 @@ export function apiSkeleton(scenario: PlannedScenario, fixtures: TestFixtures = 
   const steps = scenario.steps.map((step, at) => {
     const number = at + 1;
     const call = lastCall(step);
-    const doing = codes[at]!.length === 0 ? [`// Do: ${oneLine(step.action)}. Copy the code lines the tool that calls the API returned.`] : codes[at]!;
+    const doing = codes[at]!.length === 0 ? [`${TO_COMPLETE}${oneLine(step.action)}. Copy the code lines the tool that calls the API returned.`] : codes[at]!;
     // What the step exchanged is attached before its assertions: a step that fails still tells what the API answered.
     const attached = call === undefined ? [] : [exchangeLine(codes[at]!.join("\n"), call, number)];
     const asserted = unrepeated(step.expects.map((expect) => (call === undefined ? [] : apiAssertions(expect, call))));

@@ -37,6 +37,7 @@ import {
   stateOf,
   planOf,
   customersRepository,
+  skeletonOf,
 } from "./designer-support.ts";
 
 describe("brief, criterion 1 — from the brief, the knowledge tools lead to the customers and the section of the guide, which is read", () => {
@@ -118,8 +119,11 @@ describe("a plan of as many scenarios as its brief needs", () => {
   });
 
   it("fails, saying how many are expected, when one of them has none that counts", async () => {
-    // The agent that writes the only scenario gives up: its test is kept unfinished, and counts for none.
-    const { outcome } = await design(replies([[OPEN], [planOf("list-orders")], DONE, DONE, DONE, DONE, DONE]), { plan: false });
+    // The test of the only scenario cannot run, and the agent that writes it gives up: it is kept unfinished, and counts for none.
+    const { outcome } = await design(replies([[OPEN], [planOf("list-orders")], DONE, DONE, DONE, DONE, DONE]), {
+      plan: false,
+      runner: new FakeTestRunner("offline"),
+    });
     assert.equal(outcome.ok, false);
     assert.match(messages(outcome), /The design failed: 0 tests were obtained, 1 is expected, one per scenario of the plan\./);
   });
@@ -536,7 +540,6 @@ describe("the element of an expected text", () => {
       arguments: { scenarios: [paired, scenario("place-order"), scenario("follow-order")], ...(accepts === undefined ? {} : { accepts }) },
     });
     const pairs = { id: "pairs", name: "shop_goto", arguments: { url: "/pairs" } };
-    const sheetOf = (text: string) => text.slice(text.indexOf("import "), text.lastIndexOf("\nNext:"));
     const { server, outcome } = await design(replies([[OPEN], [pairs], [plan("asked")], [plan("answered", [2])], DONE]), { plan: false });
     const due = 'page.getByRole("region", { name: "Late orders" }).getByRole("heading", { name: "Due", exact: true })';
     assert.equal(
@@ -548,7 +551,7 @@ describe("the element of an expected text", () => {
         "Next: call propose_plan again with the plan, what you correct in it, and accepts. What you leave unanswered is asserted on any of its elements, and is not asked again.",
       ].join("\n"),
     );
-    const sheet = sheetOf(asked(server, 1));
+    const sheet = skeletonOf(asked(server, 1));
     assert.ok(
       sheet.includes(
         [
@@ -565,8 +568,7 @@ describe("the element of an expected text", () => {
       /The agent left warning 1 unanswered: "Open" is asserted on any of the 2 elements page\.getByRole\("heading", \{ name: "Open", exact: true \}\)\.\nThe agent accepted proposal 2: "Due" is asserted on /,
     );
     // The skeleton runs as it is: an assertion by the number of the elements keeps the text of the plan.
-    const ran = await design(replies([[OPEN], [pairs], [plan("asked")], [plan("answered", [2])], DONE, [run(sheet, "whole")]]), { plan: false });
-    assert.match(told(ran.server, "whole"), /^Run of the file: passed\./);
+    assert.match(asked(server, 1), / What run_test answered:\nRun of the file: passed\./);
   });
 });
 

@@ -32,6 +32,8 @@ import {
   stateOf,
   specsOf,
   StepRunner,
+  SKELETON_REFUSED,
+  skeletonOf,
 } from "./designer-support.ts";
 
 describe("refusals for the same reason", () => {
@@ -47,10 +49,9 @@ describe("refusals for the same reason", () => {
       DONE,
       ...valid(3).slice(6),
     ];
-    const { outcome, root, server } = await design(replies(turns));
+    const { outcome, root, server } = await design(replies(turns), { check: SKELETON_REFUSED });
     assert.match(told(server, "s2"), /^Refused \(TEST-STEPS\): .*\nRefused \(TEST-VALUE\): .*\nNothing else was refused\.$/);
-    const sheet = asked(server, 1);
-    const skeletonText = sheet.slice(sheet.indexOf("import "), sheet.lastIndexOf("\nNext:"));
+    const skeletonText = skeletonOf(asked(server, 1));
     assert.equal(told(server, "s3"), `Third refusal for the same reason. Do this:\n${skeletonText}`);
     // A run starts the count again.
     assert.match(told(server, "s5"), /^Refused \(TEST-STEPS\): /);
@@ -120,7 +121,8 @@ describe("refusals for the same reason", () => {
     const kept = stateOf(stopped.outcome).tests[0]!;
     assert.deepEqual(
       [kept.verdict, kept.closedBy, kept.quarantine?.evidence, kept.runs.length, runner.runs.length],
-      ["failed", "TEST-STOP", "closed by the harness after 5 refusals for TEST-STOP", 3, 3],
+      // The skeleton of each scenario ran once, before the three runs of the first that failed.
+      ["failed", "TEST-STOP", "closed by the harness after 5 refusals for TEST-STOP", 4, 6],
     );
     const blamed = ["1", "2", "3", "4", "5"].map((marker) => [close(`b${marker}`, { cause: "application", evidence: "The search does nothing." })]);
     const located = await design(replies([[run(`${failing("1")}// LOCATOR\n`, "f1")], ...blamed]), { runner: new StepRunner() });
@@ -142,12 +144,12 @@ describe("what a run tells the agent", () => {
     const long: TestRunner = {
       run: async (test) => ({ startedAt: "2026-11-13T10:00:00.000Z", tests: [{ id: `shop › ${test.path} › t`, verdict: "failed", reason: "x".repeat(5000) }] }),
     };
-    const cut = await design(replies(valid(1)), { runner: long as FakeTestRunner });
-    const told = toolResult(cut.server, "r-list-orders");
+    const cut = await design(replies([]), { runner: long as FakeTestRunner });
+    const told = asked(cut.server, 1);
     assert.ok(told.includes(`${"x".repeat(1500)}…`) && !told.includes("x".repeat(1501)) && !told.includes("Failed step"));
     const empty: TestRunner = { run: async () => ({ startedAt: "2026-11-13T10:00:00.000Z", tests: [] }) };
-    const none = await design(replies(valid(1)), { runner: empty as FakeTestRunner });
-    assert.match(toolResult(none.server, "r-list-orders"), /Run of the file: not_run\./);
+    const none = await design(replies([]), { runner: empty as FakeTestRunner });
+    assert.match(asked(none.server, 1), /\nRun of the file: not_run\./);
     assert.deepEqual([none.outcome.tests[0]!.verdict, none.outcome.tests[0]!.classes[0]!.class], ["not_run", "unfinished"]);
   });
 });

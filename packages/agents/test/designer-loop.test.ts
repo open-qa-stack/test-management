@@ -31,6 +31,8 @@ import {
   told,
   stateOf,
   StepRunner,
+  SKELETON_REFUSED,
+  asked,
 } from "./designer-support.ts";
 
 describe("loop, criterion 1 — a test that fails, then is fixed, is run twice and passes", () => {
@@ -39,10 +41,11 @@ describe("loop, criterion 1 — a test that fails, then is fixed, is run twice a
     const { outcome, server } = await design(replies([[run(broken("list-orders"), "r1")], [look("l1")], ...valid(3)]), { runner });
     assert.deepEqual(
       runner.runs.filter((test) => test.path === "apps/shop/tests/orders/listing/list-orders.spec.ts").map((test) => test.content.includes("BROKEN")),
-      [true, false],
+      // The skeleton the harness submitted, then the two texts of the agent.
+      [false, true, false],
     );
     assert.equal(outcome.tests.find((test) => test.path === "apps/shop/tests/orders/listing/list-orders.spec.ts")?.verdict, "passed");
-    assert.equal(runner.runs.length, 4, "a scenario is closed with the text of its last run, which is not run again");
+    assert.equal(runner.runs.length, 7, "a scenario is closed with the text of its last run, which is not run again");
     assert.match(
       messages(outcome),
       // The look the repair needs is journaled as one beyond the sheet, after the failed run, and counted once the session is over.
@@ -77,10 +80,11 @@ describe("loop, criterion 2 — the result told to the agent holds the assertion
     assert.match(toolResult(server, "r1"), /Refused \(TEST-IMPORT\): Line 1 imports node:fs/);
     assert.ok(runner.runs.every((test) => !test.content.includes("node:fs")));
     const failing = new FakeTestRunner("The browsers of Playwright 1.64.1 could not be installed: offline");
-    const cannot = await design(replies(valid(1)), { runner: failing });
+    // The skeleton the harness submits cannot run either: the session starts from that.
+    const cannot = await design(replies([[close("c-list-orders")], DONE]), { runner: failing });
     assert.match(
-      toolResult(cannot.server, "r-list-orders"),
-      /Run of the file: it could not run: The browsers of Playwright 1\.64\.1 could not be installed: offline/,
+      asked(cannot.server, 1),
+      / What run_test answered:\nRun of the file: it could not run: The browsers of Playwright 1\.64\.1 could not be installed: offline\nFailed runs of list-orders: 1 of 3\.\nNext: look at the page at the failed step, fix the locator or the wait, then call run_test with the whole corrected file \(failed runs: 1 of 3\)\.$/,
     );
     assert.match(toolResult(cannot.server, "c-list-orders"), /Refused \(PROPOSE-RUN\): scenario list-orders has not run to a verdict\. Call run_test first\./);
     // The test that could not run is not lost: it is kept as unfinished, with what was tried.
@@ -102,7 +106,9 @@ describe("loop, criterion 3 — the runs count against the limits, and a test no
   });
 
   it("refuses to close a scenario whose last run failed without a diagnosis, and one that has not run", async () => {
-    const { outcome, server } = await design(replies([[close("early")], [run(broken("list-orders"), "r1")], [close("blind")], [look("l1")], ...valid(3)]));
+    const { outcome, server } = await design(replies([[close("early")], [run(broken("list-orders"), "r1")], [close("blind")], [look("l1")], ...valid(3)]), {
+      check: SKELETON_REFUSED,
+    });
     assert.match(toolResult(server, "early"), /Refused \(PROPOSE-RUN\): scenario list-orders has not run\. Call run_test first\./);
     assert.match(
       toolResult(server, "blind"),
@@ -131,7 +137,7 @@ describe("loop, criterion 4 — a failing test is kept with its diagnosis and th
           reason: "The total stays empty although the order has two lines.",
         },
       ],
-      runs: [{ verdict: "failed", errorClass: "assertion", failedStep: "open the orders" }],
+      runs: [{ verdict: "passed" }, { verdict: "failed", errorClass: "assertion", failedStep: "open the orders" }],
       quarantine: {
         cause: "application",
         evidence: "The total stays empty although the order has two lines.",
@@ -197,12 +203,14 @@ describe("the repair contract", () => {
     );
     assert.match(told(server, "stop"), /^Refused \(TEST-STOP\): scenario list-orders failed 3 runs\. Do not run it again\. Call propose_test with diagnosis/);
     assert.match(told(server, "kept"), /^Scenario list-orders closed: failing \(test\), kept for a person to decide\./);
-    assert.equal(runner.runs.filter((test) => test.path === "apps/shop/tests/orders/listing/list-orders.spec.ts").length, 3);
+    assert.equal(runner.runs.filter((test) => test.path === "apps/shop/tests/orders/listing/list-orders.spec.ts").length, 4);
     const kept = stateOf(outcome).tests[0]!;
     assert.deepEqual(
       [kept.runs, kept.quarantine],
       [
         [
+          // The run the harness made of the skeleton passed, and is none of the three that may fail.
+          { verdict: "passed" },
           { verdict: "failed", errorClass: "assertion", failedStep: "open the orders" },
           { verdict: "failed", errorClass: "assertion", failedStep: "open the orders" },
           { verdict: "failed", errorClass: "locator", failedStep: "1. Open the orders" },
@@ -222,17 +230,10 @@ describe("the repair contract", () => {
     const passing = new FakeTestRunner();
     const runner: TestRunner = { run: async (test) => (test.path.endsWith("list-orders.spec.ts") ? offline : passing).run(test) };
     const code = (id: string): Call => ({ id, name: "shop_code_list_files", arguments: {} });
-    const turns = [
-      [run(spec("a"), "n1")],
-      [code("c1")],
-      [run(spec("b"), "n2")],
-      [look("l1")],
-      [run(spec("c"), "n3")],
-      [close("gone")],
-      DONE,
-      ...valid(3).slice(3),
-    ];
+    // The skeleton the harness submitted could not run: it is the first of the three.
+    const turns = [[code("c1")], [run(spec("b"), "n2")], [look("l1")], [run(spec("c"), "n3")], [close("gone")], DONE, ...valid(3).slice(3)];
     const { outcome, root, server } = await design(replies(turns), { runner: runner as FakeTestRunner });
+    assert.match(asked(server, 1), /\nRun of the file: it could not run: .*offline\nFailed runs of list-orders: 1 of 3\./);
     assert.match(told(server, "n2"), /^Run of the file: it could not run: .*offline\nFailed runs of list-orders: 2 of 3\./);
     assert.equal(told(server, "gone"), `Scenario list-orders closed, its test kept as unfinished: none of its runs gave a verdict.\n${OVER}`);
     assert.match(
@@ -272,14 +273,14 @@ describe("the repair contract", () => {
             },
     };
     const text = (marker: string) => `${spec("list-orders")}// ${marker}\n`;
+    // The skeleton the harness submitted failed first: the agent looks before it runs anything.
     const turns = [
-      [run(text("OFFLINE"), "r0")],
+      [run(text("OFFLINE"), "blind")],
       [look("l0")],
+      [run(text("OFFLINE"), "r0")],
+      [look("l1")],
       [run(text("1"), "r1")],
       [close("cause", { cause: "application", evidence: "The total is wrong." })],
-      [run(text("2"), "blind")],
-      [look("l1")],
-      [run(text("3"), "r3")],
       [close("kept", { cause: "test", evidence: "The total cannot be read." })],
     ];
     const { outcome, root, server } = await design(replies(turns), { runner: runner as FakeTestRunner });
@@ -292,7 +293,7 @@ describe("the repair contract", () => {
     assert.deepEqual(
       [kept.runs, kept.quarantine],
       [
-        [{}, { verdict: "failed", errorClass: "other" }, { verdict: "failed", errorClass: "other" }],
+        [{ verdict: "failed", errorClass: "other" }, {}, { verdict: "failed", errorClass: "other" }],
         { cause: "test", evidence: "The total cannot be read.", errorClass: "other" },
       ],
     );
@@ -335,7 +336,8 @@ describe("the repair contract", () => {
     );
     assert.match(told(server, "t1"), /\nFailed runs of list-orders: 3 of 3\.\n/);
     assert.match(told(server, "t2"), /^Refused \(TEST-STOP\): .*\nRefused \(TEST-SAME\): .*\nRefused \(TEST-LOOK\): /);
-    assert.equal(runner.runs.length, 3);
+    // The skeleton of each of the three scenarios, and the three texts of the agent.
+    assert.equal(runner.runs.length, 6);
     assert.match(messages(outcome), /\[TEST-SAME\] The test apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts could not be run/);
   });
 
@@ -356,7 +358,7 @@ describe("the repair contract", () => {
     const { outcome, root, server } = await design(replies(turns), { runner: runner as FakeTestRunner });
     assert.match(told(server, "kept"), /^Scenario list-orders closed: failing \(application\), kept for a person to decide\./);
     const kept = stateOf(outcome).tests[0]!;
-    assert.deepEqual([kept.runs.length, kept.quarantine?.cause], [3, "application"]);
+    assert.deepEqual([kept.runs.length, kept.quarantine?.cause], [4, "application"]);
     assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "list-orders.spec.ts"), "utf8"), tagged(failing("2")));
   });
 });

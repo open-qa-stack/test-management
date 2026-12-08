@@ -44,6 +44,12 @@ describe("the prompt of the writer", () => {
       lines("Method. Each step says when it is done.").map((step) => /^\d\. .* Done when [^.]+[.:]/.test(step)),
       [true, true, true, true],
     );
+    assert.match(instructions, /^1\. Read the end of the request: when the harness already ran the skeleton, start from what run_test answered;/m);
+    assert.match(
+      instructions,
+      /^2\. If it passed, keep the file: change it, [^\n]*, only for what the sheet asks and the file does not do; never send it again unchanged\./m,
+    );
+    assert.match(instructions, /^4\. Call propose_test, with diagnosis when the last run failed: it closes with the file that ran last\./m);
     assert.match(instructions, /^- Never change an expected text, remove, reverse or weaken an assertion, or skip a test, to make it pass\./m);
     assert.match(
       instructions,
@@ -67,7 +73,9 @@ describe("the prompt of the writer", () => {
     const charter = resolveCharter({ disable: [], add: [] });
     assert.ok(charter.ok);
     const whole = `${writerInstructions("page-objects")}\n\n${writerCharter(charter.rules, DEFAULT_REPOSITORY)}`;
-    assert.ok(whole.length <= 4900, String(whole.length));
+    // Its method tells both starts of a session, from the run the harness made of the skeleton or from the skeleton itself: some 250
+    // characters more, read once, where copying the file cost a request and its whole text.
+    assert.ok(whole.length <= 5150, String(whole.length));
   });
 });
 

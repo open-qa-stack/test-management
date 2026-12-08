@@ -95,7 +95,8 @@ A call the gates let through starts the count of refused calls again, and a scen
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Open: the session is given the sheet of the scenario
+    [*] --> Checked: the harness submits the skeleton, before the agent is called
+    [*] --> Open: a skeleton the harness does not submit
     Open --> Checked: run_test with the whole file
     Open --> Reminded: the agent stops while the scenario is open
     Reminded --> Open: reminded, three times at most
@@ -115,7 +116,7 @@ stateDiagram-v2
     Closed --> [*]: passed, failing with its cause, unfinished, duplicate or unfeasible
 ```
 
-After `Closed`, every call of `run_test` and `propose_test` is refused with `SCENARIO-CLOSED`, and the next scenario is written in a session of its own.
+The session of a scenario is given its sheet once the harness submitted the skeleton: it starts in `Open` after a refusal, in `Passed` or in `FailedRun` (see [Writing each test](#writing-each-test)). After `Closed`, every call of `run_test` and `propose_test` is refused with `SCENARIO-CLOSED`, and the next scenario is written in a session of its own.
 
 ## The knowledge base as a map
 
@@ -247,7 +248,7 @@ The scenarios are opened one at a time, in the order of the plan; the agent neve
 
 Each scenario is written in a session of its own. Until its session begins, and once the scenario is closed, `run_test` and `propose_test` are refused with `SCENARIO-CLOSED`: `the scenario of this session is closed. Answer with one sentence; call no more tools.`
 
-The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data — for a scenario that writes, the values it invents, which the plan entered already when it explored, with the advice to make one the application keeps unique, such as an email, unique to the run; for a scenario that compares a screen, in a line `Compared:`, that the comparison stays at the end of its step and how to mask what changes from one run to the next, which the test itself never holds as a comment —, the elements of the sources it cites, its file, the blocks it may import, then the skeleton of its test, then the next call:
+The sheet of a scenario, which the request of its session ends with, gives its rank in the plan, its id, title, kind, case and application, its intent, its data — for a scenario that writes, the values it invents, which the plan entered already when it explored, with the advice to make one the application keeps unique, such as an email, unique to the run; for a scenario that compares a screen, in a line `Compared:`, that the comparison stays at the end of its step and how to mask what changes from one run to the next, which the test itself never holds as a comment —, the elements of the sources it cites, its file, the blocks it may import, then the skeleton of its test, then what the run the harness made of that skeleton gave, or the next call:
 
 ```text
 Scenario 1 of 3: search-order-by-customer — Search an order by customer name (functional, nominal), application shop.
@@ -271,8 +272,15 @@ test("Search an order by customer name", async ({ page }, testInfo) => {
   });
 });
 
-Next: check the skeleton of search-order-by-customer against its steps, complete what a comment asks, then call run_test with the whole file.
+The harness already called run_test with this skeleton, unchanged, before you were called: that call counts as yours. Call run_test again, with the whole file, only once you changed the file; propose_test closes the scenario with the file that ran last. What run_test answered:
+Run of the file: passed.
+- shop › apps/shop/search-order-by-customer.spec.ts › Search an order by customer name: passed.
+Next: call propose_test.
 ```
+
+Before the agent that writes is called, the harness submits the skeleton to `run_test` itself, unchanged: most first submissions of an agent are that very text, and copying it costs requests and loses characters. The sheet then ends with what the call answered, as `run_test` words it — a refusal, followed by the next call of a scenario that has not run, a failure or a pass — and the agent starts from it: it fixes what was refused or failed, and sends the file again only once it changed it, for what the sheet asks and the file does not do, such as a zone to mask on a screen that changes. `propose_test` closes the scenario with the file that ran last, which the agent need not send. The call counts as one of the agent: a run that fails is one of the three failed runs a scenario may have, its text may not run again unchanged, a look is asked before the next run, and a refusal counts towards the five of one code; the runs kept with the test list it. The journal says the harness made it: `The harness submitted the skeleton of the test of <id> to run_test, unchanged, before its agent was called.` A session that ends without a call of its agent after a skeleton that passed keeps it as passed (`SESSION-END`).
+
+Four skeletons are not submitted, and their sheet ends with the next call alone, `Next: check the skeleton of <id> against its steps, complete what a comment asks, then call run_test with the whole file.`: one that leaves a step to the agent in a comment `// Do: …`, which does nothing at that step; one of a journey across applications, which calls no block until the agent writes it with some; one of a scenario that writes a value it invents, which its sheet asks the agent to make unique to the run where the application keeps it so, and which a run would enter again for nothing; and the test a scenario repairs, which is run as the repository has it. A call of the harness that throws, as when the runner stops, is told by the journal — `The call the harness made with the skeleton of the test of <id> failed, and its agent submits it: <reason>` — and the session starts with the next call alone too.
 
 The skeleton parses and keeps the default charter and the gates below as it is: one `test.step` per step of the plan, titled by its number then its action, with the lines of code the plan gives for it — or, for a step the plan gives no code for, such as one of an application without a user interface, the comment `// Do: <action>. Copy the code lines the browser tools returned.` — and an assertion of each text of its expects, on the element the plan gives for it, one that two expects of a step give being written once, under the first. The harness found that element when it inscribed the plan, on the screen of the step, the last seen first: the element named by the text, by its locator in the snapshot or by its role and name, or the element without a name that shows the text and nothing else, such as a paragraph, by its exact text (`toBeVisible`); else an element whose line holds the text and gives its locator (`toBeVisible` when the locator names the text, `toContainText` otherwise); else the field whose value is the text (`toHaveValue`), a field holding what the agent typed whatever the application answers; else the text itself (`getByText`), which the harness could count nowhere and the page may hold in several places: one a user sees is enough, `await expect(page.getByText(<text>).filter({ visible: true })).not.toHaveCount(0);`. That last form is the weakest, kept for what nothing else finds: an element the page holds hidden is none. A text expected gone is looked for first in the lines the actions of its step removed, never in a field, and asserted `toBeHidden()`. A text on an element several share the locator of is asserted by their number, without any position: `await expect(<locator>.filter({ visible: true })).not.toHaveCount(0);` for one the screen shows, `await expect(<locator>).toHaveCount(0);` for one it no longer shows. The agent may find its element better, never change the text. The screenshot of each step is there when the `screenshots` option says so, as the solo command does while the rule `PW-SHOT-01` of the charter is active.
 

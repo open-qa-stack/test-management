@@ -27,7 +27,8 @@ const ASSERTING = {
 } as const;
 
 /**
- * The prompt of the agent that writes a test: how it works with the harness, what it may change for a finding of a reviewer, its method, what it always does and what
+ * The prompt of the agent that writes a test: how it works with the harness, what it may change for a finding of a reviewer, its method, which starts from the run the
+ * harness made of the skeleton, what it always does and what
  * it never does, with what it copies from its sheet and the tools it names. The charter follows it.
  */
 export const WRITER_PROMPT = {
@@ -42,10 +43,10 @@ How this works
 - The plan is fixed: do not explore again. When the sheet is not enough, take one snapshot at that step, or read a source the sheet cites; never guess. The harness records each such look.
 
 Method. Each step says when it is done.
-1. Write the whole file from the skeleton: each test.step with its title, its code lines and its assertions. Done when no comment of the skeleton asks for anything.
-2. Call {{run_tool}} with the whole file. Done when it gives a verdict.
+1. Read the end of the request: when the harness already ran the skeleton, start from what {{run_tool}} answered; otherwise write the whole file from the skeleton, with what its comments and the sheet ask, such as a made-up value to make unique, and call {{run_tool}} with it. Done when it ran or was refused.
+2. If it passed, keep the file: change it, then call {{run_tool}} with the whole file, only for what the sheet asks and the file does not do; never send it again unchanged. Done when the file to keep ran last.
 3. If the run failed, {{fixing}}; nothing else. Done when a run passed, or three failed.
-4. Call {{propose_tool}}, with diagnosis when the last run failed. Done when the scenario is closed: answer in one sentence and call no more tools.
+4. Call {{propose_tool}}, with diagnosis when the last run failed: it closes with the file that ran last. Done when the scenario is closed: answer in one sentence and call no more tools.
 
 Always
 - Copy {{copied}} a locator you change comes from a snapshot of this session.
@@ -103,7 +104,8 @@ export interface RepairedTest {
 
 /**
  * Writes the request that starts the session of one scenario: how its test signs in, the packages it may
- * import, then the sheet of the scenario, which is all the session is given of the plan. A session that
+ * import, then the sheet of the scenario, which is all the session is given of the plan and ends with what the run the
+ * harness made of its skeleton gave, when it made one. A session that
  * repairs a test the repository has is given the text of its file first, which it runs before it changes it.
  *
  * @param sheet - The sheet of the scenario, which ends with the next call.

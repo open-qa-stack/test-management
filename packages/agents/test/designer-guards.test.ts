@@ -39,6 +39,7 @@ import {
   toolResult,
   told,
   specsOf,
+  skeletonOf,
 } from "./designer-support.ts";
 
 describe("criterion 4 — a test that imports anything but the fixtures, a declared package or a relative path is not run, and the journal names the module", () => {
@@ -62,7 +63,8 @@ describe("criterion 4 — a test that imports anything but the fixtures, a decla
     assert.match(journal, /\[TEST-IMPORT\] .*: Line 1 imports (\.\.\/){6}outside\.ts, outside the test repository\./);
     assert.match(journal, /\[TEST-IMPORT\] .*: Line 1 imports \.\/test-1\.spec\.ts, another test file/);
     assert.match(told(server, "platform"), /^Refused \(TEST-IMPORT\): Line 1 imports @open-qa-stack\/agents; .*\nNothing else was refused\.$/);
-    assert.deepEqual([runner.runs.length, runner.runs[0]!.content], [3, tagged(helped)]);
+    // The skeleton of each scenario ran first, then the test the agent wrote.
+    assert.deepEqual([runner.runs.length, runner.runs[1]!.content], [6, tagged(helped)]);
     assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "list-orders.spec.ts"), "utf8"), tagged(helped));
   });
 });
@@ -139,7 +141,7 @@ describe("criterion 6 — a test that holds a declared address or the value of a
     );
     // A text that holds a secret is refused for it before it is read: nothing of it is quoted.
     assert.doesNotMatch(journal, /TEST-SYNTAX/);
-    assert.equal(runner.runs.length, 4);
+    assert.equal(runner.runs.length, 7);
     const told = server.requests.flatMap((request) =>
       (request.body as { messages: { role: string; content: unknown }[] }).messages.filter((message) => message.role === "tool"),
     );
@@ -158,7 +160,7 @@ describe("criterion 6 — a test that holds a declared address or the value of a
       messages(outcome),
       /\[TEST-VARIABLE\] .*: The test reads process\.env\.SHOP_LOGIN, which no run sets: it would be undefined\. A test reads only OQAS_ENVIRONMENT, OQAS_BASE_URL_SHOP, OQAS_API_URL_SHOP, SHOP_USERNAME, SHOP_PASSWORD, OQAS_BASE_URL_LEDGER, OQAS_API_URL_LEDGER/,
     );
-    assert.equal(runner.runs.length, 3);
+    assert.equal(runner.runs.length, 6);
   });
 
   it("checks only the variables the environment sets", async () => {
@@ -408,8 +410,18 @@ describe("the sheet of a scenario", () => {
       ),
       sheet,
     );
+    // The harness ran the skeleton before the agent was called: the sheet ends with what the run gave, and its next call.
     assert.ok(
-      sheet.endsWith("Next: check the skeleton of list-orders against its steps, complete what a comment asks, then call run_test with the whole file."),
+      sheet.endsWith(
+        [
+          "",
+          "The harness already called run_test with this skeleton, unchanged, before you were called: that call counts as yours. Call run_test again, with the whole file, only once you changed the file; propose_test closes the scenario with the file that ran last. What run_test answered:",
+          "Run of the file: passed.",
+          "- shop › apps/shop/tests/orders/listing/list-orders.spec.ts › the test: passed.",
+          "Next: call propose_test.",
+        ].join("\n"),
+      ),
+      sheet,
     );
     assert.equal(told(server, "c-list-orders"), `Scenario list-orders closed: passed.\n${OVER}`);
     assert.match(
@@ -424,7 +436,7 @@ describe("the sheet of a scenario", () => {
       steps: [{ action: "Search zzqx", actions: [1, 2], expects: [{ result: "The search is echoed", shows: ["Orders", "zzqx"], absent: [] }] }],
     });
     const plan = { ...PLAN, arguments: { scenarios: [invented, scenario("place-order"), scenario("follow-order")] } };
-    const sheetOf = (server: ScriptedServer) => asked(server, 1).slice(asked(server, 1).indexOf("import "), asked(server, 1).lastIndexOf("\nNext:"));
+    const sheetOf = (server: ScriptedServer) => skeletonOf(asked(server, 1));
     const first = await design([{ body: toolCalls(MODEL, [OPEN]) }, { body: toolCalls(MODEL, [plan]) }, { body: answer(MODEL, "Done.") }], { plan: false });
     assert.match(
       told(first.server, "plan"),
@@ -452,15 +464,12 @@ describe("the sheet of a scenario", () => {
       ),
       skeletonText,
     );
-    // A step emptied of its lines is told them again; the skeleton as it is runs.
+    // The skeleton as it is ran before the agent was called.
+    assert.match(asked(second.server, 1), / What run_test answered:\nRun of the file: passed\./);
+    // A step emptied of its lines is told them again.
     const idle = skeletonText.replace('    await page.goto("/orders");\n', "").replace(`    ${line}\n`, "");
     const { server } = await design(
-      [
-        { body: toolCalls(MODEL, [OPEN]) },
-        { body: toolCalls(MODEL, [typed]) },
-        { body: toolCalls(MODEL, [plan]) },
-        ...replies([DONE, [run(idle, "idle")], [run(skeletonText, "whole")]]),
-      ],
+      [{ body: toolCalls(MODEL, [OPEN]) }, { body: toolCalls(MODEL, [typed]) }, { body: toolCalls(MODEL, [plan]) }, ...replies([DONE, [run(idle, "idle")]])],
       { plan: false },
     );
     assert.ok(
@@ -469,6 +478,5 @@ describe("the sheet of a scenario", () => {
       ),
       told(server, "idle"),
     );
-    assert.match(told(server, "whole"), /^Run of the file: passed\./);
   });
 });
