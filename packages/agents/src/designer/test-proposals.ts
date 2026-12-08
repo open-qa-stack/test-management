@@ -779,7 +779,8 @@ export class TestProposals {
     }
     // A test that passed is read against its scenario by an agent of its own: what it finds is told once, then kept with the test.
     const read = quarantine === undefined && same === undefined;
-    // One review after the other: each is a session of its own, and their turns never mix.
+    // One review after the other: each is a session of its own, and the lines of their turns never mix in the trace, which names
+    // no reviewer — who speaks is read from the request before its lines.
     const review = read ? await this.reviewed(scenario, ended.content) : undefined;
     const quality = read ? await this.qualified(scenario, ended.content) : undefined;
     const incoherent = review?.findings ?? [];
