@@ -44,11 +44,20 @@ export function uncomparedScreens(existing: readonly Pick<CoveringTest, "visual"
  * The values scenarios made up and wrote, which their tests leave in the application each time they run: a visual
  * test of a later pass that compares a screen showing one takes it into its reference.
  *
+ * @remarks
+ * A value counts once a line of its scenario writes it: one chosen among the options of a list, such as a currency,
+ * is the application's own, whatever the agent called it.
+ *
  * @param scenarios - The scenarios planned so far.
  * @returns Each value, in the order of the scenarios.
  */
 export function writtenValues(scenarios: readonly PlannedScenario[]): string[] {
   return scenarios
     .filter((scenario) => scenario.effect === "write")
-    .flatMap((scenario) => scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => entry.value));
+    .flatMap((scenario) => {
+      const writing = scenario.steps.flatMap((step) => step.code).filter((line) => !line.includes(".selectOption("));
+      return scenario.data
+        .filter((entry) => entry.from === MADE_UP && writing.some((line) => line.includes(JSON.stringify(entry.value))))
+        .map((entry) => entry.value);
+    });
 }

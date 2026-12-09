@@ -51,13 +51,24 @@ describe("the screens the tests of a repository open and none of its visual test
 });
 
 describe("the values scenarios wrote", () => {
-  it("are those a scenario that writes made up, not those it read nor those of a scenario that reads", () => {
+  it("are those a scenario that writes made up and typed, not those it chose in a list, read, or of a scenario that reads", () => {
     const data = [
       { value: "Ada Lovelace", from: "made-up" },
+      { value: "CHF", from: "made-up" },
+      { value: "Nowhere", from: "made-up" },
       { value: "ORD-1", from: "shop" },
     ];
-    const writing = { ...scenario("a", "functional", []), effect: "write" as const, data };
-    const reading = { ...scenario("b", "functional", []), data };
+    const step = {
+      action: "Order",
+      code: [
+        'await page.getByRole("textbox", { name: "Name" }).fill("Ada Lovelace");',
+        'await page.getByRole("combobox", { name: "Currency" }).selectOption("CHF");',
+        'await page.getByRole("link", { name: "ORD-1" }).click();',
+      ],
+      expects: [],
+    };
+    const writing = { ...scenario("a", "functional", [step]), effect: "write" as const, data };
+    const reading = { ...scenario("b", "functional", [step]), data };
     assert.deepEqual(writtenValues([writing, reading]), ["Ada Lovelace"]);
   });
 });
