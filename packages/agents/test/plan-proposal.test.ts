@@ -1962,7 +1962,7 @@ describe("the level of a scenario, held to what its actions went through", () =>
     });
   const levels = ["smoke", "functional", "business", "cross-application", "end-to-end"] as const;
   /** A proposal whose agent opened the orders (1), searched (2), opened an order (3), opened the desk (4), clicked there (5), then opened the ledger (6). */
-  const explored = async (asked: readonly (typeof levels)[number][] = levels, features?: PlanRules["features"]) => {
+  const explored = async (asked: readonly (typeof levels)[number][] = levels, features?: PlanRules["features"], more: Partial<PlanRules> = {}) => {
     const screens = new ScreenWatch(["shop", "desk", "ledger"], tools());
     const call = (name: string, args: object = {}) =>
       screens
@@ -1977,7 +1977,7 @@ describe("the level of a scenario, held to what its actions went through", () =>
     await call("ledger_goto");
     const { reads } = await proposal();
     return new PlanProposal(
-      { ...RULES, applications: ["shop", "desk", "ledger"], levels: asked, screens, reads, ...(features === undefined ? {} : { features }) },
+      { ...RULES, applications: ["shop", "desk", "ledger"], levels: asked, screens, reads, ...(features === undefined ? {} : { features }), ...more },
       new Journal(),
     );
   };
@@ -2106,6 +2106,26 @@ describe("the level of a scenario, held to what its actions went through", () =>
     );
     // Without what the cartography noted, nothing is asked of it.
     assert.doesNotMatch((await (await explored()).tool().execute({ scenarios: [at("functional", [1])] })) as string, /The cartography noted/);
+  });
+
+  it("tells a plan of the functional level what the cartography noted a user does on a screen never opened, which no test of the run does", async () => {
+    const features = [
+      { application: "shop", item: "/orders § Search an order", screen: "/orders" },
+      { application: "shop", item: "/invoices § Pay an invoice", screen: "/invoices" },
+      { application: "shop", item: "/invoices § Refund an invoice", screen: "/invoices" },
+    ];
+    const undone =
+      /\nThe cartography noted what a user does on screens you never opened, and no test of this run does it: ([^\n]*)\. For each the brief is about, open its screen and plan a small functional scenario that does it, cites it in its sources and puts back what it changes; leave what the brief is not about\.(\n|$)/;
+    const told = async (rules: Partial<PlanRules>, levels: PlanRules["levels"] = ["functional"]) => {
+      const proposal = await explored(levels, features, rules);
+      return undone.exec((await proposal.tool().execute({ scenarios: [at("functional", [1])] })) as string)?.[1];
+    };
+    assert.equal(await told({}), "shop /invoices § Pay an invoice; shop /invoices § Refund an invoice");
+    // What a scenario of an earlier pass or round cites is done by a test of the run.
+    assert.equal(await told({ citedEarlier: ["shop /invoices § Pay an invoice"] }), "shop /invoices § Refund an invoice");
+    // A plan of the visual tests or of another level is not told of it.
+    assert.equal(await told({ visual: true }), undefined);
+    assert.equal(await told({}, ["business"]), undefined);
   });
 
   it("holds a test of several applications to how many it acts on, and a test of one application to that one", async () => {

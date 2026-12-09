@@ -214,8 +214,14 @@ export interface PlanRules {
   readonly reset?: readonly string[];
   /** The applications whose data the person asks the tests to leave as they found them: a scenario that writes on one has a step that restores. */
   readonly restored?: readonly string[];
-  /** What the cartography of the interfaces noted a user does on the screens: what the scenarios that go through a screen leave of it is asked about. */
+  /**
+   * What the cartography of the interfaces noted a user does on the screens: what the scenarios that go through a screen
+   * leave of it is asked about, and, in a plan of the functional level, what no test of the run does on a screen the
+   * agent never opened.
+   */
   readonly features?: readonly MappedFeature[];
+  /** What the scenarios the earlier passes and rounds planned cite of the sources, each as `application item`; none by default. */
+  readonly citedEarlier?: readonly string[];
   /**
    * The screens the cartography of the interfaces mapped, each by its application then its route: a plan of visual tests
    * is asked about those it never opened and no visual test compares.
@@ -692,6 +698,15 @@ export class PlanProposal {
     const unplanned = (this.rules.features ?? []).filter(
       ({ application, item, screen }) => through.has(`${application} ${screen}`) && !cited.has(JSON.stringify([application, item])),
     );
+    // What a user does on a screen no session of the run opened is done by no test: a plan of the functional level is told of it.
+    const earlier = new Set(this.rules.citedEarlier ?? []);
+    const undone =
+      this.rules.visual === true || !this.rules.levels.includes("functional")
+        ? []
+        : (this.rules.features ?? []).filter(
+            ({ application, item, screen }) =>
+              !visited.has(`${application} ${screen}`) && !cited.has(JSON.stringify([application, item])) && !earlier.has(`${application} ${item}`),
+          );
     return [
       ...(opened.length === 0
         ? []
@@ -712,6 +727,11 @@ export class PlanProposal {
         ? []
         : [
             `The cartography noted what a user does on the screens of your scenarios, and no scenario cites it: ${unplanned.map(({ application, item }) => `${application} ${item}`).join("; ")}. For each the brief is about, plan a small functional scenario that does it and cites it in its sources; leave what the brief is not about.`,
+          ]),
+      ...(undone.length === 0
+        ? []
+        : [
+            `The cartography noted what a user does on screens you never opened, and no test of this run does it: ${undone.map(({ application, item }) => `${application} ${item}`).join("; ")}. For each the brief is about, open its screen and plan a small functional scenario that does it, cites it in its sources and puts back what it changes; leave what the brief is not about.`,
           ]),
     ];
   }
