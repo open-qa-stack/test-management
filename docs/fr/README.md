@@ -45,7 +45,10 @@ Une boucle d'agents spécialisés par niveau de votre pyramide des tests. Un har
 ## Voir les agents travailler
 
 <p align="center">
-  <img src="../assets/console-session.png" width="100%" alt="La console d'Open QA Stack qui suit une session en direct : le planificateur, une ligne par action avec sa durée, deux refus du harnais, dont un avec son code, et sous le fil le champ pour parler aux agents.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../assets/console-session.png">
+    <img src="../assets/console-session.gif" width="100%" alt="La console d'Open QA Stack qui suit une session en direct : vous écrivez quoi tester, les agents se préparent, le planificateur propose un scénario, deux relecteurs le vérifient et le rédacteur garde un test Playwright qui passe.">
+  </picture>
 </p>
 
 En direct, dans votre navigateur ou votre terminal : ce que fait chaque agent, chaque refus et sa raison. Parlez-leur, mettez-les en pause, arrêtez-les.

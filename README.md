@@ -45,7 +45,10 @@ One loop of specialised agents per level of your test pyramid. A harness refuses
 ## Watch the agents work
 
 <p align="center">
-  <img src="docs/assets/console-session.png" width="100%" alt="The console of Open QA Stack following a session live: the planner, a line per action with its duration, two refusals of the harness, one with its code, and under the thread the field to speak to the agents.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/console-session.png">
+    <img src="docs/assets/console-session.gif" width="100%" alt="The console of Open QA Stack following a session live: you type what to test, the agents prepare, the planner proposes a scenario, two reviewers check it, and the writer keeps a passing Playwright test.">
+  </picture>
 </p>
 
 Live, in your browser or your terminal: what each agent does, every refusal and its reason. Speak to them, pause them, stop them.
