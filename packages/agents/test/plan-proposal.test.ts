@@ -1352,6 +1352,26 @@ describe("the gates of a plan", () => {
   });
 });
 
+describe("the application of a scenario, where the APIs are tested in passes of their own", () => {
+  const ledger = { scenarios: [scenario("a", { application: "ledger", sources: [{ source: "specs" }] }), scenario("b")] };
+
+  it("is refused when it has no screen: its tests are those of its API", async () => {
+    const { proposal: apart } = await proposal({ apisApart: true });
+    const told = (await submit(apart, ledger)) as { error: string };
+    assert.match(
+      told.error,
+      /Refused \(PLAN-SCREENLESS\): scenario a is of ledger, which has no screen in this environment: this plan is of the tests of the screens, and the tests of the API of ledger are planned in a pass of their own\. Leave the scenario out; a journey that calls ledger on its way is of the application whose screens it starts on\./,
+    );
+    assert.doesNotMatch(told.error, /PLAN-SCREENLESS\): scenario b/);
+  });
+
+  it("is held to nothing of the kind where a plan of the screens tests the applications without one too", async () => {
+    const { proposal: together } = await proposal();
+    const told = await submit(together, ledger);
+    assert.doesNotMatch(typeof told === "string" ? told : told.error, /PLAN-SCREENLESS/);
+  });
+});
+
 describe("the actions a plan cites", () => {
   const FILLED = (value: string) => `await page.getByRole("textbox", { name: "Search orders", exact: true }).fill(${JSON.stringify(value)});`;
   const shown = (text: string) => ({ result: "The orders show", shows: [text], absent: [] });

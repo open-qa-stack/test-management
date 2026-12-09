@@ -563,6 +563,7 @@ export class Designer {
               }
             : {}),
           ...(api ? { api: true } : {}),
+          ...(this.options.apisApart === true && !api ? { apisApart: true } : {}),
           now,
         },
         journal,

@@ -19,6 +19,7 @@ import {
   spec,
   TEST_ID,
   toolsOffered,
+  valid,
   write,
   type Call,
   close,
@@ -126,6 +127,11 @@ describe("a design of the APIs", () => {
     const { outcome } = await design(replies([]), { plan: false, apisApart: true, applications: ["ledger"] });
     assert.deepEqual([outcome.ok, outcome.tests], [true, []]);
     assert.match(messages(outcome), /No test of the screens was designed: no application has a user interface in the environment local\./);
+  });
+
+  it("plans the tests of the screens where the APIs are tested apart and an application has a user interface", async () => {
+    const { outcome } = await design(replies(valid(3)), { apisApart: true });
+    assert.deepEqual([outcome.ok, outcome.tests.length], [true, 3]);
   });
 
   it("writes no test of an API where the Playwright configuration has no project for them, and says what to add", async () => {
