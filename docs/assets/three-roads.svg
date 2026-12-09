@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Three usual roads, and the one Open QA Stack takes</title>
+<desc id="d">A comparison of a coding agent with a browser, an intent-based platform, tests written by hand and Open QA Stack on seven points: fast to write, checked on evidence before a test is kept, runs in your pipeline with no model, no regression hidden by self-healing, no duplicates and no data left behind, tests you own, and why each test exists kept. Only Open QA Stack has all seven.</desc>
+<defs>
+<clipPath id="c"><rect width="1200" height="640" rx="28"/></clipPath>
+<radialGradient id="g0" cx="10%" cy="8%" r="70%"><stop offset="0" stop-color="#2458d6"/><stop offset="1" stop-color="#2458d6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g1" cx="96%" cy="6%" r="60%"><stop offset="0" stop-color="#7c5cf2"/><stop offset="1" stop-color="#7c5cf2" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="4%" cy="98%" r="60%"><stop offset="0" stop-color="#1fc7b6"/><stop offset="1" stop-color="#1fc7b6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g3" cx="70%" cy="100%" r="55%"><stop offset="0" stop-color="#22a8f0"/><stop offset="1" stop-color="#22a8f0" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<style>
+text{fill:#fff}
+.h{font-size:21px;font-weight:650}
+.s{font-size:16px;opacity:.82}
+.n{font-size:19px;font-weight:650;text-anchor:middle;dominant-baseline:central}
+.card{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-opacity:.42;stroke-width:1.5}
+.flow{fill:none;stroke:#fff;stroke-opacity:.78;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite}
+.ring{fill:none;stroke:#fff;stroke-opacity:.3;stroke-width:3}
+.node{fill:#16357f;fill-opacity:.55;stroke:#fff;stroke-width:2.5}
+.lit{fill:#fff;fill-opacity:0;animation:lit 4s ease-in-out infinite}
+.chip{fill:#fff;fill-opacity:.08;stroke:#fff;stroke-opacity:.35;stroke-width:1.5}
+.on{fill:#fff;fill-opacity:0;animation:level 20s ease-in-out infinite}
+.chk{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 4s cubic-bezier(.65,0,.35,1) infinite}
+.bg1{transform-origin:600px 320px;animation:drift 12s ease-in-out infinite alternate}
+.bg2{transform-origin:600px 320px;animation:drift 16s ease-in-out infinite alternate-reverse}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@keyframes lit{0%,100%{fill-opacity:0}6%,19%{fill-opacity:.3}25%{fill-opacity:0}}
+@keyframes level{0%,100%{fill-opacity:0}2%,18%{fill-opacity:.26}20%{fill-opacity:0}}
+@keyframes draw{0%{stroke-dashoffset:1}18%,100%{stroke-dashoffset:0}}
+@keyframes drift{from{transform:rotate(-6deg) scale(1.1)}to{transform:rotate(7deg) scale(1.22)}}
+@media (prefers-reduced-motion:reduce){.flow,.lit,.on,.draw,.bg1,.bg2{animation:none}.draw{stroke-dashoffset:0}.dot{display:none}}
+
+.hi{fill:#fff;fill-opacity:.17;stroke:#fff;stroke-opacity:.9;stroke-width:2.5}
+.row{fill:#fff;fill-opacity:.05}
+.no{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:3;stroke-linecap:round}
+.part{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:3;stroke-linecap:round}
+.back{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite reverse}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:600}
+</style>
+</defs>
+<g clip-path="url(#c)"><rect width="1200" height="640" fill="#16357f"/><rect width="1200" height="640" fill="url(#g0)"/><rect class="bg1" width="1200" height="640" fill="url(#g1)" opacity=".75"/><rect class="bg2" width="1200" height="640" fill="url(#g2)" opacity=".7"/><rect class="bg1" width="1200" height="640" fill="url(#g3)" opacity=".5"/></g>
+<text x="600" y="58" text-anchor="middle" class="h" style="font-size:22px">Three usual roads, and the one Open QA Stack takes</text>
+<text x="600" y="88" text-anchor="middle" class="s">What each gives you once a suite has hundreds of tests</text>
+<rect class="hi" x="980" y="116" width="170" height="496" rx="18"/>
+<text x="545" y="150" text-anchor="middle" class="h" style="font-size:17px">Coding agent</text>
+<text x="545" y="172" text-anchor="middle" class="h" style="font-size:17px">with a browser</text>
+<text x="715" y="150" text-anchor="middle" class="h" style="font-size:17px">Intent-based</text>
+<text x="715" y="172" text-anchor="middle" class="h" style="font-size:17px">platform</text>
+<text x="885" y="150" text-anchor="middle" class="h" style="font-size:17px">Written</text>
+<text x="885" y="172" text-anchor="middle" class="h" style="font-size:17px">by hand</text>
+<text x="1065" y="150" text-anchor="middle" class="h" style="font-size:17px">Open QA</text>
+<text x="1065" y="172" text-anchor="middle" class="h" style="font-size:17px">Stack</text>
+<rect class="row" x="40" y="188" width="1120" height="52" rx="12"/>
+<text x="64" y="214" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Fast to write</text>
+<circle cx="545" cy="214" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.2s" d="M539 214l4.5 4.5l8 -9"/>
+<circle cx="715" cy="214" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.2s" d="M709 214l4.5 4.5l8 -9"/>
+<path class="no" d="M879 208l12 12M891 208l-12 12"/>
+<circle cx="1065" cy="214" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.2s" d="M1059 214l4.5 4.5l8 -9"/>
+<text x="64" y="270" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Checked on evidence before a test is kept</text>
+<path class="no" d="M539 264l12 12M551 264l-12 12"/>
+<path class="no" d="M709 264l12 12M721 264l-12 12"/>
+<circle cx="885" cy="270" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.35s" d="M879 270l4.5 4.5l8 -9"/>
+<circle cx="1065" cy="270" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.35s" d="M1059 270l4.5 4.5l8 -9"/>
+<rect class="row" x="40" y="300" width="1120" height="52" rx="12"/>
+<text x="64" y="326" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Runs in your pipeline with no model</text>
+<circle cx="545" cy="326" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.5s" d="M539 326l4.5 4.5l8 -9"/>
+<path class="no" d="M709 320l12 12M721 320l-12 12"/>
+<circle cx="885" cy="326" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.5s" d="M879 326l4.5 4.5l8 -9"/>
+<circle cx="1065" cy="326" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.5s" d="M1059 326l4.5 4.5l8 -9"/>
+<text x="64" y="382" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">No regression hidden by self-healing</text>
+<circle cx="545" cy="382" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.65s" d="M539 382l4.5 4.5l8 -9"/>
+<path class="no" d="M709 376l12 12M721 376l-12 12"/>
+<circle cx="885" cy="382" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.65s" d="M879 382l4.5 4.5l8 -9"/>
+<circle cx="1065" cy="382" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.65s" d="M1059 382l4.5 4.5l8 -9"/>
+<rect class="row" x="40" y="412" width="1120" height="52" rx="12"/>
+<text x="64" y="438" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">No duplicates, no data left behind</text>
+<path class="no" d="M539 432l12 12M551 432l-12 12"/>
+<path class="no" d="M709 432l12 12M721 432l-12 12"/>
+<path class="part" d="M877 438h16"/>
+<circle cx="1065" cy="438" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.8s" d="M1059 438l4.5 4.5l8 -9"/>
+<text x="64" y="494" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Tests you own, readable in a pull request</text>
+<circle cx="545" cy="494" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.95s" d="M539 494l4.5 4.5l8 -9"/>
+<path class="no" d="M709 488l12 12M721 488l-12 12"/>
+<circle cx="885" cy="494" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.95s" d="M879 494l4.5 4.5l8 -9"/>
+<circle cx="1065" cy="494" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.95s" d="M1059 494l4.5 4.5l8 -9"/>
+<rect class="row" x="40" y="524" width="1120" height="52" rx="12"/>
+<text x="64" y="550" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Why each test exists, and who decided, kept</text>
+<path class="no" d="M539 544l12 12M551 544l-12 12"/>
+<path class="part" d="M707 550h16"/>
+<path class="part" d="M877 550h16"/>
+<circle cx="1065" cy="550" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:1.1s" d="M1059 550l4.5 4.5l8 -9"/>
+</svg>

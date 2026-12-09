@@ -75,7 +75,7 @@ text{fill:#fff}
 <rect class="lit l2" style="animation-delay:3.2s" x="316" y="216" width="218" height="52" rx="14"/>
 <circle cx="338" cy="242" r="9" class="bot"/><circle class="eye" cx="338" cy="242" r="3.2" style="animation-delay:3.2s"/>
 <text x="358" y="238" class="a">Source cartographer</text>
-<text x="358" y="257" class="d">reads an API, a schema</text>
+<text x="358" y="257" class="d">reads an API, a schema, code</text>
 <rect class="pill" x="316" y="276" width="218" height="52" rx="14"/>
 <rect class="lit l2" style="animation-delay:4s" x="316" y="276" width="218" height="52" rx="14"/>
 <circle cx="338" cy="302" r="9" class="bot"/><circle class="eye" cx="338" cy="302" r="3.2" style="animation-delay:4s"/>

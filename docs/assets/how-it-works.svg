@@ -63,14 +63,16 @@ text{fill:#fff}
 <text x="984" y="324" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">Page objects</text>
 <circle cx="958" cy="370" r="13" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:1.2s" d="M952 370l4.5 4.5l8 -9"/>
 <text x="984" y="370" class="s" style="font-size:17px;opacity:.95" dominant-baseline="central">A verdict per test</text>
-<rect class="chip" x="242" y="508" width="148" height="40" rx="20"/><rect class="on" style="animation-delay:0s" x="242" y="508" width="148" height="40" rx="20"/><text x="316" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">smoke</text>
-<path d="M392 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
-<rect class="chip" x="404" y="508" width="148" height="40" rx="20"/><rect class="on" style="animation-delay:4s" x="404" y="508" width="148" height="40" rx="20"/><text x="478" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">functional</text>
-<path d="M554 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
-<rect class="chip" x="566" y="508" width="148" height="40" rx="20"/><rect class="on" style="animation-delay:8s" x="566" y="508" width="148" height="40" rx="20"/><text x="640" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">business</text>
-<path d="M716 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
-<rect class="chip" x="728" y="508" width="148" height="40" rx="20"/><rect class="on" style="animation-delay:12s" x="728" y="508" width="148" height="40" rx="20"/><text x="802" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">cross-app</text>
-<path d="M878 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
-<rect class="chip" x="890" y="508" width="148" height="40" rx="20"/><rect class="on" style="animation-delay:16s" x="890" y="508" width="148" height="40" rx="20"/><text x="964" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">visual</text>
+<rect class="chip" x="197" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:0.0s" x="197" y="508" width="136" height="40" rx="20"/><text x="265" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">smoke</text>
+<path d="M335 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+<rect class="chip" x="347" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:3.33s" x="347" y="508" width="136" height="40" rx="20"/><text x="415" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">functional</text>
+<path d="M485 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+<rect class="chip" x="497" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:6.67s" x="497" y="508" width="136" height="40" rx="20"/><text x="565" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">business</text>
+<path d="M635 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+<rect class="chip" x="647" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:10.0s" x="647" y="508" width="136" height="40" rx="20"/><text x="715" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">cross-app</text>
+<path d="M785 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+<rect class="chip" x="797" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:13.33s" x="797" y="508" width="136" height="40" rx="20"/><text x="865" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">end-to-end</text>
+<path d="M935 528h10" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+<rect class="chip" x="947" y="508" width="136" height="40" rx="20"/><rect class="on" style="animation-delay:16.67s" x="947" y="508" width="136" height="40" rx="20"/><text x="1015" y="528" text-anchor="middle" dominant-baseline="central" style="font-size:16px;font-weight:600">visual</text>
 <text x="640" y="578" text-anchor="middle" class="s" style="font-size:15px">Each level builds on the tests of the one before</text>
 </svg>

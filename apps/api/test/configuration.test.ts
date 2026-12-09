@@ -18,7 +18,7 @@ import { childEnvironment, TEST_ENVIRONMENT } from "./support/environment.ts";
 
 const DATABASE = "postgres://oqas:secret@127.0.0.1:5432/oqas";
 const MAIN = fileURLToPath(new URL("../dist/src/main.js", import.meta.url));
-const RUNNING = fileURLToPath(new URL("../docs/running.md", import.meta.url));
+const RUNNING = fileURLToPath(new URL("../../../docs/en/api/running.md", import.meta.url));
 
 /** The rows of the table of variables in the documentation, each cell trimmed. */
 function documentedVariables(): string[][] {

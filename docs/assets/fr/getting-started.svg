@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">D’un dossier vide à des tests sur une branche</title>
+<desc id="d">Quatre étapes : cloner et installer Open QA Stack ; lancer oqas, qui configure votre projet pas à pas ; demander des tests avec vos mots et regarder les agents travailler ; relire la branche et la fusionner, ou pas.</desc>
+<defs>
+<clipPath id="c"><rect width="1200" height="360" rx="28"/></clipPath>
+<radialGradient id="g0" cx="10%" cy="8%" r="70%"><stop offset="0" stop-color="#2458d6"/><stop offset="1" stop-color="#2458d6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g1" cx="96%" cy="6%" r="60%"><stop offset="0" stop-color="#7c5cf2"/><stop offset="1" stop-color="#7c5cf2" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="4%" cy="98%" r="60%"><stop offset="0" stop-color="#1fc7b6"/><stop offset="1" stop-color="#1fc7b6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g3" cx="70%" cy="100%" r="55%"><stop offset="0" stop-color="#22a8f0"/><stop offset="1" stop-color="#22a8f0" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<style>
+text{fill:#fff}
+.h{font-size:21px;font-weight:650}
+.s{font-size:16px;opacity:.82}
+.n{font-size:19px;font-weight:650;text-anchor:middle;dominant-baseline:central}
+.card{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-opacity:.42;stroke-width:1.5}
+.flow{fill:none;stroke:#fff;stroke-opacity:.78;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite}
+.ring{fill:none;stroke:#fff;stroke-opacity:.3;stroke-width:3}
+.node{fill:#16357f;fill-opacity:.55;stroke:#fff;stroke-width:2.5}
+.lit{fill:#fff;fill-opacity:0;animation:lit 4s ease-in-out infinite}
+.chip{fill:#fff;fill-opacity:.08;stroke:#fff;stroke-opacity:.35;stroke-width:1.5}
+.on{fill:#fff;fill-opacity:0;animation:level 20s ease-in-out infinite}
+.chk{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 4s cubic-bezier(.65,0,.35,1) infinite}
+.bg1{transform-origin:600px 180px;animation:drift 12s ease-in-out infinite alternate}
+.bg2{transform-origin:600px 180px;animation:drift 16s ease-in-out infinite alternate-reverse}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@keyframes lit{0%,100%{fill-opacity:0}6%,19%{fill-opacity:.3}25%{fill-opacity:0}}
+@keyframes level{0%,100%{fill-opacity:0}2%,18%{fill-opacity:.26}20%{fill-opacity:0}}
+@keyframes draw{0%{stroke-dashoffset:1}18%,100%{stroke-dashoffset:0}}
+@keyframes drift{from{transform:rotate(-6deg) scale(1.1)}to{transform:rotate(7deg) scale(1.22)}}
+@media (prefers-reduced-motion:reduce){.flow,.lit,.on,.draw,.bg1,.bg2{animation:none}.draw{stroke-dashoffset:0}.dot{display:none}}
+
+.hi{fill:#fff;fill-opacity:.17;stroke:#fff;stroke-opacity:.9;stroke-width:2.5}
+.row{fill:#fff;fill-opacity:.05}
+.no{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:3;stroke-linecap:round}
+.part{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:3;stroke-linecap:round}
+.back{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite reverse}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:600}
+</style>
+</defs>
+<g clip-path="url(#c)"><rect width="1200" height="360" fill="#16357f"/><rect width="1200" height="360" fill="url(#g0)"/><rect class="bg1" width="1200" height="360" fill="url(#g1)" opacity=".75"/><rect class="bg2" width="1200" height="360" fill="url(#g2)" opacity=".7"/><rect class="bg1" width="1200" height="360" fill="url(#g3)" opacity=".5"/></g>
+<text x="600" y="58" text-anchor="middle" class="h" style="font-size:22px">D’un dossier vide à des tests sur une branche</text>
+<rect class="card" x="40" y="100" width="238" height="220" rx="18"/>
+<circle class="node" cx="80" cy="144" r="22"/><circle class="lit" style="animation-delay:0s" cx="80" cy="144" r="22"/><text class="n" x="80" y="144">1</text>
+<text x="114" y="152" class="h" style="font-size:19px">Installer</text>
+<text x="64" y="200" class="s" style="font-size:15px">Cloner le dépôt,</text>
+<text x="64" y="224" class="s" style="font-size:15px">installer, ajouter</text>
+<text x="64" y="248" class="s" style="font-size:15px">un navigateur</text>
+<rect class="chip" x="60" y="268" width="198" height="34" rx="17"/><text x="159" y="285" text-anchor="middle" class="code" dominant-baseline="central">pnpm install</text>
+<path class="flow" marker-end="url(#arrow)" d="M286 210 L326 210"/>
+<rect class="card" x="334" y="100" width="238" height="220" rx="18"/>
+<circle class="node" cx="374" cy="144" r="22"/><circle class="lit" style="animation-delay:1s" cx="374" cy="144" r="22"/><text class="n" x="374" y="144">2</text>
+<text x="408" y="152" class="h" style="font-size:19px">Configurer</text>
+<text x="358" y="200" class="s" style="font-size:15px">Vos applications, ce</text>
+<text x="358" y="224" class="s" style="font-size:15px">que les agents lisent,</text>
+<text x="358" y="248" class="s" style="font-size:15px">votre modèle et sa clé</text>
+<rect class="chip" x="354" y="268" width="198" height="34" rx="17"/><text x="453" y="285" text-anchor="middle" class="code" dominant-baseline="central">oqas</text>
+<path class="flow" marker-end="url(#arrow)" d="M580 210 L620 210"/>
+<rect class="card" x="628" y="100" width="238" height="220" rx="18"/>
+<circle class="node" cx="668" cy="144" r="22"/><circle class="lit" style="animation-delay:2s" cx="668" cy="144" r="22"/><text class="n" x="668" y="144">3</text>
+<text x="702" y="152" class="h" style="font-size:19px">Demander</text>
+<text x="652" y="200" class="s" style="font-size:15px">Quoi tester, avec vos</text>
+<text x="652" y="224" class="s" style="font-size:15px">mots ; regarder les</text>
+<text x="652" y="248" class="s" style="font-size:15px">agents travailler</text>
+<rect class="chip" x="648" y="268" width="198" height="34" rx="17"/><text x="747" y="285" text-anchor="middle" class="code" dominant-baseline="central">oqas --ui</text>
+<path class="flow" marker-end="url(#arrow)" d="M874 210 L914 210"/>
+<rect class="card" x="922" y="100" width="238" height="220" rx="18"/>
+<circle class="node" cx="962" cy="144" r="22"/><circle class="lit" style="animation-delay:3s" cx="962" cy="144" r="22"/><text class="n" x="962" y="144">4</text>
+<text x="996" y="152" class="h" style="font-size:19px">Décider</text>
+<text x="946" y="200" class="s" style="font-size:15px">Relire chaque test sur</text>
+<text x="946" y="224" class="s" style="font-size:15px">sa branche ; fusionner,</text>
+<text x="946" y="248" class="s" style="font-size:15px">ou pas</text>
+<rect class="chip" x="942" y="268" width="198" height="34" rx="17"/><text x="1041" y="285" text-anchor="middle" class="code" dominant-baseline="central">git merge</text>
+</svg>

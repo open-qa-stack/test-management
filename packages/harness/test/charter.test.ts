@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 import { DEFAULT_REPOSITORY, validateConfig, type CharterSettings } from "@open-qa-stack/domain";
 import { moduleSyntax } from "@open-qa-stack/tools";
-import { CHARTER_DOC_FILE, documentedSection, renderRules } from "../scripts/emit-charter-doc.ts";
+import { CHARTER_DOC_FILES, documentedSection, renderRules } from "../scripts/emit-charter-doc.ts";
 import { DESIGNER_EXAMPLE } from "./designer-example.ts";
 import { DEFAULT_CHARTER, writerCharter, resolveCharter, reviewerCharter, type ActiveRule, type CharterResolution } from "../src/index.ts";
 
@@ -199,19 +199,21 @@ describe("the worked test", () => {
 });
 
 describe("criterion 6 — the documentation describes the charter and how to tune it", () => {
-  const doc = readFileSync(CHARTER_DOC_FILE, "utf8");
+  for (const file of CHARTER_DOC_FILES) {
+    const doc = readFileSync(file, "utf8");
 
-  it("lists every rule exactly as the charter holds it", () => {
-    assert.equal(documentedSection(doc, "rules"), renderRules());
-  });
+    it(`lists every rule exactly as the charter holds it, in ${file}`, () => {
+      assert.equal(documentedSection(doc, "rules"), renderRules());
+    });
 
-  it("has a tuning example that the configuration and the charter accept", () => {
-    const block = /```json\n([\s\S]*?)```/.exec(doc)![1]!;
-    const { charter } = JSON.parse(block) as { charter: CharterSettings };
-    const result = validateConfig(configWith(charter), {});
-    assert.ok(result.ok, JSON.stringify(result));
-    assert.equal(resolveCharter(result.config.charter).ok, true);
-  });
+    it(`has a tuning example that the configuration and the charter accept, in ${file}`, () => {
+      const block = /```json\n([\s\S]*?)```/.exec(doc)![1]!;
+      const { charter } = JSON.parse(block) as { charter: CharterSettings };
+      const result = validateConfig(configWith(charter), {});
+      assert.ok(result.ok, JSON.stringify(result));
+      assert.equal(resolveCharter(result.config.charter).ok, true);
+    });
+  }
 });
 
 /** A minimal configuration file with the given charter changes. */

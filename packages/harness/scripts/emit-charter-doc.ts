@@ -5,7 +5,8 @@ import { CHARTER_CONTROLS } from "../src/charter/charter-controls.ts";
 import type { CharterRule } from "../src/charter/charter-rule.ts";
 import { DEFAULT_CHARTER } from "../src/charter/default-charter.ts";
 
-export const CHARTER_DOC_FILE = fileURLToPath(new URL("../docs/test-charter.md", import.meta.url));
+/** The pages of the charter, one per language of the documentation, which hold the same generated parts. */
+export const CHARTER_DOC_FILES = ["en", "fr"].map((language) => fileURLToPath(new URL(`../../../docs/${language}/use/test-charter.md`, import.meta.url)));
 
 /** A part of the page generated from the charter, between `<!-- name:start -->` and `<!-- name:end -->`. */
 export type GeneratedSection = "rules" | "controls";
@@ -49,6 +50,8 @@ function withSection(doc: string, section: GeneratedSection, content: string): s
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const doc = readFileSync(CHARTER_DOC_FILE, "utf8");
-  writeFileSync(CHARTER_DOC_FILE, withSection(withSection(doc, "rules", renderRules()), "controls", renderControls()));
+  for (const file of CHARTER_DOC_FILES) {
+    const doc = readFileSync(file, "utf8");
+    writeFileSync(file, withSection(withSection(doc, "rules", renderRules()), "controls", renderControls()));
+  }
 }

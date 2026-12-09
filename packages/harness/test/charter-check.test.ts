@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, it } from "vitest";
 import type { CharterSettings, TestFinding } from "@open-qa-stack/domain";
-import { CHARTER_DOC_FILE, documentedSection, renderControls } from "../scripts/emit-charter-doc.ts";
+import { CHARTER_DOC_FILES, documentedSection, renderControls } from "../scripts/emit-charter-doc.ts";
 import { DESIGNER_EXAMPLE } from "./designer-example.ts";
 import { readLintReport } from "../src/test-check/lint-report.ts";
 import { CHARTER_CONTROLS, CharterCheck, DEFAULT_CHARTER, resolveCharter, type ActiveRule } from "../src/index.ts";
@@ -243,8 +243,10 @@ describe("criterion 4 — the table from rules of the charter to controls is doc
     }
   });
 
-  it("is documented exactly as the table holds it", () => {
-    assert.equal(documentedSection(readFileSync(CHARTER_DOC_FILE, "utf8"), "controls"), renderControls());
+  it("is documented exactly as the table holds it, in every language", () => {
+    for (const file of CHARTER_DOC_FILES) {
+      assert.equal(documentedSection(readFileSync(file, "utf8"), "controls"), renderControls(), file);
+    }
   });
 
   it("has a test that breaks each lint rule", () => {
