@@ -1,12 +1,21 @@
 # Test charter
 
-The test designer writes Playwright tests and the reviewer checks them against the same charter: a list of numbered rules on how a test locates elements, waits, asserts, prepares its data, reports its steps and where it lives. The charter ships with `@open-qa-stack/harness` and changes with its version, so the tests an agent proposes do not depend on what the model happens to know about Playwright.
+**English** · [Français](../../fr/use/test-charter.md)
 
-Each rule has a stable identifier, such as `PW-WAIT-01`, a statement, a rationale taken from the Playwright documentation and a conforming example. The reviewer cites the identifier of each rule a test breaks. An identifier is never given to another rule.
+The test charter is the list of rules every generated test follows. The test designer writes Playwright tests against it, and the reviewer checks them against the same rules: how a test locates elements, waits, asserts, prepares its data, reports its steps and where it lives. The charter ships with `@open-qa-stack/harness` and changes with its version, so the tests an agent proposes do not depend on what the model happens to know about Playwright.
+
+Each rule has:
+
+- a stable identifier, such as `PW-WAIT-01`;
+- a statement;
+- a rationale taken from the Playwright documentation;
+- a conforming example.
+
+The reviewer cites the identifier of each rule a test breaks. An identifier is never given to another rule. The full list is in [Rules](#rules), below.
 
 ## Tuning the charter
 
-The `charter` key of `oqas.json` (see the configuration file reference of `@open-qa-stack/domain`) disables default rules and adds rules of your own, each with a reason:
+The `charter` key of `oqas.json` (see [the configuration file](configuration.md#charter)) disables default rules and adds rules of your own, each with a reason:
 
 ```json
 {
@@ -17,15 +26,14 @@ The `charter` key of `oqas.json` (see the configuration file reference of `@open
 }
 ```
 
-Added rules come after the default ones, in the order of the file; their reason is given to the agents as the rationale. Disabling an identifier that names no default rule is a configuration error (`unknown-charter-rule`), and so is adding an identifier a default rule already has (`duplicate`); each error points at the offending key, such as `/charter/disable/0/rule`.
+- Added rules come after the default ones, in the order of the file. Their reason is given to the agents as the rationale.
+- Disabling an identifier that names no default rule is a configuration error (`unknown-charter-rule`).
+- So is adding an identifier a default rule already has (`duplicate`).
+- Each error points at the offending key, such as `/charter/disable/0/rule`.
 
 ## Instructions
 
-`resolveCharter(config.charter)` applies the changes and returns the rules to follow, or the errors. `writerCharter(rules, config.repository)` and `reviewerCharter(rules, config.repository)` write what the system instructions of each agent say of the charter, after the prompt of the agent, which the package of the agents holds. All three are pure: they read no file and call no model or network.
-
-The reviewer — the agent that reviews the quality of the code of a test that passed — gets what it reviews and what is fixed by the plan, how it reports, with `report_quality` and for each finding whether it concerns the test or its plan, then every rule by its identifier with its rationale and example, then the folders of the repository layout. Whether a test does what its plan says is not its matter: another agent reviews that, without the charter.
-
-The writer — the agent that writes the test of one scenario of an accepted plan, from its sheet — gets how it works with the harness: its test is checked against the plan and the charter, then run; a refusal says what to fix; each result of its run and close tools names the next call; a warning tells what another agent found in the test, and the three ways it may repair a finding; `playwright_read` gives the reference of Playwright at the version installed; the plan is fixed, and it looks at a screen or a source only when the sheet is not enough. Then its method, four steps that each say when they are done: write the file from the skeleton, run it, repair a locator, a wait or the form of an assertion after a failed run, close the scenario. Then three things it always does: copy the code lines and the locators of the sheet, assert with `await expect(locator)`, type only values of the data of the sheet; three it never does: change an expected text or weaken, reverse or skip an assertion to make a test pass, write a host or a credential, locate by CSS, XPath or position or wait for a fixed time. Then every rule in one line, its identifier and its statement, and the folder of the tests. The example of a rule comes with each finding that cites it. The agent that plans the tests has instructions of its own, which hold no rule of the charter: see the designer of `@open-qa-stack/agents`.
+Three functions turn the charter into what the agents are told:
 
 ```ts
 const charter = resolveCharter(config.charter);
@@ -33,14 +41,46 @@ if (!charter.ok) throw new Error(charter.errors.map((e) => `${e.path}: ${e.messa
 const said = writerCharter(charter.rules, config.repository);
 ```
 
+- `resolveCharter(config.charter)` applies the changes and returns the rules to follow, or the errors.
+- `writerCharter(rules, config.repository)` and `reviewerCharter(rules, config.repository)` write what the system instructions of each agent say of the charter. It comes after the prompt of the agent, which the package of the agents holds.
+
+All three are pure: they read no file and call no model or network.
+
+### What the reviewer gets
+
+The reviewer is the agent that reviews the quality of the code of a test that passed. In order, it gets:
+
+1. what it reviews and what is fixed by the plan;
+2. how it reports, with `report_quality`, and for each finding whether it concerns the test or its plan;
+3. every rule by its identifier, with its rationale and example;
+4. the folders of the repository layout.
+
+Whether a test does what its plan says is not its matter: another agent reviews that, without the charter.
+
+### What the writer gets
+
+The writer is the agent that writes the test of one scenario of an accepted plan, from its sheet. In order, it gets:
+
+1. How it works with the harness:
+   - its test is checked against the plan and the charter, then run;
+   - a refusal says what to fix;
+   - each result of its run and close tools names the next call;
+   - a warning tells what another agent found in the test, and the three ways it may repair a finding;
+   - `playwright_read` gives the reference of Playwright at the version installed;
+   - the plan is fixed, and it looks at a screen or a source only when the sheet is not enough.
+2. Its method, four steps that each say when they are done: write the file from the skeleton; run it; after a failed run, repair a locator, a wait or the form of an assertion; close the scenario.
+3. Three things it always does: copy the code lines and the locators of the sheet; assert with `await expect(locator)`; type only values of the data of the sheet.
+4. Three things it never does: change an expected text, or weaken, reverse or skip an assertion, to make a test pass; write a host or a credential; locate by CSS, XPath or position, or wait for a fixed time.
+5. Every rule in one line, its identifier and its statement.
+6. The folder of the tests.
+
+The example of a rule comes with each finding that cites it.
+
+The agent that plans the tests has instructions of its own, which hold no rule of the charter: see [the designer](../agents/designer.md) of `@open-qa-stack/agents`.
+
 ## Checking a proposed test
 
 Before a proposed test is written to the test repository, `CharterCheck` type-checks it and lints it against the charter, without network and without running it. It returns the findings, by line and column, for the agent to correct its test:
-
-- a `compiler` finding carries the code of the TypeScript error, such as `TS2322`, or `syntax` when the file does not parse;
-- a `charter` finding carries the identifier of the rule it breaks, such as `PW-WAIT-01`, and the example of that rule when it has one.
-
-No finding means the test may be written. The check filters; the review of the branch still decides.
 
 ```ts
 const check: TestCheck = new CharterCheck({ repository: "/path/to/tests", rules: charter.rules });
@@ -50,11 +90,30 @@ if (findings.length > 0) {
 }
 ```
 
+There are two kinds of finding:
+
+- a `compiler` finding carries the code of the TypeScript error, such as `TS2322`, or `syntax` when the file does not parse;
+- a `charter` finding carries the identifier of the rule it breaks, such as `PW-WAIT-01`, and the example of that rule when it has one.
+
+No finding means the test may be written. The check filters; the review of the branch still decides.
+
 `TestCheck`, `ProposedTest` and `TestFinding` are types of `@open-qa-stack/domain`, so a role depends on the check through the domain only.
 
-The test is copied to a temporary folder that sees the files of the repository and its installed packages, so the test repository needs its dependencies installed, `@playwright/test` first; a relative import resolves against the repository as if the test were already in place. The compiler runs in strict mode, with the module resolution of a bundler and imports that end in `.ts`, whatever the TypeScript configuration of the repository. A path that is absolute, leaves the repository, enters `node_modules` or does not end in `.ts` is refused with a `RangeError`.
+### How the check runs
 
-The linter is oxlint, with its type-aware mode and the rules of `eslint-plugin-playwright`. A rule disabled in the configuration turns its controls off; a rule added by the configuration is not checked. The table below, generated by `pnpm charter:doc`, says how each rule of the default charter is checked.
+- The test is copied to a temporary folder that sees the files of the repository and its installed packages. The test repository therefore needs its dependencies installed, `@playwright/test` first.
+- A relative import resolves against the repository as if the test were already in place.
+- The compiler runs in strict mode, with the module resolution of a bundler and imports that end in `.ts`, whatever the TypeScript configuration of the repository.
+- A path that is absolute, leaves the repository, enters `node_modules` or does not end in `.ts` is refused with a `RangeError`.
+
+### What the linter checks
+
+The linter is oxlint, with its type-aware mode and the rules of `eslint-plugin-playwright`.
+
+- A rule disabled in the configuration turns its controls off.
+- A rule added by the configuration is not checked.
+
+The table below, generated by `pnpm charter:doc`, says how each rule of the default charter is checked.
 
 <!-- controls:start -->
 

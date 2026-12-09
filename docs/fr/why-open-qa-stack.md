@@ -2,7 +2,7 @@
 
 [English](../en/why-open-qa-stack.md) · **Français**
 
-Les équipes qui veulent aujourd'hui des tests de bout en bout écrits par l'IA prennent en général l'une de trois voies. Chacune règle une partie du problème. Open QA Stack reprend ce qui marche dans chacune et ajoute ce qui manque : **des preuves avant qu'un test soit gardé, et des personnes avant qu'il soit fusionné.**
+Les équipes qui veulent faire écrire leurs tests de bout en bout par l'IA prennent aujourd'hui, en général, l'une de trois voies. Chacune règle une partie du problème. Open QA Stack garde ce qui marche dans chacune et ajoute ce qui manque : **des preuves avant qu'un test soit gardé, et des personnes avant qu'il soit fusionné.**
 
 <p align="center">
   <img src="../assets/fr/three-roads.svg" width="100%" alt="Une comparaison entre un agent de code avec un navigateur, une plateforme pilotée par intention, des tests écrits à la main et Open QA Stack sur sept points : rapide à écrire, vérifié sur preuves avant qu'un test soit gardé, tourne dans votre pipeline sans modèle, aucune régression masquée par l'auto-réparation, ni doublons ni données laissées, des tests à vous, et la raison de chaque test gardée. Seul Open QA Stack coche les sept.">
@@ -12,7 +12,7 @@ Les équipes qui veulent aujourd'hui des tests de bout en bout écrits par l'IA 
 
 ### Un agent de code avec un navigateur
 
-Vous donnez un navigateur à un agent de code généraliste — par un serveur d'outils de navigation, ou par les agents de test fournis avec Playwright — et vous lui demandez des tests. Il est rapide, il écrit du vrai code Playwright, et les premiers tests sont souvent bons.
+Vous donnez un navigateur à un agent de code généraliste, par un serveur d'outils de navigation ou par les agents de test fournis avec Playwright, et vous lui demandez des tests. Il est rapide, il écrit du vrai code Playwright, et les premiers tests sont souvent bons.
 
 Mais l'agent est le seul juge de son propre travail. Sur toute une suite, les mêmes défauts reviennent :
 
@@ -27,7 +27,7 @@ Une consigne peut demander que rien de tout cela n'arrive. Rien ne vérifie que 
 
 ### Une plateforme pilotée par intention
 
-Vous écrivez les tests comme des intentions en langage courant — *« se connecter, chercher un client, vérifier que sa fiche s'ouvre »* — et un modèle interprète chaque étape à chaque exécution, en réparant ce qui a changé dans la page.
+Vous écrivez les tests comme des intentions en langage courant, par exemple *« se connecter, chercher un client, vérifier que sa fiche s'ouvre »*. Un modèle interprète chaque étape à chaque exécution, et répare ce qui a changé dans la page.
 
 Il n'y a pas de code à maintenir, et tout le monde peut écrire un test. Le prix se paie à chaque exécution :
 
@@ -37,7 +37,7 @@ Il n'y a pas de code à maintenir, et tout le monde peut écrire un test. Le pri
 
 ### Des tests écrits à la main
 
-Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont déterministes, et ils sont à vous. Ils sont aussi lents à écrire et à tenir à jour — c'est pourquoi il n'y en a jamais assez.
+Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont déterministes, et ils sont à vous. Ils sont aussi lents à écrire et à tenir à jour, et c'est pourquoi il n'y en a jamais assez.
 
 ## Ce que fait Open QA Stack à la place
 
@@ -47,8 +47,8 @@ Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont détermi
   <img src="../assets/fr/harness.svg" width="100%" alt="Un agent soumet un plan ou un test. Le harnais le vérifie contre ce qui a vraiment été vu dans l'application. Quand il refuse, l'agent reçoit un code et une raison, par exemple TEST-TAUT : l'assertion ne peut que passer, et recommence. Quand il accepte, le test, son plan et son verdict vont dans votre dépôt, sur une branche.">
 </p>
 
-- **Les agents font le travail d'une équipe QA**, chacun avec une seule tâche : cartographier vos applications, planifier des scénarios niveau par niveau de la pyramide des tests, écrire chaque test et ses page objects, relire le test contre son plan et contre votre charte. [Au cœur d'une session](how-it-works.md) les présente tous.
-- **Un harnais se tient entre les agents et votre dépôt.** Chaque plan et chaque test passe par lui, et il refuse sur preuves, avec un code et une raison que l'agent doit traiter. Quelques-uns de ses quelque quatre-vingt-dix contrôles :
+- **Les agents font le travail d'une équipe QA**, chacun avec une seule tâche : cartographier vos applications, planifier des scénarios niveau par niveau de la pyramide des tests, écrire chaque test et ses page objects, et relire le test contre son plan et votre charte. [Au cœur d'une session](how-it-works.md) les présente tous.
+- **Un harnais se tient entre les agents et votre dépôt.** Chaque plan et chaque test passe par lui. Quand il refuse, c'est sur preuves, avec un code et une raison que l'agent doit traiter. Quelques-uns de ses quelque quatre-vingt-dix contrôles :
 
   | Code | Ce qu'il refuse |
   |---|---|
@@ -60,10 +60,10 @@ Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont détermi
   | `PROPOSE-EARLY` | Un échec imputé au test avant qu'il ait été réparé et ait échoué trois fois. |
   | `TEST-SECRET` | Un test qui contient une clé ou une chaîne de connexion. |
 
-  La liste complète est dans [la conception des tests](../en/agents/designer.md#refusals) et [la charte de test](../en/use/test-charter.md), en anglais.
+  La liste complète est dans [la conception des tests](agents/designer.md#refus) et [la charte de test](use/test-charter.md).
 - **Chaque test est exécuté avant d'être gardé**, jusqu'à obtenir un verdict : réussi, ou en échec à cause de l'application — une anomalie, avec les preuves — ou à cause du test.
-- **Les données sont suivies.** Un test qui écrit nettoie derrière lui, même quand il échoue ; un registre suit chaque enregistrement qu'une exécution a créé ou modifié, et prévient un agent avant qu'il touche à des données dont dépend un autre test.
-- **Les personnes décident.** Chaque test attend sa relecture : le valider, l'écarter, ou demander une correction que fait le rédacteur. Une correction peut devenir une consigne que chaque agent lit avant sa tâche suivante. Rien n'est poussé : chaque exécution est une branche.
+- **Les données sont suivies.** Un test qui écrit des données nettoie derrière lui, même quand il échoue. Un registre suit chaque enregistrement qu'une exécution a créé ou modifié, et prévient un agent avant qu'il touche à des données dont dépend un autre test.
+- **Les personnes décident.** Chaque test attend sa relecture : le valider, l'écarter, ou demander une correction, que fait le rédacteur. Une correction peut devenir une consigne que chaque agent lit avant sa tâche suivante. Rien n'est poussé : chaque exécution est une branche.
 - **Les réparations sont des propositions, pas une auto-réparation silencieuse.** Quand un test échoue, un analyste lit l'échec et dit s'il ressemble à une régression, à un test instable, à une donnée manquante ou à un changement voulu. Seul un changement voulu ouvre une réparation, et le test réécrit attend sa relecture comme les autres.
 
 ## Côte à côte
@@ -90,7 +90,7 @@ Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont détermi
 
 ## Ce qu'il vous demande
 
-- Un environnement de test de vos applications, et ce que vous en savez : leurs adresses, le contrat d'une API, une base de données, le code source, des documents — ce que vous avez.
+- Un environnement de test de vos applications, et ce que vous en savez : leurs adresses, le contrat d'une API, une base de données, le code source, des documents. Ce que vous avez.
 - Un modèle que vous apportez, et sa clé, qui reste sur votre machine. Les jetons servent à écrire les tests, à les réparer et à lire leurs échecs — jamais à les exécuter.
 - Du temps pour relire. Les agents proposent ; rien n'atteint votre branche principale avant qu'une personne la fusionne.
 

@@ -1,3 +1,12 @@
 # @open-qa-stack/harness
 
-What runs an agent and judges its work: the `AgentRuntime` built on the GitHub Copilot SDK ([docs/agent-runtime.md](../../agent-runtime.md)), the model gateway that records and replays model exchanges ([docs/recording-format.md](../../recording-format.md)), the test charter ([docs/test-charter.md](../../../use/test-charter.md)) and the run of generated tests at the version of Playwright the test repository locks ([docs/pinned-run.md](../../pinned-run.md)).
+**English** · [Français](../../../../fr/contributing/packages/harness/README.md)
+
+The harness runs an agent and judges its work. It holds four parts:
+
+| Part | Page |
+|---|---|
+| The `AgentRuntime` built on the GitHub Copilot SDK. | [Agent runtime](../../agent-runtime.md) |
+| The model gateway that records and replays model exchanges. | [Recording format](../../recording-format.md) |
+| The test charter. | [Test charter](../../../use/test-charter.md) |
+| The run of generated tests at the version of Playwright the test repository locks. | [Running the tests](../../pinned-run.md) |

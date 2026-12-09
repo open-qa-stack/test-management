@@ -1,6 +1,25 @@
 # Configuration
 
-The configuration of an instance — its applications and their environments, what is known of them, the model, the autonomy of the agents, how the tests are designed and where they go — is what `oqas.json` holds. The instance keeps it in its database, its one source, as revisions, each the whole document with its date and its origin; the `oqas.json` of the test repository the API was given is a copy, which gives the instance its first revision and is taken or written when a client asks for it. The API reads the configuration in force and its history, checks a change without recording it, saves one, and takes or writes the file. Each route is one of [the operations on the configuration](../contributing/engine.md#the-operations-on-the-configuration) of the engine, said in HTTP. The web console edits the configuration through these routes.
+**English** · [Français](../../fr/api/configuration.md)
+
+These routes read and change the configuration of an instance: its applications and their environments, what is known of them, the model, the autonomy of the agents, how the tests are designed and where they go. It is what `oqas.json` holds. The web console edits the configuration through these routes.
+
+```http
+GET /api/configuration
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+cache-control: no-store
+
+{"revision":{"number":3,"recordedAt":"2026-11-18T09:12:45.120Z","origin":"console","fileDigest":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","document":{"formatVersion":1,"applications":[…],"knowledge":[],"model":{…}}},"file":"in_step"}
+```
+
+## How it is kept
+
+- **The database is the one source.** The instance keeps the configuration there as revisions. Each revision is the whole document, with its date and its origin.
+- **`oqas.json` is a copy.** The `oqas.json` of the test repository the API was given gives the instance its first revision. After that, it is taken or written only when a client asks for it.
+
+With these routes, you can read the configuration in force and its history, check a change without recording it, save one, and take or write the file. Each route is one of [the operations on the configuration](../contributing/engine.md#the-operations-on-the-configuration) of the engine, said in HTTP.
 
 The shapes of every body are the types of `@open-qa-stack/domain/sessions`; the document is the configuration [as `oqas.json` holds it](../use/configuration.md). A client ignores a field or a value it does not know.
 
@@ -21,13 +40,18 @@ The shapes of every body are the types of `@open-qa-stack/domain/sessions`; the 
 | `GET /api/secrets` | The variables the configuration in force names, and where the value of each comes from; never a value. |
 | `PUT /api/secrets/{name}` | Saves the value of one of them, on the machine of the instance, out of the test repository. |
 
-The reads, the prompts of the agents, the variables and the tests of a connection and of an address are answered with `cache-control: no-store`. Every answer that is not a success is a [problem](sessions.md#problems).
+The reads, the prompts of the agents, the variables, and the tests of a connection and of an address are answered with `cache-control: no-store`. Every answer that is not a success is a [problem](sessions.md#problems).
 
 ## Secrets
 
-Neither the file nor the database holds a secret: a password, a key or a connection string is named by the variable that holds it, `usernameEnv`, `passwordEnv`, `apiKeyEnv`, `connectionStringEnv`, and only the name is kept in the configuration. A configuration that names a variable without a value is valid, and saved; a run tells what is missing.
+Neither the file nor the database holds a secret. A password, a key or a connection string is named by the variable that holds it (`usernameEnv`, `passwordEnv`, `apiKeyEnv`, `connectionStringEnv`), and only the name is kept in the configuration. A configuration that names a variable without a value is valid, and saved; a run tells what is missing.
 
-The value of a variable comes from the environment of the process, which wins, as in a CI; or else from the value a person typed in the console or in a terminal, which the instance keeps on its machine, in the state folder of the test repository (`.oqas/secrets/values.json`, which only its owner reads, in a folder whose own `.gitignore` leaves it out of git). The runs read the environment completed with those values as each run starts: a value saved by another process — a command in another terminal — is read by the next run. No route gives a value back.
+The value of a variable comes from one of two places:
+
+1. **The environment of the process**, which wins, as in a CI.
+2. **Otherwise, the value a person typed** in the console or in a terminal. The instance keeps it on its machine, in the state folder of the test repository: `.oqas/secrets/values.json`, which only its owner reads, in a folder whose own `.gitignore` leaves it out of git.
+
+The runs read the environment, completed with those values, as each run starts. So a value saved by another process (a command in another terminal) is read by the next run. No route gives a value back.
 
 ```http
 GET /api/secrets
@@ -38,7 +62,13 @@ cache-control: no-store
 {"secrets":[{"name":"SHOP_DB_URL","kind":"connection_string","paths":["/knowledge/1/connectionStringEnv"],"source":"missing"}]}
 ```
 
-Each variable is listed once, in the order of the file, with `kind` — `model_key`, `connection_string`, `account_username`, `account_password` or `api_key` —, `paths`, every key that names it, and `source`: `environment`, `saved` or `missing`. An instance without a configuration lists none.
+Each variable is listed once, in the order of the file, with:
+
+- `kind`: `model_key`, `connection_string`, `account_username`, `account_password` or `api_key`;
+- `paths`: every key that names it;
+- `source`: `environment`, `saved` or `missing`.
+
+An instance without a configuration lists none.
 
 ```http
 PUT /api/secrets/SHOP_DB_URL
@@ -49,19 +79,15 @@ content-type: application/json
 HTTP/1.1 204 No Content
 ```
 
-A value saved replaces the one saved before. It is refused for a variable the configuration in force does not name (`404 unknown_secret`), when it is empty or the environment of the instance sets the variable (`409 secret_refused`), and by an API started without a test repository (`503 unavailable`).
+A value saved replaces the one saved before. It is refused:
+
+- for a variable the configuration in force does not name: `404 unknown_secret`;
+- when it is empty, or the environment of the instance sets the variable: `409 secret_refused`;
+- by an API started without a test repository: `503 unavailable`.
 
 ## The configuration in force
 
-```http
-GET /api/configuration
-
-HTTP/1.1 200 OK
-content-type: application/json; charset=utf-8
-cache-control: no-store
-
-{"revision":{"number":3,"recordedAt":"2026-11-18T09:12:45.120Z","origin":"console","fileDigest":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","document":{"formatVersion":1,"applications":[…],"knowledge":[],"model":{…}}},"file":"in_step"}
-```
+`GET /api/configuration`, shown at the top of this page, answers:
 
 | Field | Value |
 |---|---|
@@ -73,7 +99,12 @@ cache-control: no-store
 | `revision.document` | The configuration. |
 | `file` | `in_step` when `oqas.json` holds the revision in force; `changed` when it differs from it, or was never taken; `missing` when it cannot be read, or the API was given no test repository. |
 
-Reading changes nothing. The file is read when the instance keeps no revision yet — the API starts on it, or a session starts — and when a client asks for it with `POST /api/configuration/synchronisation`; never otherwise.
+Reading changes nothing. The file is read only:
+
+- when the instance keeps no revision yet (the API starts on it, or a session starts);
+- when a client asks for it with `POST /api/configuration/synchronisation`.
+
+The history lists the revisions, the latest first, without their documents:
 
 ```http
 GET /api/configuration/revisions
@@ -97,7 +128,13 @@ HTTP/1.1 200 OK
 {"errors":[{"kind":"structure","path":"/applications","rule":"too-few-items","message":"Too few items."}]}
 ```
 
-The body is the configuration itself. The answer lists every error the schema of `oqas.json` and its rules find, the environment left out, each with its `kind`, its `path` — a JSON Pointer to the field at fault, `""` for the whole document — its `rule` and its `message`, as [the configuration file](../use/configuration.md#validation) describes them: a client shows each beside its field. An empty list is a valid configuration. Nothing is recorded.
+The body is the configuration itself. The answer lists every error that the schema of `oqas.json` and its rules find, leaving the environment out. Each error has:
+
+- its `kind`;
+- its `path`: a JSON Pointer to the field at fault, `""` for the whole document;
+- its `rule` and its `message`, as [the configuration file](../use/configuration.md#validation) describes them.
+
+A client shows each error beside its field. An empty list is a valid configuration. Nothing is recorded.
 
 ## Testing the connection to the model
 
@@ -112,7 +149,9 @@ HTTP/1.1 200 OK
 {"state":"connected","account":"octo","models":[{"id":"gpt-5","name":"GPT-5","vision":true,"reasoningEfforts":["low","high"]}]}
 ```
 
-The body is the section `model` of a configuration as the person drafts it: the name of the model may still be empty, since the test is what lets them choose it. Beside its keys, `key` carries the key the person typed and did not save yet, which is tried in place of the one the variable holds. The answer says what the test found, in `state`:
+The body is the section `model` of a configuration as the person drafts it. The name of the model may still be empty, since the test is what lets them choose it. Beside its keys, `key` carries a key the person typed and did not save yet, which is tried in place of the one the variable holds.
+
+The answer says what the test found, in `state`:
 
 | `state` | When | With |
 |---|---|---|
@@ -123,7 +162,12 @@ The body is the section `model` of a configuration as the person drafts it: the 
 | `key-refused` | The server answered `401` or `403` to the list of its models. | `status` |
 | `unreachable` | Nothing answered at the address of the server within 10 seconds. | `url` |
 
-A model of GitHub Copilot is checked with the account the machine signed in with: the API reads no token, and the SDK of Copilot finds the account itself. A provider key is checked by listing the models of the server, `GET <baseUrl>/models`, with the key the variable holds. Nothing is recorded.
+How each kind of model is checked:
+
+- **A model of GitHub Copilot** is checked with the account the machine signed in with. The API reads no token: the SDK of Copilot finds the account itself.
+- **A provider key** is checked by listing the models of the server, `GET <baseUrl>/models`, with the key the variable holds.
+
+Nothing is recorded.
 
 ## Testing an address of an environment
 
@@ -138,7 +182,13 @@ HTTP/1.1 200 OK
 {"state":"answers","url":"https://shop.test/login","status":500}
 ```
 
-The body holds the address as the person typed it: that of the interface of an environment, or of one of its APIs, saved or not. Any HTTP answer within ten seconds, whatever its status, means the address answers; a redirection is not followed. The test writes nothing, maps nothing and calls no model. The address is said back without the name and the password it may carry. The answer says what the test found, in `state`:
+The body holds the address as the person typed it: the address of the interface of an environment, or of one of its APIs, saved or not.
+
+- Any HTTP answer within ten seconds, whatever its status, means the address answers. A redirection is not followed.
+- The test writes nothing, maps nothing and calls no model.
+- The address is said back without the name and the password it may carry.
+
+The answer says what the test found, in `state`:
 
 | `state` | When |
 |---|---|
@@ -169,14 +219,14 @@ HTTP/1.1 201 Created
 
 The change becomes a revision of origin `console`, and no file is written: `oqas.json` then differs from it, until a client writes it. The answer is the configuration as it is now.
 
-The concurrency is optimistic: a change made from a revision another replaced since — another person saved, or the file was taken — is refused with `409` `stale_revision`, and the client reads the configuration again.
+**Concurrency is optimistic.** A change made from a revision that another one replaced since (another person saved, or the file was taken) is refused with `409` `stale_revision`. The client then reads the configuration again.
 
 ## Taking and writing the file
 
-`oqas.json` is the configuration kept with the tests in git, or given to the continuous integration: a person may change it in an editor, or by a checkout. The instance does not read it again on its own; a client asks for one of two things, each one request:
+`oqas.json` is the configuration kept with the tests in git, or given to the continuous integration. A person may change it in an editor, or by a checkout. The instance does not read it again on its own; a client asks for one of two things, each in one request:
 
 - **Take the file**: `POST /api/configuration/synchronisation` takes `oqas.json` as the revision in force, of origin `file`, when it differs from it.
-- **Write the file**: `PUT /api/configuration/file` writes the revision in force over what `oqas.json` holds, its keys in the order the schema declares them and indented by two spaces: the same document is always the same text, and the diff of the file in git shows what changed. The revision in force does not change.
+- **Write the file**: `PUT /api/configuration/file` writes the revision in force over what `oqas.json` holds, its keys in the order the schema declares them and indented by two spaces. The same document is always the same text, so the diff of the file in git shows what changed. The revision in force does not change.
 
 ```http
 POST /api/configuration/synchronisation
@@ -186,9 +236,15 @@ HTTP/1.1 200 OK
 {"revision":{"number":4,"origin":"file",…},"file":"in_step"}
 ```
 
-Each answers the configuration as it is now. The synchronisation records a new revision when the file differs, and leaves the revision in force as it was when it does not, or when the file cannot be read. A file that is not a valid configuration is refused with `422` `invalid_configuration` and its errors, and the revision in force stays as it is: correct the file, then take it again. Writing the file on an instance that has no revision is answered `404` `no_configuration`, and on an API given no test repository `503` `unavailable`.
+Each answers the configuration as it is now.
+
+- The synchronisation records a new revision when the file differs. It leaves the revision in force as it was when the file does not differ, or cannot be read.
+- A file that is not a valid configuration is refused with `422` `invalid_configuration` and its errors, and the revision in force stays as it is. Correct the file, then take it again.
+- Writing the file on an instance that has no revision is answered `404` `no_configuration`, and on an API given no test repository `503` `unavailable`.
 
 ## Setting the test repository up
+
+First, see where the test repository stands:
 
 ```http
 GET /api/repository
@@ -198,7 +254,15 @@ GET /api/repository
 { "folder": "/work/shop-tests", "git": "none", "playwright": false }
 ```
 
-`folder` is the absolute path of the test repository on the machine of the instance, where the project is written. `git` is `none` when the folder is no git repository, `empty` when it is one without a commit, `ready` when it has one; `playwright` tells whether it holds a `playwright.config.ts`. An API given no test repository answers `503` `unavailable`.
+| Field | Value |
+|---|---|
+| `folder` | The absolute path of the test repository on the machine of the instance, where the project is written. |
+| `git` | `none` when the folder is no git repository, `empty` when it is one without a commit, `ready` when it has one. |
+| `playwright` | Whether it holds a `playwright.config.ts`. |
+
+An API given no test repository answers `503` `unavailable`.
+
+Then set it up:
 
 ```http
 POST /api/repository/preparation
@@ -208,7 +272,12 @@ POST /api/repository/preparation
 { "created": ["package.json", "playwright.config.ts"], "kept": [], "committed": true }
 ```
 
-It does what [`oqas --init`](../use/command.md#initialising-a-test-repository) does, from the revision in force: it writes the files of a Playwright project that are missing, keeps those the repository has, and, in a folder that was no git repository, makes one and commits what it created, with `oqas.json` when the repository holds one — `committed` says so. The console calls it once the first revision is saved. An instance without a configuration is answered `404` `no_configuration`, and one given no test repository `503` `unavailable`.
+It does what [`oqas --init`](../use/command.md#initialising-a-test-repository) does, from the revision in force:
+
+- it writes the files of a Playwright project that are missing, and keeps those the repository has;
+- in a folder that was no git repository, it makes one and commits what it created, with `oqas.json` when the repository holds one. `committed` says so.
+
+The console calls it once the first revision is saved. An instance without a configuration is answered `404` `no_configuration`, and one given no test repository `503` `unavailable`.
 
 ## Problems
 

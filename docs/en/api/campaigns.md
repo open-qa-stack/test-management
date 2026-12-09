@@ -1,9 +1,24 @@
 # Campaigns
 
-A campaign is a set of tests of the repository, chosen one by one, run against one environment from the moment they are
-fixed until the campaign is closed. The tests and their tags live in the test repository, where the console narrows them
-to choose; the campaign itself — its state, its tests, its executions — lives in the database of the instance. What came of a test
-in a campaign is not kept apart: it is read from the executions of the campaign.
+**English** · [Français](../../fr/api/campaigns.md)
+
+A campaign is a set of tests of the repository, chosen one by one, that you run against one environment from the moment you fix them until you close the campaign. It answers the question "did everything we planned to check pass?" before a release.
+
+A short scenario:
+
+1. `POST /api/campaigns` plans the campaign "Recette 4.2" against `local`.
+2. `PUT /api/campaigns/<id>/tests` chooses its tests.
+3. `POST /api/campaigns/<id>/readiness` fixes them.
+4. `POST /api/campaigns/<id>/launches` runs them; run again with `{ "only": "failed" }` after a fix.
+5. `POST /api/campaigns/<id>/closure` closes it when you are done.
+
+## Where things live
+
+- The tests and their tags live in the test repository, where the console narrows them down so you can choose.
+- The campaign itself, its state, its tests and its executions, lives in the database of the instance.
+- What came of a test in a campaign is not kept apart: it is read from the executions of the campaign.
+
+## Routes
 
 | Route | Answer |
 |---|---|
@@ -12,12 +27,12 @@ in a campaign is not kept apart: it is read from the executions of the campaign.
 | `GET /api/campaigns/<id>` | The campaign, with what came of each of its tests. |
 | `PUT /api/campaigns/<id>/tests` | Chooses its tests, in place of those chosen before, while it is planned. |
 | `POST /api/campaigns/<id>/readiness` | Fixes its tests: it becomes `ready`. |
-| `POST /api/campaigns/<id>/launches` | Launches its tests — every one, or only those that failed or were not run; `202` with the launch. Its first launch puts it `in_progress`. |
+| `POST /api/campaigns/<id>/launches` | Launches its tests: every one, or only those that failed or were not run; `202` with the launch. Its first launch puts it `in_progress`. |
 | `POST /api/campaigns/<id>/closure` | Closes it, for good. |
 
-Every reading is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
-The shapes of the bodies are the types `CampaignList`, `Campaign`, `CampaignProgress` and `TestLaunch` of
-`@open-qa-stack/domain/sessions`.
+- Every reading is answered with `cache-control: no-store`.
+- Every answer that is not a success is a [problem](sessions.md#problems).
+- The shapes of the bodies are the types `CampaignList`, `Campaign`, `CampaignProgress` and `TestLaunch` of `@open-qa-stack/domain/sessions`.
 
 ## The life of a campaign
 
@@ -25,11 +40,14 @@ The shapes of the bodies are the types `CampaignList`, `Campaign`, `CampaignProg
 planned ──readiness──▶ ready ──first launch──▶ in_progress ──closure──▶ closed
 ```
 
-- **planned**: its tests are chosen, and may be chosen again. `GET /api/campaigns/<id>` lists them, none run.
-- **ready**: its tests are fixed; one removed from the repository afterwards stays in it. A campaign with no test chosen
-  is refused.
-- **in_progress**: from its first launch. It is launched again as many times as wanted.
-- **closed**: final. A campaign is never reopened: plan another. It is closed once no launch of it runs, so that its results are fixed: a closure asked while one runs is refused, and so is the second of two closures at once.
+| State | What it means |
+|---|---|
+| `planned` | Its tests are chosen, and may be chosen again. `GET /api/campaigns/<id>` lists them, none run. |
+| `ready` | Its tests are fixed: a test removed from the repository afterwards stays in the campaign. A campaign with no test chosen is refused. |
+| `in_progress` | From its first launch. You can launch it again as many times as you want. |
+| `closed` | Final. A campaign is never reopened: plan another one. |
+
+A campaign is closed only once no launch of it runs, so that its results are fixed: a closure asked while a launch runs is refused, and so is the second of two closures at once.
 
 Any other change is refused with `campaign_refused`, whose detail names both states.
 
@@ -44,16 +62,16 @@ content-type: application/json
 
 | Field | |
 |---|---|
-| `name` | What a person calls it; at most 200 characters, spaces around it left out. |
+| `name` | What a person calls it; at most 200 characters, surrounding spaces removed. |
 | `environment` | The environment its tests run against. It is checked when its tests are launched. |
-| `objective` | What it is for; left out when none is said, as each field below. |
+| `objective` | What it is for. Left out when none is given, as each field below. |
 | `targetVersion` | The version of the application it tests. The console shows it beside the environment of its executions. |
-| `startsOn`, `endsOn` | The first and the last day it is meant to run, such as `2026-12-01`. Nothing starts nor stops it then. A day that is none of the calendar, or a last day before the first one, is refused with `campaign_refused`. |
+| `startsOn`, `endsOn` | The first and the last day it is meant to run, such as `2026-12-01`. Nothing starts or stops it on those days. A day that is not on the calendar, or a last day before the first one, is refused with `campaign_refused`. |
 | `owner` | Who answers for it, as free text. |
 
-Each of these details is at most 500 characters. They are said once, when the campaign is planned.
-
-The campaign is planned with no test: they are chosen next.
+- Each of these details is at most 500 characters.
+- They are given once, when the campaign is planned.
+- The campaign is planned with no test: you choose them next.
 
 ## Choosing its tests
 
@@ -64,10 +82,10 @@ content-type: application/json
 { "tests": [{ "path": "apps/policy-management/tests/policies/policy-view.spec.ts", "title": "View an existing policy" }] }
 ```
 
-`tests` lists the tests of the campaign, at most 2000, each by the path of its file and its title as
-[the tests of the repository](tests.md) list them. They replace those chosen before; the answer is the campaign, its
-tests in the order of their paths then their titles, each once. A campaign no longer planned, or a test the repository
-does not hold, is refused with `campaign_refused`, whose detail names the test.
+- `tests` lists the tests of the campaign, at most 2000, each by the path of its file and its title, as [the tests of the repository](tests.md) list them.
+- They replace those chosen before.
+- The answer is the campaign, its tests sorted by path then title, each once.
+- A campaign that is no longer planned, or a test the repository does not hold, is refused with `campaign_refused`, whose detail names the test.
 
 ## What came of each test
 
@@ -77,11 +95,12 @@ GET /api/campaigns/5b0c8f2e-6a51-4d1e-9a3f-2c7d1e0b9a44
 
 | Field | |
 |---|---|
-| `campaign` | The campaign: `id`, `name`, `environment`, what was said of it, `status`, `createdAt`, `readyAt`, `closedAt`, and its `tests`. |
-| `results[]` | Each test, by `path` and `title`, with its `verdict` in the latest execution of the campaign that ran it — `passed`, `failed`, `flaky` or `skipped` — and that execution and its date, or `not_run` when none ran it. |
+| `campaign` | The campaign: `id`, `name`, `environment`, the details given when it was planned, `status`, `createdAt`, `readyAt`, `closedAt`, and its `tests`. |
+| `results[]` | Each test, by `path` and `title`, with its `verdict` in the latest execution of the campaign that ran it (`passed`, `failed`, `flaky` or `skipped`), with that execution and its date; or `not_run` when none ran it. |
 
-A launch runs the files of the tests of the campaign, as [launching tests](executions.md#launching-tests) does, in the turn
-of the sessions; its execution has the origin `campaign` and names the campaign. A test is found in an execution by the path of its file and its titles, as the runner reports them: a launch runs the files of the tests, and what it ran of a file beside them does not count.
+A launch runs the files of the tests of the campaign, as [launching tests](executions.md#launching-tests) does, taking its turn with the sessions. Its execution has the origin `campaign` and names the campaign.
+
+A test is found in an execution by the path of its file and its titles, as the runner reports them. A launch runs whole files, so the other tests of a file, beside those of the campaign, do not count.
 
 ## Launching its tests
 
@@ -92,21 +111,23 @@ content-type: application/json
 { "only": "failed" }
 ```
 
-Without a body, or with `{}`, every test of the campaign runs. `only` limits the launch to the tests whose verdict in the
-campaign is `failed`, or `not_run`; a launch that would run none is refused with `campaign_refused`. While it runs,
-[`GET /api/launches`](executions.md#launching-tests) tells how far it went, test by test.
+- Without a body, or with `{}`, every test of the campaign runs.
+- `only` limits the launch to the tests whose verdict in the campaign is `failed`, or `not_run`.
+- A launch that would run no test is refused with `campaign_refused`.
+- While it runs, [`GET /api/launches`](executions.md#launching-tests) tells how far it went, test by test.
 
 ## Whether a campaign passes
 
-A campaign has no criterion of its own: it passes when every test it is made of passed in its latest execution, at once
-or on a retry — a launch runs again once a test that failed, and one that passes then is `flaky` — and does not pass as
-soon as one failed, was skipped, or was not run. The verdict is not kept apart: it is read from what came of its tests,
-by `campaignVerdict` of `@open-qa-stack/domain/sessions`, and a closed campaign, which is never launched again, keeps it.
+A campaign has no criterion of its own:
+
+- it **passes** when every test it is made of passed in its latest execution, at once or on a retry (a launch runs a failed test once more, and one that passes then is `flaky`);
+- it **does not pass** as soon as one test failed, was skipped, or was not run.
+
+The verdict is not kept apart. It is read from what came of its tests, by `campaignVerdict` of `@open-qa-stack/domain/sessions`. A closed campaign, which is never launched again, keeps it.
 
 ## The list of the campaigns
 
-Each item of `GET /api/campaigns` is a campaign with `counts`: how many of its tests are `passed`, `failed`, `flaky`,
-`skipped` or `not_run` — for a campaign still planned, the tests chosen, none run.
+Each item of `GET /api/campaigns` is a campaign with `counts`: how many of its tests are `passed`, `failed`, `flaky`, `skipped` or `not_run`. For a campaign still planned, that is the tests chosen, none run.
 
 ## Problems
 

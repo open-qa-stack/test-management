@@ -1,6 +1,32 @@
 # Knowledge base
 
-The cartographer writes the knowledge base of an application in the test repository, by consolidating the [cards](source-card.md) of its sources, at `<knowledgeDir>/knowledge-base.json` (`.oqas/knowledge/knowledge-base.json` by default). It tells the test designers where to look for each functional domain; it holds coarse references only, never a mapping operation by operation, column by column, or between a screen, an operation and a table. Its JSON Schema is `schema/oqas-knowledge-base.schema.json`; `validateKnowledgeBase` applies it, then the rules that span the document.
+**English** · [Français](../../fr/agents/knowledge-base.md)
+
+The knowledge base tells the test designers where to look for each functional domain of an application: which operations, tables, screens, documents and folders belong to orders, to customers, and so on. The cartographer writes it in the test repository by consolidating the [cards](source-card.md) of the sources. It holds coarse references only, never a mapping operation by operation, column by column, or between a screen, an operation and a table.
+
+Here is one domain, `orders`, and what each source holds of it:
+
+```json
+{
+  "id": "orders",
+  "label": "Orders",
+  "description": "Placing, paying and following an order.",
+  "references": [
+    { "source": "orders-api", "items": ["orders", "payments"] },
+    { "source": "orders-db", "items": ["public.orders", "public.order_lines"] },
+    { "source": "storefront", "items": ["/cart", "/checkout", "/orders"] },
+    { "source": "order-specs", "items": ["Placing an order"] }
+  ]
+}
+```
+
+## Where it lives
+
+- The cartographer writes it at `<knowledgeDir>/knowledge-base.json` (`.oqas/knowledge/knowledge-base.json` by default).
+- Its JSON Schema is `schema/oqas-knowledge-base.schema.json`.
+- `validateKnowledgeBase` applies it, then the rules that span the document.
+
+## Keys
 
 | Key | Content |
 |---|---|
@@ -14,11 +40,26 @@ The cartographer writes the knowledge base of an application in the test reposit
 | `domains` | Each domain: `id` (an English slug, unique), `label`, a one-sentence `description`, and `references`, a list of `{ source, items }`. |
 | `unassigned` | The elements of the cards put in no domain, as `{ source, items }`. |
 
-Items are the elements of the cards: tags or path prefixes for a contract, `schema.table` for a base, screen paths for a user interface, section titles for a document, folders for source code. Every reference names a source of the knowledge base.
+## Items
+
+Items are the elements of the cards. Every reference names a source of the knowledge base.
+
+| Source | Items |
+|---|---|
+| Contract | Tags or path prefixes |
+| Base | `schema.table` |
+| User interface | Screen paths |
+| Document | Section titles |
+| Source code | Folders |
 
 ## Placement
 
-Before a knowledge base is written, `placementErrors` checks the domains and `unassigned` against an inventory of items by source: every item of each source inventoried appears in a domain or in `unassigned`, and no item is given for such a source that it does not have. The cartographer gives it the elements of each card.
+Before a knowledge base is written, `placementErrors` checks the domains and `unassigned` against an inventory of items by source:
+
+- every item of each source inventoried appears in a domain or in `unassigned`;
+- no item is given for such a source that it does not have.
+
+The cartographer gives it the elements of each card.
 
 ## Example
 

@@ -19,7 +19,7 @@
   <a href="getting-started.md">Démarrer</a> ·
   <a href="why-open-qa-stack.md">Pourquoi Open QA Stack</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="../en/contributing/README.md">Contribuer</a>
+  <a href="contributing/README.md">Contribuer</a>
 </p>
 
 ---
@@ -69,15 +69,40 @@ alias oqas="node $PWD/apps/cli/src/main.ts --repository <votre dossier de tests>
 oqas                     # configurer le projet, puis demander des tests, avec vos mots
 ```
 
-[Démarrer](getting-started.md) · [Contribuer](../en/contributing/README.md)
+[Démarrer](getting-started.md) · [Documentation](#documentation) · [Contribuer](contributing/README.md)
 
 ## Documentation
 
-- [Pourquoi Open QA Stack](why-open-qa-stack.md) — face à un agent de code, à une plateforme pilotée par intention ou à des tests écrits à la main.
+Tout Open QA Stack, de votre premier test à l'intérieur du moteur. Nouveau ici ? Lisez les trois premières pages dans l'ordre.
+
+### Découvrir
+
+- [Pourquoi Open QA Stack](why-open-qa-stack.md) — ce qu'il fait qu'un agent de code, une plateforme pilotée par intention ou des tests écrits à la main ne font pas.
 - [Au cœur d'une session](how-it-works.md) — chaque étape, chaque agent, et ce que décident les personnes.
 - [Démarrer](getting-started.md) — d'un dossier vide à des tests Playwright sur une branche.
 
-La documentation de référence est en anglais : [toute la documentation](../en/README.md).
+### Utiliser
+
+- [La commande `oqas`](use/command.md) — chaque commande et option, la conversation, les codes de sortie.
+- [La configuration](use/configuration.md) — chaque clé d'`oqas.json`, avec [son schéma](../../packages/domain/schema/oqas.schema.json).
+- [La charte de test](use/test-charter.md) — les règles que suit chaque test généré, et comment les régler.
+
+### Les agents
+
+- [La conception des tests](agents/designer.md) — le plan, l'écriture, les relectures, et [chaque refus du harnais](agents/designer.md#refus).
+- [La cartographie d'une application](agents/cartographer.md) — et ce qui en sort : [la base de connaissances](agents/knowledge-base.md), [les fiches de source](agents/source-card.md), [les manifestes de source](agents/source-manifest.md).
+- Les outils qu'ils appellent : [le navigateur](agents/browser-tools.md), [les API](agents/api-tools.md), [les sources de connaissance](agents/knowledge-tools.md).
+
+### L'API d'une instance
+
+[Vue d'ensemble](api/README.md) · [La lancer](api/running.md) · [Sessions](api/sessions.md) · [Configuration](api/configuration.md) · [Connaissances](api/knowledge.md) · [Tests](api/tests.md) · [Exécutions](api/executions.md) · [Anomalies](api/defects.md) · [Campagnes](api/campaigns.md) · [Planifications](api/schedules.md) · [Blocs](api/blocks.md) · [Mémoire](api/memory.md) · [Navigateurs](api/browsers.md) · [Base de données](api/database.md)
+
+### Contribuer
+
+- [Le guide du contributeur](contributing/README.md) — installer, vérifier un changement, conventions.
+- [Écrire la documentation](contributing/writing-docs.md) — où va une page et comment elle se lit, dans les deux langues.
+- Dans le code : [le moteur](contributing/engine.md), [la console](contributing/console.md), [la base de données](contributing/database.md), [le runtime des agents](contributing/agent-runtime.md), [l'exécution des tests](contributing/pinned-run.md), [le format des enregistrements](contributing/recording-format.md).
+- Les paquets : [domain](contributing/packages/domain/README.md), [engine](contributing/packages/engine/README.md), [agents](contributing/packages/agents/README.md), [harness](contributing/packages/harness/README.md), [tools](contributing/packages/tools/README.md), [store](contributing/packages/store/README.md), [ui](contributing/packages/ui/README.md), [testing](contributing/packages/testing/README.md), [check](contributing/packages/check/README.md), [cli](contributing/packages/cli/README.md).
 
 ## Licence
 

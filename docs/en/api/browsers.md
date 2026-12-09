@@ -1,8 +1,24 @@
 # Browsers
 
-A person drives a browser of the instance from the console: the browser runs on the instance, Playwright drives it, and the console shows its page live. The page is not filmed: rrweb records its document and each change of it, which the console rebuilds in a frame of its own, sandboxed, where no script of the page runs. A gesture of the person — a click, a choice in a list, a text typed, a key, a scroll, an address — is sent to the instance, which does it on the real page with Playwright. The routes are the operations of the engine on the browsers, `SharedBrowsers`, said in HTTP.
+**English** · [Français](../../fr/api/browsers.md)
 
-A browser opens on the user interface of an application in one of its environments, as the configuration in force declares it (`uiUrl`), in a window of 1280 by 800 pixels. Each browser has a context of its own, so that two browsers share no cookie. The browsers are held in the memory of the process, which closes them when it stops: a browser is not found again once the API started again.
+From the console, a person can drive a browser that runs on the instance. Playwright drives it, and the console shows its page live. While they browse, the person can record what they do, replay it, and turn it into a block the tests reuse.
+
+A short scenario:
+
+1. `POST /api/browsers` with `{ application, environment }` opens a browser on the user interface of that application.
+2. The console follows `GET /api/browsers/<id>/events` and rebuilds the page.
+3. The person clicks a button: the console sends `{ "kind": "click", "generation": 3, "node": 42 }` to `POST /api/browsers/<id>/gestures`, and the instance clicks the real page.
+
+## How it works
+
+- **The page is not filmed.** rrweb records its document and each change of it. The console rebuilds the page in a frame of its own, sandboxed, where no script of the page runs.
+- **Gestures go back to the real page.** A gesture of the person (a click, a choice in a list, a text typed, a key, a scroll, an address) is sent to the instance, which does it on the real page with Playwright.
+- **Where it opens.** A browser opens on the user interface of an application in one of its environments, as the configuration in force declares it (`uiUrl`), in a window of 1280 by 800 pixels.
+- **Each browser is separate.** Each has a context of its own, so two browsers share no cookie.
+- **Browsers live in memory.** The process holds them, and closes them when it stops: a browser is not found again once the API has started again.
+
+The routes are the operations of the engine on the browsers, `SharedBrowsers`, said in HTTP.
 
 | Route | Answer |
 |---|---|
@@ -10,7 +26,7 @@ A browser opens on the user interface of an application in one of its environmen
 | `POST /api/browsers` | Opens a browser — `{ application, environment }` — on the user interface of the application in the environment, and answers it with `201`, its page loaded. |
 | `GET /api/browsers/<id>/events` | What the browser shows, as [server-sent events](#what-a-browser-shows). |
 | `POST /api/browsers/<id>/gestures` | Does a [gesture](#gestures) on the page, and answers the browser, where its page is now. |
-| `POST /api/browsers/<id>/designation` | Tells how a test finds the element of a node, `{ "generation": 3, "node": 42 }`, without acting on it: `{ "page": …, "element": { "role": "button", "name": "Delete" }, "code": "page.getByRole(\"button\", { name: \"Delete\", exact: true })" }`, without `element` nor `code` when no locator tells it apart. The console designates so what the agents are forbidden. |
+| `POST /api/browsers/<id>/designation` | Tells how a test finds the element of a node, `{ "generation": 3, "node": 42 }`, without acting on it: `{ "page": …, "element": { "role": "button", "name": "Delete" }, "code": "page.getByRole(\"button\", { name: \"Delete\", exact: true })" }`, without `element` nor `code` when no locator tells it apart. This is how the console designates what the agents are forbidden. |
 | `POST /api/browsers/<id>/recording` | Starts to [record](#recordings) what the person does, and answers the browser with its `recording`. |
 | `DELETE /api/browsers/<id>/recording` | Stops the recording and keeps it, and answers it, the type `Recording`. |
 | `POST /api/browsers/<id>/replay` | [Replays](#replays) a recording of the application of the browser, `{ "recording": "<id>" }`, and answers what it did, the type `Replay`. |
@@ -27,7 +43,7 @@ The shapes of the bodies are the types of `@open-qa-stack/domain/sessions`. Ever
 
 ## What a browser shows
 
-The stream opens on the page whole: the browser records its document again for each follower, so that one who comes late sees it too. Each message has as `data` an event, of a `kind`:
+The stream opens on the whole page: the browser records its document again for each follower, so someone who joins late sees it too. Each message has an event as `data`, of a `kind`:
 
 | `kind` | What it tells |
 |---|---|
@@ -36,11 +52,16 @@ The stream opens on the page whole: the browser records its document again for e
 | `step` | A step a recording kept: `step`, as in a [recording](#recordings). |
 | `closed` | The browser closed: the stream ends. |
 
-A comment is sent at each heartbeat, which keeps the proxies on the way from cutting a stream that has nothing to say. A password typed is masked in what rrweb records: the console never shows one.
+A comment is sent at each heartbeat, so the proxies on the way do not cut a stream that has nothing to say. A password typed is masked in what rrweb records: the console never shows one.
 
 ## Gestures
 
-A gesture is an object of a `kind`. One on an element names it by the `generation` of the document the person saw and the `node` rrweb gave the element in it: a node of a generation past is refused, as the page changed since.
+A gesture is an object of a `kind`. A gesture on an element names it by two numbers:
+
+- the `generation` of the document the person saw;
+- the `node` rrweb gave the element in it.
+
+A node of a past generation is refused, since the page changed since.
 
 | `kind` | Its fields | What it does |
 |---|---|---|
@@ -58,28 +79,75 @@ Gestures run one after the other, in the order they came.
 
 ## Recordings
 
-A recording keeps what the person does on a browser as steps, each with the Playwright code a test writes for it: its `number`, from 1, its `kind`, when it was done, the page it was done on, the locator of its element when one tells it apart from the others — by its role and name, its label, its test identifier, its text — and the `code`. Its first step opens the page where the browser is. Texts typed one after the other into one field make one step, which fills it. A step on a password fills it from a variable, so that a recording keeps no password; one typed by hand leaves a comment saying so. An element no locator tells apart leaves a comment that says how to make it one.
+A recording keeps what the person does on a browser as steps. Each step comes with the Playwright code a test writes for it, and holds:
+
+- its `number`, from 1, and its `kind`;
+- when it was done, and the page it was done on;
+- the locator of its element, when one tells it apart from the others: by its role and name, its label, its test identifier, its text;
+- the `code`.
+
+How steps are written:
+
+- The first step opens the page where the browser is.
+- Texts typed one after the other into one field make one step, which fills it.
+- A step on a password fills it from a variable, so a recording keeps no password. A password typed by hand leaves a comment saying so.
+- An element no locator tells apart leaves a comment that says how to make it one.
 
 A recording is also kept from the run of a test, out of the trace that run kept: see [a run kept as a recording](tests.md#a-run-kept-as-a-recording).
 
-The steps are kept in the database of the instance once the recording stops, under its identifier. The Playwright trace of the page while it recorded — its actions, its documents and its screens — is kept beside the test repository, in `<stateDir>/recordings/<id>.zip`: a recording starts only on an instance started with a test repository.
+Where a recording is kept:
+
+- **The steps** go to the database of the instance once the recording stops, under its identifier.
+- **The Playwright trace** of the page while it recorded (its actions, its documents and its screens) goes beside the test repository, in `<stateDir>/recordings/<id>.zip`. So a recording starts only on an instance started with a test repository.
 
 ### Marks
 
-A person marks the value a step fills, types or chooses, once the recording is kept: the step keeps it as its `mark`.
+Once the recording is kept, a person can mark the value a step fills, types or chooses. The step keeps it as its `mark`.
 
-- **To vary**, `{ "kind": "varied" }`: the value is data, which the tests vary rather than keep the one recorded. A session started from the recording is told so.
-- **Secret**, `{ "kind": "secret", "variable" }`: the test reads the value from the variable, written in capitals, digits and `_` from a capital. The recording forgets the value, and the code of the step reads the variable. A password, whose value was never kept, is made a secret to name its variable. An option chosen is no secret.
+| Mark | Body | What it means |
+|---|---|---|
+| To vary | `{ "kind": "varied" }` | The value is data, which the tests vary rather than keep the one recorded. A session started from the recording is told so. |
+| Secret | `{ "kind": "secret", "variable" }` | The test reads the value from the variable, written in capitals, digits and `_` from a capital. The recording forgets the value, and the code of the step reads the variable. |
 
-A mark to vary is taken away; a secret is not, its value forgotten: the step is recorded again to keep one.
+- A password, whose value was never kept, is made a secret to name its variable.
+- An option chosen is no secret.
+- A mark to vary can be taken away. A secret cannot, since its value is forgotten: record the step again to keep one.
 
 ### Replays
 
-A recording replays on a browser open on its application, in any of its environments, as a test runs it: each step finds its element by its locator, not by a node, and gives the value recorded, or reads a secret or a credential from its variable. A step on the tab of another application — a run of a test of several applications kept as a recording has some — is done on a tab of the browser, opened in the same context on the user interface of that application in the environment of the browser, as a test of several applications opens one; the person following the browser is shown its page alone, and the tabs are closed once the replay ends. An application without an address of its user interface in that environment stops the replay at its first step, saying so. A step that expects what an element shows checks it: its value, its text whole or in part, that it is visible, or how many elements its locator finds — or, for a step that expects it not to, that the element is hidden, shows something else or that the locator finds any other number; an element that shows otherwise stops the replay, saying what it shows. The browser shows each step as it is done, and the answer comes once they all are, or at the first that cannot be: `{ "browser", "replayed": 2, "of": 3, "failure": { "step": 3, "reason": "…" } }`, without `failure` when every step was done. A step fails when its element is not found, when no locator told it apart, when its variable is not set, and for a password the recording does not keep; the reason says what to do. A recording of another application is refused, `422 browsing_refused`. The steps replayed are not added to the recording the browser keeps, if it keeps one.
+A recording replays on a browser open on its application, in any of its environments, the way a test runs it: each step finds its element by its locator, not by a node, and gives the value recorded, or reads a secret or a credential from its variable.
+
+The browser shows each step as it is done. The answer comes once they all are, or at the first that cannot be: `{ "browser", "replayed": 2, "of": 3, "failure": { "step": 3, "reason": "…" } }`, without `failure` when every step was done.
+
+**When a step fails.** A step fails when its element is not found, when no locator told it apart, when its variable is not set, and for a password the recording does not keep. The reason says what to do.
+
+**Steps that check.** A step that expects what an element shows checks it: its value, its text whole or in part, that it is visible, or how many elements its locator finds. A step that expects the opposite checks that the element is hidden, shows something else, or that the locator finds any other number. An element that shows otherwise stops the replay, saying what it shows.
+
+**Several applications.** A run of a test of several applications kept as a recording has steps on the tab of another application. Such a step is done on a tab of the browser, opened in the same context on the user interface of that application in the environment of the browser, as a test of several applications opens one. The person following the browser is shown its page alone, and the tabs are closed once the replay ends. An application without an address of its user interface in that environment stops the replay at its first step, saying so.
+
+**Limits.**
+
+- A recording of another application is refused, `422 browsing_refused`.
+- The steps replayed are not added to the recording the browser keeps, if it keeps one.
 
 ### Blocks
 
-A person makes a block of a recording under a title, such as `Request a quote`: a function of the blocks folder of its application, `apps/<application>/blocks/request-a-quote.ts` by default, named after the title, `requestAQuote`, whose step, `test.step("Request a quote", …)`, runs the code of the steps in order. It takes the page, then each value to vary as a parameter, a `string` named after its element; a secret is read from its variable. It imports its `test` from the fixtures the tests share, else from Playwright, and bears its identifier, the tag `@oqas-id`. The file is committed alone to the branch the test repository is on, and the block joins the catalogue. It is refused, `422 browsing_refused`, with what to do, for a title that names no function — it starts with a word, is not one word TypeScript keeps, and has at most 120 characters —, the name or the title of a block the repository has, a file already there, an instance without a configuration in force, and a test repository git cannot commit to: not the root of a repository with a commit, no branch, an operation under way, or a hook that refuses.
+A person makes a block of a recording under a title, such as `Request a quote`. The block is:
+
+- a function of the blocks folder of its application, `apps/<application>/blocks/request-a-quote.ts` by default, named after the title, `requestAQuote`;
+- whose step, `test.step("Request a quote", …)`, runs the code of the steps in order;
+- which takes the page, then each value to vary as a parameter, a `string` named after its element; a secret is read from its variable;
+- which imports its `test` from the fixtures the tests share, else from Playwright, and bears its identifier, the tag `@oqas-id`.
+
+The file is committed alone to the branch the test repository is on, and the block joins the catalogue.
+
+It is refused, `422 browsing_refused`, with what to do, for:
+
+- a title that names no function: it must start with a word, not be one word TypeScript keeps, and have at most 120 characters;
+- the name or the title of a block the repository has;
+- a file already there;
+- an instance without a configuration in force;
+- a test repository git cannot commit to: not the root of a repository with a commit, no branch, an operation under way, or a hook that refuses.
 
 ## Problems
 
