@@ -2030,6 +2030,27 @@ describe("the level of a scenario, held to what its actions went through", () =>
     assert.doesNotMatch((await add(none, { scenarios: [scenario("a", { kind: "visual" })] })) as string, /The cartography mapped/);
   });
 
+  it("refuses a visual scenario whose compared screen shows what the run wrote, with how to put it back", async () => {
+    const refusedFor = async (changes: Partial<PlanRules>, made?: unknown) => {
+      const { proposal: planning, screens } = await proposal({ visual: true, ...changes });
+      if (made !== undefined) screens.made.note({ session: {}, action: 1, method: "POST", path: "/orders", status: 201, sent: [], body: made });
+      await act(screens, "click");
+      const answer = await add(planning, { scenarios: [scenario("a", { kind: "visual" })] });
+      return typeof answer === "string" ? undefined : /Refused \(PLAN-VISUAL-DATA\): ([^\n]*)/.exec(answer.error)?.[1];
+    };
+    // A value a test of an earlier pass made up and wrote, shown on the screen compared.
+    assert.equal(
+      await refusedFor({ writtenEarlier: ["Mira Veldane", "zz"] }),
+      'scenario a compares the screen its action 2 leads to, which shows "Mira Veldane": this run wrote it, a test or an agent, and the application held none of it before. A reference taken now holds it, and fails once the data are put back. Remove it from the application, with its API or its screens, open the screen again and cite that action; or leave the scenario out.',
+    );
+    // The identifier of a record an agent created; one of digits alone is too short a text to be looked for.
+    assert.match((await refusedFor({}, { orderId: "ORD-1042" }))!, /which shows "ORD-1042": this run wrote it/);
+    assert.equal(await refusedFor({}, { id: 1042 }), undefined);
+    // A screen that shows nothing the run wrote, and a plan of other tests, are not refused for it.
+    assert.equal(await refusedFor({ writtenEarlier: ["Ada Lovelace"] }), undefined);
+    assert.equal(await refusedFor({ visual: false, writtenEarlier: ["Mira Veldane"] }), undefined);
+  });
+
   it("holds a plan of visual tests alone to scenarios of the kind visual", async () => {
     const { proposal: made } = await proposal({ visual: true });
     const refused = (await add(made, { scenarios: [scenario("a"), scenario("b", { kind: "visual" })] })) as { error: string };

@@ -222,6 +222,8 @@ export interface PlanRules {
   readonly features?: readonly MappedFeature[];
   /** What the scenarios the earlier passes and rounds planned cite of the sources, each as `application item`; none by default. */
   readonly citedEarlier?: readonly string[];
+  /** The values the scenarios of the earlier passes and rounds made up and wrote, which their tests left in the application when they ran; none by default. */
+  readonly writtenEarlier?: readonly string[];
   /**
    * The screens the cartography of the interfaces mapped, each by its application then its route: a plan of visual tests
    * is asked about those it never opened and no visual test compares.
@@ -1105,6 +1107,7 @@ export class PlanProposal {
       ...each((scenario) => this.callErrors(scenario)),
       ...each((scenario) => this.runDataErrors(scenario)),
       ...each((scenario) => this.screenlessErrors(scenario)),
+      ...each((scenario) => this.writtenShownErrors(scenario)),
     ];
     // A step and its expect of two screens are told once nothing else is wrong in their scenario: the other refusals say more of what they refuse.
     return [...refused, ...unnamed(plan.scenarios, refused).flatMap((scenario) => naming(scenario, this.screenErrors(scenario)))];
@@ -1722,6 +1725,28 @@ export class PlanProposal {
       {
         code: "PLAN-EFFECT",
         message: `scenario ${scenario.id} is said to only read the data of the environment, and it cites the action ${writing.number} (${writing.code}), a click on "${writing.changes}", which may create, change or remove some. Give it the effect write, and make it pass again once it passed: with data of its own, or a last step that puts back what it changed. If this click changes nothing, leave the action out or say so in the intent and give the effect write all the same.`,
+      },
+    ];
+  }
+
+  /**
+   * What the gates refuse in a scenario of the visual tests: a screen it compares that shows a value the run wrote, the
+   * identifier of a record an agent created or a value a test of an earlier pass or round made up and wrote. The
+   * application held none of it before the run: a reference taken now holds it, and fails on clean data.
+   */
+  private writtenShownErrors(scenario: SubmittedScenario): Refusal[] {
+    const last = scenario.steps.at(-1)?.actions.at(-1);
+    const compared = last === undefined ? undefined : this.rules.screens.action(last);
+    if (this.rules.visual !== true || compared === undefined) return [];
+    const written = [...new Set([...(this.rules.writtenEarlier ?? []), ...this.rules.screens.made.identifiers()])].filter(
+      (value) => checkable(value) && !/^\d+$/.test(value),
+    );
+    const shown = written.filter((value) => this.rules.screens.shownAfter(compared.application, value).includes(compared.number));
+    if (shown.length === 0) return [];
+    return [
+      {
+        code: "PLAN-VISUAL-DATA",
+        message: `scenario ${scenario.id} compares the screen its action ${compared.number} leads to, which shows ${shown.map((value) => JSON.stringify(value)).join(", ")}: this run wrote it, a test or an agent, and the application held none of it before. A reference taken now holds it, and fails once the data are put back. Remove it from the application, with its API or its screens, open the screen again and cite that action; or leave the scenario out.`,
       },
     ];
   }

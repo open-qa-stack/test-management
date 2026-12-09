@@ -67,7 +67,7 @@ import { CoherenceReviewer } from "../coherence-reviewer/coherence-reviewer.ts";
 import { StateReviewer } from "../plan-reviewer/state-reviewer.ts";
 import { PlanReviewer } from "../plan-reviewer/plan-reviewer.ts";
 import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts";
-import { PlanProposal } from "./plan-proposal.ts";
+import { MADE_UP, PlanProposal } from "./plan-proposal.ts";
 import type { KnownRoutes } from "./known-routes.ts";
 import type { MadeRecords } from "./made-records.ts";
 import type { RecordLedger } from "./record-ledger.ts";
@@ -556,6 +556,9 @@ export class Designer {
                 citedEarlier: this.options.planned.flatMap((scenario) =>
                   scenario.sources.filter(({ item }) => item !== undefined).map(({ source, item }) => `${source} ${item}`),
                 ),
+                writtenEarlier: this.options.planned
+                  .filter((scenario) => scenario.effect === "write")
+                  .flatMap((scenario) => scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => entry.value)),
               }),
           ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
