@@ -69,6 +69,7 @@ import { PlanReviewer } from "../plan-reviewer/plan-reviewer.ts";
 import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts";
 import { PlanProposal } from "./plan-proposal.ts";
 import type { KnownRoutes } from "./known-routes.ts";
+import type { MadeRecords } from "./made-records.ts";
 import { PLANNER_INSTRUCTIONS, PLANNER_VALUES, planRequest } from "./planner-prompt.ts";
 import { firstApiKeys } from "./api-context.ts";
 import { sessionTools, type SessionTools } from "./session-tools.ts";
@@ -192,6 +193,11 @@ export interface DesignerOptions {
    * rounds: the agent that plans may do their steps again in one call. None by default.
    */
   readonly routes?: KnownRoutes;
+  /**
+   * The records the calls of the agents created since the run started, shared by its passes and rounds: a plan is
+   * refused a scenario that names one it does not create. Those of each session alone by default.
+   */
+  readonly made?: MadeRecords;
   /** The clock of the dates; the system clock by default. */
   readonly now?: () => Date;
   /** Gives the identifier of each new test, written as its tag `@oqas-id-…`; a random UUID by default. */
@@ -432,6 +438,7 @@ export class Designer {
       start,
       browser: this.options.browser,
       api,
+      ...(this.options.made === undefined ? {} : { made: this.options.made }),
     };
     const opened = runTrace(this.options, `design-${knowledgeBase.environment}`, now);
     trace = opened;

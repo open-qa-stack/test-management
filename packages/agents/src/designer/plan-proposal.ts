@@ -51,6 +51,8 @@ const LEVEL_HINTS: Readonly<Record<ScenarioLevel, string>> = {
 };
 /** The levels of a test that acts on several applications. */
 const CROSSING: ReadonlySet<ScenarioLevel> = new Set(["cross-application", "end-to-end"]);
+/** The methods of a call that changes or removes a record. */
+const REWRITING: ReadonlySet<string> = new Set(["PATCH", "DELETE"]);
 const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** Plans the gates of the harness may refuse before the design stops. */
 export const MAX_REFUSED_PLANS = 6;
@@ -1031,7 +1033,11 @@ export class PlanProposal {
     }));
     // A scenario of an API is held to the gates of a call and its answer, none of those of a screen.
     if (this.rules.api === true)
-      return [...repeated, ...secrets, ...plan.scenarios.flatMap((scenario) => naming(scenario, apiRefusals(scenario, this.rules.screens)))];
+      return [
+        ...repeated,
+        ...secrets,
+        ...plan.scenarios.flatMap((scenario) => naming(scenario, [...apiRefusals(scenario, this.rules.screens), ...this.runDataErrors(scenario)])),
+      ];
     const functional = plan.scenarios.filter((scenario) => scenario.kind === "functional");
     // A smoke test only opens an address, and a journey ends as it must: what a wrong input is answered is a behaviour of a screen.
     const behaviours = functional.filter(verifiesBehaviour);
@@ -1063,6 +1069,7 @@ export class PlanProposal {
       ...each((scenario) => this.levelErrors(scenario)),
       ...each((scenario) => this.effectErrors(scenario)),
       ...each((scenario) => this.callErrors(scenario)),
+      ...each((scenario) => this.runDataErrors(scenario)),
     ];
     // A step and its expect of two screens are told once nothing else is wrong in their scenario: the other refusals say more of what they refuse.
     return [...refused, ...unnamed(plan.scenarios, refused).flatMap((scenario) => naming(scenario, this.screenErrors(scenario)))];
@@ -1682,6 +1689,35 @@ export class PlanProposal {
         message: `scenario ${scenario.id} is said to only read the data of the environment, and it cites the action ${writing.number} (${writing.code}), a click on "${writing.changes}", which may create, change or remove some. Give it the effect write, and make it pass again once it passed: with data of its own, or a last step that puts back what it changed. If this click changes nothing, leave the action out or say so in the intent and give the effect write all the same.`,
       },
     ];
+  }
+
+  /**
+   * What the gates refuse in the records a scenario relies on: one a call of an agent created since the run started,
+   * named by an address, a path, a value typed or sent, or a value of its data, unless the scenario creates its own.
+   */
+  private runDataErrors(scenario: SubmittedScenario): Refusal[] {
+    const { screens } = this.rules;
+    const actions = scenario.steps.flatMap((step) =>
+      this.cited(scenario, step.actions).map((done) => ({
+        number: done.number,
+        told: isCall(done) ? `cites the call ${done.number} (${done.answer!.method} ${done.answer!.path}),` : `cites the action ${done.number} (${done.code}),`,
+        // A call that changes or removes a record the scenario did not create is refused as such, by the gates of an API.
+        texts: [
+          done.opened,
+          done.typed,
+          ...(REWRITING.has(done.answer?.method.toUpperCase() ?? "") ? [] : [done.answer?.path]),
+          ...(done.answer?.sent ?? []),
+        ].filter((text) => text !== undefined),
+      })),
+    );
+    return screens.made.refusals({
+      id: scenario.id,
+      session: screens,
+      actions,
+      data: scenario.data.map((entry) => entry.value),
+      api: this.rules.api === true,
+      tool: scopedToolName(scenario.application, "call_api"),
+    });
   }
 
   /**

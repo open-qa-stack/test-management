@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { declaredValues, readsImages, type Application, type ReachableKnowledge, type ResolvedConfig, type ToolDefinition } from "@open-qa-stack/domain";
 import { apiTools, browserTools, knowledgeTools, scopedToolName, type BrowserAccess } from "@open-qa-stack/tools";
 import { configSecrets } from "../common/config-secrets.ts";
+import type { MadeRecords } from "./made-records.ts";
 import { ScreenWatch } from "./screen-watch.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -27,6 +28,8 @@ export interface SessionScope {
   readonly browser: Pick<BrowserAccess, "launch" | "actionTimeoutMs" | "navigationTimeoutMs" | "settleTimeoutMs" | "watch"> | undefined;
   /** Whether the session tests the APIs of its applications: it calls them, and opens no browser. `false` by default. */
   readonly api?: boolean;
+  /** The records the sessions of the run created so far, which this one adds to; those of this session alone when `undefined`. */
+  readonly made?: MadeRecords;
 }
 
 /** The tools of one session of a design, watched, and how to release the browser behind them. */
@@ -80,6 +83,7 @@ export function sessionTools(scope: SessionScope): SessionTools {
     applications.map((application) => application.id),
     scope.api === true ? calls : [...browser.tools, ...calls],
     (application, targets) => browser.matches(application, targets),
+    scope.made,
   );
   watching.screens = screens;
   // A source attached only to applications the session does not test warns of it with each answer.

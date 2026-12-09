@@ -43,6 +43,7 @@ import {
   DesignRounds,
   existingTests,
   KnownRoutes,
+  MadeRecords,
   Receptionist,
   setAsideTests,
   type DesignerOptions,
@@ -433,6 +434,8 @@ export class Run {
           levels,
           // The scenarios each plan accepts are done again by the later passes and rounds, and by a repair, in one call.
           routes: new KnownRoutes(),
+          // What the agents create while they explore is known to every later session: no test relies on it.
+          made: new MadeRecords(),
           withoutFreeQuery,
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),

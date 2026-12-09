@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { MadeRecords } from "../src/designer/made-records.ts";
 import { validateConfig, type ResolvedConfig } from "@open-qa-stack/domain";
 import { sessionTools } from "../src/designer/session-tools.ts";
 
@@ -83,6 +84,14 @@ describe("the tools of a session of a design", () => {
     const call = made.screens.tools()[0]!;
     assert.deepEqual((call.parameters as { properties: { api: unknown } }).properties.api, { enum: ["api", "admin"] });
     await made.close();
+  });
+
+  it("add what the session creates to the records of the run it is given, and to its own without them", () => {
+    const made = new MadeRecords();
+    const scope = { config: config(), repositoryRoot: "/nowhere", env: ENV, environment: "local", applications: [], sources: [], withoutFreeQuery: [] };
+    const given = sessionTools({ ...scope, start: new Date("2026-11-13T10:00:00.000Z"), browser: undefined, made });
+    assert.equal(given.screens.made, made);
+    assert.notEqual(session([], []).screens.made, made);
   });
 
   it("are the tools of its sources alone, watched, the search of a base saying where the data of a plan come from", async () => {
