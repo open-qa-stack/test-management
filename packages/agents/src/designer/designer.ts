@@ -549,15 +549,25 @@ export class Designer {
           review: this.options.planReview ?? ACCEPT_EVERY_PLAN,
           ...(this.options.reviewPlan === true ? { judge: new PlanReviewer(reviewed), stateJudge: new StateReviewer(reviewed) } : {}),
           existing,
-          ...(this.options.planned === undefined ? {} : { earlier: earlierScenarios(this.options.planned) }),
+          ...(this.options.planned === undefined
+            ? {}
+            : {
+                earlier: earlierScenarios(this.options.planned),
+                citedEarlier: this.options.planned.flatMap((scenario) =>
+                  scenario.sources.filter(({ item }) => item !== undefined).map(({ source, item }) => `${source} ${item}`),
+                ),
+              }),
           ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),
           reset: resetApplications(applications, knowledgeBase.environment),
           restored: restoredApplications(applications, knowledgeBase.environment),
-          features: mappedFeatures(
-            cards,
-            applications.map((application) => application.id),
-          ),
+          // An API has no screen: what a user does on the screens is for the plans of the screens.
+          features: api
+            ? []
+            : mappedFeatures(
+                cards,
+                applications.map((application) => application.id),
+              ),
           ...(round > 1 ? { later: true } : {}),
           ...(this.options.visual === true
             ? {
