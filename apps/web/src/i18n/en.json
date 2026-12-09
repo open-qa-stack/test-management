@@ -188,6 +188,7 @@
       "application": "Page of {{application}}",
       "page": "The agent has not opened a page yet.",
       "ended": "The session has ended: nothing left to follow.",
+      "elsewhere": "This session runs in another process, such as one the command line started: its pages are not seen here.",
       "reconnecting": "Connection lost, resuming…",
       "comment": {
         "action": "Comment on an area",

@@ -32,7 +32,7 @@ export class AgentScreenStreams implements OnModuleDestroy {
     const followed = new Observable<AgentScreenEvent>((subscriber) => {
       told = (event) => {
         subscriber.next(event);
-        if (event.kind === "ended") subscriber.complete();
+        if (event.kind !== "page") subscriber.complete();
       };
       for (const event of waiting.splice(0)) told(event);
       return leave;

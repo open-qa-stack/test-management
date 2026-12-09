@@ -173,6 +173,15 @@ describe("a session another process hosts", () => {
     assert.deepEqual(await hosted.store.interruptionRequests(OTHER), [running.id]);
   });
 
+  it("tells a person who follows its pages that they are driven elsewhere, and nothing more", async () => {
+    const hosted = await host([]);
+    const running = await hosted.store.start((await hosted.store.ask({ request: REQUEST }, OTHER)).id, OTHER);
+    const told: unknown[] = [];
+    const unfollow = await hosted.sessions.screen(running.id, (event) => told.push(event));
+    unfollow();
+    assert.deepEqual(told, [{ kind: "elsewhere" }]);
+  });
+
   it("is said something through the store, which its host reads there", async () => {
     const hosted = await host([]);
     const running = await hosted.store.start((await hosted.store.ask({ request: REQUEST }, OTHER)).id, OTHER);

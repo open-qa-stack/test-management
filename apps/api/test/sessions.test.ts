@@ -476,6 +476,10 @@ describe("the controllers of the project and of the sessions", () => {
       { data: { kind: "page", application: "shop", generation: 1, event: { type: 2 } } },
       { data: { kind: "ended" } },
     ] satisfies MessageEvent[]);
+    // A session another process runs ends the stream as soon as it is told so.
+    const elsewhere = lastValueFrom((await controller.screen(SESSION.id)).pipe(toArray()));
+    source.screened!({ kind: "elsewhere" });
+    assert.deepEqual((await elsewhere).at(-1), { data: { kind: "elsewhere" } });
     // A comment is sent at each heartbeat while the pages say nothing.
     const quiet = controllerOf(source, { heartbeatMs: 5, retryMs: 100 });
     const beating = lastValueFrom((await quiet.controller.screen(SESSION.id)).pipe(toArray()));
@@ -486,6 +490,8 @@ describe("the controllers of the project and of the sessions", () => {
     screens.onModuleDestroy();
     assert.equal((await closed).length, 1);
     assert.deepEqual(source.asked, [
+      ["screen", SESSION.id],
+      ["left", SESSION.id],
       ["screen", SESSION.id],
       ["left", SESSION.id],
       ["screen", SESSION.id],
