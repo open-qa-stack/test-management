@@ -186,6 +186,11 @@ export interface PlanRules {
   readonly review: PlanReview;
   /** Whether the plan is of a pass of the API: its scenarios call the API of their application, without a browser. */
   readonly api?: boolean;
+  /**
+   * Whether the APIs are tested in passes of their own: a plan of the screens then holds no scenario of an application
+   * without a screen. `false` by default.
+   */
+  readonly apisApart?: boolean;
   /** Whether the plan is of visual tests alone: every scenario then has the kind visual. */
   readonly visual?: boolean;
   /** The screens the tests the repository has open and no visual test compares, as `uncomparedScreens` gives them: a plan of visual tests is asked about each. */
@@ -1070,6 +1075,7 @@ export class PlanProposal {
       ...each((scenario) => this.effectErrors(scenario)),
       ...each((scenario) => this.callErrors(scenario)),
       ...each((scenario) => this.runDataErrors(scenario)),
+      ...each((scenario) => this.screenlessErrors(scenario)),
     ];
     // A step and its expect of two screens are told once nothing else is wrong in their scenario: the other refusals say more of what they refuse.
     return [...refused, ...unnamed(plan.scenarios, refused).flatMap((scenario) => naming(scenario, this.screenErrors(scenario)))];
@@ -1687,6 +1693,21 @@ export class PlanProposal {
       {
         code: "PLAN-EFFECT",
         message: `scenario ${scenario.id} is said to only read the data of the environment, and it cites the action ${writing.number} (${writing.code}), a click on "${writing.changes}", which may create, change or remove some. Give it the effect write, and make it pass again once it passed: with data of its own, or a last step that puts back what it changed. If this click changes nothing, leave the action out or say so in the intent and give the effect write all the same.`,
+      },
+    ];
+  }
+
+  /**
+   * What the gates refuse in the application of a scenario, where the APIs are tested in passes of their own: one
+   * without a screen in the environment, whose tests are those of its API.
+   */
+  private screenlessErrors(scenario: SubmittedScenario): Refusal[] {
+    const { id, application } = scenario;
+    if (this.rules.apisApart !== true || this.rules.screens.watches(application)) return [];
+    return [
+      {
+        code: "PLAN-SCREENLESS",
+        message: `scenario ${id} is of ${application}, which has no screen in this environment: this plan is of the tests of the screens, and the tests of the API of ${application} are planned in a pass of their own. Leave the scenario out; a journey that calls ${application} on its way is of the application whose screens it starts on.`,
       },
     ];
   }
