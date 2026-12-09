@@ -169,7 +169,7 @@ function madeUpLine(scenario: PlannedScenario): string[] {
   const invented = inventedValues(scenario);
   if (invented.length === 0) return [];
   return [
-    `Made up: ${invented.join(", ")}. The plan entered them already when it explored, and each run enters them again: one the application keeps unique, such as an email or a name, is refused as taken. Make such a value unique to the run, such as with a suffix of Date.now(), and use that same value wherever the test enters or expects it.`,
+    `Made up: ${invented.join(", ")}. The plan entered them already when it explored, and each run enters them again: one the application keeps unique, such as an email or a name, is refused as taken. Make such a value unique to the run, such as with a suffix of Date.now(), and use that same value wherever the test enters or expects it. So too for one a step expects back on a screen: a past run left it there, and only the value of this run proves it wrote.`,
   ];
 }
 

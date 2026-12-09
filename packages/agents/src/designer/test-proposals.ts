@@ -34,6 +34,7 @@ import type { CreatedBlock, DesignedRun, DesignedTest, FailureCause, Quarantine,
 import { journalRefusals, maskedRefusals, refusalText, repeatedText, type Refusal } from "./refusal.ts";
 import { GUIDED_REFUSALS, MAX_REFUSALS, RefusalStreak } from "./refusal-streak.ts";
 import { apiTestErrors } from "./api-test-gates.ts";
+import { staleWriteErrors, uniqueValues } from "./stale-writes.ts";
 import { JOURNEY_LEVELS } from "./journey-levels.ts";
 import { BlockProposals, blocksImported, type BlockFiles, type ProposedBlock } from "./block-proposals.ts";
 import { WrittenFiles } from "./written-files.ts";
@@ -1137,7 +1138,7 @@ export class TestProposals {
     const located = unseen.length === 0 ? [] : [this.unseenRefusal(scenarioScope(scenario), unseen)];
     const help = { skeleton: sheet, codes: screens.codes(scenarioScope(scenario)) };
     const api = scenario.kind === "api" ? apiTestErrors(outline, content, scenario) : [];
-    const planned = [...scenarioErrors(outline, scenario, help), ...located, ...api];
+    const planned = [...scenarioErrors(outline, scenario, help, uniqueValues(content)), ...staleWriteErrors(outline, content, scenario), ...located, ...api];
     if (planned.length > 0) return planned;
     return check === undefined ? [] : coded("TEST-CHECK", (await check.check({ path, content, companions })).map(findingText));
   }

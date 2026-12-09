@@ -95,7 +95,7 @@ export function apiPlanTool(tool: ToolDefinition): ToolDefinition {
   return {
     ...tool,
     description:
-      "Submits the test plan of the API, once you have read its contract and the knowledge of its domain and called each operation the plan verifies. Each scenario verifies one business rule of one operation: its nominal path, an alternative path it allows, or an error it answers. Each step cites the calls that did it and expects the status and the values of the body its last call answered, copied as it answered them. A scenario that writes creates its own data. The harness writes the code from the calls you cite; it refuses a status or a value no call answered.",
+      "Submits the test plan of the API, once you have read its contract and the knowledge of its domain and called each operation the plan verifies. Each scenario verifies one business rule of one operation: its nominal path, an alternative path it allows, or an error it answers. Each step cites the calls that did it and expects the status and the values of the body its last call answered, copied as it answered them. A scenario that writes creates its own data. The harness writes the code from the calls you cite; it refuses a status or a value no call answered. A call the server failed on, with a status of 500 or more, is expected with the status the rule fixes and no value: its test fails on the application and shows the anomaly.",
     parameters,
   };
 }
@@ -217,6 +217,8 @@ function overlaps(path: string, changing: string): boolean {
 
 /** Whether a status says a call failed. */
 const failed = (status: number): boolean => status >= 400;
+/** Whether a status says the server failed on a call, which no rule of the business answers. */
+const crashed = (status: number): boolean => status >= 500;
 
 /**
  * What the gates refuse in a scenario of an API: a step that cites no call of the API of its application, or a number no
@@ -260,6 +262,23 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
     const last = steps.at(-1)!.answer!;
     return step.expects.flatMap((expect, k): Refusal[] => {
       const at2 = `${where} expect ${k + 1},`;
+      if (expect.status !== undefined && crashed(expect.status))
+        return [
+          {
+            code: "API-SERVER",
+            message: `${at2} expects the status ${expect.status}, a failure of the server: a test never expects one, it would keep the failure as the rule. Expect the status the rule fixes for this call, such as 400 for an input it refuses or 409 for a state that forbids it, and no value of the body: its test then fails on the application, which is kept as an anomaly. Or leave the scenario out in uncovered.`,
+          },
+        ];
+      // The server failed on the call: the step expects what the rule fixes, which its test holds against the application.
+      if (crashed(last.status))
+        return expect.values!.length === 0
+          ? []
+          : [
+              {
+                code: "API-ANSWER",
+                message: `${at2} expects values of the body of a call the server failed on, with the status ${last.status}: such a body holds no rule. Expect the status the rule fixes alone.`,
+              },
+            ];
       const status =
         expect.status === undefined || expect.status === last.status
           ? []
@@ -318,15 +337,18 @@ export function apiRefusals(scenario: SubmittedScenario, watch: ScreenWatch): Re
       ];
   const last = answers.at(-1)!;
   const negative = scenario.case === "negative";
+  // A call the server failed on is judged by the status the scenario expects of it, which the rule fixes.
+  const expected = scenario.steps.at(-1)!.expects.findLast((expect) => expect.status !== undefined)?.status;
+  const ending = crashed(last.status) && expected !== undefined ? expected : last.status;
   const belied =
-    negative === failed(last.status)
+    negative === failed(ending)
       ? []
       : [
           {
             code: "API-CASE",
             message: negative
-              ? `scenario ${id} is negative, and its last call answered ${last.status}: a negative scenario ends on the error the API answers, a status of 400 or more, such as an input it refuses or a record it does not hold.`
-              : `scenario ${id} is ${scenario.case}, and its last call answered ${last.status}, an error: give it the case negative, or end it on a call the API carries out.`,
+              ? `scenario ${id} is negative, and its last call answered ${ending}: a negative scenario ends on the error the API answers, a status of 400 or more, such as an input it refuses or a record it does not hold.`
+              : `scenario ${id} is ${scenario.case}, and its last call answered ${ending}, an error: give it the case negative, or end it on a call the API carries out.`,
           },
         ];
   return [...refusals, ...named, ...belied, ...rule, ...dataRefusals(scenario, calls)];
