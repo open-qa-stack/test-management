@@ -499,7 +499,7 @@ describe("the sheet of a scenario", () => {
     const told = sheetOf({ ...SEARCH, effect: "write", data });
     assert.match(
       told[3]!,
-      /^Made up: "ada@example\.com"\. The plan entered them already when it explored[^]*suffix of Date\.now\(\)[^]*enters or expects it\.$/,
+      /^Made up: "ada@example\.com"\. The plan entered them already when it explored[^]*suffix of Date\.now\(\)[^]*enters or expects it\. So too for one a step expects back on a screen: a past run left it there, and only the value of this run proves it wrote\.$/,
     );
     assert.ok(!sheetOf({ ...SEARCH, data }).some((line) => line.startsWith("Made up:")));
     assert.ok(!sheetOf({ ...SEARCH, effect: "write" }).some((line) => line.startsWith("Made up:")));

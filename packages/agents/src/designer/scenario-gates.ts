@@ -3,6 +3,7 @@ import type { SpecAssertion, SpecOutline } from "@open-qa-stack/tools";
 import { assertionsOf, unrepeated, writtenValues } from "./assertion-line.ts";
 import { checkable, observed } from "./observed.ts";
 import { relayAt, relayLines } from "./relay.ts";
+import { holdsUnique, type UniqueValue } from "./stale-writes.ts";
 import { onTab } from "./tab-variable.ts";
 import type { Refusal } from "./refusal.ts";
 import { PROPOSE_TOOL } from "./test-proposals.ts";
@@ -37,9 +38,11 @@ const CLICK_EXAMPLE = 'await page.getByRole("textbox", { name: "Search", exact: 
  * @param scenario - The scenario of the plan.
  * @param help - What a refusal gives as accepted: the skeleton for the form of the test, the last lines of
  * code of the browser tools for a step the plan gives no code for.
+ * @param unique - The values the test makes unique to its run, as `uniqueValues` gives them: an assertion that holds one
+ * holds the made-up value the plan expects in its place. None by default.
  * @returns Every reason, in that order; none when the test keeps the plan.
  */
-export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, help: ScenarioHelp): Refusal[] {
+export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, help: ScenarioHelp, unique: readonly UniqueValue[] = []): Refusal[] {
   const refusals: Refusal[] = [];
   if (outline.tests !== 1)
     refusals.push({ code: "TEST-ONE", message: `the file must hold exactly one test, that of scenario ${scenario.id}.`, remedy: help.skeleton });
@@ -109,7 +112,10 @@ export function scenarioErrors(outline: SpecOutline, scenario: PlannedScenario, 
       );
       for (const { text, negative } of texts) {
         // An assertion on either of two elements may pass on the one that does not hold the text.
-        const holding = asserted.filter((assertion) => !assertion.alternative && observed(text, [...assertion.subject, ...assertion.expected]));
+        const holding = asserted.filter(
+          (assertion) =>
+            !assertion.alternative && (observed(text, [...assertion.subject, ...assertion.expected]) || holdsUnique(assertion, text, scenario, unique)),
+        );
         if (holding.length === 0) {
           refusals.push({
             code: "TEST-VALUE",

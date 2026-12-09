@@ -39,6 +39,8 @@ const ANSWERS: Record<string, { status: number; body: unknown }> = {
   "PUT /orders/o1": { status: 200, body: { orderId: "o1" } },
   "DELETE /orders/o1": { status: 204, body: null },
   "PUT /customers/c2": { status: 200, body: { customerId: "c2", status: "NEW" } },
+  // A second rejection the server fails on, where the rule refuses it.
+  "POST /customers/c1/rejection": { status: 500, body: { error: "Internal Server Error", trace: "at Ledger.reject" } },
 };
 
 /** A proposal of a plan of the ledger API, after the calls given, and the watch that numbered them. */
@@ -125,6 +127,31 @@ const text = (told: string | { error: string }) => (typeof told === "string" ? t
 const codes = (told: string | { error: string }) => (typeof told === "string" ? [] : [...told.error.matchAll(/\((API-[A-Z]+)\)/g)].map((match) => match[1]));
 
 describe("the plan of a pass of the API", () => {
+  it("refuses a server error expected, and lets a call the server failed on expect the status the rule fixes, alone", async () => {
+    const { proposal } = await called({ method: "POST", path: "/customers/c1/rejection", body: {} });
+    const rejecting = (status: number, values: Parameters<typeof step>[2] = [], changes: Partial<SubmittedScenario> = {}) =>
+      scenario({
+        id: "reject-twice",
+        case: "negative",
+        operation: { method: "POST", path: "/customers/{customerId}/rejection" },
+        rule: "A customer rejected already cannot be rejected again.",
+        steps: [step([1], status, values)],
+        ...changes,
+      });
+    const kept = text(await submitted(proposal, rejecting(500)));
+    assert.match(kept, /\(API-SERVER\)/);
+    assert.match(kept, /expects the status 500, a failure of the server: a test never expects one/);
+    // The status the rule fixes: the test fails on the application, and its body holds no rule.
+    assert.deepEqual(codes(await submitted(proposal, rejecting(409, [{ path: "error", value: "Internal Server Error" }]))), ["API-ANSWER"]);
+    assert.match(
+      text(await submitted(proposal, rejecting(409, [{ path: "error", value: "Internal Server Error" }]))),
+      /a call the server failed on, with the status 500/,
+    );
+    // Its case is judged by that status.
+    assert.deepEqual(codes(await submitted(proposal, rejecting(409))), []);
+    assert.deepEqual(codes(await submitted(proposal, rejecting(409, [], { case: "nominal" }))), ["API-CASE", "API-RULE"]);
+  });
+
   it("asks for scenarios of an API: the operation, the business rule, the case among three, and the status and the values of each step", async () => {
     const { proposal } = await called();
     const tool = proposal.tool();
