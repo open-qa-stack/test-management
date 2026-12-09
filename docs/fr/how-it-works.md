@@ -3,6 +3,16 @@
 [English](../en/how-it-works.md) · **Français**
 
 <p align="center">
+  <img src="../assets/fr/whole-flow.svg" width="100%" alt="Le flux complet d'Open QA Stack : ce que vous savez de vos applications, votre demande et la mémoire des agents entrent. Les agents cartographient chaque source une fois. Puis, niveau par niveau, un planificateur explore l'application, un relecteur de plan écarte ce qui est déjà testé, un rédacteur écrit et exécute chaque test Playwright, et deux relecteurs le vérifient, dans un harnais qui accepte sur preuves. Le résultat est un projet Playwright dans votre dépôt, sur une branche. Des personnes relisent chaque test, signalent les anomalies et lancent des campagnes ; une correction retourne au rédacteur et peut devenir une consigne dans la mémoire.">
+</p>
+
+D'abord, les agents cartographient ce que vous savez : chaque source une fois, gardée jusqu'à ce qu'elle change, regroupée par domaine métier. Ensuite, pour chaque niveau, un planificateur explore votre application et propose des scénarios, un relecteur écarte ce qui est déjà testé, un rédacteur écrit chaque test Playwright et l'exécute, et deux autres relecteurs le vérifient, contre son plan et pour la qualité du code.
+
+Puis votre équipe décide. Chaque test attend sa relecture : le valider, l'écarter, ou demander une correction, que le rédacteur fait. Une correction peut être gardée comme consigne que les agents lisent avant chaque tâche.
+
+## En détail
+
+<p align="center">
   <img src="../assets/fr/inside-a-session.svg" width="100%" alt="Une session d'Open QA Stack en détail : configuration, prérequis, cartographie, conception par tours, exécution et bilan ; les agents de chaque étape ; les règles du harnais ; ce qui est gardé ; et ce que décident les personnes.">
 </p>
 

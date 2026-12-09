@@ -3,6 +3,16 @@
 **English** · [Français](../fr/how-it-works.md)
 
 <p align="center">
+  <img src="../assets/whole-flow.svg" width="100%" alt="The whole flow of Open QA Stack: what you know of your applications, your request and the memory of the agents go in. Agents map each source once. Then, level by level — smoke, functional, business, cross-application, end-to-end, visual — a planner explores the application, a plan reviewer sets aside what is already tested, a writer writes and runs each Playwright test, and two reviewers check it, inside a harness that accepts on evidence. The result is a Playwright project in your repository, on a branch. People review each test, report defects and run campaigns; a correction goes back to the writer and can become an instruction in the memory.">
+</p>
+
+First, agents map what you know: each source once, kept until it changes, grouped by business domain. Then, for each level, a planner explores your application and proposes scenarios, a reviewer sets aside what is already tested, a writer writes each Playwright test and runs it, and two more reviewers check it against its plan and for code quality.
+
+Then your team decides. Each test waits for review: validate it, set it aside, or ask for a correction, which the writer makes. A correction can be kept as an instruction the agents read before every task.
+
+## In detail
+
+<p align="center">
   <img src="../assets/inside-a-session.svg" width="100%" alt="A session of Open QA Stack in detail: configuration, prerequisites, cartography, design by rounds, execution and summary; the agents of each step; the rules of the harness; what is kept; and what people decide.">
 </p>
 
