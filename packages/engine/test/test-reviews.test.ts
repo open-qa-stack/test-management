@@ -200,6 +200,25 @@ describe("the review of the tests the agents wrote", () => {
     assert.deepEqual(await new DesignedTests({ repository: undefined, configuration: await configured(), catalogs }).refresh(), []);
   });
 
+  it("keep an image a design wrote among the files of its tests, and read no text of it", async () => {
+    const root = repository();
+    const IMAGE = `${FOLDER}/open-order.spec.ts-snapshots/orders.png`;
+    git(root, "switch", "-q", "oqas/design-20261127T090000Z");
+    mkdirSync(join(root, dirname(IMAGE)), { recursive: true });
+    writeFileSync(join(root, IMAGE), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x00]));
+    git(root, "add", IMAGE);
+    git(root, "commit", "-q", "-m", "test: add the reference image of a visual test");
+    git(root, "switch", "-q", "main");
+    const designs = new DesignedTests({ repository: root, configuration: await configured(), catalogs: new MemoryReviewCatalogStore() });
+    const [proposal] = await designs.refresh();
+    // The image enters the working branch with the test, and the review reads the files of text alone.
+    assert.deepEqual(proposal!.support, ["apps/shop/pages/orders-page.ts", IMAGE]);
+    assert.deepEqual(
+      proposal!.files.map(({ path }) => path),
+      [`${FOLDER}/list-orders.spec.ts`, "apps/shop/pages/orders-page.ts"],
+    );
+  });
+
   it("tells, of an update, how many tests follow each file of blocks it changes, as the catalogue of the blocks reads them", async () => {
     const root = repository(true);
     const designs = new DesignedTests({ repository: root, configuration: await configured(), catalogs: new MemoryReviewCatalogStore() });
