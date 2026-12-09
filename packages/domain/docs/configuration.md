@@ -1,6 +1,6 @@
 # Solo-mode configuration file
 
-The `oqas` command, run without an instance, reads `oqas.json` at the root of the test repository. The file describes the applications to test, what is known about them, where tests go, which model to use and how far the agents may go on their own. An instance can import the same file.
+`oqas.json`, at the root of the test repository, is the configuration as a file: it gives an instance its first revision, and is taken or written when a person asks for it (see [below](#the-configuration-of-an-instance)). The file describes the applications to test, what is known about them, where tests go, which model to use and how far the agents may go on their own. An instance can import the same file.
 
 The file is JSON, optionally preceded by a byte order mark. Its JSON Schema (draft 2020-12) is `schema/oqas.schema.json`; point the optional `$schema` key at it to get completion in an editor. A complete example for a three-application target lives in `examples/lakeside-mutual/oqas.json`.
 
@@ -17,7 +17,7 @@ Each error has a `kind`, a `path` (a JSON Pointer to the offending location, `""
 | Kind | Rules |
 |---|---|
 | `syntax` | `json` |
-| `structure` | `required`, `unknown-key`, `duplicate-key`, `wrong-type`, `empty-value`, `too-few-items`, `too-few-keys`, `below-minimum`, `unknown-variant`, `retired-level`, `retired-key`, `format-version`, `slug`, `env-var-name`, `charter-rule-id`, `openapi-source`, `duplicate`, `ui-url-required`, `url-absolute`, `url-scheme`, `url-credentials`, `path-absolute`, `path-outside-root`, `path-invalid` |
+| `structure` | `required`, `unknown-key`, `duplicate-key`, `wrong-type`, `empty-value`, `too-few-items`, `too-few-keys`, `below-minimum`, `unknown-variant`, `retired-level`, `retired-key`, `format-version`, `slug`, `env-var-name`, `charter-rule-id`, `container-name`, `page-path`, `digest`, `openapi-source`, `document-source`, `logs-source`, `duplicate`, `ui-url-required`, `url-absolute`, `url-scheme`, `url-credentials`, `path-absolute`, `path-outside-root`, `path-invalid` |
 | `reference` | `unknown-reference`, `api-without-environment` |
 | `environment` | `env-var-missing` |
 
@@ -109,12 +109,15 @@ Test accounts used to sign in. The format keeps them with the application's auth
 | `name` | non-empty string, unique within the application | yes | `"local"` |
 | `uiUrl` | URL | for `web` and `web-and-api` | `"http://localhost:3010"` |
 | `exploration` | `read-only` or `read-write` | no, `read-only` by default | `"read-write"` |
+| `leftData` | `allowed`, `preferably-restored` or `restored` | no, `preferably-restored` by default | `"restored"` |
 | `allow` | `design` and `run`, each `true` or `false` | no, both allowed by default | `{ "design": false }` |
 | `resetInstructions` | non-empty string, 2000 characters at most | no, that of the application by default | `"Remove the customers whose name starts with Oqas."` |
 | `resetCommand` | non-empty string | no, that of the application by default | `"docker compose down -v && docker compose up -d --wait"` |
 | `apis` | array of [named APIs](#named-api) | no | see below |
 
 `exploration` says what the agent that explores the user interface may do in this environment. With `read-only`, it browses, searches, filters and opens forms to read their fields, and the harness refuses any click that would create, change or remove data. With `read-write`, for an environment whose data may be changed, it may also submit the forms that create or change data, to see what the application answers; a click that would remove data stays refused.
+
+`leftData` says what the tests may leave of the data they write in this environment, when no command resets them: with `allowed`, anything; with `preferably-restored`, what they can put back is put back, and otherwise they write on data of their own, such as a customer they sign up themselves; with `restored`, nothing: each scenario that writes puts back all it changed, its own data too.
 
 `allow` says what the agents may do in this environment: `design`, write tests there; `run`, run tests there. Each is allowed when left out. Open QA Stack is not meant to work against production: an environment that should not have tests written or run against it says so, and a session that writes tests, or a launch or a campaign that runs them, is refused before it starts, with a message that names the applications that forbid it and what to do. Nothing is refused by the address itself: the person decides.
 
@@ -321,7 +324,7 @@ The account is the one the GitHub CLI (`gh auth login`) or the Copilot CLI signe
 
 ### Agents
 
-What the team asks of each agent that has a prompt of its own, by its key: `receptionist`, `source-cartographer`, `source-grouping`, `domain-writer`, `document-cartographer`, `application-explorer`, `cartography-orchestrator`, `planner`, `plan-reviewer`, `writer`, `coherence-reviewer`, `code-reviewer`. An agent left out follows its own prompt alone.
+What the team asks of each agent that has a prompt of its own, by its key: `receptionist`, `source-cartographer`, `source-grouping`, `domain-writer`, `document-cartographer`, `application-explorer`, `cartography-orchestrator`, `planner`, `plan-reviewer`, `writer`, `coherence-reviewer`, `code-reviewer`, `arbiter`, `failure-analyst`. An agent left out follows its own prompt alone.
 
 | Key | Type | Required | Example |
 |---|---|---|---|
@@ -346,7 +349,7 @@ How far the agents may go on their own. Without `autonomy`, the level is `bounde
 | `task.maxMinutes` | positive integer: the minutes a task may run | no | `30` |
 | `task.maxIterations` | positive integer: the calls a task may make to the model | no | `200` |
 | `task.maxActions` | positive integer: the browser actions a task may take | no | `1000` |
-| `batch.maxTests` | positive integer: the new tests the rounds of a run may write together | no; `40` | `20` |
+| `batch.maxTests` | positive integer: the new tests the rounds of a run may write together | no; no bound by default | `20` |
 | `batch.maxIdleRounds` | positive integer: the rounds in a row that may bring no new test before the design ends | no; `3` | `1` |
 | `guardrailMinutes` | positive integer: the minutes, from the start of a run, after which every task of its agents stops | no; `120` at each level | `240` |
 

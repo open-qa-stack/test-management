@@ -1,6 +1,6 @@
 # The `oqas` command
 
-`oqas` is Open QA Stack in a terminal. In a test repository that holds `oqas.json` — which `oqas --ui` sets up step by step in a folder that has none — it opens a session — it maps the target application, designs Playwright tests on a new local branch, runs them, and gives a verdict per test — and reads, follows, speaks to and interrupts the sessions of that repository. Nothing is pushed.
+`oqas` is Open QA Stack in a terminal. In a test repository that is set up — which `oqas` in a terminal, or `oqas --ui`, sets up step by step in a folder that is not, keeping its configuration in the database of the instance — it opens a session — it maps the target application, designs Playwright tests on a new local branch, runs them, and gives a verdict per test — and reads, follows, speaks to and interrupts the sessions of that repository. Nothing is pushed.
 
 ```sh
 oqas
@@ -36,7 +36,7 @@ The command is a presentation of [the operations on sessions](../../../packages/
 | `oqas charter` | Lists the rules of the test charter the designer and the reviewer apply: each rule of the harness, applied or set aside with why, then the rules of the team, as `charter` of the configuration in force sets them. |
 | `oqas blocks` | Lists the blocks of the test repository — the exported functions of the blocks folder of each application that return their step — each with its signature, its title, its description and the tests and journeys that import it, then the functions kept apart and why. |
 | `oqas blocks <journey>` | Tells a journey across applications: its blocks and its relays in order, each with how its latest passage went, then the applications it goes through, with their addresses. |
-| `oqas recordings` | Lists the navigations recorded on a browser of the instance from the console; `show <id>` tells one with the code of its steps, `trace <id> <file>` writes its Playwright trace, `mark` marks the value of a step, `block <id> <title…>` makes a block of it, `record <test> [<execution>]` keeps one from the run of a test: see [Recordings](#recordings). |
+| `oqas recordings` | Lists the navigations recorded on a browser of the instance from the console; `show <id>` tells one with the code of its steps, `trace <id> <file>` writes its Playwright trace, `mark` marks the value of a step, `cut <id> <step>` cuts a step out of it, `block <id> <title…>` makes a block of it, `record <test> [<execution>]` keeps one from the run of a test: see [Recordings](#recordings). |
 | `oqas agents` | Lists what the team asks of each agent: its own prompt alone, a prompt of the team, instructions of the team. |
 | `oqas agents instruct <agent> <text>` | Adds instructions of the team at the end of the prompt of an agent; `oqas agents clear <agent>` takes them back. |
 | `oqas agents prompt <agent>` | Prints the prompt of an agent in force; `oqas agents default <agent>` prints it as the code writes it, with its variables. |
@@ -44,6 +44,10 @@ The command is a presentation of [the operations on sessions](../../../packages/
 | `oqas config show` | Prints the configuration in force, and how `oqas.json` stands to it: see [The configuration](#the-configuration). |
 | `oqas config import` | Takes `oqas.json` as the configuration in force, when it changed. |
 | `oqas config export` | Writes the configuration in force over `oqas.json`, when it changed. |
+| `oqas config history` | Lists the revisions of the configuration, the latest first, and where each was made. |
+| `oqas config check` | Checks `oqas.json` without taking it, each error where it is. |
+| `oqas project` | Names the project of the instance, and its applications. |
+| `oqas repository` | Tells where the test repository stands: whether it is a git repository with a commit, and a Playwright project; `oqas repository sync` reads it again into the database of the instance. |
 | `oqas model` | In a terminal, sets the connection to the model step by step: see [The model](#the-model). |
 | `oqas model status` | Tests the connection to the model in force, and lists the models it offers: see [The model](#the-model). |
 | `oqas model set` | Sets the connection to the model — the GitHub account of the machine, or a provider and its key — then tests it. |
@@ -53,8 +57,19 @@ The command is a presentation of [the operations on sessions](../../../packages/
 | `oqas knowledge check [<source>]` | Tests that the knowledge sources answer, or one of them, without the model and indexing nothing. |
 | `oqas applications check [<application>]` | Tests that each address of the environments answers, of every application or of one, without the model and writing nothing. |
 | `oqas knowledge remap [<source>]` | Maps the knowledge again, one source or every source, in a session it follows to its end. |
+| `oqas knowledge domains` | Lists the domains the cartography found; `exclude <domain>` and `restore <domain>` keep one from the sessions or take it back, `rename <domain> <name>` gives it another name. |
+| `oqas knowledge read <source> <document>` | Prints a document the instance keeps; `oqas knowledge remove <source> <document>` removes it. |
 | `oqas secrets` | Lists the variables the configuration names, and where the value of each comes from: see [The values of the variables](#the-values-of-the-variables). |
 | `oqas secrets set <variable>` | Saves the value of one of them on this machine, out of the test repository, typed unseen or read from the input. |
+| `oqas tests` | Lists the tests of the test repository; `verdicts`, `read`, `executions`, `versions`, `source`, `trace` and `capture` tell what came of them: see [The tests and their executions](#the-tests-and-their-executions). |
+| `oqas tests rename <test> <title> <new title>` | Changes the title of a test of the file; `oqas tests step <test> <title> <step> <text>` changes the text of one of its steps. |
+| `oqas reviews` | Lists the tests the agents wrote for a person to review; `show`, `validate`, `set-aside`, `restore` and `correct` decide of one. |
+| `oqas defects` | Lists the defects reported from tests that failed; `report` reports one, `fix`, `close` and `open` move it. |
+| `oqas memory` | Lists what the agents keep in mind; `add` gives them an instruction, `on`, `off` and `reword` change a line. |
+| `oqas launch [<test>...]` | Runs tests of the test repository as they are, with no agent: see [Launching tests](#launching-tests). |
+| `oqas campaigns` | Lists the campaigns; `plan`, `choose`, `ready`, `launch`, `show` and `close` lead one: see [Campaigns](#campaigns). |
+| `oqas schedules` | Lists the schedules; `add`, `pause`, `resume` and `remove` manage one: see [Schedules](#schedules). |
+| `oqas executions` | Lists the executions of tests; `show <execution>` prints one, `qualify` qualifies the failure of one of its tests. |
 | `oqas --ui` | Serves the console of the test repository in a browser, and runs the sessions opened in it, until Ctrl-C: see [The console](#the-console). |
 | `oqas --init` | Makes a Playwright project of the test repository and runs nothing: see [Initialising a test repository](#initialising-a-test-repository). |
 | `oqas --help` | Prints the usage. |
@@ -67,7 +82,7 @@ The commands that act on a session that exists run from any terminal, and from a
 
 | Option                  | Default                       | What it does |
 | ----------------------- | ----------------------------- | ------------ |
-| `--repository <folder>` | the current folder            | The test repository, which holds `oqas.json` once it is set up. Every command takes it. With `--ui`, a folder that does not exist yet is made, and the project is set up in it. |
+| `--repository <folder>` | the current folder            | The test repository, once it is set up. Every command takes it. With `--ui`, a folder that does not exist yet is made, and the project is set up in it. |
 | `--environment <name>`  | the only environment declared | With `--brief`, and in the conversation: the environment the sessions run against. With several declared, it must be given. |
 | `--brief <text>`        |                               | What to test, in your words: a domain, a ticket, a rule, a journey. The designer looks up what echoes it in the knowledge base, explores, and plans its tests from it. |
 | `--follow`              | off                           | With `--brief`, `attach` and `show`: prints what the agents do besides what the harness tells of the session: see [The thread](#the-thread). |
@@ -81,6 +96,15 @@ The commands that act on a session that exists run from any terminal, and from a
 | `--key-env <variable>`  | that of the provider          | With `model set` and `--provider`: the variable that holds the key. A server reached by its address has none unless it is named. |
 | `--model <id>`          |                               | With `model set`: the model to use, as the connection names it. |
 | `--no-input`            |                               | Never asks anything on the terminal: `oqas` without a command then opens no conversation, and is refused with `3`. A command with `--brief` asks nothing, with or without it. |
+| `--outcome failing\|passing` |                          | With `executions`: keeps those where a test failed, or those where none did. |
+| `--origin design\|manual\|campaign\|schedule` |          | With `executions`: keeps those a session ran, those launched by hand, those of a campaign, or those a schedule launched. |
+| `--before <execution>`  |                               | With `executions`: starts the page after this execution. |
+| `--campaign <campaign>` |                               | With `schedules add`: the campaign whose tests the schedule launches, against its environment. |
+| `--objective <text>`    |                               | With `campaigns plan`: what the campaign is for. |
+| `--target <version>`    |                               | With `campaigns plan`: the version of the application it tests. |
+| `--from <day>`, `--until <day>` |                       | With `campaigns plan`: the first and the last day it is meant to run, such as `2026-12-01`. |
+| `--owner <text>`        |                               | With `campaigns plan`: who answers for it. |
+| `--from-version <n>`    |                               | With `reviews validate`, `set-aside`, `restore` and `correct`, and `defects fix`, `close` and `open`: the version the decision is made from, as `--output json` gives it. Once another replaced it, it is refused with `3`, and nothing applied. |
 
 `oqas` without `--brief`, without `--ui` and without a command opens the conversation, and only in a terminal: when its input or its output is none — a pipe, a file, a job of a pipeline — or with `--no-input`, `--follow` or `--output`, it is refused with `3`, in a message that names `--brief`.
 
@@ -125,11 +149,17 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/skip` | Skips the run of the tests the repository has in the session on screen: it goes on without it. |
 | `/ui [port]` | Serves [the console](#the-console) from this process, on `127.0.0.1` and the port given — `6727` by default, `0` for any free one — and writes its address. It is served until you leave. |
 | `/model` | Sets the connection to the model step by step, as `oqas model` does: see [The model](#the-model). Followed by `status` or `set` and its options, it runs `oqas model status` or `oqas model set`. |
+| `/agents …` | Runs `oqas agents` with the same words. |
+| `/charter` | Runs `oqas charter`. |
 | `/config show\|import\|export\|history\|check` | Runs [`oqas config`](#the-configuration) with the same words. |
 | `/knowledge list\|mapping\|check\|add-document …` | Runs [`oqas knowledge`](#the-knowledge) with the same words. |
+| `/applications check …` | Runs [`oqas applications check`](#the-knowledge) with the same words. |
 | `/tests …` | Runs [`oqas tests`](#the-tests-and-their-executions) with the same words. |
 | `/blocks` | Runs [`oqas blocks`](#blocks). |
 | `/recordings …` | Runs [`oqas recordings`](#recordings) with the same words. |
+| `/reviews …` | Runs [`oqas reviews`](#the-tests-and-their-executions) with the same words; `/reviews correct` runs the new turn in the process of the conversation. |
+| `/defects …` | Runs [`oqas defects`](#the-tests-and-their-executions) with the same words. |
+| `/memory …` | Runs [`oqas memory`](#the-tests-and-their-executions) with the same words. |
 | `/launch …` | Runs [`oqas launch`](#launching-tests) with the same words, in the process of the conversation: the input stays free while the tests run, and their execution is told once they ended. |
 | `/campaigns …` | Runs [`oqas campaigns`](#campaigns) with the same words; `/campaigns launch` runs in the process of the conversation, as `/launch` does. |
 | `/schedules …` | Runs [`oqas schedules`](#schedules) with the same words. |
@@ -140,7 +170,7 @@ While the session goes on, what you type is said to its agents, as [`oqas say`](
 | `/help` | Lists the commands and the keys. |
 | `/quit` | Leaves the conversation. |
 
-`/config`, `/knowledge`, `/tests`, `/blocks`, `/recordings`, `/launch`, `/campaigns`, `/schedules`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
+`/agents`, `/charter`, `/config`, `/knowledge`, `/applications`, `/tests`, `/blocks`, `/recordings`, `/reviews`, `/defects`, `/memory`, `/launch`, `/campaigns`, `/schedules`, `/executions`, `/secrets`, `/repository`, `/init` and `/model` followed by words run the code of the command, on the operations the conversation holds, and write the same lines in the thread — in English, as the command writes them —, marked with ✗ when the command did not do all it was asked. What the command refuses, the conversation refuses on the line under the input, with the same words, and so does it refuse `--repository`, `--output` and `--follow`, which it sets itself.
 
 A slash lists the commands as you type; Tab completes the first of them, and the start of a name is enough when no other command shares it.
 
@@ -249,8 +279,9 @@ A program reads an event whose type it does not know as one to ignore: types are
 
 | File | What it holds |
 |---|---|
-| `package.json` | `@playwright/test` at the exact version the browser tools of the agents run with, TypeScript and the types of Node.js, and the scripts: `test`, one per level of the pyramid of tests (`test:smoke`, `test:functional`, `test:business`, `test:cross-application`, `test:end-to-end`), `test:read-only`, `report` and `typecheck`. |
+| `package.json` | `@playwright/test` at the exact version the browser tools of the agents run with, TypeScript and the types of Node.js, and the scripts: `test`, one per level of the pyramid of tests (`test:smoke`, `test:functional`, `test:business`, `test:cross-application`, `test:end-to-end`), `test:read-only`, `test:visual`, `test:api`, `test:leaves-data`, `report` and `typecheck`. |
 | `playwright.config.ts` | One Playwright project per application of `oqas.json`, read when the tests run; the list, HTML and JUnit reports; the trace and a screenshot kept for a failed test; no retry. |
+| `global-setup.ts` | Runs, before the tests, the `resetCommand` of each application for the environment they run against, read from `oqas.json`. |
 | `tsconfig.json` | Strict types, for the tests and the configuration. |
 | `.gitignore` | The dependencies and what a run leaves in the state folder. |
 | `README.md` | The layout, how to run the tests, by application, by level or by tag, and what to read when one fails. |
@@ -395,6 +426,8 @@ It exits with `0` when each answers, with `4` when one does not, and with `3` wh
 
 - `oqas tests read <test>` reads it in steps, as the latest execution that ran it kept it — the command first keeps the runs of the test repository the instance did not keep yet, as a host does when it starts —: what came of it, each step with its state and duration, what the failed assertion expected and received, and whether a trace is kept.
 - `oqas tests trace <test> <file>` writes that trace to the file, which `npx playwright show-trace` opens; `oqas tests capture <test> <step> <file>` writes the capture the run attached for the step. Both are refused with `3` when the run kept none.
+- `oqas tests source <test>` prints the code of the file, as it is now.
+- `oqas tests rename <test> <title> <new title>` changes the own title of the test of the file that `<title>` names, as `oqas tests` lists it; `oqas tests step <test> <title> <step> <text>` changes the text of one of its steps, by its number from 1. A test changed is given its tag `@oqas-id-<uuid>` when it bears none, and keeps its history; the file is committed alone on the branch checked out.
 
 `oqas reviews` lists the tests the agents wrote for a person to review: those a design kept as passing, or failing because of the application, whose file its branch has. Each `oqas reviews` reads them again from the designs first, as a host does when it starts. Each line gives the identifier of the test — the UUID of its tag `@oqas-id-…` —, whether it is to review or set aside, its title, its application and domain, its level, its last verdict and runs, and whether an agent reviewed it. A test validated has entered the working branch and is no longer listed. `oqas reviews show <id>` tells what a person reads to decide of one: the brief of its design, why it was written, its sources, its steps and what each expects, why it stands as it does, the remarks of the agents that reviewed its coherence and its code, and the files its design wrote for it — its own, then those it relies on, such as page objects — with the lines each added. An identifier no design gave is refused with `3`.
 
@@ -405,7 +438,7 @@ It exits with `0` when each answers, with `4` when one does not, and with `3` wh
 `oqas reviews validate <id>` takes the test into the working branch of the test repository: its file, and those its design wrote for it — page objects, fixtures — taken from the branch of its design, are committed there with the hooks and the identity of the repository, under `test: keep <title>`, and a file the design removed is removed. The working branch is the one checked out, unless the checkout is on a design branch: then it is the branch of the person that holds the revision the design started from, `main` when several do. The checkout is left on it, and nothing is pushed. It is refused with `3` while a session runs or waits, while a tracked file is changed — the state folder, the folder of the knowledge and `oqas.json` aside —, when no branch of the person can be told, or when git refuses the commit; the message says which, and what to do. `oqas reviews set-aside <id> <reason> [<note>]` leaves the test out, with why: `covered` then the path of the test that covers it, `out-of-scope`, `wrong-oracle` or `wrong-level`, and a note of 500 characters at most. A test decided of already is refused. `oqas reviews restore <id>` puts a test set aside back in review, as it was; a test in review or validated is refused with `3`. `oqas reviews correct <id> <what to change>` has the session that wrote the test correct it: it is resumed with what the person asks, and its agents repair the test in its own file on the branch of its design, keeping to its scenario, and run it again. This command runs that new turn and follows it from what was asked on, as `oqas say` does; in a conversation, `/reviews correct` has the conversation run it. The test is in correction while the session goes on, and to review again once it ended, with what was asked. A test that is not in review, one no session of the instance wrote, or one whose session still goes on is refused with `3`. Each decision may give, with `--from-version <n>`, the version of the test it is made from, as `oqas reviews show <id> --output json` gives it: once another decision replaced that version, from the console or another command, it is refused with `3`, nothing applied, and the message says where the test stands now.
 - `oqas tests verdicts` lists what came of each test the last time it ran; `oqas tests executions <test>` lists what came of the tests of the file in the latest executions that ran them; `oqas tests versions <test>` lists their versions, the latest first.
 
-`oqas executions` lists the executions of tests the instance keeps, the latest first, twenty at a time: where each comes from — a session, a campaign or a launch by hand —, when it ran and how many of its tests passed. `--outcome failing` keeps those where a test failed, `--outcome passing` those where none did, `--origin` those of an origin, and `--before <execution>` starts the page after an execution. `oqas executions show <execution>` prints one, with the verdict and the version of each test, what changed since its last run — a new failure, one that failed already, or a test fixed —, and where and why a test failed. With `--output json`, each command prints what the API answers for the same question.
+`oqas executions` lists the executions of tests the instance keeps, the latest first, twenty at a time: where each comes from — a session, a launch by hand, a campaign or a schedule —, when it ran and how many of its tests passed. `--outcome failing` keeps those where a test failed, `--outcome passing` those where none did, `--origin design|manual|campaign|schedule` those of an origin, and `--before <execution>` starts the page after an execution. `oqas executions show <execution>` prints one, with the verdict and the version of each test, what changed since its last run — a new failure, one that failed already, or a test fixed —, and where and why a test failed. `oqas executions qualify <execution> <test> <title> <qualification> [<why>…]` qualifies the failure of a test of it, named by the path of its file and its title, as the person sees it — `probable_regression`, `flaky_test`, `missing_data`, `external_dependency` or `intended_change` —, with why when it is said; it takes the place of the reading of the analyst, which stays. With `--output json`, each command prints what the API answers for the same question.
 
 ## Blocks
 
@@ -482,7 +515,7 @@ http://127.0.0.1:6727
 
 The address goes to the standard output, alone; what a person is told besides goes to the error output. The command opens no browser.
 
-**In a folder without `oqas.json`**, the console starts all the same, on the database of the default state folder, `.oqas`, and opens on « Get started »: the applications, what the agents may read, the model, then a summary that saves the first configuration, in the database of the instance, and sets the folder up as `--init` does, a git repository with its commit included when it was none. `oqas`, in a terminal, sets such a folder up too, step by step, as the console does: the name of the application, what it exposes and its address; what the agents may read — a contract of the API, the source code, a database, documents —, each source tested as soon as it is added; the model, as `oqas model` sets it, its key typed unseen; then a summary that creates the project, in the language of the terminal, and opens the conversation, where the knowledge is mapped at once. Esc leaves, and nothing is written; in the field of a source, Esc gives that source up. Every other command refuses such a folder with `3`, and says to start with `oqas` in a terminal or `oqas --ui`.
+**In a folder without `oqas.json`**, the console starts all the same, on the database of the default state folder, `.oqas`, and opens on « Get started »: the applications, what the agents may read, the model, then a summary that saves the first configuration, in the database of the instance, and sets the folder up as `--init` does, a git repository with its commit included when it was none. `oqas`, in a terminal, sets such a folder up too, step by step, as the console does: the name of the application, what it exposes and its address; what the agents may read — a contract of the API, the source code, a database, documents —, each source tested as soon as it is added; the model, as `oqas model` sets it, its key typed unseen; then a summary that creates the project, in the language of the terminal, and opens the conversation, where the knowledge is mapped at once. Esc leaves, and nothing is written; in the field of a source, Esc gives that source up. Every other command refuses a folder that holds neither `oqas.json` nor the database of an instance, `.oqas/oqas.db`, when `OQAS_DATABASE_URL` is not set, with `3`, and says to start with `oqas` in a terminal or `oqas --ui`.
 
 It is not a server to connect to: it is one more presentation of the same operations, on the database the other commands reach. The process of the command serves, on one address, the console at `/` and [the routes of the API](../../api/docs/sessions.md) under `/api` — the application [the API package](../../api/docs/running.md#starting-the-api-from-a-program) starts, given what the command read from its arguments. There is no database to install and nothing else to start.
 
@@ -504,7 +537,7 @@ A session is run by the process that opened it, and by no other: `oqas --brief` 
 
 ## Exit codes
 
-`oqas --brief`, `oqas attach` and `oqas say` to a session that ended exit with the code of the run of the session, read from how the session ended, and so does the conversation for the last session it opened:
+`oqas --brief`, `oqas attach`, `oqas say` to a session that ended, `oqas knowledge remap` and `oqas reviews correct` exit with the code of the run of the session, read from how the session ended, and so does the conversation for the last session it opened:
 
 | Code | Meaning                                                                                                                                                                                                                                                                      |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -534,7 +567,7 @@ The command holds no rule of a session: it reads its arguments, assembles the da
 | `oqas model` | `synchronise` on the `Configuration` of the engine, then `check` on its `ModelConnection`; `set`, and the setting step by step, save the connection with `save`, of origin `command`. |
 | `oqas --init` | `current` on the `Configuration` of the engine. |
 
-`oqas`, `oqas --brief`, `oqas say` and `oqas --ui` are the commands that host — `say` only the session it resumes: each gives the operations its test repository, and stops them, within ten seconds, before it leaves. `oqas --ui` says no operation itself: it starts the REST presentation of `@open-qa-stack/api` in its process, whose routes say them, and loads that package only then — no other command pays for an HTTP server. The conversation is drawn with [Ink](https://github.com/vadimdemedes/ink) and React, which are loaded when it opens and by no other command; its screen is a function of a state that one reducer gives, in `src/conversation/`, in the words of i18next, and what it reads of a thread — the steps and their turns — is the code the console reads it with, in `@open-qa-stack/domain/sessions`.
+`oqas`, `oqas --brief`, `oqas say`, `oqas knowledge remap`, `oqas reviews correct`, `oqas launch`, `oqas campaigns launch` and `oqas --ui` are the commands that host — `say` only the session it resumes, `knowledge remap` the session it opens, `reviews correct` the new turn it runs, `launch` and `campaigns launch` the tests they run: each gives the operations its test repository, and stops them, within ten seconds, before it leaves. `oqas --ui` says no operation itself: it starts the REST presentation of `@open-qa-stack/api` in its process, whose routes say them, and loads that package only then — no other command pays for an HTTP server. The conversation is drawn with [Ink](https://github.com/vadimdemedes/ink) and React, which are loaded when it opens and by no other command; its screen is a function of a state that one reducer gives, in `src/conversation/`, in the words of i18next, and what it reads of a thread — the steps and their turns — is the code the console reads it with, in `@open-qa-stack/domain/sessions`.
 
 ## What it never does
 

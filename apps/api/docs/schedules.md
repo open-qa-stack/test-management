@@ -34,8 +34,8 @@ content-type: application/json
 | `environment` | For files of tests: the environment they run against; the only one the configuration declares when left out. One the configuration does not declare is refused. |
 | `paths` | For files of tests: the files, relative to the test repository; every test when left out. |
 
-A schedule of a campaign names no environment and no file. A time that is no time of the day, or a day that is none of
-the week, is refused with `schedule_refused`, whose detail says what to correct.
+A schedule of a campaign names no environment and no file. A time that is no time of the day is refused with
+`schedule_refused`, whose detail says what to correct; a day that is none of the week, with `invalid_request`.
 
 ## At each occurrence
 
@@ -61,4 +61,4 @@ the latest execution it launched: its `id`, `ranAt`, and how many of its tests `
 |---|---|---|
 | `invalid_request` | `400` | The plan is not valid: the detail names the field at fault. |
 | `unknown_schedule` | `404` | The instance keeps no schedule under the identifier. |
-| `schedule_refused` | `422` | The plan cannot be made: a time or a day that is none, a campaign unknown or closed, an environment not declared. |
+| `schedule_refused` | `422` | The plan cannot be made: a time that is none, a campaign unknown or closed, an environment not declared. |

@@ -1,29 +1,38 @@
 # Inside a session
 
+**English** · [Français](../fr/how-it-works.md)
+
 <p align="center">
-  <img src="assets/inside-a-session.svg" width="100%" alt="A session of Open QA Stack in detail: configuration, prerequisites, cartography, design by rounds, execution and summary; the agents of each step; the rules of the harness; what is kept; and what people decide.">
+  <img src="../assets/inside-a-session.svg" width="100%" alt="A session of Open QA Stack in detail: configuration, prerequisites, cartography, design by rounds, execution and summary; the agents of each step; the rules of the harness; what is kept; and what people decide.">
 </p>
 
 A session is what one request starts. It runs these steps in order, and the console shows each one live.
+
+## 0. Reception
+
+A **receptionist** reads the request first. A question about the tests the repository already has, it answers itself, from those tests; a request for tests, it hands to the design with the levels it calls for.
 
 ## 1. Cartography
 
 The first time, and then only for the sources that changed, agents map what you know of your applications:
 
-- the **source cartographer** reads an API or a database and writes its card;
+- the **source cartographer** reads an API, a database or source code and writes its card;
 - the **document cartographer** reads specifications section by section;
 - the **application explorer** opens every screen and follows every link;
-- the **domain writer** groups what they found by business domain;
+- a **grouping agent** places the elements of each source into business domains, and the **domain writer** writes each domain;
 - the **orchestrator** puts the sources together, and says why it sets anything aside.
 
 The result is a knowledge base: domains, screens, endpoints and tables, each with where it was seen. A screen nobody opened or linked to is refused.
 
 ## 2. Design, by rounds
 
-The design goes level by level — smoke, functional, business, cross-application, end-to-end, then visual — and starts again for a new round, until 3 rounds bring nothing new, or the time guardrail is reached, or the batch holds as many tests as you allowed, when you set a limit. A level that wrote no test in a round is not designed again in the next ones. The visual tests are designed once the first round is over, and again at the end when later rounds wrote tests.
+The design goes level by level — the levels you choose among smoke, functional, business, cross-application and end-to-end, the first three by default, then visual — and starts again for a new round, until 3 rounds bring nothing new, or the time guardrail is reached, or the batch holds as many tests as you allowed, when you set a limit. A level that wrote no test in a round is not designed again in the next ones. The visual tests are designed once the first round is over, and again at the end when later rounds wrote tests.
 
+- **The reference.** When the configuration asks for it, the tests the repository already has run before the design: those that pass must still pass after it. The person can skip it.
+- **The API.** Where an application has an API, each of the smoke, functional and business levels of its screens is followed by a pass of its API, whose tests call it and open no browser.
+- **Questions.** An agent that hesitates asks rather than guesses: the person, when they asked to be questioned, and otherwise the **arbiter**, which answers in their place.
 - **The plan.** The **planner** explores the application and proposes scenarios. The harness checks every step against what was really seen: a value no screen showed, a locator that matches nothing or several elements, a sign-in the scenario does not make, a change of data said to be a read. A refused plan goes back to the planner with the reason. The **plan reviewer** then sets aside what an existing test already verifies.
-- **The writing.** For each scenario, the **writer** writes the test and its page objects, and runs it three times. The harness checks how it closes: a failure is blamed on the application or on the test with evidence, and a test is not given up before it has been repaired. The **coherence reviewer** checks the test does what its plan says, and the **code reviewer** checks it against your charter.
+- **The writing.** For each scenario, the **writer** writes the test and its page objects, and runs it until it gets a verdict: the test can be blamed only after three failed runs. The harness checks how it closes: a failure is blamed on the application or on the test with evidence, and a test is not given up before it has been repaired. The **coherence reviewer** checks the test does what its plan says, and the **code reviewer** checks it against your charter.
 - Every test, its plan and the state of the design are committed on a branch `oqas/design-…`. Nothing is pushed.
 
 ## 3. Execution

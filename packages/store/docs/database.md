@@ -1,6 +1,6 @@
 # The database
 
-An instance keeps its state in one database: the project, the sessions, their events, the messages sent to them, the revisions of its configuration, the documents uploaded to its knowledge sources, the executions of tests, the campaigns, what a person set of the domains of the knowledge, and the memories of the agents. The processes that say [the operations on sessions](../../engine/docs/engine.md#the-operations-on-sessions) reach it — the API, and the `oqas` command in a terminal — each of which runs the sessions it opened, and [meets the others there](#several-processes-on-one-database). They do so through `@open-qa-stack/store`, which holds the schema of the database, its migrations, its connections, [the commands of the life of a session](#the-life-of-a-session), and [the one assembly of them](#the-database-of-an-instance-assembled) every process uses.
+An instance keeps its state in one database: the project, the sessions, their events, the messages sent to them, the revisions of its configuration, the documents uploaded to its knowledge sources, the executions of tests, the catalogues of the tests and of the blocks, the decisions of the review, the campaigns, the schedules, the defects, the recordings, what a person set of the domains of the knowledge, the records the agents called, the lessons and the memories of the agents. The processes that say [the operations on sessions](../../engine/docs/engine.md#the-operations-on-sessions) reach it — the API, and the `oqas` command in a terminal — each of which runs the sessions it opened, and [meets the others there](#several-processes-on-one-database). They do so through `@open-qa-stack/store`, which holds the schema of the database, its migrations, its connections, [the commands of the life of a session](#the-life-of-a-session), and [the one assembly of them](#the-database-of-an-instance-assembled) every process uses.
 
 ## One schema, two databases
 
@@ -75,6 +75,7 @@ The migrations so far:
 | `0010_campaign_selections` | Leaves the tags of the campaigns: a campaign is made of the tests chosen for it. A campaign still planned keeps no test, and its tests are chosen again. |
 | `0011_memories` | The table of [the memories of the agents](#the-memories-of-the-agents). The notes an earlier version kept in `<stateDir>/memory/notes.jsonl` are not brought in: the file is neither read nor removed. |
 | `0012_session_purposes` | The purpose of a session: `map` for one that maps the knowledge alone. The sessions asked for before test. |
+| `0013_tests` | The table of the tests under their identifier, the UUID of their tag `@oqas-id-…`, with the path of their file and their titles as the repository last told them. |
 | `0014_execution_environments` | The environment of an execution. The executions kept before stay without one. |
 | `0015_campaign_details` | What a person says of a campaign: what it is for, the version it tests, its days and who answers for it. The campaigns kept before say none. |
 | `0016_domain_settings` | The table of what a person set of the domains of the knowledge: the name that replaces the one the cartography gave, and whether the domain is excluded. |
@@ -84,15 +85,25 @@ The migrations so far:
 | `0020_lessons` | The table of the lessons the people of the project give the agents — what they must keep in mind, the application it is kept to or none for the whole project, the work it is for (design, discovery or all), whether it applies, when it was written, and for one born of a correction the test it was asked of — and, on the memories of the agents, whether a person set one aside, which the agents then recall no more. |
 | `0021_decision_versions` | The version of each decision of a test to review and of each defect, 1 for those kept before, one more at each transition: a decision made from a version another replaced since is refused. |
 | `0022_interactive_sessions` | Whether the person of a session asked to be questioned by its agents, `1`, or not, nothing: the sessions kept before were not. |
+| `0023_failure_readings` | What the analyst read of each failure, on `execution_results`. The results kept before stay without one. |
+| `0024_failure_qualifications` | How people qualified each failure, on `execution_results`. The results kept before stay without any. |
+| `0025_schedules` | The table of [the schedules](#the-schedules), and the schedule that launched an execution. The executions kept before were launched by none. |
+| `0026_execution_steps` | The table of how each step of an execution ended. The executions kept before have none until the test repository is read again. |
+| `0027_block_catalog` | The table of [the catalogue of the blocks](#the-catalogue-of-the-blocks), in one row, written at the next reading of the test repository. |
+| `0028_execution_views` | The table of each test of an execution in steps. The executions kept before have none until the test repository is read again. |
+| `0029_test_catalog` | The tables of [the catalogue of the tests](#the-catalogue-of-the-tests) and of the text of their files. |
+| `0030_review_catalog` | The table of [the tests the designs wrote](#the-tests-the-designs-wrote) for a person to review, in one row. |
+| `0031_block_titles` | The table of the titles the blocks of each identifier were read with. |
 | `0032_recordings` | The table of [the navigations recorded](#the-recordings) on a browser of the instance. |
 | `0033_session_pauses` | When a person held the agents of a session, which its host reads at each beat. |
 | `0034_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
+| `0035_journey_chains` | The journeys of the catalogue of the blocks. A catalogue kept before has none until the test repository is read again. |
 | `0036_session_skips` | The steps a person skipped in a session that goes on, which its host reads at each beat. |
 | `0037_data_records` | The records of the applications the agents called an API on: where each stands, the call that last changed it, and the tests that rely on it, kept from a run to the next. |
 
 ## The database of an instance, assembled
 
-`InstanceDatabase` is the database of an instance as a process gets it, assembled once for all of them: given the URL `instanceDatabaseUrl` resolved and the logger of the process, it holds the connection (`database`), the migrations (`migrations`), their status (`status`), the store of the sessions (`sessions`), that of the configuration (`configuration`), that of the documents (`documents`), that of the executions (`executions`), that of the campaigns (`campaigns`) and that of the memories of the agents (`memory`), and opens nothing until a statement needs it. The API provides its parts to its modules; the `oqas` command hands its store to the operations.
+`InstanceDatabase` is the database of an instance as a process gets it, assembled once for all of them: given the URL `instanceDatabaseUrl` resolved and the logger of the process, it holds the connection (`database`), the migrations (`migrations`), their status (`status`), the store of the sessions (`sessions`), that of the configuration (`configuration`), that of the documents (`documents`), that of the executions (`executions`), those of the catalogues of the blocks and of the tests (`blockCatalog`, `testCatalog`), that of the tests under their identifier (`tests`), those of the review (`reviewCatalog`, `testDecisions`), that of the campaigns (`campaigns`), that of the schedules (`schedules`), that of the defects (`defects`), that of the recordings (`recordings`), that of the domains (`domainSettings`), that of the records the agents called (`dataRecords`), that of the lessons (`lessons`) and that of the memories of the agents (`memory`), and opens nothing until a statement needs it. The API provides its parts to its modules; the `oqas` command hands its store to the operations.
 
 `prepare()` is the one rule that brings the schema in order before a process reads anything: on a SQLite file it applies the pending migrations; on a server it applies none, and raises `PendingMigrationsError` — `The database schema is not up to date: 2 migrations are pending. Apply them with the migration command, then start again.` — when some are pending. A server that cannot be reached is not refused there: its status reports it, and what reads the database next raises `DatabaseUnavailableError`, so that a server that starts before its database still starts.
 
@@ -114,7 +125,7 @@ The store writes a date and a JSON value as the same text to both, and reads bac
 
 ## Tables
 
-The database keeps the project of the instance, its sessions, the events of each session, the messages a person sent to it, the revisions of its configuration, the documents uploaded to its knowledge sources, the executions of tests and their versions, the campaigns, and the memories of the agents. [The sessions](../../../apps/api/docs/sessions.md#where-sessions-are-kept-and-what-runs-them) tell who writes what.
+The database keeps the project of the instance, its sessions, the events of each session, the messages a person sent to it, the revisions of its configuration, the documents uploaded to its knowledge sources, the executions of tests and their versions, the catalogues of the tests and of the blocks, the tests under their identifier, the decisions of the review, the defects, the campaigns, the schedules, the recordings, what a person set of the domains of the knowledge, the records the agents called, the lessons, and the memories of the agents. [The sessions](../../../apps/api/docs/sessions.md#where-sessions-are-kept-and-what-runs-them) tell who writes what.
 
 `project` holds one row at most: a check on its key refuses a second one.
 
@@ -132,6 +143,7 @@ The database keeps the project of the instance, its sessions, the events of each
 | `purpose` | `text`, nullable | `map` for a session that maps the knowledge alone, asked by no person: it has no request and starts with no event. Empty for one that tests. |
 | `request`, `environment` | `text`, nullable | What the person asked, and where; the environment is left out of a session that names none. |
 | `scope` | JSON, nullable | What of the project the session keeps its work to: some applications, domains and levels; empty for the whole project. |
+| `interactive` | `integer`, nullable | `1` when the person asked to be questioned by the agents; empty otherwise. |
 | `browser` | text, nullable | The identifier of the browser of the instance the session was asked from, which its agents read again as they work; empty for one asked otherwise. |
 | `opened_at`, `last_event_at` | date | Dates are served to the millisecond; the sessions are listed by the first, the latest first. |
 | `state` | `text` | `queued`, `running`, `completed` or `interrupted`. States are added over time, and a client reads one it does not know: an enumerated type would need a migration for each. |
@@ -196,9 +208,10 @@ The primary key of a message is its session and its number. A number is given on
 | Column of `executions` | Type | Why |
 |---|---|---|
 | `id` | `text`, primary key | The identifier of the execution. |
-| `origin` | `text` | `design` for the tests a session of design ran, `manual` for tests a person launched, `campaign` for the tests of a campaign. |
+| `origin` | `text` | `design` for the tests a session of design ran, `manual` for tests a person launched, `campaign` for the tests of a campaign, `schedule` for those a schedule launched. |
 | `session_id` | `text`, or nothing | The session that ran it; emptied when the session goes, and the execution stays. |
 | `campaign_id` | `text`, or nothing | The campaign it was launched for. |
+| `schedule_id` | `text`, or nothing | The schedule that launched it; kept once the schedule is removed. |
 | `ran_at` | date | When it was kept. |
 | `commit_sha` | `text`, or nothing | The commit the test repository was at. |
 | `environment` | `text`, or nothing | The environment its tests ran against; nothing for an execution kept before the instance kept it. |
@@ -220,6 +233,8 @@ The primary key of a message is its session and its number. A number is given on
 | `test_digest` | `text`, or nothing | The SHA-256 of the test itself, read as code without its comments nor its layout. |
 | `committed` | `integer`, or nothing | 1 when the test was the same in the commit, 0 when it was not; empty without a commit. |
 | `version` | `integer`, or nothing | The number of the version of the test it ran at. |
+| `reading` | `text`, or nothing | What the analyst read of the failure, or why it read nothing, as the JSON of a `ResultReading`; empty before the analysis ended, or for another verdict. |
+| `qualifications` | `text`, or nothing | How people qualified the failure, the oldest first, as the JSON of a list of `HumanQualification`; empty until someone did. |
 
 Where a test failed is read from the last attempt of the report; the five columns are empty for a test that did not fail, whose report says nothing of it, or kept before `0006_execution_failures`. The last three are empty for a test without a digest — its file could not be read, or does not write its titles as plain texts — or kept before `0007_test_versions`.
 
@@ -249,6 +264,7 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `id` | `integer`, primary key | `1`: the one row. |
 | `items` | `json` | The blocks, as the domain reads them, without their states, which the steps of the executions tell. |
 | `anomalies` | `json` | What keeps some functions of the blocks folders apart. |
+| `journeys` | `json`, or nothing | The journeys across applications that chain the blocks; empty for a catalogue kept before `0035_journey_chains`. |
 | `read_at` | `timestamptz(3)` | When the files were read. |
 
 `block_titles` holds each title the blocks of each identifier were read with, so that the state of a block follows it when the title of its step changes: `BlockCatalogStore` adds the titles of a reading, in the same transaction as the catalogue, and never removes one.
@@ -319,10 +335,79 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `status` | `text` | `planned`, `ready`, `in_progress` or `closed`. |
 | `created_at` | date | When it was planned. |
 | `ready_at`, `closed_at` | date, or nothing | When its tests were fixed, and when it was closed. |
+| `objective`, `target_version`, `starts_on`, `ends_on`, `owner` | `text`, or nothing | What a person says of it when it is planned: what it is for, the version it tests, its first and last days, and who answers for it. |
 
 | Column of `campaign_tests` | Type | Why |
 |---|---|---|
 | `campaign_id`, `path`, `title` | `text`, primary key | The campaign, which its tests go with, and a test chosen for it, named as in `execution_results`. |
+
+### The tests under their identifier
+
+`tests` holds one row each test the instance knows by its identifier, the UUID of its tag `@oqas-id-…`, with where it is as the test repository last told it.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the test. |
+| `path`, `title` | `text` | The path of its file and its titles, named as in `execution_results`. |
+
+### The decisions of the review
+
+`test_decisions` holds what a person decided of each test the agents wrote, under its identifier.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the test, the UUID of its tag `@oqas-id-…`. |
+| `status` | `text` | `validated`, `set_aside`, or `in_correction` while the session that wrote it corrects it. |
+| `decided_at` | `text` | When it was decided, as an ISO 8601 date. |
+| `reason` | `text`, or nothing | Why a test was set aside: `covered`, `out_of_scope`, `wrong_oracle` or `wrong_level`. |
+| `covered_by` | `text`, or nothing | The path of the test that covers one set aside as `covered`. |
+| `note` | `text`, or nothing | The words of the person: the note of a test set aside, or the instruction of a correction. |
+| `session` | `text`, or nothing | The session that corrects a test in correction. |
+| `version` | `integer` | 1 once a first decision is kept, one more at each after: a decision made from a version another replaced since is refused. |
+
+### The defects
+
+`defects` holds one row each defect a person reported from a test that failed.
+
+| Column | Type | Why |
+|---|---|---|
+| `number` | `integer`, primary key | Its number, the one after the highest, which its reference `D-<number>` repeats. |
+| `title`, `description` | `text` | What the person says of it. |
+| `severity` | `text` | `S1` to `S4`. |
+| `test_path`, `test_title` | `text` | The test it comes from. |
+| `execution` | `text`, or nothing | The execution it failed in, when the person named one. |
+| `status` | `text` | `open`, `fixed` or `closed`. |
+| `opened_at` | `text` | When it was reported, as an ISO 8601 date. |
+| `fixed_at`, `closed_at` | `text`, or nothing | When it was fixed and when it was closed. |
+| `version` | `integer` | 1 once reported, one more at each move: a move made from a version another replaced since is refused. |
+
+### The schedules
+
+`schedules` holds one row each schedule; the executions it launched name it in `schedule_id`.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the schedule. |
+| `name` | `text` | What a person calls it. |
+| `time` | `text` | The time of the day it launches at, `HH:MM`. |
+| `day` | `text`, or nothing | The day of the week it launches on; empty for every day. |
+| `campaign_id` | `text`, or nothing | The campaign whose tests it launches; empty for one that launches files of tests. |
+| `environment` | `text`, or nothing | The environment of files of tests; empty for one of a campaign, or that takes the only one declared. |
+| `paths` | `json` | The files of tests it launches; empty for every test. |
+| `active` | `integer` | `1` while it is active, `0` while it is paused. |
+| `created_at` | date | When it was made. |
+| `last_at` | date, or nothing | Its latest occurrence; empty until one came. |
+| `last_refusal` | `text`, or nothing | What refused the launch of its latest occurrence, when something did. |
+
+### The domains of the knowledge
+
+`domain_settings` holds what a person set of a domain of the knowledge, under its identifier, apart from the knowledge base.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the domain, as the cartography wrote it. |
+| `label` | `text`, or nothing | The name that replaces the one the cartography gave; empty to keep that one. |
+| `excluded` | `integer` | `1` when the domain is excluded, `0` otherwise. |
 
 ### The recordings
 
@@ -350,8 +435,24 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | `source` | `text`, nullable | The knowledge source or the application it is about, when there is one. |
 | `written_role`, `written_task`, `written_at` | `text`, `text`, date | Who wrote it — the role of the agent and its task — and when. |
 | `revised_role`, `revised_task`, `revised_at` | `text`, `text`, date, all three nullable | Who corrected it last, and when; empty until it is. |
+| `disabled` | `integer` | `1` when a person set the memory aside, which the agents then recall no more; `0` otherwise. |
 
 `memories_domain_kind` indexes the domain and the kind, which every search filters on.
+
+### The lessons
+
+`lessons` holds one row each lesson the people of the project give the agents.
+
+| Column | Type | Why |
+|---|---|---|
+| `id` | `text`, primary key | The identifier of the lesson. |
+| `kind` | `text` | `instruction`, `correction` or `refusal`: where it comes from. |
+| `text` | `text` | What the agents must keep in mind. |
+| `application` | `text`, or nothing | The application it is kept to; empty for the whole project. |
+| `target` | `text` | The work it is for: `design`, `discovery` or `all`. |
+| `active` | `integer` | `1` while it applies, `0` otherwise. |
+| `written_at` | `text` | When it was written, as an ISO 8601 date. |
+| `test` | `text`, or nothing | For a correction or a refusal, the identifier of the test it was asked or set aside of. |
 
 The columns that keep a date, a JSON value or a boolean are kept [as each database keeps them](#how-each-type-is-kept). Nothing filters on what a JSON column holds, which is served as it was written, its fields in the order they were given: on PostgreSQL the columns are `json` and not `jsonb`, which would sort the fields.
 

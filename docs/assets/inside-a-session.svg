@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1110" width="1400" height="1110" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 <title id="t">Inside a session of Open QA Stack</title>
-<desc id="d">A session in detail. It reads and checks its configuration, checks that the sources, the applications and the model answer, then maps the knowledge: a survey finds the sources that changed, a source cartographer, a document cartographer and an application explorer read each of them, a domain writer groups their elements by business domain, and an orchestrator puts them together into a knowledge base. The design goes by rounds, level by level — smoke, functional, business, cross-application, end-to-end, then visual — until 40 tests or 3 rounds that bring nothing new. A planner explores the application and proposes a plan, which the harness checks rule by rule and refuses with a reason; a plan reviewer sets aside what is already tested. For each scenario, a writer writes the test and its page objects and runs it three times; the harness checks how it closes; a coherence reviewer and a code reviewer check it; it is committed on a branch. The whole suite then runs, with a verdict per test. The test repository, the instance and the traces keep everything. People review each test — validate, set aside, restore, or ask a correction the writer makes — handle defects from open to fixed to closed, run campaigns from planned to closed, and keep a memory of instructions, corrections and notes the agents read before every task.</desc>
+<desc id="d">A session in detail. It reads and checks its configuration, checks that the sources, the applications and the model answer, then maps the knowledge: a survey finds the sources that changed, a source cartographer, a document cartographer and an application explorer read each of them, a domain writer groups their elements by business domain, and an orchestrator puts them together into a knowledge base. The design goes by rounds, level by level — smoke, functional, business, cross-application, end-to-end, then visual — until 3 rounds bring nothing new, the time guardrail, or the test limit you set. A planner explores the application and proposes a plan, which the harness checks rule by rule and refuses with a reason; a plan reviewer sets aside what is already tested. For each scenario, a writer writes the test and its page objects and runs it until it gets a verdict; the harness checks how it closes; a coherence reviewer and a code reviewer check it; it is committed on a branch. The whole suite then runs, with a verdict per test. The test repository, the instance and the traces keep everything. People review each test — validate, set aside, restore, or ask a correction the writer makes — handle defects from open to fixed to closed, run campaigns from planned to closed, and keep a memory of instructions, corrections and notes the agents read before every task.</desc>
 <defs>
 <clipPath id="c"><rect width="1400" height="1110" rx="28"/></clipPath>
 <radialGradient id="g0" cx="10%" cy="8%" r="70%"><stop offset="0" stop-color="#2458d6"/><stop offset="1" stop-color="#2458d6" stop-opacity="0"/></radialGradient>
@@ -91,7 +91,7 @@ text{fill:#fff}
 <rect class="lit l1" style="animation-delay:2.6s" x="60" y="336" width="340" height="50" rx="13"/>
 <circle cx="81" cy="361" r="9" class="bot"/><circle class="eye" cx="81" cy="361" r="3.2" style="animation-delay:2.6s"/>
 <text x="100" y="357" class="a">Source cartographer</text>
-<text x="100" y="375" class="d">an API, a database: an export and its card</text>
+<text x="100" y="375" class="d">an API, a database, code: an export and its card</text>
 <rect class="pill" x="60" y="394" width="340" height="50" rx="13"/>
 <rect class="lit l1" style="animation-delay:3.1s" x="60" y="394" width="340" height="50" rx="13"/>
 <circle cx="81" cy="419" r="9" class="bot"/><circle class="eye" cx="81" cy="419" r="3.2" style="animation-delay:3.1s"/>
@@ -125,7 +125,7 @@ text{fill:#fff}
 <circle cx="476" cy="220" r="14" class="num"/>
 <text x="476" y="221" class="nt">2</text>
 <text x="500" y="226" class="h">Design, by rounds</text>
-<text x="470" y="252" class="d">until 40 tests, or 3 rounds that bring nothing new, within the time guardrail</text>
+<text x="470" y="252" class="d">until 3 rounds bring nothing new, the time guardrail, or the test limit you set</text>
 <rect class="chip" x="470" y="266" width="50" height="22" rx="11"/>
 <rect class="lit l2" style="animation-delay:7.0s" x="470" y="266" width="50" height="22" rx="11"/>
 <text x="495" y="277.5" class="c">smoke</text>
@@ -208,7 +208,7 @@ text{fill:#fff}
 <path class="flow" marker-end="url(#arrow)" d="M875 374 L875 386"/>
 <rect class="pill" x="760" y="390" width="230" height="52" rx="13"/>
 <rect class="lit l1" style="animation-delay:11s" x="760" y="390" width="230" height="52" rx="13"/>
-<text x="776" y="414" class="a">run_test, 3 times</text>
+<text x="776" y="414" class="a">run_test → verdict</text>
 <text x="776" y="434" class="d"></text>
 <circle class="run" style="animation-delay:11.00s" cx="936" cy="410" r="7"/>
 <circle class="run" style="animation-delay:11.35s" cx="954" cy="410" r="7"/>

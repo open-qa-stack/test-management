@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Le harnais : rien n’est gardé sur la parole d’un agent</title>
+<desc id="d">Un agent soumet un plan ou un test. Le harnais le vérifie contre ce qui a vraiment été vu dans l’application. Quand il refuse, l’agent reçoit un code et une raison, par exemple TEST-TAUT : l’assertion ne peut que passer, et recommence. Quand il accepte, le test, son plan et son verdict vont dans votre dépôt, sur une branche.</desc>
+<defs>
+<clipPath id="c"><rect width="1200" height="470" rx="28"/></clipPath>
+<radialGradient id="g0" cx="10%" cy="8%" r="70%"><stop offset="0" stop-color="#2458d6"/><stop offset="1" stop-color="#2458d6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g1" cx="96%" cy="6%" r="60%"><stop offset="0" stop-color="#7c5cf2"/><stop offset="1" stop-color="#7c5cf2" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="4%" cy="98%" r="60%"><stop offset="0" stop-color="#1fc7b6"/><stop offset="1" stop-color="#1fc7b6" stop-opacity="0"/></radialGradient>
+<radialGradient id="g3" cx="70%" cy="100%" r="55%"><stop offset="0" stop-color="#22a8f0"/><stop offset="1" stop-color="#22a8f0" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<style>
+text{fill:#fff}
+.h{font-size:21px;font-weight:650}
+.s{font-size:16px;opacity:.82}
+.n{font-size:19px;font-weight:650;text-anchor:middle;dominant-baseline:central}
+.card{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-opacity:.42;stroke-width:1.5}
+.flow{fill:none;stroke:#fff;stroke-opacity:.78;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite}
+.ring{fill:none;stroke:#fff;stroke-opacity:.3;stroke-width:3}
+.node{fill:#16357f;fill-opacity:.55;stroke:#fff;stroke-width:2.5}
+.lit{fill:#fff;fill-opacity:0;animation:lit 4s ease-in-out infinite}
+.chip{fill:#fff;fill-opacity:.08;stroke:#fff;stroke-opacity:.35;stroke-width:1.5}
+.on{fill:#fff;fill-opacity:0;animation:level 20s ease-in-out infinite}
+.chk{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 4s cubic-bezier(.65,0,.35,1) infinite}
+.bg1{transform-origin:600px 235px;animation:drift 12s ease-in-out infinite alternate}
+.bg2{transform-origin:600px 235px;animation:drift 16s ease-in-out infinite alternate-reverse}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@keyframes lit{0%,100%{fill-opacity:0}6%,19%{fill-opacity:.3}25%{fill-opacity:0}}
+@keyframes level{0%,100%{fill-opacity:0}2%,18%{fill-opacity:.26}20%{fill-opacity:0}}
+@keyframes draw{0%{stroke-dashoffset:1}18%,100%{stroke-dashoffset:0}}
+@keyframes drift{from{transform:rotate(-6deg) scale(1.1)}to{transform:rotate(7deg) scale(1.22)}}
+@media (prefers-reduced-motion:reduce){.flow,.lit,.on,.draw,.bg1,.bg2{animation:none}.draw{stroke-dashoffset:0}.dot{display:none}}
+
+.hi{fill:#fff;fill-opacity:.17;stroke:#fff;stroke-opacity:.9;stroke-width:2.5}
+.row{fill:#fff;fill-opacity:.05}
+.no{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:3;stroke-linecap:round}
+.part{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:3;stroke-linecap:round}
+.back{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 10;animation:flow 1.6s linear infinite reverse}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:600}
+</style>
+</defs>
+<g clip-path="url(#c)"><rect width="1200" height="470" fill="#16357f"/><rect width="1200" height="470" fill="url(#g0)"/><rect class="bg1" width="1200" height="470" fill="url(#g1)" opacity=".75"/><rect class="bg2" width="1200" height="470" fill="url(#g2)" opacity=".7"/><rect class="bg1" width="1200" height="470" fill="url(#g3)" opacity=".5"/></g>
+<text x="600" y="58" text-anchor="middle" class="h" style="font-size:22px">Le harnais : rien n’est gardé sur la parole d’un agent</text>
+<text x="600" y="88" text-anchor="middle" class="s">Chaque plan et chaque test passe par lui</text>
+<rect class="card" x="40" y="160" width="270" height="150" rx="18"/>
+<text x="64" y="200" class="h">Un agent</text>
+<text x="64" y="232" class="s">planifie un scénario,</text>
+<text x="64" y="256" class="s">écrit un test,</text>
+<text x="64" y="280" class="s">impute un échec</text>
+<path class="flow" marker-end="url(#arrow)" d="M310 215 C380 215 410 215 470 215"/>
+<text x="390" y="200" text-anchor="middle" class="s" style="font-size:14px">soumet</text>
+<circle class="ring" cx="600" cy="235" r="118"/>
+<circle class="node" cx="600" cy="235" r="104"/>
+<g transform="translate(600 200)"><path class="chk" style="stroke-width:3.4" d="M26.1 -7A27 27 0 1 1 7 -26.1"/><path class="chk draw" pathLength="1" d="M-11 0L-2 9L27 -24"/></g>
+<text x="600" y="262" text-anchor="middle" class="h" style="letter-spacing:.14em;font-size:18px">HARNAIS</text>
+<text x="600" y="288" text-anchor="middle" class="s" style="font-size:15px">vérifie contre</text>
+<text x="600" y="308" text-anchor="middle" class="s" style="font-size:15px">ce qui a été vu</text>
+<path class="back" marker-end="url(#arrow)" d="M520 320 C470 370 300 370 200 314"/>
+<text x="360" y="380" text-anchor="middle" class="s" style="font-size:15px">refusé : un code et une raison à traiter</text>
+<rect class="chip" x="130" y="396" width="460" height="40" rx="20"/>
+<text x="360" y="416" text-anchor="middle" class="code" dominant-baseline="central">TEST-TAUT · assertion qui ne peut que passer</text>
+<path class="flow" marker-end="url(#arrow)" d="M718 235 L842 235"/>
+<text x="780" y="220" text-anchor="middle" class="s" style="font-size:14px">accepté</text>
+<rect class="card" x="850" y="140" width="310" height="190" rx="18"/>
+<text x="874" y="180" class="h">Votre dépôt</text>
+<circle cx="888" cy="222" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.5s" d="M882 222l4.5 4.5l8 -9"/><text x="914" y="222" class="s" style="font-size:16px;opacity:.95" dominant-baseline="central">Le test et son plan</text>
+<circle cx="888" cy="258" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:0.85s" d="M882 258l4.5 4.5l8 -9"/><text x="914" y="258" class="s" style="font-size:16px;opacity:.95" dominant-baseline="central">Ses page objects</text>
+<circle cx="888" cy="294" r="14" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path class="chk draw" pathLength="1" style="stroke-width:2.6;animation-delay:1.2s" d="M882 294l4.5 4.5l8 -9"/><text x="914" y="294" class="s" style="font-size:16px;opacity:.95" dominant-baseline="central">Un verdict, avec preuves</text>
+<text x="640" y="380" class="s" style="font-size:15px">parmi quelque 90 contrôles</text>
+<rect class="chip" x="640" y="396" width="122" height="40" rx="20"/><rect class="on" style="animation-delay:0s" x="640" y="396" width="122" height="40" rx="20"/><text x="701.0" y="416" text-anchor="middle" class="code" dominant-baseline="central">PLAN-LOCATOR</text>
+<rect class="chip" x="772" y="396" width="104" height="40" rx="20"/><rect class="on" style="animation-delay:3s" x="772" y="396" width="104" height="40" rx="20"/><text x="824.0" y="416" text-anchor="middle" class="code" dominant-baseline="central">TEST-STALE</text>
+<rect class="chip" x="886" y="396" width="131" height="40" rx="20"/><rect class="on" style="animation-delay:6s" x="886" y="396" width="131" height="40" rx="20"/><text x="951.5" y="416" text-anchor="middle" class="code" dominant-baseline="central">PROPOSE-CAUSE</text>
+</svg>

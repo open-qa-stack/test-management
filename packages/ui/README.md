@@ -6,9 +6,9 @@ The design system of the console: its tokens, its components, and their catalogu
 
 | Tier | File | What it holds | Who reads it |
 | --- | --- | --- | --- |
-| Primitives | `src/tokens/primitives.css` | The raw values, named after what they are: `--stone-50`, `--blue-600`, `--size-4`. Every colour of the system is written here and nowhere else. | The semantic tier alone. |
-| Semantic | `src/tokens/semantic.css` | What a value does: `--surface`, `--primary`, `--ok`, `--space-4`, `--radius-card`, `--role-planner`, `--category-3`. A theme, a density or a brand is a new mapping here. | The components and the screens. |
-| Components | `src/components/*.css` | The sheet of each component, its classes prefixed `oq-`. | — |
+| Primitives | `src/foundations/tokens/primitives.css` | The raw values, named after what they are: `--stone-50`, `--blue-600`, `--size-4`. Every colour of the system is written here and nowhere else. | The semantic tier alone. |
+| Semantic | `src/foundations/tokens/semantic.css` | What a value does: `--surface`, `--primary`, `--ok`, `--space-4`, `--radius-card`, `--role-planner`, `--category-3`. A theme, a density or a brand is a new mapping here. | The components and the screens. |
+| Components | `src/foundations/*.css`, `src/components/*.css`, `src/patterns/*.css` | The sheet of each component, its classes prefixed `oq-`. | — |
 
 The tests hold these rules: no colour outside the primitives, no custom property declared outside the tokens, no length in a component that is not a token, no primitive read by a component, every class of a component prefixed.
 
@@ -17,17 +17,19 @@ The tests hold these rules: no colour outside the primitives, no custom property
 | Component | What it is for |
 | --- | --- |
 | `Button`, `IconButton` | An action, or a link drawn as one; one primary per screen. |
-| `Status`, `OutcomeBadge`, `Tag`, `Count`, `Kbd` | A state, the outcome of a test, a label that classifies, a count that asks to act, a key. |
+| `Status`, `OutcomeBadge`, `OutcomeIcon`, `Tag`, `CategoryLabel`, `Count`, `Kbd` | A state, the outcome of a test as a badge or as an icon alone, a label that classifies, a name led by the colour of its category, a count that asks to act, a key. |
 | `Card`, `Overline` | A white surface on the sheet; a heading in capitals over a group. |
 | `PageHeader`, `MetaLine` | The head of a page: breadcrumb, title, facts, actions. |
-| `Field`, `TextInput`, `TextArea`, `Select`, `Checkbox`, `RadioCard` | The controls of a form, labelled and described. |
-| `Filters`, `Tabs`, `Segmented`, `Steps` | The views of a list or a page, each an address; a choice among a few; the steps of a procedure. |
-| `Stat`, `OutcomeBar`, `Progress` | A figure of a summary, the outcomes of a set of tests, how far a work went. |
-| `Mark`, `Monogram` | The mark of the agents, with a card per task at work; the picture of an agent, an application or a person. |
+| `Field`, `TextInput`, `TextArea`, `Select`, `Checkbox`, `RadioCard`, `ChoiceCard`, `SearchField` | The controls of a form, labelled and described; a card that is itself a box to tick; the search of a list. |
+| `Filters`, `FilterSelect`, `Toggles`, `Tabs`, `Segmented`, `Steps` | The views of a list or a page, each an address; a filter among more values than a row holds; switches of what a view shows; a choice among a few; the steps of a procedure. |
+| `Stat`, `Score`, `OutcomeBar`, `Progress` | A figure of a summary, a figure that sums up a set with what it counts, the outcomes of a set of tests, how far a work went. |
+| `Mark`, `Monogram`, `Swatch`, `IconTile` | The mark of the agents, with a card per task at work; the picture of an agent, an application or a person; a square in the colour of a category; an icon on a tile before the title of an item. |
 | `EmptyState`, `Notice` | What a page shows when it has nothing; a line to read first. |
-| `ListRow`, `Facts` | A row of a list; terms and their values. |
+| `ListRow`, `Facts`, `Table` | A row of a list; terms and their values; a table on a card. |
+| `Tree`, `TreeHeading`, `TreeItem` | A tree of links down the side of a screen, such as the folders of the tests. |
+| `Disclosure` | A card folded on its title, for what only some readers need. |
 | `SidePanel`, `Dialog`, `SelectionBar` | A panel over the right of the page; a question to answer; the bar of a selection. |
-| `EmbeddedView` | A view of another tool set in the page, opened in full in a new tab. |
+| `EmbeddedView`, `BrowserWindow` | A view of another tool set in the page, opened in full in a new tab; the window of a browser set in the page, with its moves and its address. |
 | `Icon` | The outline icons. |
 
 A component takes its words as props, in the language of the screen: the design system holds no text of its own.

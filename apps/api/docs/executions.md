@@ -22,10 +22,11 @@ The shapes of the bodies are the types `ExecutionList` and `Execution` of `@open
 |---|---|
 | `GET /api/executions[?limit=<n>&before=<id>&outcome=<outcome>&origin=<origin>&campaign=<id>&since=<date>]` | A page of the executions, the latest first, each with what came of each of its tests. |
 | `GET /api/executions/<id>` | One execution, with what came of each of its tests. |
+| `POST /api/executions/<id>/qualifications` | [Qualifies the failure](#qualifying-a-failure) of a test of the execution; `201` with the execution. |
 | `POST /api/launches` | Launches tests of the repository as they are; `202` with the launch, which runs. |
 | `GET /api/launches` | The launch that runs, and the last one that ended, with the execution it kept. |
 
-Every answer is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
+Every reading, and a qualification, is given with `cache-control: no-store`; every answer that is not a success is a [problem](sessions.md#problems).
 
 ## The executions
 
@@ -80,6 +81,7 @@ A page holds `limit` executions, 25 when the query does not say, 100 at most. Th
 |---|---|
 | `origin` | Where the execution comes from: `design` for the tests a session of design ran, `manual` for tests a person launched, `campaign` for those of a campaign, `schedule` for those a [schedule](schedules.md) launched, which then names it as `scheduleId`. |
 | `sessionId` | The session that ran it; left out once that session is gone, or for an execution no session ran. |
+| `campaignId` | The campaign it was launched for; left out for an execution launched for none. |
 | `environment` | The environment its tests ran against; left out for an execution kept before the instance kept it. |
 | `commit` | The commit the test repository was at; left out for a folder without one. |
 | `report` | The report of the runner, relative to the test repository. |
@@ -90,6 +92,8 @@ A page holds `limit` executions, 25 when the query does not say, 100 at most. Th
 | `results[].committed` | Whether the test was the same in the commit; left out with `testDigest`, or without a commit. |
 | `results[].version` | The [version of the test](tests.md#the-versions-of-a-test) it ran at, from 1; left out with `testDigest`. |
 | `results[].failure` | Where a test that failed failed and why, from its last attempt: its first `test.step` that failed, the first line of its error, and what its assertion expected and received when the message says both. Each part is left out when the report does not say it, and the whole for a test kept before the instance kept them. |
+| `results[].reading` | What the analyst read of the failure, or why it read nothing, for a test that failed once the analysis ended; left out before it, or for another verdict. |
+| `results[].qualifications` | How people [qualified the failure](#qualifying-a-failure), the oldest first; left out until someone did. |
 
 ## One execution
 
@@ -98,6 +102,17 @@ GET /api/executions/5b0c8f2e-6a51-4d1e-9a3f-2c7d1e0b9a44
 ```
 
 The answer is the execution, as a page tells it, with one more field: `results[].previous` is the verdict of the test in the last execution before this one that ran it, against the same environment and in the same project of the runner — `passed`, `failed` or `flaky`. It is left out when none ran it before. A test is compared with its own last run, so that an execution of a few files compares as well as one of them all.
+
+## Qualifying a failure
+
+```http
+POST /api/executions/5b0c8f2e-6a51-4d1e-9a3f-2c7d1e0b9a44/qualifications
+content-type: application/json
+
+{ "path": "apps/policy-management/tests/policies/policy-list/policy-list-nominal.spec.ts", "title": "List the policies of a customer", "qualification": "probable_regression" }
+```
+
+A person qualifies the failure of a test of the execution as they see it: `qualification` is one of `probable_regression`, `flaky_test`, `missing_data`, `external_dependency` and `intended_change`, and `comment`, when given, says why in 600 characters at most. The test is named by its `path` and its `title`, and must have failed in the execution. The qualification is added after those before, which are kept, and takes the place of the reading of the analyst, which stays; the verdict does not change. The answer, `201`, is the execution with the qualification.
 
 ## Launching tests
 
@@ -140,8 +155,9 @@ The shapes of the bodies are the types `LaunchRequest`, `TestLaunch` and `Launch
 
 | `code` | Status | When |
 |---|---|---|
-| `invalid_request` | `400` | `limit` is not a number from 1 to 100, `before` is empty, `outcome` is neither `failing` nor `passing`, or `since` is no ISO 8601 date; for a launch, `paths` is not a list of at most 500 files inside the test repository, or `environment` is not a text. |
+| `invalid_request` | `400` | `limit` is not a number from 1 to 100, `before` is empty, `outcome` is neither `failing` nor `passing`, `origin` is none of the four, `campaign` is empty, or `since` is no ISO 8601 date; for a launch, `paths` is not a list of at most 500 files inside the test repository, or `environment` is not a text. |
 | `unknown_execution` | `404` | The execution of the route, or the one `before` names, is not kept by the instance. |
+| `qualification_refused` | `422` | The body of a qualification names no test, or no qualification of the five, or a comment that is empty or over 600 characters; or the execution has no failed test of that path and title. The detail says what to give. |
 | `launch_refused` | `409` | Tests cannot be launched now: a session or another launch runs, the instance stops, or the environment is not one the configuration declares, or is left out while it declares several. The detail says which, and what to do. |
 | `invalid_configuration`, `no_configuration` | `422`, `404` | The configuration in force is not valid, or there is none: see [the configuration](configuration.md#problems). |
 | `unavailable` | `503` | The API was started without a test repository: it launches no test. |

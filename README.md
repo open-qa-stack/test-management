@@ -1,5 +1,7 @@
 <h1 align="center">Open QA Stack</h1>
 
+<p align="center"><strong>English</strong> · <a href="docs/fr/README.md">Français</a></p>
+
 <p align="center"><strong>Test campaigns for Playwright, drafted by agents and decided by people.</strong></p>
 
 <p align="center">
@@ -14,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/getting-started.md">Get started</a> ·
-  <a href="docs/why-open-qa-stack.md">Why Open QA Stack</a> ·
-  <a href="docs/README.md">Documentation</a> ·
+  <a href="docs/en/getting-started.md">Get started</a> ·
+  <a href="docs/en/why-open-qa-stack.md">Why Open QA Stack</a> ·
+  <a href="docs/en/README.md">Documentation</a> ·
   <a href="packages/domain/docs/configuration.md">Configuration</a> ·
   <a href="apps/cli/docs/oqas-command.md">The command</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -42,15 +44,15 @@ An intent-based platform keeps a model in the loop at every run: each run costs 
 | A regression hidden by healing | no | possible | **no: a repair is reviewed** |
 | Tests you own and can leave with | yes | no | **yes** |
 
-The whole comparison, and when another road fits better: [Why Open QA Stack](docs/why-open-qa-stack.md).
+The whole comparison, and when another road fits better: [Why Open QA Stack](docs/en/why-open-qa-stack.md).
 
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/how-it-works.svg" width="100%" alt="How Open QA Stack works: what you know of your applications and your request feed a loop of agents — plan, write, run, review — that turns once for each level of the test pyramid: smoke, functional, business, cross-application, visual. A harness at the centre of the loop accepts on evidence and refuses the rest. The loop gives a Playwright project you own: tests, page objects and a verdict per test.">
+  <img src="docs/assets/how-it-works.svg" width="100%" alt="How Open QA Stack works: what you know of your applications and your request feed a loop of agents — plan, write, run, review — that turns once for each level of the test pyramid: smoke, functional, business, cross-application, end-to-end, visual. A harness at the centre of the loop accepts on evidence and refuses the rest. The loop gives a Playwright project you own: tests, page objects and a verdict per test.">
 </p>
 
-Specialised agents work in turn, level by level: smoke, functional, business, cross-application, then visual. Each level builds on the tests of the one before. At every step a harness checks what the agents submit against what was really seen in your application — and refuses the rest.
+Specialised agents work in turn, level by level: smoke, functional and business by default, cross-application and end-to-end when you ask for them, then visual. Each level builds on the tests of the one before. At every step a harness checks what the agents submit against what was really seen in your application — and refuses the rest.
 
 ## The whole flow
 
@@ -62,7 +64,7 @@ First, agents map what you know: each source once, kept until it changes, groupe
 
 Then your team decides. Each test waits for review: validate it, set it aside, or ask for a correction, which the writer makes. A correction can be kept as an instruction the agents read before every task.
 
-Every step, every agent and every rule of the harness: [Inside a session](docs/how-it-works.md).
+Every step, every agent and every rule of the harness: [Inside a session](docs/en/how-it-works.md).
 
 ## Watch the agents work
 
@@ -70,7 +72,7 @@ Every step, every agent and every rule of the harness: [Inside a session](docs/h
   <img src="docs/assets/console-session.png" width="100%" alt="The console of Open QA Stack following a session live: the planner, a line per action with its duration, two refusals of the harness, one with its code, and under the thread the field to speak to the agents.">
 </p>
 
-The console shows the agents at work, live: what each of them thinks, what it tells the others, what it does, and every time the harness says no — with the reason. Nothing in it is sample data: it follows the sessions of your test repository event by event, a session can be spoken to and stopped from it, and one that ended can be replayed step by step. `oqas --ui` is all it takes to open it. Beside the agents, the console holds the tests to review, the defects, the memory of the agents, the tests of your repository, their executions and your campaigns.
+The console shows the agents at work, live: what each of them thinks, what it tells the others, what it does, and every time the harness says no — with the reason. Nothing in it is sample data: it follows the sessions of your test repository event by event, a session can be spoken to, paused, stopped or told to skip a step from it, and one that ended can be replayed step by step. `oqas --ui` is all it takes to open it. Beside the agents, the console holds the discovery of your domains, a browser you drive and record, the tests to review, your tests and the blocks they compose, their executions, campaigns and schedules, the defects, the memory of the agents, and your applications with what is known of them.
 
 ## What you get
 
@@ -95,7 +97,7 @@ alias oqas="node $PWD/apps/cli/src/main.ts --repository <your test folder>"
 oqas                                                     # set up the project, then ask for tests, in your words
 ```
 
-`oqas` sets the project up step by step, in plain words — your applications, what the agents may read, the model and its key, typed unseen — and makes a Playwright project of the folder. Then you type what you want tested — `search a customer and open their profile` — and watch the agents work. Open QA Stack is run from a clone of this repository, against a test environment, with a model you bring. [Get started](docs/getting-started.md) takes you from an empty folder to tests on a branch.
+`oqas` sets the project up step by step, in plain words — your applications, what the agents may read, the model and its key, typed unseen — and makes a Playwright project of the folder. Then you type what you want tested — `search a customer and open their profile` — and watch the agents work. Open QA Stack is run from a clone of this repository, against a test environment, with a model you bring. [Get started](docs/en/getting-started.md) takes you from an empty folder to tests on a branch.
 
 To watch the agents in a browser, build the console once with `pnpm build`, run `oqas --ui` and open the address it prints: [the console](apps/web/README.md), served by the command itself, with no database to install and no server to start. An instance to share is a server that stays, and can keep its database on a PostgreSQL server.
 

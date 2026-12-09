@@ -61,6 +61,8 @@ cache-control: no-store
 | `purpose` | `map` for a session that maps the knowledge alone, which the instance opens itself when a source has no card yet: it writes no test, asks nothing of a person, and ends `passed` once the knowledge base is written. Left out for a session that tests. |
 | `request` | What was asked, in the words of the person; left out of a session nothing was asked of. |
 | `environment` | The environment the work targets, when the person named one. |
+| `scope` | What of the project the session keeps its work to — `applications`, `domains` and `levels` — when it was [opened](#opening-a-session) with one; left out for the whole project. |
+| `interactive` | `true` when the person asked the agents to question them first when they doubt; left out otherwise. |
 | `browser` | The identifier of the browser of the instance the session was asked from, whose page its agents read again as they work; left out of one asked otherwise. |
 | `openedAt` | When the session was opened, as an ISO 8601 date. |
 | `lastEventAt` | When its last event happened. |
@@ -100,7 +102,7 @@ cache-control: no-store
 
 ## Events
 
-`GET /api/sessions/:id/screen` answers `text/event-stream` too: what rrweb records of the page of each application the agents of the session drive, `{ "kind": "page", "application", "generation", "event" }` — the pages open recorded whole again first, so that a person who comes late sees them — then `{ "kind": "ended" }` once the run ended, after which the stream closes. A session that waits its turn tells nothing until it starts, and one that ended tells `ended` at once. Only the process that runs a session sees its pages: one another process hosts tells nothing. Nothing of it is kept: a person who was not watching sees nothing of it afterwards. A comment line keeps the connection open while nothing happens.
+`GET /api/sessions/:id/screen` answers `text/event-stream` too: what rrweb records of the page of each application the agents of the session drive, `{ "kind": "page", "application", "generation", "event" }` — the pages open recorded whole again first, so that a person who comes late sees them — then `{ "kind": "ended" }` once the run ended, after which the stream closes. A session that waits its turn tells nothing until it starts, and one that ended tells `ended` at once. Only the process that runs a session sees its pages: one another process runs tells `{ "kind": "elsewhere" }` alone. Nothing of it is kept: a person who was not watching sees nothing of it afterwards. A comment line keeps the connection open while nothing happens.
 
 `POST /api/sessions/:id/screen/designation` tells how a test finds the element of a page the agents drive that a person designates by its node, `{ "application": "web", "generation": 2, "node": 42 }`, as the screen gives them, without acting on it: `{ "page": …, "element": …, "code": "page.getByRole(…)" }`, without `element` nor `code` when no locator tells it apart. The console sends then what the person says of it as a message, with the locator. A body without them is refused, `400 invalid_request`; an application whose page the agents have not open in this process, a generation past and a node no longer on the page, `422 browsing_refused`, which says to designate it again.
 
@@ -140,6 +142,8 @@ Every event has an `id`, its rank in the session from 1, the date `at` it happen
 | `plan_accepted` | The harness accepted a plan: its `scenarios`, [each whole](#the-scenarios-of-a-plan). |
 | `refusal` | The harness refused what an agent handed in, or the work hit an error: `phase`, `text`, the `code` of the gate when one refused, and the `scenario` it is about when the thread knows it. |
 | `note` | The harness noted something it did or saw: `phase`, `text`. |
+| `question_asked` | An agent, `role`, asked the person a `question` rather than guess, with the `choices` it proposes, none when it proposes none. |
+| `question_answered` | The question of the agent `role` was answered, `answer`, `by` the `person` or by the `arbiter` in their place. |
 | `scenario_closed` | The harness closed a `scenario` with a `verdict`, at the `level` of its plan when known. |
 | `state_changed` | The session changed `state`: `running` once it started, then `completed` or `interrupted`. The change to `completed` carries the `result` of the session, which closes its thread on the verdict of each test. |
 
@@ -376,7 +380,12 @@ content-type: application/problem+json; charset=utf-8
 | `unknown_trace` | `404` | `/problems/unknown-trace` | A trace the run of a test that was read did not keep: see [the tests](tests.md#problems). |
 | `unknown_journey` | `404` | `/problems/unknown-journey` | A journey the catalogue of the blocks does not hold: see [the blocks](blocks.md#a-journey). |
 | `unknown_test`, `test_change_refused` | `404`, `422` | `/problems/unknown-test`, … | A test the repository does not hold, and a change to a test that cannot be written: see [the tests](tests.md#problems). |
-| `unknown_execution` | `404` | `/problems/unknown-execution` | An execution the instance does not keep: see [the executions](executions.md#problems). |
+| `unknown_execution`, `qualification_refused` | `404`, `422` | `/problems/unknown-execution`, … | An execution the instance does not keep, and a qualification of a failure that cannot be kept: see [the executions](executions.md#problems). |
+| `unknown_proposal`, `review_refused`, `stale_version` | `404`, `409`, `409` | `/problems/unknown-proposal`, … | The refusals of [the review of the tests](tests.md#problems). |
+| `unknown_defect`, `defect_refused` | `404`, `409` | `/problems/unknown-defect`, … | The refusals of [the defects](defects.md#problems); `stale_version` too, for a move made from a version replaced since. |
+| `unknown_memory`, `memory_refused` | `404`, `409` | `/problems/unknown-memory`, … | The refusals of [the memory of the agents](memory.md#problems). |
+| `unknown_secret`, `secret_refused` | `404`, `409` | `/problems/unknown-secret`, … | The refusals of [the values of the variables](configuration.md#secrets). |
+| `unknown_browser`, `unknown_recording`, `browsing_refused` | `404`, `404`, `422` | `/problems/unknown-browser`, … | The refusals of [the browsers and their recordings](browsers.md#problems). |
 | `launch_refused` | `409` | `/problems/launch-refused` | Tests that cannot be launched now: see [launching tests](executions.md#launching-tests). |
 | `unknown_domain`, `domain_refused` | `404`, `422` | `/problems/unknown-domain`, … | The refusals of [the domains of the knowledge](knowledge.md#the-domains-of-the-knowledge): among them, a session kept to a domain that is excluded. |
 | `unknown_campaign`, `campaign_refused` | `404`, `409` | `/problems/unknown-campaign`, … | The refusals of [the campaigns](campaigns.md#problems). |
