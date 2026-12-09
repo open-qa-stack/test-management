@@ -114,3 +114,4 @@ Every test bears the tags of what it is: its level in the pyramid of tests, its 
 - [The configuration](../packages/domain/docs/configuration.md): every key of the configuration, as `oqas.json` writes it; [its schema](../packages/domain/schema/oqas.schema.json) is the reference.
 - [The test charter](../packages/harness/docs/test-charter.md): the rules every generated test is held to.
 - [How the tests are designed](../packages/agents/docs/designer.md): the agents, what the harness checks, what it refuses.
+- [All the documentation](README.md): by what you want to do.

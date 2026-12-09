@@ -15,6 +15,8 @@
 
 <p align="center">
   <a href="docs/getting-started.md">Get started</a> ·
+  <a href="docs/why-open-qa-stack.md">Why Open QA Stack</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="packages/domain/docs/configuration.md">Configuration</a> ·
   <a href="apps/cli/docs/oqas-command.md">The command</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -28,7 +30,19 @@ Software ships faster than it can be tested. Automated end-to-end tests are slow
 
 An AI agent writes tests in minutes — tests that pass. Locators it guessed, assertions weakened until they held, the same journey five times under five names. A suite nobody can vouch for is a risk, not an asset.
 
-**Open QA Stack gives you the speed of agents with the rigour of a QA team.**
+An intent-based platform keeps a model in the loop at every run: each run costs tokens, two runs may not do the same thing, a step that heals itself can hide a regression, and the tests live in its format.
+
+**Open QA Stack gives you the speed of agents with the rigour of a QA team.** Agents write the code once, a harness checks it against what was really seen, people decide — and what runs in your pipeline is plain Playwright, with no model.
+
+| | Coding agent with a browser | Intent-based platform | **Open QA Stack** |
+|---|---|---|---|
+| Checked before a test is kept | by the agent itself | by the platform | **by a harness, on evidence, then a person** |
+| What runs in your pipeline | Playwright | the platform, with a model | **Playwright, with no model** |
+| Duplicates, data left behind | common | common | **set aside, cleaned up, tracked** |
+| A regression hidden by healing | no | possible | **no: a repair is reviewed** |
+| Tests you own and can leave with | yes | no | **yes** |
+
+The whole comparison, and when another road fits better: [Why Open QA Stack](docs/why-open-qa-stack.md).
 
 ## How it works
 
@@ -74,14 +88,16 @@ Nothing an agent produces is taken on trust, and nothing is thrown away. A scena
 ## Try it
 
 ```sh
-vim oqas.json                                            # declare your applications, what you know of them, your model
-oqas --init                                              # make your test repository a Playwright project
-oqas                                                     # ask for tests, in your words
+git clone https://github.com/open-qa-stack/test-management.git && cd test-management
+pnpm install --frozen-lockfile
+pnpm --filter @open-qa-stack/tools exec playwright-core install chromium
+alias oqas="node $PWD/apps/cli/src/main.ts --repository <your test folder>"
+oqas                                                     # set up the project, then ask for tests, in your words
 ```
 
-Three steps, and the first one is yours: `oqas.json` is where you say what to test and what is known of it. The last opens a conversation in your terminal: you type what you want tested — `search a customer and open their profile` — and watch the agents work. Open QA Stack is run from a clone of this repository, against a test environment, with a model you bring. [Get started](docs/getting-started.md) takes you from an empty folder to tests on a branch, and [the configuration](packages/domain/docs/configuration.md) says what goes in the file.
+`oqas` sets the project up step by step, in plain words — your applications, what the agents may read, the model and its key, typed unseen — and makes a Playwright project of the folder. Then you type what you want tested — `search a customer and open their profile` — and watch the agents work. Open QA Stack is run from a clone of this repository, against a test environment, with a model you bring. [Get started](docs/getting-started.md) takes you from an empty folder to tests on a branch.
 
-To watch the agents in a browser, run `oqas --ui` in your test repository and open the address it prints: [the console](apps/web/README.md), served by the command itself, with no database to install and no server to start — [Get started](docs/getting-started.md#watch-the-agents-work). An instance to share is a server that stays, and can keep its database on a PostgreSQL server.
+To watch the agents in a browser, build the console once with `pnpm build`, run `oqas --ui` and open the address it prints: [the console](apps/web/README.md), served by the command itself, with no database to install and no server to start. An instance to share is a server that stays, and can keep its database on a PostgreSQL server.
 
 ## Contributing
 
