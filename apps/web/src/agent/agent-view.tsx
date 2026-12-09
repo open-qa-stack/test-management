@@ -9,10 +9,14 @@ import { AgentPages } from "./agent-pages.ts";
 /** The width of a page of the agents when its document whole does not tell it, in pixels: that Playwright opens by default. */
 const DEFAULT_WIDTH = 1280;
 
-/** What the screen of the agents tells above the page: the application whose page it plays, whether the run ended, whether the stream is cut. */
+/**
+ * What the screen of the agents tells above the page: the application whose page it plays, whether the run ended,
+ * whether another process runs it, whether the stream is cut.
+ */
 interface Told {
   readonly application?: string;
   readonly ended: boolean;
+  readonly elsewhere: boolean;
   readonly cut: boolean;
   /** How many documents whole it played, each in a player of its own. */
   readonly shown: number;
@@ -43,7 +47,7 @@ export function AgentView({ id, designate }: AgentViewProps): ReactNode {
   // The latest designation, read by the capture set once per document.
   const latest = useRef(designate);
   latest.current = designate;
-  const [told, setTold] = useState<Told>({ ended: false, cut: false, shown: 0 });
+  const [told, setTold] = useState<Told>({ ended: false, elsewhere: false, cut: false, shown: 0 });
   const designating = designate !== undefined;
   // The page shown lets clicks reach it only while the person designates, a page played anew included.
   useEffect(() => {
@@ -69,6 +73,7 @@ export function AgentView({ id, designate }: AgentViewProps): ReactNode {
     const stop = followAgentScreen(id, {
       event: (event) => {
         if (event.kind === "ended") return setTold((before) => ({ ...before, ended: true }));
+        if (event.kind === "elsewhere") return setTold((before) => ({ ...before, elsewhere: true }));
         const step = pages.take(event);
         if (step === undefined) return;
         // The events played are of the page shown: the document they belong to is the one a click designates in.
@@ -111,9 +116,11 @@ export function AgentView({ id, designate }: AgentViewProps): ReactNode {
       <p className="small muted" role="status">
         {told.ended
           ? t("session.screen.ended")
-          : told.application === undefined
-            ? t("session.screen.page")
-            : t("session.screen.application", { application: told.application })}
+          : told.elsewhere
+            ? t("session.screen.elsewhere")
+            : told.application === undefined
+              ? t("session.screen.page")
+              : t("session.screen.application", { application: told.application })}
       </p>
       {told.cut && (
         <p className="small muted" role="status">

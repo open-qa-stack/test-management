@@ -295,7 +295,8 @@ export class Sessions {
    * Follows the pages the agents of a session drive, as rrweb records them, while its run goes on in this process.
    *
    * @param id - The identifier of the session.
-   * @param listener - Who is told each event, from the page of each application whole; then the end of the run.
+   * @param listener - Who is told each event, from the page of each application whole; then the end of the run. A
+   * session that runs in another process is told `elsewhere` alone: its pages are driven where this one does not see them.
    * @returns What stops following.
    * @throws {@link UnknownSessionError} when the store keeps no session under the identifier.
    */
@@ -303,6 +304,10 @@ export class Sessions {
     const session = await this.session(id);
     if (hasEnded(session.state)) {
       listener({ kind: "ended" });
+      return () => undefined;
+    }
+    if (session.state === "running" && this.#executions.find(id) === undefined) {
+      listener({ kind: "elsewhere" });
       return () => undefined;
     }
     return this.#screens.follow(id, listener);

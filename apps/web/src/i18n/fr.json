@@ -188,6 +188,7 @@
       "application": "Page de {{application}}",
       "page": "L’agent n’a pas encore ouvert de page.",
       "ended": "La session est terminée : plus rien à suivre.",
+      "elsewhere": "Cette session tourne dans un autre processus, lancée par exemple en ligne de commande : ses pages ne sont pas visibles ici.",
       "reconnecting": "Connexion perdue, reprise…",
       "comment": {
         "action": "Commenter une zone",

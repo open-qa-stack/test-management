@@ -190,6 +190,8 @@ describe("the code of the console is covered in full", () => {
     ];
     let connections = 0;
     let over = false;
+    // Once the run is over, the session is followed again as one another process runs.
+    let elsewhere = false;
     // Once asked, the next connection tells the page of admin anew, as a page loaded again does.
     let again: "asked" | "told" | undefined;
     const designations: unknown[] = [];
@@ -228,16 +230,18 @@ describe("the code of the console is covered in full", () => {
       }
       // The first connection tells an event before any document, the pages of two applications, then is cut; the next ones
       // tell nothing until the run is over.
-      const told = over
-        ? [{ kind: "ended" }]
-        : connections === 1
-          ? [
-              { kind: "page", application: "web", generation: 1, event: { type: 3 } },
-              ...document("web", 1024),
-              { kind: "page", application: "web", generation: 1, event: { type: 3, data: {} } },
-              ...document("admin"),
-            ]
-          : [];
+      const told = elsewhere
+        ? [{ kind: "elsewhere" }]
+        : over
+          ? [{ kind: "ended" }]
+          : connections === 1
+            ? [
+                { kind: "page", application: "web", generation: 1, event: { type: 3 } },
+                ...document("web", 1024),
+                { kind: "page", application: "web", generation: 1, event: { type: 3, data: {} } },
+                ...document("admin"),
+              ]
+            : [];
       return { contentType: "text/event-stream", body: `: screen\n\n${told.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}` };
     };
     const [view, comment] = await app().measure(
@@ -288,6 +292,14 @@ describe("the code of the console is covered in full", () => {
         await page.setViewportSize({ width: 600, height: 800 });
         await page.getByRole("link", { name: "Fermer" }).click();
         await page.getByRole("dialog").waitFor({ state: "detached" });
+        // A session another process runs is told as such: its pages are not seen here.
+        elsewhere = true;
+        await page.getByRole("link", { name: "Voir le navigateur" }).click();
+        await page
+          .getByRole("status")
+          .filter({ hasText: "Cette session tourne dans un autre processus, lancée par exemple en ligne de commande : ses pages ne sont pas visibles ici." })
+          .waitFor();
+        await page.getByRole("link", { name: "Fermer" }).click();
       },
       screened,
     );
