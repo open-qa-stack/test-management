@@ -152,6 +152,22 @@ describe("the plan of a pass of the API", () => {
     assert.deepEqual(codes(await submitted(proposal, rejecting(409, [], { case: "nominal" }))), ["API-CASE", "API-RULE"]);
   });
 
+  it("notes the tests of a plan accepted on the records their calls name, and warns an agent that changes one later", async () => {
+    const { proposal, screens, call } = await called({ method: "GET", path: "/customers/c1" });
+    await submitted(proposal, scenario());
+    assert.match(text(await submitted(proposal)), /^The plan was accepted with 1 scenario: /);
+    assert.deepEqual(
+      screens.ledger.changes().map(({ collection, identifier, state, users }) => [collection, identifier, state, users]),
+      [["customers", "c1", "native", [{ scenario: "read-customer", title: "Read a customer" }]]],
+    );
+    const changed = (await call({ method: "PATCH", path: "/customers/c1", body: { status: "ACTIVE" } })) as { warning?: string };
+    assert.match(changed.warning!, /^PATCH \/customers\/c1 changes customers\/c1, which the test "Read a customer" relies on/);
+    // A record no test relies on is changed without a word.
+    assert.equal(((await call({ method: "PATCH", path: "/customers/zz", body: {} })) as { warning?: string }).warning, undefined);
+    assert.equal(((await call({ method: "POST", path: "/customers", body: { name: "Cy" } })) as { warning?: string }).warning, undefined);
+    assert.deepEqual(screens.made.createdBy(screens, 4), [{ session: screens, action: 4, collection: "customers", field: "customerId", identifier: "c2" }]);
+  });
+
   it("asks for scenarios of an API: the operation, the business rule, the case among three, and the status and the values of each step", async () => {
     const { proposal } = await called();
     const tool = proposal.tool();

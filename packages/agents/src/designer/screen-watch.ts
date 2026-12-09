@@ -13,6 +13,7 @@ import {
 import { screenRoute } from "../application-explorer/screen-trail.ts";
 import { toolsBySource } from "./knowledge-map.ts";
 import { MadeRecords } from "./made-records.ts";
+import { RecordLedger } from "./record-ledger.ts";
 import { nextMoment } from "./moments.ts";
 import { checkable, observed, observedWhole, sameText } from "./observed.ts";
 
@@ -218,6 +219,8 @@ export class ScreenWatch {
   private readonly matches: TargetMatcher;
   /** The records the calls of the agents created since the run started: the watch adds those of its session. */
   public readonly made: MadeRecords;
+  /** The records the agents called an API on, from a run to the next, with the tests that rely on them. */
+  public readonly ledger: RecordLedger;
 
   /**
    * @param applications - Identifiers of the applications the browser tools may be of.
@@ -226,15 +229,19 @@ export class ScreenWatch {
    * tools behind which there is no page to look at, each locator is held to designate one element.
    * @param made - The records the run created so far, which the sessions of a run share; those of this session alone
    * without one.
+   * @param ledger - The records the agents called an API on, which the sessions of a run share; those of this session
+   * alone without one.
    */
   public constructor(
     applications: readonly string[],
     tools: readonly ToolDefinition[],
     matches: TargetMatcher = oneEach,
     made: MadeRecords = new MadeRecords(),
+    ledger: RecordLedger = new RecordLedger(),
   ) {
     this.matches = matches;
     this.made = made;
+    this.ledger = ledger;
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     const byApplication = toolsBySource([...byName.keys()], applications);
     const owned = new Map<string, ToolDefinition>();
@@ -391,9 +398,12 @@ export class ScreenWatch {
           this.after.set(result.action, { shown: new Set(), removed: new Set() });
           const answer = this.done.at(-1)!.answer!;
           // A sign-in answers the identifier of a session, not that of a record.
-          if (!answer.signsIn)
-            this.made.note({ session: this, action: result.action, method, path, status: answer.status, sent: [query, body], body: answer.body });
-          return result;
+          if (answer.signsIn) return result;
+          this.made.note({ session: this, action: result.action, method, path, status: answer.status, sent: [query, body], body: answer.body });
+          const created = this.made.createdBy(this, result.action);
+          const warning = this.ledger.observe({ application, method, path, status: answer.status, created });
+          // What the call did to a record tests rely on is told with its answer, while the agent can still put it back.
+          return warning === undefined ? result : { ...result, warning };
         },
       });
     }

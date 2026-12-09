@@ -77,6 +77,8 @@ describe("a session that is opened", () => {
       ["passed", "passed", "passed"],
     );
     assert.ok(result.modelRequests > 0 && result.durationMs > 0, JSON.stringify(result));
+    // The run read the records the runs before kept as its design started, and kept those it saw once it was over.
+    assert.deepEqual([hosted.dataRecords.read, hosted.dataRecords.kept], [1, 1]);
 
     const events = await hosted.events(opened.id);
     assert.deepEqual(

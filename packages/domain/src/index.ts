@@ -362,6 +362,8 @@ export type { Block, BlockAnomaly, BlockCatalog, BlockFile, BlockInput, BlockSta
 export { BLOCK_ID_TAG, blockIdOf } from "./blocks/block-id.ts";
 export { blockStates, stateTitles, type BlockTitles } from "./blocks/block-states.ts";
 export type { BlockCatalogStorePort } from "./blocks/block-catalog-store-port.ts";
+export type { DataRecord, DataRecordState, DataRecordUser } from "./test-data/data-record.ts";
+export type { DataRecordStorePort } from "./test-data/data-record-store-port.ts";
 export { executionSteps, type ExecutionStep } from "./executions/execution-steps.ts";
 export { capturedIn, executionViews, type ExecutionView, type ExecutionViews, type HeldCapture } from "./executions/execution-views.ts";
 export type { RepositorySyncReport } from "./repository/repository-sync-report.ts";
