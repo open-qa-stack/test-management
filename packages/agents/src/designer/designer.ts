@@ -67,7 +67,7 @@ import { CoherenceReviewer } from "../coherence-reviewer/coherence-reviewer.ts";
 import { StateReviewer } from "../plan-reviewer/state-reviewer.ts";
 import { PlanReviewer } from "../plan-reviewer/plan-reviewer.ts";
 import { PLAN_FILE_SUFFIX, planFileText, type PlanRecord } from "./plan-file.ts";
-import { MADE_UP, PlanProposal } from "./plan-proposal.ts";
+import { PlanProposal } from "./plan-proposal.ts";
 import type { KnownRoutes } from "./known-routes.ts";
 import type { MadeRecords } from "./made-records.ts";
 import type { RecordLedger } from "./record-ledger.ts";
@@ -89,7 +89,7 @@ import {
   type ExistingTest,
 } from "./existing-tests.ts";
 import { ensureFixtures } from "./test-fixtures.ts";
-import { uncomparedScreens, withComparisons } from "./visual-scenarios.ts";
+import { uncomparedScreens, withComparisons, writtenValues } from "./visual-scenarios.ts";
 import { WrittenFiles } from "./written-files.ts";
 import { SESSION_END, TestProposals, type AcceptedTest } from "./test-proposals.ts";
 import { TestRepairs, type TestRepair } from "./test-repairs.ts";
@@ -556,9 +556,7 @@ export class Designer {
                 citedEarlier: this.options.planned.flatMap((scenario) =>
                   scenario.sources.filter(({ item }) => item !== undefined).map(({ source, item }) => `${source} ${item}`),
                 ),
-                writtenEarlier: this.options.planned
-                  .filter((scenario) => scenario.effect === "write")
-                  .flatMap((scenario) => scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => entry.value)),
+                writtenEarlier: writtenValues(this.options.planned),
               }),
           ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),

@@ -1,5 +1,6 @@
 import type { PlannedScenario } from "@open-qa-stack/domain";
 import type { CoveringTest } from "./plan-draft.ts";
+import { MADE_UP } from "./plan-proposal.ts";
 
 /**
  * The visual scenarios an agent planned, each ending with the comparison of the state it leads to with its
@@ -37,4 +38,17 @@ export function uncomparedScreens(existing: readonly Pick<CoveringTest, "visual"
   ];
   const compared = named(existing.filter((test) => test.visual));
   return named(existing.filter((test) => !test.visual)).filter((screen) => !compared.includes(screen));
+}
+
+/**
+ * The values scenarios made up and wrote, which their tests leave in the application each time they run: a visual
+ * test of a later pass that compares a screen showing one takes it into its reference.
+ *
+ * @param scenarios - The scenarios planned so far.
+ * @returns Each value, in the order of the scenarios.
+ */
+export function writtenValues(scenarios: readonly PlannedScenario[]): string[] {
+  return scenarios
+    .filter((scenario) => scenario.effect === "write")
+    .flatMap((scenario) => scenario.data.filter((entry) => entry.from === MADE_UP).map((entry) => entry.value));
 }

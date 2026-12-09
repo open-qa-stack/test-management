@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { PlannedScenario } from "@open-qa-stack/domain";
-import { uncomparedScreens, withComparisons } from "../src/designer/visual-scenarios.ts";
+import { uncomparedScreens, withComparisons, writtenValues } from "../src/designer/visual-scenarios.ts";
 
 const GOTO = (path: string) => `await page.goto(${JSON.stringify(path)});`;
 const line = (application: string, screen: string | undefined, code: string) => ({ application, ...(screen === undefined ? {} : { screen }), code });
@@ -47,5 +47,17 @@ describe("the screens the tests of a repository open and none of its visual test
       ["shop /orders", "desk /tickets"],
     );
     assert.deepEqual(uncomparedScreens([]), []);
+  });
+});
+
+describe("the values scenarios wrote", () => {
+  it("are those a scenario that writes made up, not those it read nor those of a scenario that reads", () => {
+    const data = [
+      { value: "Ada Lovelace", from: "made-up" },
+      { value: "ORD-1", from: "shop" },
+    ];
+    const writing = { ...scenario("a", "functional", []), effect: "write" as const, data };
+    const reading = { ...scenario("b", "functional", []), data };
+    assert.deepEqual(writtenValues([writing, reading]), ["Ada Lovelace"]);
   });
 });
