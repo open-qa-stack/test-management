@@ -15,6 +15,8 @@ import { harnessFolders } from "./harness-folders.ts";
 
 /** The most git may write out for one file of a test. */
 const GIT_OUTPUT_LIMIT = 16 * 1024 * 1024;
+/** What git writes in place of the lines added to a file it reads no line of. */
+const NO_LINES = "-";
 
 /** The identifier a test bears, in its tag. */
 const TEST_ID = /@oqas-id-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/;
@@ -78,8 +80,8 @@ export class DesignedTests {
     for (const name of names) {
       const state = JSON.parse(await readFile(join(folder, name), "utf8")) as DesignState;
       const plan = readPlanFile(await readFile(join(repository, state.plan), "utf8").catch(() => ""));
-      const changed = await this.#changed(state);
-      const support = supportOf(changed, reserved);
+      const { added: changed, binary } = await this.#changed(state);
+      const support = supportOf([...changed.keys(), ...binary], reserved);
       for (const test of countedTests(state.tests ?? [])) {
         const scenario = plan?.scenarios.find((candidate) => candidate.id === test.scenario);
         const content = await this.#git("show", `${state.branch}:${test.path}`);
@@ -87,7 +89,12 @@ export class DesignedTests {
         if (scenario === undefined || id === undefined) continue;
         // A test whose file the revision the design started from had is one it rewrote: an update.
         const before = await this.#git("show", `${state.base}:${test.path}`);
-        const files = await this.#files(state.branch, [test.path, ...support], changed);
+        // A file with no text, such as the reference image of a visual test, is of the test and has nothing to read.
+        const files = await this.#files(
+          state.branch,
+          [test.path, ...support].filter((path) => !binary.has(path)),
+          changed,
+        );
         found.delete(id);
         found.set(id, proposalOf({ id, state, test, scenario, files, support, before }));
       }
@@ -105,16 +112,20 @@ export class DesignedTests {
     return files;
   }
 
-  /** The files a design changed on its branch, from the revision it started from, by how many lines it added to each. */
-  async #changed(state: DesignState): Promise<Map<string, number>> {
+  /**
+   * The files a design changed on its branch, from the revision it started from: those of text by how many lines it
+   * added to each, and those git counts no line of, such as an image.
+   */
+  async #changed(state: DesignState): Promise<{ readonly added: Map<string, number>; readonly binary: Set<string> }> {
     const counts = (await this.#git("diff", "--numstat", state.base, state.branch)) ?? "";
-    return new Map(
-      counts
-        .split("\n")
-        .filter((line) => line !== "")
-        .map((line) => line.split("\t"))
-        .map(([plus, , file]) => [file!, Number(plus)] as const),
-    );
+    const lines = counts
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => line.split("\t"));
+    return {
+      added: new Map(lines.filter(([plus]) => plus !== NO_LINES).map(([plus, , file]) => [file!, Number(plus)] as const)),
+      binary: new Set(lines.filter(([plus]) => plus === NO_LINES).map(([, , file]) => file!)),
+    };
   }
 
   /** What git writes out in the test repository; `undefined` when it fails. */
@@ -126,8 +137,8 @@ export class DesignedTests {
 }
 
 /** The files a design changed besides its tests and what the harness keeps: those a test relies on, such as page objects. */
-function supportOf(changed: ReadonlyMap<string, number>, reserved: readonly string[]): string[] {
-  return [...changed.keys()].filter((file) => !file.endsWith(".spec.ts") && !reserved.some((folder) => file.startsWith(folder)));
+function supportOf(changed: readonly string[], reserved: readonly string[]): string[] {
+  return changed.filter((file) => !file.endsWith(".spec.ts") && !reserved.some((folder) => file.startsWith(folder)));
 }
 
 /** A test of a design, with what its state, its plan and its branch tell of it. */
