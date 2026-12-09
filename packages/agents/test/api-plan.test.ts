@@ -356,6 +356,23 @@ describe("the data a scenario of an API writes", () => {
     ]);
   });
 
+  it("refuses a scenario that reads by its identifier a record a call created while the agent explored", async () => {
+    const { proposal } = await called({ method: "POST", path: "/customers", body: { name: "Oqas Ada" } }, { method: "PATCH", path: "/customers/c2" });
+    const read = scenario({ operation: { method: "PATCH", path: "/customers/{id}" }, steps: [step([2], 200, [{ path: "status", value: "ACTIVE" }])] });
+    // The change of a record the scenario did not create is refused as such, and once.
+    assert.doesNotMatch(text(await submitted(proposal, { ...read, effect: "write" })), /PLAN-RUN-DATA/);
+    const { proposal: other } = await called({ method: "POST", path: "/customers", body: { name: "Oqas Ada" } }, { method: "PUT", path: "/customers/c2" });
+    const put = scenario({
+      effect: "write",
+      operation: { method: "PUT", path: "/customers/{id}" },
+      steps: [step([2], 200, [{ path: "status", value: "NEW" }])],
+    });
+    assert.match(
+      text(await submitted(other, put)),
+      /Refused \(PLAN-RUN-DATA\): scenario read-customer cites the call 2 \(PUT \/customers\/c2\), that names customers\/c2, a record the call 1 created while you explored: .* such as customers\/\{\{1\.customerId\}\}; or rely on a record the application held before the run\./,
+    );
+  });
+
   it("takes a call the API refused for one that writes nothing", async () => {
     const { proposal } = await called({ method: "PATCH", path: "/customers/zz", body: { status: "ACTIVE" } });
     const refusal = step([1], 404, [{ path: "message", value: "No customer zz" }]);

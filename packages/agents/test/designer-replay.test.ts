@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { KnownRoutes } from "../src/designer/known-routes.ts";
+import { MadeRecords } from "../src/designer/made-records.ts";
 import { design, DONE, replies, scenario, toolResult, valid } from "./designer-support.ts";
 
 describe("the steps a design planned before", () => {
@@ -17,5 +18,19 @@ describe("the steps a design planned before", () => {
       outcome.tests.map((test) => test.verdict),
       ["passed"],
     );
+  });
+
+  it("are checked against the records the run created, which its passes share", async () => {
+    // The records of the run, counting the scenarios a plan asked them about.
+    class Asked extends MadeRecords {
+      public scenarios = 0;
+      public override refusals(...scenario: Parameters<MadeRecords["refusals"]>) {
+        this.scenarios += 1;
+        return super.refusals(...scenario);
+      }
+    }
+    const made = new Asked();
+    await design(replies(valid(3)), { batch: { made } });
+    assert.ok(made.scenarios > 0);
   });
 });

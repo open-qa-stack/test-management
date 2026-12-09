@@ -81,7 +81,7 @@ describe("the request of the session that plans", () => {
         `Knowledge of the applications, by domain:\n${DOMAINS.join("\n")}`,
         "Applications:\n- shop (Shop, web): sign in with shop_fill and the accounts demo, admin.\n- ledger (Ledger, api): no screens; its tests sign in with the account clerk.\n- desk (Desk, api): no sign-in.",
         "Levels of the pyramid of tests asked: smoke, functional.",
-        "A test of the screens may prepare its data through the API of its application, with ledger_call_api, desk_call_api: a step that cites calls of the API creates, before the first screen of the test, the record it needs, with values that start with Oqas, or removes what the test created once it is done. A call verifies nothing: what the test checks is on the screens, and every call it cites succeeded.",
+        "A test of the screens may prepare its data through the API of its application, with ledger_call_api, desk_call_api: a step that cites calls of the API creates, before the first screen of the test, the record it needs, with values that start with Oqas, or removes what the test created once it is done. A call verifies nothing: what the test checks is on the screens, and every call it cites succeeded. A record a call created is there for this run alone: a scenario that opens or reads it cites, in a step before, the call that creates it.",
         "Next: call knowledge_domain on the domain the brief is about, read what it needs, do the brief once on the screens, then call propose_plan.",
       ].join("\n\n"),
     );

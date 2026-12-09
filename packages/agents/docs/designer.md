@@ -235,6 +235,7 @@ Each scenario has the kind `api`, which the harness writes whatever the call say
 | `API-EFFECT` | A call that writes — `POST`, `PUT`, `PATCH` or `DELETE` — in a scenario said to read, or none in a scenario said to write. |
 | `API-DATA` | A `PATCH` or a `DELETE` of a record the scenario did not create: its path does not name it by a value of the answer of the call that created it, such as `/customers/{{2.id}}`. Another test may read that record. |
 | `API-CLEANUP` | A record the scenario created — by a `POST`, or a `PUT` on a path of its own — that none of its calls removes, unless it says in `leaves` why it cannot: the API offers no operation that removes it, or forbids it. Such a test is kept apart, as one that leaves data. |
+| `PLAN-RUN-DATA` | A record the run itself created, named by its identifier, see [The records a run creates](#the-records-a-run-creates). The gate holds for the scenarios of the screens too. |
 
 The gates of a scenario are told in one refusal, not one after the other: what a step expects wrongly comes with what the scenario gets wrong in its operation, its case, its rule and its data. Only a step whose calls are unknown (`API-CALLS`) leaves the operation, the case and the data unjudged until it cites them, since they are read from those calls.
 
@@ -243,6 +244,20 @@ Once a plan passes the gates, a result that holds only in the state the data are
 What a plan of the APIs leaves `uncovered` is the cases of its operations: an entry that names no path of an operation, such as a visual comparison of the screens, is what the other passes cover, and is set aside, as the journal says.
 
 The code of each step is that of the calls it cites, as the tool gave it; the status and the values of its expects are kept on the plan for the test to assert.
+
+### The records a run creates
+
+An agent that explores creates records to see what the application does with them. None was in the application before the run, and none is there once its data are put back: a test that reads one by its identifier passes during the run and fails at the next.
+
+The sessions of a run share a register of those records. It keeps one for each identifier at the root of the body a successful `POST` answered, such as `id` or `policyId`, that the call did not give itself in its path or in what it sent; a sign-in is no such call. A record is named by what holds it, the last part of the path of the call, and its identifier: `policies/p7` for a `POST /customers/c1/policies` answered `{ "policyId": "p7" }`.
+
+A scenario is refused with `PLAN-RUN-DATA` when it names such a record: an address it opens or a path it calls holds `policies/p7`, or a value it types, sends or gives in its data is the identifier itself. An identifier made of digits alone is looked for in a path only. The refusal says what to do:
+
+- A scenario of the screens cites, in a step before, the call that creates the record: its test then creates its own, and the agent that writes it reads the identifier from the answer. A record an earlier session created is created again, by a call of this session.
+- A scenario of an API cites that call too, and names the record by a value of its answer, such as `/policies/{{3.policyId}}`: the harness writes its calls as they were made, and never keeps the identifier.
+- Either may rely instead on a record the application held before the run.
+
+A `PATCH` or a `DELETE` of such a record is left to `API-DATA`, which refuses it already. The register knows the calls of the agents alone: a record a test created while it ran is not in it.
 
 ## Writing each test
 

@@ -12,6 +12,7 @@ import {
 } from "@open-qa-stack/tools";
 import { screenRoute } from "../application-explorer/screen-trail.ts";
 import { toolsBySource } from "./knowledge-map.ts";
+import { MadeRecords } from "./made-records.ts";
 import { nextMoment } from "./moments.ts";
 import { checkable, observed, observedWhole, sameText } from "./observed.ts";
 
@@ -215,15 +216,25 @@ export class ScreenWatch {
   /** The browser tools as they were given, by name: the harness looks at a page with them without the look counting as one of the agent. */
   private readonly given: ReadonlyMap<string, ToolDefinition>;
   private readonly matches: TargetMatcher;
+  /** The records the calls of the agents created since the run started: the watch adds those of its session. */
+  public readonly made: MadeRecords;
 
   /**
    * @param applications - Identifiers of the applications the browser tools may be of.
    * @param tools - The browser tools, named after their application.
    * @param matches - Counts what a locator designates on the page of an application; without one, as for
    * tools behind which there is no page to look at, each locator is held to designate one element.
+   * @param made - The records the run created so far, which the sessions of a run share; those of this session alone
+   * without one.
    */
-  public constructor(applications: readonly string[], tools: readonly ToolDefinition[], matches: TargetMatcher = oneEach) {
+  public constructor(
+    applications: readonly string[],
+    tools: readonly ToolDefinition[],
+    matches: TargetMatcher = oneEach,
+    made: MadeRecords = new MadeRecords(),
+  ) {
     this.matches = matches;
+    this.made = made;
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     const byApplication = toolsBySource([...byName.keys()], applications);
     const owned = new Map<string, ToolDefinition>();
@@ -378,6 +389,10 @@ export class ScreenWatch {
             },
           });
           this.after.set(result.action, { shown: new Set(), removed: new Set() });
+          const answer = this.done.at(-1)!.answer!;
+          // A sign-in answers the identifier of a session, not that of a record.
+          if (!answer.signsIn)
+            this.made.note({ session: this, action: result.action, method, path, status: answer.status, sent: [query, body], body: answer.body });
           return result;
         },
       });
