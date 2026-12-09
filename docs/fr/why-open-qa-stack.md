@@ -60,7 +60,7 @@ Un ingénieur QA écrit des tests Playwright. Ils se relisent, ils sont détermi
   | `PROPOSE-EARLY` | Un échec imputé au test avant qu'il ait été réparé et ait échoué trois fois. |
   | `TEST-SECRET` | Un test qui contient une clé ou une chaîne de connexion. |
 
-  La liste complète est dans [la conception des tests](../../packages/agents/docs/designer.md#refusals) et [la charte de test](../../packages/harness/docs/test-charter.md), en anglais.
+  La liste complète est dans [la conception des tests](../en/agents/designer.md#refusals) et [la charte de test](../en/use/test-charter.md), en anglais.
 - **Chaque test est exécuté avant d'être gardé**, jusqu'à obtenir un verdict : réussi, ou en échec à cause de l'application — une anomalie, avec les preuves — ou à cause du test.
 - **Les données sont suivies.** Un test qui écrit nettoie derrière lui, même quand il échoue ; un registre suit chaque enregistrement qu'une exécution a créé ou modifié, et prévient un agent avant qu'il touche à des données dont dépend un autre test.
 - **Les personnes décident.** Chaque test attend sa relecture : le valider, l'écarter, ou demander une correction que fait le rédacteur. Une correction peut devenir une consigne que chaque agent lit avant sa tâche suivante. Rien n'est poussé : chaque exécution est une branche.

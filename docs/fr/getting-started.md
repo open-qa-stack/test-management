@@ -45,7 +45,7 @@ Demandez ensuite des tests, avec vos mots :
 oqas
 ```
 
-`oqas` ouvre une conversation dans votre terminal : tapez ce qu'il faut tester — `search a customer and open their profile` — et appuyez sur Entrée. Les agents travaillent sous vos yeux : chaque phase, ce que fait chaque agent, chaque refus du harnais, puis le verdict de chaque test. Ce que vous tapez entre-temps leur est transmis, `/stop` les arrête, et `/help` liste le reste : [la commande](../../apps/cli/docs/oqas-command.md#the-conversation) dit tout, en anglais.
+`oqas` ouvre une conversation dans votre terminal : tapez ce qu'il faut tester — `search a customer and open their profile` — et appuyez sur Entrée. Les agents travaillent sous vos yeux : chaque phase, ce que fait chaque agent, chaque refus du harnais, puis le verdict de chaque test. Ce que vous tapez entre-temps leur est transmis, `/stop` les arrête, et `/help` liste le reste : [la commande](../en/use/command.md#the-conversation) dit tout, en anglais.
 
 Les tests sont écrits sur une nouvelle branche locale du dépôt de tests. Rien n'est poussé : vous lisez la branche, et vous la fusionnez ou non.
 
@@ -77,7 +77,7 @@ Ouvrez l'adresse affichée, `http://127.0.0.1:6727`, et écrivez ce qu'il faut t
 
 La demande est une session : la commande la mène dans votre dépôt de tests comme le fait `oqas --brief`, et son fil se remplit pendant que les agents travaillent — ce que chacun pense, fait et rend, et chaque refus du harnais. Un message écrit sous le fil parvient à l'agent au travail, et une session peut être arrêtée depuis sa barre. Les tests sont écrits sur une nouvelle branche locale, comme en ligne de commande, et rien n'est poussé. Ctrl-C arrête la console.
 
-La console mène une à une les sessions ouvertes par elle : la suivante attend son tour. Une session ouverte avec `oqas --brief` tourne dans son terminal ; n'en lancez qu'une à la fois par dépôt de tests. La console n'écoute que votre machine, et ne demande à personne qui il est : [la commande](../../apps/cli/docs/oqas-command.md#the-console) dit ce qu'elle sert, sur quel port, et comment elle s'arrête.
+La console mène une à une les sessions ouvertes par elle : la suivante attend son tour. Une session ouverte avec `oqas --brief` tourne dans son terminal ; n'en lancez qu'une à la fois par dépôt de tests. La console n'écoute que votre machine, et ne demande à personne qui il est : [la commande](../en/use/command.md#the-console) dit ce qu'elle sert, sur quel port, et comment elle s'arrête.
 
 ### Depuis une image de conteneur
 
@@ -90,7 +90,7 @@ docker run --rm -p 127.0.0.1:6727:6727 -v "$PWD:/repository" test-management
 
 La console est à `http://127.0.0.1:6727`. Dans le conteneur, elle écoute au-delà de la machine, pour que le port puisse être publié : publiez-le sur cette seule machine, comme ci-dessus, puisque la console ne demande à personne qui il est. L'état de l'instance reste dans `.oqas` du dossier monté ; les clés que vous saisissez y restent aussi, jamais dans l'image. L'image prend aussi les arguments d'`oqas` : `docker run --rm -it -v "$PWD:/repository" test-management --repository /repository` ouvre la conversation.
 
-Une instance que plusieurs personnes partagent est un serveur qui reste, [l'API](../../apps/api/docs/running.md), qui sert la même console et peut garder sa base sur un serveur PostgreSQL : [la base de données](../../packages/store/docs/database.md#one-schema-two-databases) dit comment.
+Une instance que plusieurs personnes partagent est un serveur qui reste, [l'API](../en/api/running.md), qui sert la même console et peut garder sa base sur un serveur PostgreSQL : [la base de données](../en/contributing/database.md#one-schema-two-databases) dit comment.
 
 ## Ce que contient ensuite le dépôt
 
@@ -118,8 +118,8 @@ Chaque test porte les étiquettes de ce qu'il est : son niveau dans la pyramide 
 
 La documentation de référence est en anglais.
 
-- [La commande](../../apps/cli/docs/oqas-command.md) : chaque commande et option, ce que fait chaque étape, la sortie JSON, les codes de sortie.
-- [La configuration](../../packages/domain/docs/configuration.md) : chaque clé de la configuration, telle que l'écrit `oqas.json` ; [son schéma](../../packages/domain/schema/oqas.schema.json) fait référence.
-- [La charte de test](../../packages/harness/docs/test-charter.md) : les règles auxquelles chaque test généré est tenu.
-- [La conception des tests](../../packages/agents/docs/designer.md) : les agents, ce que vérifie le harnais, ce qu'il refuse.
+- [La commande](../en/use/command.md) : chaque commande et option, ce que fait chaque étape, la sortie JSON, les codes de sortie.
+- [La configuration](../en/use/configuration.md) : chaque clé de la configuration, telle que l'écrit `oqas.json` ; [son schéma](../../packages/domain/schema/oqas.schema.json) fait référence.
+- [La charte de test](../en/use/test-charter.md) : les règles auxquelles chaque test généré est tenu.
+- [La conception des tests](../en/agents/designer.md) : les agents, ce que vérifie le harnais, ce qu'il refuse.
 - [Toute la documentation](../en/README.md), par ce que vous voulez faire.

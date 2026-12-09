@@ -324,7 +324,7 @@ describe("criterion 17 — the file name is defined once", () => {
 });
 
 describe("criterion 19 — the documentation examples are valid", () => {
-  const doc = readFileSync(new URL("../docs/configuration.md", import.meta.url), "utf8");
+  const doc = readFileSync(new URL("../../../docs/en/use/configuration.md", import.meta.url), "utf8");
   const blocks = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]!);
 
   it("has a complete file example that validates", () => {

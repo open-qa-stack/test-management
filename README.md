@@ -19,7 +19,7 @@
   <a href="docs/en/getting-started.md">Get started</a> ·
   <a href="docs/en/why-open-qa-stack.md">Why Open QA Stack</a> ·
   <a href="docs/en/README.md">Documentation</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="docs/en/contributing/README.md">Contributing</a>
 </p>
 
 ---
@@ -69,7 +69,7 @@ alias oqas="node $PWD/apps/cli/src/main.ts --repository <your test folder>"
 oqas                     # set up the project, then ask for tests, in your words
 ```
 
-[Get started](docs/en/getting-started.md) · [Documentation](docs/en/README.md) · [Contributing](CONTRIBUTING.md)
+[Get started](docs/en/getting-started.md) · [Documentation](docs/en/README.md) · [Contributing](docs/en/contributing/README.md)
 
 ## License
 

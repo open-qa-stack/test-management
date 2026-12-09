@@ -19,7 +19,7 @@
   <a href="getting-started.md">Démarrer</a> ·
   <a href="why-open-qa-stack.md">Pourquoi Open QA Stack</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="../../CONTRIBUTING.md">Contribuer</a>
+  <a href="../en/contributing/README.md">Contribuer</a>
 </p>
 
 ---
@@ -69,7 +69,7 @@ alias oqas="node $PWD/apps/cli/src/main.ts --repository <votre dossier de tests>
 oqas                     # configurer le projet, puis demander des tests, avec vos mots
 ```
 
-[Démarrer](getting-started.md) · [Contribuer](../../CONTRIBUTING.md)
+[Démarrer](getting-started.md) · [Contribuer](../en/contributing/README.md)
 
 ## Documentation
 

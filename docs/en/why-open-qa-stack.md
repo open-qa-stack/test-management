@@ -60,7 +60,7 @@ A QA engineer writes Playwright tests. They are reviewable, deterministic, and y
   | `PROPOSE-EARLY` | A failure blamed on the test before it was repaired and failed three runs. |
   | `TEST-SECRET` | A test that holds a key or a connection string. |
 
-  The full list is in [how the tests are designed](../../packages/agents/docs/designer.md#refusals) and [the test charter](../../packages/harness/docs/test-charter.md).
+  The full list is in [how the tests are designed](agents/designer.md#refusals) and [the test charter](use/test-charter.md).
 - **Every test is run before it is kept**, until it gets a verdict: passed, or failing because of the application — a defect, with the evidence — or because of the test.
 - **Data is accounted for.** A test that writes cleans up after itself, even when it fails; a ledger tracks every record a run created or changed, and warns an agent before it touches data another test relies on.
 - **People decide.** Each test waits in a review: validate it, set it aside, or ask for a correction the writer makes. A correction can become an instruction every agent reads before its next task. Nothing is pushed: every run is a branch.
