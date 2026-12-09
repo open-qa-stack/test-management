@@ -12,6 +12,7 @@ import { MemoryDocumentStore } from "./memory-document-store.ts";
 import { MemoryExecutionStore } from "./memory-execution-store.ts";
 import { MemorySessionStore } from "./memory-session-store.ts";
 import { RecordingLogger } from "./recording-logger.ts";
+import { MemoryDataRecordStore } from "./memory-data-record-store.ts";
 import { MemoryLessonStore } from "./memory-lesson-store.ts";
 
 /** The environment of the runs of the tests: the one variable the configuration of the test repository names. */
@@ -76,6 +77,8 @@ export class Hosted {
   /** The memories of the agents of the sessions. */
   readonly memory = new KeptMemories();
   readonly lessons = new MemoryLessonStore();
+  /** The records the agents of the sessions called an API on. */
+  readonly dataRecords = new MemoryDataRecordStore();
   /** What a person set of the domains of the knowledge. */
   readonly domainSettings = new MemoryDomainSettingStore();
   /** The store of the executions of tests the sessions ran. */
@@ -106,6 +109,7 @@ export class Hosted {
       documents: this.documents,
       memory: this.memory,
       lessons: this.lessons,
+      dataRecords: this.dataRecords,
       domainSettings: this.domainSettings,
       executions: this.executions,
       repository: this.root,

@@ -261,6 +261,16 @@ A scenario is refused with `PLAN-RUN-DATA` when it names such a record: an addre
 
 A `PATCH` or a `DELETE` of such a record is left to `API-DATA`, which refuses it already. The register knows the calls of the agents alone: a record a test created while it ran is not in it.
 
+### The ledger of the records
+
+The `ledger` option keeps, from a run to the next, the records of the applications the agents called an API on: where each stands, the call that last changed it, and the tests that rely on it. The engine reads it from the store of the instance as the design starts, and keeps what the run saw once the design is over.
+
+- A record a successful call names in its path, and the ledger does not know, was there before: it is `native`. A record is named by a part of the path that holds a digit after a part that holds none, such as `customers/c1` in `/customers/c1/policies`; one named by letters alone is not told apart from a part of a path, and a placeholder such as `{{3.id}}` names the record of another call.
+- A record a successful `POST` created, as the register of the run noted it, is `created`. A successful `PUT` or `PATCH` makes the record its path ends on `changed`, unless an agent created it, and a `DELETE` makes it `removed`.
+- Each scenario of a plan accepted relies on the records the addresses and the paths of its actions name, apart from those an agent created; planned again, it relies on those of its last plan alone.
+
+An agent whose call changes or removes a record tests rely on, or adds one under it, is told so in the `warning` of the answer, naming the tests: `PATCH /customers/c1 changes customers/c1, which the test "Read a customer" relies on: it may fail at the next run. Put the record back as it was before your session ends, or work on a record you create.` A call to a record no test relies on answers as before.
+
 ## Writing each test
 
 The scenarios are opened one at a time, in the order of the plan; the agent never names one, nor a file. The test of a scenario goes to `<appsDir>/<application>/tests/<domain>/<feature>/<id>.spec.ts`, or `<id>-2.spec.ts`, `<id>-3.spec.ts`… when a file of the repository already has that path. A scenario of the level `cross-application` or `end-to-end` on screens is a journey across applications: its test goes to `<journeysDir>/<application>/<domain>/<feature>/<id>.spec.ts`, under the application it starts in, which the Playwright project `<application>-journeys` runs with the address of that application; where the Playwright configuration is one a team wrote without such a project, it goes with the tests of its application. A journey of APIs goes with the tests of the API it starts in, whose project calls it with its headers. A test reuses the blocks the repository has, and may create those it lacks (see [The blocks](#the-blocks)).

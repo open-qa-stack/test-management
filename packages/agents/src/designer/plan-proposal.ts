@@ -806,6 +806,15 @@ export class PlanProposal {
       checked.scenarios.filter((scenario) => kept.has(scenario.id)),
       (number) => this.rules.screens.action(number)?.call,
     );
+    // The tests of the plan rely on the records their actions name: an agent that changes one later is warned.
+    for (const scenario of checked.scenarios.filter((candidate) => kept.has(candidate.id)))
+      this.rules.screens.ledger.use({
+        id: scenario.id,
+        title: scenario.title,
+        cited: scenario.steps
+          .flatMap((step) => this.cited(scenario, step.actions))
+          .flatMap((done) => [done.opened, done.answer?.path].flatMap((path) => (path === undefined ? [] : [{ application: done.application, path }]))),
+      });
     for (const note of [...echoes, ...notes]) this.journal.record("info", this.masked(note));
     // What the brief asks and the plan leaves out is said where a person reads it, not left in an answer of the agent.
     for (const { asked, reason } of plan.uncovered ?? [])

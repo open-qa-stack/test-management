@@ -88,6 +88,7 @@ The migrations so far:
 | `0033_session_pauses` | When a person held the agents of a session, which its host reads at each beat. |
 | `0034_session_browsers` | The browser of the instance a session was asked from, which its agents read again: the sessions kept before were asked from none. |
 | `0036_session_skips` | The steps a person skipped in a session that goes on, which its host reads at each beat. |
+| `0037_data_records` | The records of the applications the agents called an API on: where each stands, the call that last changed it, and the tests that rely on it, kept from a run to the next. |
 
 ## The database of an instance, assembled
 
@@ -255,6 +256,18 @@ The executions kept before `0026_execution_steps` have no step, and those kept b
 | Column of `block_titles` | Type | Why |
 |---|---|---|
 | `block_id`, `title` | `text`, `text`, primary key | The identifier of a block, the tag `@oqas-id <uuid>` of its documentation comment, and a title it was read with. |
+
+### The records the agents called
+
+`data_records` holds the records of the applications the agents called an API on, from a run to the next: `DataRecordStore` gives them all to a run as its design starts, and keeps, once it is over, those the run saw, each in place of the row of the same application, collection and identifier.
+
+| Column of `data_records` | Type | Why |
+|---|---|---|
+| `application`, `collection`, `identifier` | `text`, `text`, `text`, primary key | The application whose API holds the record, what holds it, such as `customers`, and its identifier, as a path names it. |
+| `state` | `text` | `native`, `created`, `changed` or `removed`: where the record stands, as the harness last saw it. |
+| `changed_by` | `text`, or nothing | The call that last created, changed or removed it, such as `PATCH /customers/c1`; nothing for a record only read. |
+| `users` | `json` | The tests whose scenario relies on it, each by the identifier and the title of its scenario. |
+| `seen_at` | `timestamptz(3)` | When the harness last saw it. |
 
 ### The catalogue of the tests
 

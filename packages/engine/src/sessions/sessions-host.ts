@@ -2,8 +2,9 @@ import type {
   BlockCatalogStorePort,
   BrowserContext,
   CommandRunner,
-  DocumentStorePort,
+  DataRecordStorePort,
   DesignatedNode,
+  DocumentStorePort,
   DomainSettingStorePort,
   ExecutionStorePort,
   LessonStorePort,
@@ -36,6 +37,8 @@ export interface SessionsHost {
   readonly memory: MemoryStorePort;
   /** The store of the lessons the people of the project gave the agents, which each run reads as it starts. */
   readonly lessons: Pick<LessonStorePort, "list">;
+  /** The store of the records the agents call an API on, which each run reads as it designs and keeps; none for a host that keeps none. */
+  readonly dataRecords?: DataRecordStorePort;
   /** The store of the executions of tests, which keeps the execution of the tests each session ran. */
   readonly executions: ExecutionStorePort;
   /** The store of the catalogue of the blocks, read again each time an execution is kept; none for a host that keeps none. */

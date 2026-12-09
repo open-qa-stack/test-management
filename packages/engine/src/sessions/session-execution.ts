@@ -103,6 +103,7 @@ export class SessionExecution {
         documents: this.#host.documents,
         memory: this.#host.memory,
         lessons: await this.#host.lessons.list(),
+        ...(this.#host.dataRecords === undefined ? {} : { dataRecords: this.#host.dataRecords }),
         domainSettings: await this.#host.domainSettings.list(),
         ...(brief === undefined ? {} : { brief }),
         ...(branch === undefined ? {} : { branch }),

@@ -1,19 +1,20 @@
 import type {
   Block,
   BlockAnomaly,
-  Journey,
-  RecordedStep,
-  DesignedProposal,
-  QaView,
-  RepositoryTest,
-  RepositoryTestAnomaly,
   CampaignStatus,
+  DataRecordUser,
+  DesignedProposal,
   ExecutionOrigin,
-  ScheduleDay,
   ExecutionVerdict,
+  Journey,
   MemoryKind,
   OqasConfig,
+  QaView,
+  RecordedStep,
+  RepositoryTest,
+  RepositoryTestAnomaly,
   RevisionOrigin,
+  ScheduleDay,
   SkippableStep,
 } from "@open-qa-stack/domain";
 import type { AgentRole, Application, SessionEvent, SessionResult, SessionScope, SessionState } from "@open-qa-stack/domain/sessions";
@@ -210,6 +211,17 @@ export interface ExecutionViewsTable {
 }
 
 /** The catalogue of the blocks of the test repository as it was last read from its files, in its one row, `1`. */
+/** A record of an application the agents called its API on. */
+export interface DataRecordsTable {
+  application: string;
+  collection: string;
+  identifier: string;
+  state: string;
+  changed_by: string | null;
+  users: StoredJson<readonly DataRecordUser[]>;
+  seen_at: StoredInstant;
+}
+
 export interface BlockCatalogTable {
   id: number;
   items: StoredJson<readonly Block[]>;
@@ -396,6 +408,7 @@ export interface StoreSchema {
   execution_results: ExecutionResultsTable;
   execution_steps: ExecutionStepsTable;
   block_catalog: BlockCatalogTable;
+  data_records: DataRecordsTable;
   block_titles: BlockTitlesTable;
   recordings: RecordingsTable;
   execution_views: ExecutionViewsTable;

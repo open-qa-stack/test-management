@@ -22,6 +22,7 @@ import {
   validateConfig,
   type ConfigurationRevision,
   type CommandRunner,
+  type DataRecordStorePort,
   type DocumentStorePort,
   type ExitCodeValue,
   type Lesson,
@@ -45,6 +46,7 @@ import {
   KnownRoutes,
   MadeRecords,
   Receptionist,
+  RecordLedger,
   setAsideTests,
   type DesignerOptions,
   type DesignOutcome,
@@ -118,6 +120,11 @@ export interface RunOptions {
   readonly sharedBrowser?: SharedBrowserReader;
   /** The lessons the people of the project gave the agents, which each is given for its work; none by default. */
   readonly lessons?: readonly Lesson[];
+  /**
+   * Where the records the agents call an API on are kept from a run to the next, with the tests that rely on them;
+   * each run knows those it saw alone when left out.
+   */
+  readonly dataRecords?: DataRecordStorePort;
   /** What a person set of the domains of the knowledge, which the design follows; nothing by default. */
   readonly domainSettings?: readonly DomainSetting[];
   /** The environment of the process: the secrets and the accounts the configuration names. */
@@ -416,6 +423,7 @@ export class Run {
         // The levels asked are designed one after the other, each building on those below, unless the configuration asks for one plan.
         told("design", "designer");
         told("design", "reviewer");
+        const ledger = new RecordLedger(await (this.options.dataRecords?.records() ?? Promise.resolve([])), now);
         const designing = {
           config: roleConfig(config, "designer"),
           repositoryRoot: this.options.repositoryRoot,
@@ -436,6 +444,8 @@ export class Run {
           routes: new KnownRoutes(),
           // What the agents create while they explore is known to every later session: no test relies on it.
           made: new MadeRecords(),
+          // What the agents read, create, change or remove is known from a run to the next, with the tests that rely on it.
+          ledger,
           withoutFreeQuery,
           ...(this.options.scope?.domains === undefined ? {} : { domains: this.options.scope.domains }),
           ...(this.options.domainSettings === undefined ? {} : { domainSettings: this.options.domainSettings }),
@@ -457,6 +467,7 @@ export class Run {
           (round) => new DesignPasses(round, config.design.passes, false, design, config.design.apiTests, barren).run(),
           config.design.visualTests ? (visual) => design({ ...visual, levels: ["functional"] }) : undefined,
         ).run();
+        await this.options.dataRecords?.keep(ledger.changes());
         this.relay(journal, "design", outcome.journal);
         return { value: outcome, ok: outcome.ok };
       });

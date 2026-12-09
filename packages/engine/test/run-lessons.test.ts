@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { lessonsRule, type Lesson } from "@open-qa-stack/domain";
+import { lessonsRule, type DataRecord, type Lesson } from "@open-qa-stack/domain";
 import type { ScriptedServer } from "@open-qa-stack/testing";
 import { chain, ran } from "./run-support.ts";
 
@@ -46,5 +46,34 @@ describe("a run given the lessons of the people of the project", () => {
     const run = await ran(chain(), { environment: "local" });
     assert.equal(run.code, 0, run.err);
     assert.ok(instructionsOf(run.server).every((text) => !text.includes("The people of the project gave these instructions")));
+  });
+});
+
+describe("a run given where the records the agents call are kept", () => {
+  it("reads the records the runs before kept as its design starts, and keeps those it saw once it is over", async () => {
+    const kept: DataRecord = {
+      application: "shop",
+      collection: "orders",
+      identifier: "o1",
+      state: "native",
+      users: [{ scenario: "read-order", title: "Read an order" }],
+      seenAt: "2026-12-01T10:00:00.000Z",
+    };
+    const calls: string[] = [];
+    const run = await ran(chain(), {
+      environment: "local",
+      dataRecords: {
+        records: async () => {
+          calls.push("records");
+          return [kept];
+        },
+        keep: async (records) => {
+          calls.push(`keep ${records.length}`);
+        },
+      },
+    });
+    assert.equal(run.code, 0, run.err);
+    // The agents of this run called no API: they saw no record.
+    assert.deepEqual(calls, ["records", "keep 0"]);
   });
 });

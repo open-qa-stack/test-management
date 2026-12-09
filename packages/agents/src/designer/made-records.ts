@@ -87,6 +87,17 @@ export class MadeRecords {
   }
 
   /**
+   * The records a call of a session created.
+   *
+   * @param session - The session.
+   * @param action - The number of the call among its actions.
+   * @returns The records, in the order of the answer.
+   */
+  public createdBy(session: object, action: number): MadeRecord[] {
+    return this.#records.filter((record) => record.session === session && record.action === action);
+  }
+
+  /**
    * What the gate refuses in a scenario: a record of the run it names without creating it.
    *
    * @remarks

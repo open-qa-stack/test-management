@@ -2,6 +2,7 @@ import { Logger, Module } from "@nestjs/common";
 import { Configuration, Secrets, Sessions, SharedBrowsers } from "@open-qa-stack/engine";
 import {
   BlockCatalogStore,
+  DataRecordStore,
   DocumentStore,
   DomainSettingStore,
   ExecutionStore,
@@ -50,6 +51,7 @@ import { StreamPace } from "./stream-pace.ts";
         DocumentStore,
         MemoryStore,
         LessonStore,
+        DataRecordStore,
         DomainSettingStore,
         ExecutionStore,
         BlockCatalogStore,
@@ -68,6 +70,7 @@ import { StreamPace } from "./stream-pace.ts";
         documents: DocumentStore,
         memory: MemoryStore,
         lessons: LessonStore,
+        dataRecords: DataRecordStore,
         domainSettings: DomainSettingStore,
         executions: ExecutionStore,
         blockCatalog: BlockCatalogStore,
@@ -90,6 +93,7 @@ import { StreamPace } from "./stream-pace.ts";
           documents,
           memory,
           lessons,
+          dataRecords,
           domainSettings,
           executions,
           blockCatalog,

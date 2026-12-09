@@ -3,6 +3,7 @@ import { declaredValues, readsImages, type Application, type ReachableKnowledge,
 import { apiTools, browserTools, knowledgeTools, scopedToolName, type BrowserAccess } from "@open-qa-stack/tools";
 import { configSecrets } from "../common/config-secrets.ts";
 import type { MadeRecords } from "./made-records.ts";
+import type { RecordLedger } from "./record-ledger.ts";
 import { ScreenWatch } from "./screen-watch.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -30,6 +31,8 @@ export interface SessionScope {
   readonly api?: boolean;
   /** The records the sessions of the run created so far, which this one adds to; those of this session alone when `undefined`. */
   readonly made?: MadeRecords;
+  /** The records the agents called an API on, which the sessions of the run share; those of this session alone when `undefined`. */
+  readonly ledger?: RecordLedger;
 }
 
 /** The tools of one session of a design, watched, and how to release the browser behind them. */
@@ -84,6 +87,7 @@ export function sessionTools(scope: SessionScope): SessionTools {
     scope.api === true ? calls : [...browser.tools, ...calls],
     (application, targets) => browser.matches(application, targets),
     scope.made,
+    scope.ledger,
   );
   watching.screens = screens;
   // A source attached only to applications the session does not test warns of it with each answer.

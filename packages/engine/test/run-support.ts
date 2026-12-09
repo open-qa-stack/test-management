@@ -1,6 +1,6 @@
 import type { ReceptionCatalog } from "@open-qa-stack/agents";
 import { scriptedServer, type ScriptedServer, KeptMemories } from "@open-qa-stack/testing";
-import type { LastVerdict, Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
+import type { DataRecordStorePort, LastVerdict, Lesson, SharedBrowserReader, RunEntry, RunState, TraceLine } from "@open-qa-stack/domain";
 import { Configuration, liveRuntime, Run, type RunOptions } from "../src/index.ts";
 import { MemoryJournal } from "./memory-journal.ts";
 import { MemoryRunStore } from "./memory-run-store.ts";
@@ -83,6 +83,7 @@ export async function ran(
     brief?: string;
     follow?: (line: TraceLine) => void;
     lessons?: readonly Lesson[];
+    dataRecords?: DataRecordStorePort;
     questionWaitMs?: number;
     sharedBrowser?: SharedBrowserReader;
     reception?: ReceptionCatalog;
@@ -108,6 +109,7 @@ export async function ran(
       ...(setup.environment === undefined ? {} : { environment: setup.environment }),
       ...(setup.brief === undefined ? {} : { brief: setup.brief }),
       ...(setup.lessons === undefined ? {} : { lessons: setup.lessons }),
+      ...(setup.dataRecords === undefined ? {} : { dataRecords: setup.dataRecords }),
       ...(setup.questionWaitMs === undefined ? {} : { questionWaitMs: setup.questionWaitMs }),
       ...(setup.sharedBrowser === undefined ? {} : { sharedBrowser: setup.sharedBrowser }),
       ...(setup.reception === undefined ? {} : { reception: setup.reception }),

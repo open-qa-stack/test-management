@@ -142,6 +142,7 @@ export async function openOperations(
     documents: instance.documents,
     memory: instance.memory,
     lessons: instance.lessons,
+    dataRecords: instance.dataRecords,
     domainSettings: instance.domainSettings,
     executions: instance.executions,
     blockCatalog: instance.blockCatalog,
