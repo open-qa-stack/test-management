@@ -89,7 +89,7 @@ import {
   type ExistingTest,
 } from "./existing-tests.ts";
 import { ensureFixtures } from "./test-fixtures.ts";
-import { uncomparedScreens, withComparisons } from "./visual-scenarios.ts";
+import { uncomparedScreens, withComparisons, writtenValues } from "./visual-scenarios.ts";
 import { WrittenFiles } from "./written-files.ts";
 import { SESSION_END, TestProposals, type AcceptedTest } from "./test-proposals.ts";
 import { TestRepairs, type TestRepair } from "./test-repairs.ts";
@@ -556,6 +556,7 @@ export class Designer {
                 citedEarlier: this.options.planned.flatMap((scenario) =>
                   scenario.sources.filter(({ item }) => item !== undefined).map(({ source, item }) => `${source} ${item}`),
                 ),
+                writtenEarlier: writtenValues(this.options.planned),
               }),
           ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
           ...(this.options.maxScenarios === undefined ? {} : { maxScenarios: this.options.maxScenarios }),

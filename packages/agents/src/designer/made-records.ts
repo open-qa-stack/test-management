@@ -86,6 +86,11 @@ export class MadeRecords {
     }
   }
 
+  /** @returns The identifier of each record the calls of the run created, in the order they were noted. */
+  public identifiers(): string[] {
+    return this.#records.map((record) => record.identifier);
+  }
+
   /**
    * The records a call of a session created.
    *
