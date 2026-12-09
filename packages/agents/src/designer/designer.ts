@@ -554,7 +554,7 @@ export class Designer {
             : {
                 earlier: earlierScenarios(this.options.planned),
                 citedEarlier: this.options.planned.flatMap((scenario) =>
-                  scenario.sources.flatMap(({ source, item }) => (item === undefined ? [] : [`${source} ${item}`])),
+                  scenario.sources.filter(({ item }) => item !== undefined).map(({ source, item }) => `${source} ${item}`),
                 ),
               }),
           ...(this.options.routes === undefined ? {} : { routes: this.options.routes }),
