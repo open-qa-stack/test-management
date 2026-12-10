@@ -17,7 +17,7 @@ import {
 } from "@open-qa-stack/domain";
 import { configText } from "@open-qa-stack/testing/test-repository";
 import { MAX_FOUND_TESTS, MAX_READ_TEXT, Receptionist, type ReceptionCatalog } from "../src/receptionist/receptionist.ts";
-import { receptionRequest } from "../src/receptionist/receptionist-prompt.ts";
+import { RECEPTIONIST_INSTRUCTIONS, receptionRequest } from "../src/receptionist/receptionist-prompt.ts";
 import { say, SpokenInbox } from "./spoken-inbox.ts";
 
 const COUNTERS = { iterations: 1, actions: 1, elapsedMs: 1 };
@@ -227,6 +227,13 @@ describe("the receptionist", () => {
       /No session\./,
     );
     assert.deepEqual(traces.at(-1)?.event, { type: "finished", outcome: "failed" });
+  });
+
+  it("knows the agents read the request whole, so that it never tells the person a part of it is lost", () => {
+    assert.match(
+      RECEPTIONIST_INSTRUCTIONS,
+      /The agents read the request of the person in their own words, whole: what it says beyond the levels .* reaches them too\./,
+    );
   });
 
   it("is told what was asked, each level it may have designed with what it covers, and how many tests there are", () => {
