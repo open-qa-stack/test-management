@@ -20,7 +20,7 @@ export const HOME = `
 <input id="pw" type="password" aria-label="Password">
 <button onclick="out.textContent = 'Hello ' + email.value + ' ' + pw.value; console.log('signed in'); fetch('/api/ping')">Sign in</button>
 <p id="out"></p>
-<label for="promo">Promo</label><label for="promo">Code</label><input id="promo" data-testid="promo-field"><input aria-label="Promo Code">
+<label for="promo">Promo</label><label for="promo">Code</label><input id="promo" data-testid="promo-field"><input aria-label="Promo Code"><input type="date" placeholder="Date of Birth">
 <button aria-label="Save" data-testid="save-draft">Draft</button><button aria-label="Save" data-testid="save-final">Final</button>
 <button data-testid="delete-1">✕</button><button data-testid="delete-2">✕</button>
 <div style="cursor: pointer" onclick="this.textContent = 'Card opened'">Card</div>

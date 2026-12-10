@@ -33,10 +33,12 @@ export interface ForbiddenPanelProps {
   readonly controls?: ForbiddenControls;
 }
 
-/** What a person reads of an element designated: its name, its label, its text, else its test id or its role. */
+/** What a person reads of an element designated: its name, its label, its placeholder, its text, else its test id or its role. */
 function elementName(element: DesignatedElement): string {
   if ("role" in element) return element.name ?? element.role;
-  return "label" in element ? element.label : "text" in element ? element.text : element.testId;
+  if ("label" in element) return element.label;
+  if ("placeholder" in element) return element.placeholder;
+  return "text" in element ? element.text : element.testId;
 }
 
 /** Where an area holds, as the list says it: its pages, and its environment when it is kept to one. */

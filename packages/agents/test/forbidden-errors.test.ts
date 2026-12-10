@@ -40,11 +40,12 @@ describe("the gate of what the people of the project forbid the agents", () => {
     assert.deepEqual(await refusals(test(`await page.goto("/orders");`), [admin]), []);
   });
 
-  it("refuses the locator of an element forbidden by role, label, test id or text, on the pages the area covers the test opens", async () => {
+  it("refuses the locator of an element forbidden by role, label, placeholder, test id or text, on the pages the area covers the test opens", async () => {
     const areas: ForbiddenArea[] = [
       { name: "Any delete button", element: { role: "button" }, page: "/danger" },
       { name: "The email", element: { label: "Email" } },
       { name: "The payment", element: { testId: "pay" } },
+      { name: "The birth date", element: { placeholder: "Date of Birth" } },
       { name: "The terms", element: { text: "I accept", within: { role: "dialog" } } },
       { name: "The submit of the form", page: "/form", element: { role: "button", name: "Submit" } },
     ];
@@ -53,6 +54,7 @@ describe("the gate of what the people of the project forbid the agents", () => {
         `await page.goto("/orders");`,
         `await page.getByLabel("Email").fill("x");`,
         `await page.getByTestId("pay").click();`,
+        `await page.getByPlaceholder("Date of Birth").fill("1990-05-17");`,
         `await page.getByRole("dialog").getByText("I accept").click();`,
         `await page.getByRole("button", { name: "Submit" }).click();`,
         `await page.getByPlaceholder("Email").fill("y");`,
@@ -61,6 +63,7 @@ describe("the gate of what the people of the project forbid the agents", () => {
     assert.deepEqual(await refusals(used, areas), [
       'The test uses getByLabel("Email"), which the people of the project forbid the agents as "The email": write the scenario without it.',
       'The test uses getByTestId("pay"), which the people of the project forbid the agents as "The payment": write the scenario without it.',
+      'The test uses getByPlaceholder("Date of Birth"), which the people of the project forbid the agents as "The birth date": write the scenario without it.',
       'The test uses getByText("I accept"), which the people of the project forbid the agents as "The terms": write the scenario without it.',
     ]);
     assert.deepEqual(await refusals(test(`await page.goto("/form");\nawait page.getByRole("button", { name: "Submit" }).click();`), areas), [

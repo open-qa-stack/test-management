@@ -181,14 +181,14 @@ Ce que les personnes du projet interdisent aux agents dans une application :
 |---|---|---|---|
 | `name` | chaîne non vide | oui | `"The deletion of an account"` |
 | `page` | chemin depuis la racine de l'interface, `*` pour n'importe quels caractères | `page` ou `element` | `"/admin/*"` |
-| `element` | l'un de `role` (avec `name`), `label`, `testId` ou `text`, et `within` | `page` ou `element` | `{ "role": "button", "name": "Delete the account" }` |
+| `element` | l'un de `role` (avec `name`), `label`, `placeholder`, `testId` ou `text`, et `within` | `page` ou `element` | `{ "role": "button", "name": "Delete the account" }` |
 | `environment` | nom d'un environnement de l'application | non, tous les environnements par défaut | `"staging"` |
 
 Comment elles se combinent :
 
 - `page` couvre les chemins que son motif prend en entier, sans la requête : `/admin/*` couvre `/admin/users`, pas `/admin`.
 - Sans `element`, les pages couvertes sont interdites en entier. Sans `page`, l'élément est interdit sur toutes les pages.
-- `element` désigne l'élément comme un test le trouve, avec les localisateurs que recommande la charte de tests : par rôle et nom accessible, par libellé, par test id ou par texte. Quand il se répète, `within` nomme la partie de la page où il se trouve (un rôle, et une partie de son nom).
+- `element` désigne l'élément comme un test le trouve, avec les localisateurs que recommande la charte de tests : par rôle et nom accessible, par libellé, par placeholder, par test id ou par texte. Quand il se répète, `within` nomme la partie de la page où il se trouve (un rôle, et une partie de son nom).
 
 Le harnais y tient les agents :
 

@@ -62,6 +62,7 @@ Tools designate an element the way a test should:
 
 - by role and accessible name,
 - by label,
+- by placeholder, for a field the page gives neither a name nor a label,
 - by test id (`data-testid`),
 - or by text.
 
@@ -71,7 +72,7 @@ Matching is always exact. CSS and XPath selectors are not accepted. `within` loo
 
 In a snapshot, each element you can act on — a control, or any element the page shows as clickable — ends with `→` and the Playwright locator to use for it.
 
-1. The candidates follow the order the Playwright documentation recommends: role and name, then label, then test id, then text. The first one that finds this very element, and no other, is given.
+1. The candidates follow the order the Playwright documentation recommends: role and name, then label, then placeholder, then test id, then text. The first one that finds this very element, and no other, is given.
 2. When none does, they are tried again inside the closest row or dialog that holds the element. A row is named by the text of its first child that has one, such as its first cell. So a button repeated on each row gets `page.getByRole("row", { name: "Lena Veldane" }).getByRole("button", { name: "Edit", exact: true })`.
 3. When none does there either, the snapshot says how many elements the first candidate matches, or that no candidate applies: the page lacks a robust locator for that element.
 
@@ -94,7 +95,7 @@ An icon font draws its icons with characters from the private-use areas of Unico
 In a snapshot, an element whose name holds one is given:
 
 1. by its role and the text a person reads in it, `page.getByRole("link").filter({ hasText: "Customers" })` — the target `{ "role": "link", "hasText": "Customers" }` — when that finds it alone;
-2. else by another of its facts: its label, its test id, its exact text, or its row;
+2. else by another of its facts: its label, its placeholder, its test id, its exact text, or its row;
 3. else its line says `no unique locator without its icon: 4 elements match page.getByRole("button")`, as for buttons named by icons alone.
 
 A target is rewritten the same way before a tool looks for its element, so the `code` returned holds no such character either: a name gives way to the text it holds, and the name of the part of the page, a label and a text keep the part a person reads.

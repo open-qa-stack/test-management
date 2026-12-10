@@ -142,7 +142,7 @@ The list below is generated from the charter by `pnpm charter:doc`.
 
 ### PW-LOC-01
 
-Locate elements by role, label, text or test id: getByRole first, then getByLabel, getByText or getByTestId.
+Locate elements by role, label, placeholder, text or test id: getByRole first, then getByLabel, getByPlaceholder for a field with neither a name nor a label, getByText or getByTestId.
 
 Why: These locators follow what the user perceives and survive changes to markup and styling. See the [Playwright documentation](https://playwright.dev/docs/locators).
 

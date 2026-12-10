@@ -31,6 +31,7 @@ describe("the locator of a recording a traced one makes", () => {
     assert.equal(tracedLocatorCode(role("link")), 'page.getByRole("link")');
     assert.equal(tracedLocatorCode({ kind: "label", body: "City", options: { exact: false } }), 'page.getByLabel("City", { exact: true })');
     assert.equal(tracedLocatorCode({ kind: "test-id", body: "pay", options: {} }), 'page.getByTestId("pay")');
+    assert.equal(tracedLocatorCode({ kind: "placeholder", body: "Date of Birth", options: {} }), 'page.getByPlaceholder("Date of Birth", { exact: true })');
     assert.equal(tracedLocatorCode({ kind: "text", body: 'Say "hi"', options: {} }), 'page.getByText("Say \\"hi\\"", { exact: true })');
   });
 
