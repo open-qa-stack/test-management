@@ -206,6 +206,12 @@ describe("the request of the session that plans", () => {
     assert.match(api, /values that start with Oqas, and ends on the call that removes it/);
     // A record another application alone creates is the matter of a journey, never of a scenario of this API.
     assert.match(api, /created only through the API of another application, say the operation in uncovered, the journeys verify it/);
+    // The rules of the gates of the APIs are told before the plan, not learnt from refusals.
+    assert.match(api, /each step expects the status its last call answered and values its body held, never more/);
+    assert.match(api, /a negative scenario ends on a call that answered an error/);
+    assert.match(api, /changes or removes only a record it created, named by a value of the answer that created it, such as \/customers\/\{\{2\.id\}\}/);
+    assert.match(api, /never expects a value that changes from a call to the next, a date, a time or a generated identifier/);
+    assert.match(api, /expected only when the rule is about that state/);
     assert.ok(api.endsWith("read what it needs, call each operation the brief is about, then call propose_plan."), api);
     assert.ok(
       planRequest(undefined, "local", DOMAINS, [SHOP], ["functional"], false, { api: true }).endsWith(
