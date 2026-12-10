@@ -1,4 +1,5 @@
 import {
+  FinalToolResult,
   SLUG_PATTERN,
   validatePlacementSubmission,
   type ManifestDomain,
@@ -149,7 +150,7 @@ export class BatchPlacement {
     return batch.map((element) => element.name).filter((name) => grouping.state(name) === undefined);
   }
 
-  private submit(args: unknown): string | { error: string } {
+  private submit(args: unknown): string | FinalToolResult | { error: string } {
     if (this.closed) return "This batch is over. Call no more tools.";
     this.calls++;
     const validation = validatePlacementSubmission(args);
@@ -157,7 +158,7 @@ export class BatchPlacement {
     const remaining = this.remaining();
     if (remaining.length === 0) {
       this.record("info", `Every element of ${this.options.label} is placed.`);
-      return `The ${this.options.batch.length} elements of this batch are settled. Answer with one word; call no more tools.`;
+      return new FinalToolResult(`The ${this.options.batch.length} elements of this batch are settled.`);
     }
     const told = problems.map((problem) => redactText(problem, this.forms));
     for (const problem of told) this.record("error", `The placement of ${this.options.label} was not kept as it is: ${problem}`);

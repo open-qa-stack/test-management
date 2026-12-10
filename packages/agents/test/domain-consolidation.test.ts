@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { SourceCard } from "@open-qa-stack/domain";
+import { FinalToolResult, type SourceCard } from "@open-qa-stack/domain";
 import { cartographyRequest, CARTOGRAPHER_INSTRUCTIONS } from "../src/cartographer/cartographer-prompt.ts";
 import { DomainConsolidation } from "../src/cartographer/domain-consolidation.ts";
 import { sourceDomainTool } from "../src/cartographer/source-domain-tool.ts";
@@ -35,14 +35,15 @@ const ORDERS = { id: "orders", label: "Orders", description: "Placing and follow
 const CUSTOMERS = { id: "customers", label: "Customers", description: "The customers of the shop." };
 const from = (source: string, domain: string, items?: readonly string[]) => ({ source, domain, ...(items === undefined ? {} : { items }) });
 
-type Told = string | { error: string };
+type Told = string | FinalToolResult | { error: string };
 function consolidation(secrets: readonly string[] = []) {
   const journal = new Journal();
   const made = new DomainConsolidation(CARDS, secrets, journal);
   const submit = (args: unknown) => made.tool().execute(args) as Promise<Told>;
   return { made, journal, submit };
 }
-const ACCEPTED = "The knowledge base was accepted. Answer with one sentence that sums it up; call no more tools.";
+/** The knowledge base accepted: the call ends the turn, and the model is not called again. */
+const ACCEPTED = new FinalToolResult("The knowledge base was accepted.");
 const refusal = (...lines: string[]) => ({ error: ["The knowledge base was refused. Fix it and submit it again.", ...lines].join("\n") });
 const STILL = "Still in no domain of the application; give each in from, to the domain it belongs to or to one of its own:";
 
@@ -54,7 +55,7 @@ describe("the domains of an application, consolidated from those of its sources"
       { ...ORDERS, from: [from("shop-api", "orders"), from("shop-db", "sales"), from("shop", "orders")] },
       { ...CUSTOMERS, from: [from("shop-api", "customers"), from("shop-db", "sales", ["public.customers"])] },
     ];
-    assert.equal(await submit({ domains }), ACCEPTED);
+    assert.deepEqual(await submit({ domains }), ACCEPTED);
     assert.deepEqual(made.accepted, {
       domains: [
         {
@@ -94,11 +95,11 @@ describe("the domains of an application, consolidated from those of its sources"
       { ...ORDERS, from: [from("shop-api", "orders"), from("shop", "orders"), from("shop-db", "sales", ["public.orders"])] },
       { ...CUSTOMERS, from: [from("shop-api", "customers"), from("shop-db", "sales", ["public.customers"])] },
     ];
-    assert.equal(await cut.submit({ domains: whole }), ACCEPTED);
+    assert.deepEqual(await cut.submit({ domains: whole }), ACCEPTED);
     // A domain taken whole once every element of it was named elsewhere brings nothing: it adds no reference, and a domain left with none is not written.
     const emptied = consolidation();
     const rest = { id: "sales", label: "Sales", description: "What is left of the sales." };
-    assert.equal(await emptied.submit({ domains: [...whole, { ...rest, from: [from("shop-db", "sales")] }] }), ACCEPTED);
+    assert.deepEqual(await emptied.submit({ domains: [...whole, { ...rest, from: [from("shop-db", "sales")] }] }), ACCEPTED);
     assert.deepEqual(
       emptied.made.accepted!.domains.map((domain) => [domain.id, domain.references.map((reference) => reference.source)]),
       [
@@ -172,7 +173,7 @@ describe("the domains of an application, consolidated from those of its sources"
     // A refusal for another reason in between starts the count again.
     await submit({ domains: [{ ...ORDERS, from: [from("ledger", "orders")] }] });
     assert.ok(typeof (await submit(partial)) === "object");
-    assert.equal(await submit(partial), ACCEPTED);
+    assert.deepEqual(await submit(partial), ACCEPTED);
     assert.deepEqual(
       made.accepted!.domains.map((domain) => [domain.id, domain.label, domain.references]),
       [

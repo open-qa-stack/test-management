@@ -33,7 +33,7 @@ describe("where the cartography of the knowledge stands", () => {
   });
 
   it("is a source mapped once its card is written, in part when a limit stopped it, and the knowledge base that puts the cards together", async () => {
-    hosted = await Hosted.create(chain().slice(0, 6), { host: { mapsKnowledge: true } });
+    hosted = await Hosted.create(chain().slice(0, 5), { host: { mapsKnowledge: true } });
     await hosted.sessions.start();
     // The host opens the session that maps the knowledge once it started.
     const session = await eventually(async () => {

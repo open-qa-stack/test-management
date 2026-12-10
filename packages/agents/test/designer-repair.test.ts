@@ -186,7 +186,7 @@ describe("a design that repairs tests the repository has", () => {
       },
     };
     const runner = new FakeTestRunner();
-    const writing = [[run(asIs, "r0")], [look("l0")], [fixed], [close("c1")], DONE];
+    const writing = [[run(asIs, "r0")], [look("l0")], [fixed], [close("c1")]];
     const { outcome } = await design([...planning, ...replies(writing)], { root, runner, plan: false, branch: null, continued: BRANCH });
     assert.equal(outcome.ok, true, messages(outcome));
     assert.match(git(root, "show", `${BRANCH}:${BLOCK}`), /"Open the list of the orders"/);
@@ -206,7 +206,7 @@ describe("a design that repairs tests the repository has", () => {
     const planning = [{ body: toolCalls(MODEL, [repair("fix", LISTING)]) }, { body: toolCalls(MODEL, []) }];
     // The agent never runs the test as it is, and the harness closes its scenario.
     const writing = Array.from({ length: 5 }, (_, rank) => [run(spec("list-orders"), `other-${rank}`)]);
-    const { outcome } = await design([...planning, ...replies([...writing, DONE])], { root, plan: false, branch: null, continued: BRANCH });
+    const { outcome } = await design([...planning, ...replies(writing)], { root, plan: false, branch: null, continued: BRANCH });
     assert.match(messages(outcome), /closed by the harness \(REPAIR-AS-IS\)/);
     assert.equal(readFileSync(join(root, LISTING), "utf8"), before);
     // What git prints ends with no blank.

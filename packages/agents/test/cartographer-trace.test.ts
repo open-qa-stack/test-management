@@ -273,7 +273,8 @@ describe("faster cartography", () => {
         writeFileSync(join(root, "specs", "orders.md"), "# Orders\n\n## Placing an order\n\nA customer places an order, then pays it.\n");
       };
       const { outcome, root, server } = await cartography(remade, { prepare });
-      assert.equal(server.requests.length, 5);
+      // Three for the card made again, one for the consolidation, whose knowledge base accepted ends the session.
+      assert.equal(server.requests.length, 4);
       assert.match(messages(outcome), /The knowledge base is made: the card of order-specs is not the one the knowledge base at hand was made of\./);
       const recorded = outcome.knowledgeBase!.sources.find((source) => source.id === "order-specs")!.cardFingerprint;
       assert.ok(recorded === cardPrint(root, "order-specs") && recorded !== before);
@@ -303,16 +304,17 @@ describe("faster cartography", () => {
   describe("faster cartography, criterion 3 — the trace gives the requests to the model of each phase and of each source", () => {
     it("counts the requests and the tokens of each phase and of each card, on scripted answers", async () => {
       const { outcome, server } = await cartography(mappingTheBase(), { cards: ["shop-api", "order-specs", "shop"] });
-      // The base has two domains: two batches of calls to place its tables, then the file of each domain, then the consolidation.
-      assert.equal(server.requests.length, 7);
+      // The base has two domains: two calls to place its tables, the second of which settles the batch and ends the session, then the
+      // file of each domain, then the consolidation, whose knowledge base accepted ends the session.
+      assert.equal(server.requests.length, 5);
       assert.deepEqual(usages(traceOf(outcome)), [
         ["survey", "", 0, undefined, undefined],
         ["card", "shop-api", 0, undefined, undefined],
-        ["card", "shop-db", 5, 5, 5],
+        ["card", "shop-db", 4, 4, 4],
         ["card", "order-specs", 0, undefined, undefined],
         ["card", "shop", 0, undefined, undefined],
-        ["card", "", 5, 5, 5],
-        ["consolidation", "", 2, 2, 2],
+        ["card", "", 4, 4, 4],
+        ["consolidation", "", 1, 1, 1],
         ["knowledge-base", "", 0, undefined, undefined],
       ]);
       const ends = traceOf(outcome).flatMap((line, i, lines) => (line.event.type === "finished" ? [lines[i - 1]!.event.type] : []));

@@ -52,26 +52,25 @@ export const ended = { body: answer(MODEL, "Done.") };
 /** A read of the orders, which changes nothing. */
 export const read = (id = "read") => ({ body: toolCalls(MODEL, [submit("order_specs_read_section", { number: 1 }, id)]) });
 
-/** The replies of the session of a scenario: its test is run, then closed, then the agent answers. */
+/** The replies of the session of a scenario: its test is run, then closed, which ends the session. */
 export const written = (id: string) => [
   { body: toolCalls(MODEL, [submit("run_test", { content: spec(id) }, `r-${id}`)]) },
   { body: toolCalls(MODEL, [submit("propose_test", {}, `p-${id}`)]) },
-  ended,
 ];
 
 /** The reply of the session that plans that submits the plan. */
 export const planned = { body: toolCalls(MODEL, [plan]) };
 
-/** The replies of a round of design that finds nothing new: the session that plans submits an empty plan, then answers. */
-export const idleRound = (round: number) => [{ body: toolCalls(MODEL, [submit("propose_plan", { scenarios: [] }, `idle-${round}`)]) }, ended];
+/** The replies of a round of design that finds nothing new: the session that plans submits an empty plan, which closes it and ends the session. */
+export const idleRound = (round: number) => [{ body: toolCalls(MODEL, [submit("propose_plan", { scenarios: [] }, `idle-${round}`)]) }];
 
 /** The replies of the rounds that follow a first one which gave tests: three in a row that bring none end the batch. */
 export const idleRounds = () => [2, 3, 4].flatMap(idleRound);
 
 /**
- * The replies of the model for the whole chain: the check of the server, the card, the knowledge base, then the
- * session that plans — a read of the orders, the plan, an answer — the session of each of three
- * scenarios, then the rounds that bring nothing new.
+ * The replies of the model for the whole chain: the check of the server, the card, the knowledge base — whose call,
+ * accepted, ends its session —, then the session that plans — a read of the orders, the plan, an answer — the session
+ * of each of three scenarios, then the rounds that bring nothing new.
  */
 export const chain = () => [
   { body: { data: [] } },
@@ -80,7 +79,6 @@ export const chain = () => [
   { body: toolCalls(MODEL, [submit("write_domain", mapped, "c1")]) },
   { body: answer(MODEL, "One domain.") },
   { body: toolCalls(MODEL, [submit("submit_knowledge_base", knowledgeBase, "x1")]) },
-  { body: answer(MODEL, "One domain.") },
   read(),
   planned,
   ended,

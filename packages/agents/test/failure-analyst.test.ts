@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { ImageToolResult, type TerminalEvent } from "@open-qa-stack/domain";
+import { FinalToolResult, ImageToolResult, type TerminalEvent } from "@open-qa-stack/domain";
 import { FailureAnalyst, type AnalystSession, type ImageReader } from "../src/failure-analyst/failure-analyst.ts";
 import { ANALYST_INSTRUCTIONS, MAX_TEST_TEXT, analysisRequest, type FailedTest } from "../src/failure-analyst/analyst-prompt.ts";
 
@@ -35,13 +35,13 @@ const given = (test: FailedTest, changes: Record<string, unknown> = {}) => ({
 /** An analyst whose session gives, call after call, the readings it is given, then ends as told; with the tasks and what each call answered. */
 function analyst(calls: readonly Record<string, unknown>[][], last: TerminalEvent = END, readImage?: ImageReader) {
   const tasks: Parameters<AnalystSession>[0][] = [];
-  const answers: string[] = [];
+  const answers: unknown[] = [];
   const reminders: (string | undefined)[] = [];
   const read = new FailureAnalyst(async (task) => {
     tasks.push(task);
     for (const readings of calls) {
       reminders.push(task.reminder());
-      answers.push(String(await task.tools[0]!.execute({ readings })));
+      answers.push(await task.tools[0]!.execute({ readings }));
     }
     reminders.push(task.reminder());
     return last;
@@ -62,10 +62,8 @@ describe("the analyst of the failed tests", () => {
       ],
     );
     assert.equal((readings[0]!.reading as { cause: string }).cause, "Heading renamed");
-    assert.deepEqual(answers, [
-      "Still to read: apps/shop/tests/orders/filter.spec.ts › Filter.",
-      "Every failed test is read. Answer with one word; call no more tools.",
-    ]);
+    // The call that gives the last reading ends the turn: the model is not called again to say so.
+    assert.deepEqual(answers, ["Still to read: apps/shop/tests/orders/filter.spec.ts › Filter.", new FinalToolResult("Every failed test is read.")]);
     // It is reminded of the tests it has not read, until none is left.
     assert.deepEqual(reminders, [
       "Call give_readings now with the readings of apps/shop/tests/orders/search.spec.ts › Search an order; apps/shop/tests/orders/filter.spec.ts › Filter.",
@@ -77,8 +75,8 @@ describe("the analyst of the failed tests", () => {
   it("refuses a reading the domain refuses and a test the run did not fail, saying why, and gives a test left unread why", async () => {
     const { read, answers } = analyst([[given(TESTS[0]!, { sources: [] }), { ...given(TESTS[1]!), title: "Sort" }]]);
     const readings = await read.read(undefined, TESTS);
-    assert.match(answers[0]!, /^apps\/shop\/tests\/orders\/search\.spec\.ts › Search an order: refused\. A reading rests on 1 to 5 sources/m);
-    assert.match(answers[0]!, /^apps\/shop\/tests\/orders\/filter\.spec\.ts › Sort is no failed test of the run: name each by its path and its title/m);
+    assert.match(String(answers[0]), /^apps\/shop\/tests\/orders\/search\.spec\.ts › Search an order: refused\. A reading rests on 1 to 5 sources/m);
+    assert.match(String(answers[0]), /^apps\/shop\/tests\/orders\/filter\.spec\.ts › Sort is no failed test of the run: name each by its path and its title/m);
     assert.deepEqual(
       readings.map(({ reading }) => reading),
       [

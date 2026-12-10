@@ -37,7 +37,7 @@ import { MemoryTestStore } from "./support/memory-test-store.ts";
 const REQUEST = "Test the listing of the orders.";
 
 /** How many replies of the scripted chain a first run in a test repository asks the model for. */
-const FIRST_RUN_REPLIES = 24;
+const FIRST_RUN_REPLIES = 17;
 
 /**
  * The replies of a second run in the same test repository: the cards and the knowledge base are up to date, so the

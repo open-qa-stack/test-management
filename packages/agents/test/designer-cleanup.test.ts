@@ -6,7 +6,7 @@ import { DATABASE_CLEANUP, DATABASE_CLEANUP_FILE, DATABASE_CLEANUP_PACKAGES } fr
 import { answer, toolCalls, type ScriptedServer } from "@open-qa-stack/testing";
 import type { CleanupTrial } from "@open-qa-stack/tools";
 import type { CleanupDatabase } from "../src/designer/cleanup-trials.ts";
-import { DB_URL, DONE, ENV, MODEL, OPEN, design, replies, run, scenario, spec, stateOf, messages } from "./designer-support.ts";
+import { DB_URL, ENV, MODEL, OPEN, design, replies, run, scenario, spec, stateOf, messages } from "./designer-support.ts";
 
 /** A plan of one scenario that places an order, which writes. */
 const WRITES = { id: "plan", name: "propose_plan", arguments: { scenarios: [scenario("place-order", "other", { effect: "write" })] } };
@@ -44,7 +44,6 @@ describe("the cleanup of the database of a test that writes", () => {
       [{ id: "p", name: "propose_test", arguments: { cleanup: true } }],
       [run(`${spec("place-order")}${post}\n`, "s")],
       [{ id: "c", name: "propose_test", arguments: { cleanup: true } }],
-      DONE,
     ];
     const { outcome, server, root } = await design([...PLANNED, ...replies(turns)], {
       plan: false,
@@ -67,7 +66,7 @@ describe("the cleanup of the database of a test that writes", () => {
 
   it("is not compared with the database when its address is not set, and the journal says why", async () => {
     const env = Object.fromEntries(Object.entries(ENV).filter(([name]) => name !== "SHOP_DB_URL"));
-    const { outcome } = await design([...PLANNED, ...replies([[run(spec("place-order"), "r")], [{ id: "c", name: "propose_test", arguments: {} }], DONE])], {
+    const { outcome } = await design([...PLANNED, ...replies([[run(spec("place-order"), "r")], [{ id: "c", name: "propose_test", arguments: {} }]])], {
       plan: false,
       cleanup: true,
       env,

@@ -1,4 +1,4 @@
-import type { TerminalEvent, ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type TerminalEvent, type ToolDefinition } from "@open-qa-stack/domain";
 import type { AgentTask } from "../common/agent-task.ts";
 import { ANSWER_TOOL, ARBITER_INSTRUCTIONS, ARBITER_VALUES, arbiterRequest, type AskedQuestion } from "./arbiter-prompt.ts";
 
@@ -48,7 +48,7 @@ export class Arbiter {
           .replace(/\s+/g, " ")
           .trim();
         answer = given.length <= MAX_ANSWER_LENGTH ? given : `${given.slice(0, MAX_ANSWER_LENGTH - 1)}…`;
-        return "Recorded. Answer with one word; call no more tools.";
+        return new FinalToolResult("Recorded.");
       },
     };
     const last = await this.run({

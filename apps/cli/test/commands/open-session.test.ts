@@ -29,7 +29,7 @@ describe("oqas --brief", () => {
     // Without --follow, nothing of what the agents do is printed.
     assert.doesNotMatch(run.err, / -> | <- |harness to the /);
     const summary = run.out.split("\n");
-    assert.match(String(summary[0]), new RegExp(`^Session ${id}: completed, passed, in [\\d.]+ s and 25 model requests\\.$`));
+    assert.match(String(summary[0]), new RegExp(`^Session ${id}: completed, passed, in [\\d.]+ s and 18 model requests\\.$`));
     assert.match(String(summary[1]), /^Tests written on the branch oqas\/design-\d{8}T\d{6}Z\.$/);
     assert.deepEqual(
       summary.slice(2),

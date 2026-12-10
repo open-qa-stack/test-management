@@ -10,7 +10,7 @@ import { eventually } from "./support/eventually.ts";
 import { Hosted } from "./support/hosted.ts";
 
 /** The replies of the model for the cartography of the test repository alone: the check of the server, the card, the knowledge base. */
-const MAPPING = () => chain().slice(0, 6);
+const MAPPING = () => chain().slice(0, 5);
 
 let hosted: Hosted | undefined;
 afterEach(async () => {
@@ -32,7 +32,7 @@ describe("a host that maps the knowledge", () => {
     assert.deepEqual([session.state, session.result?.outcome, session.result?.tests], ["completed", "passed", []]);
     assert.equal(session.result?.branch, undefined);
     assert.ok(existsSync(join(hosted.root, ".oqas", "knowledge", "knowledge-base.json")));
-    assert.equal(hosted.server.requests.length, 6, "the model maps, and designs nothing");
+    assert.equal(hosted.server.requests.length, 5, "the model maps, and designs nothing");
     const events = await hosted.events(asked!.id);
     assert.ok(!events.some((event) => event.type === "user_message"), "no person asked it");
     // A revision that adds nothing to map opens no session.

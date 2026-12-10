@@ -17,6 +17,7 @@ import {
   OPEN,
   PLAN,
   replies,
+  reported,
   scenario,
   SEARCH,
   sessions,
@@ -93,14 +94,15 @@ describe("a person who speaks once the plan is accepted", () => {
         return { accepted: true };
       },
     };
-    const { outcome, server } = await design(replies([[OPEN], [PLAN], [COVERED], DONE, ...valid(3)]), {
+    const { outcome, server } = await design(replies([[OPEN], [PLAN], [COVERED], ...valid(3)]), {
       plan: false,
       planReview,
       inbox: new SpokenInbox(path),
     });
     assert.equal(outcome.ok, true, messages(outcome));
-    assert.match(toolResult(server, "covered"), /The plan was accepted/);
-    assert.doesNotMatch(toolResult(server, "covered"), /person-message/);
+    // The call that accepts the plan ends the session that plans, whose agent can act on nothing more: it carries no message of the person.
+    assert.match(String(reported(outcome, "covered")), /^The plan was accepted/);
+    assert.doesNotMatch(String(reported(outcome, "covered")), /person-message/);
     const [planning] = sessions(server);
     const turns = server.requests.map((request) => request.body as typeof planning).filter((body) => body!.tools.length === planning!.tools.length);
     assert.doesNotMatch(JSON.stringify(turns.map((body) => body!.messages.slice(1))), /person-message/);
@@ -128,12 +130,12 @@ describe("a person who speaks while an agent reviews for the one that plans", ()
     });
     assert.equal(returned(server, "plan")["person"], tag(1, "Plan the returns too."));
     // What its report was answered ended its turn, as the trace tells it.
-    const reported = readFileSync(outcome.tracePath!, "utf8")
+    const answered = readFileSync(outcome.tracePath!, "utf8")
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line) as TraceLine)
       .flatMap((line) => (line.phase === "review" && line.event.type === "tool-result" ? [line.event.result] : []));
-    assert.deepEqual(reported, ["Recorded."]);
+    assert.deepEqual(answered, ["Recorded."]);
     const reviewer = sessions(server).find((session) => session.tools.some((tool) => tool.function.name === "report_duplicates"))!;
     assert.doesNotMatch(reviewer.messages[0]!.content, /Messages of the person/);
     assert.doesNotMatch(firstMessage(reviewer), /person-message/);

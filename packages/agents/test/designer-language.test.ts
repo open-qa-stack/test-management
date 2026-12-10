@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { languageRule, testLanguageRule } from "../src/common/language-rules.ts";
-import { close, design, DONE, IDS, messages, replies, run, sessions, spec, type Call, valid } from "./designer-support.ts";
+import { close, design, IDS, messages, replies, run, sessions, spec, type Call, valid } from "./designer-support.ts";
 
 /** The instructions each session of a design was opened with, in order. */
 const instructionsOf = (server: Parameters<typeof sessions>[0]) => sessions(server).map((session) => session.messages[0]!.content);
@@ -42,7 +42,7 @@ describe("a design whose tests are written in French", () => {
 
   it("tells it the agents that review no test", async () => {
     const report = (id: string): Call => ({ id, name: "report_findings", arguments: { findings: [] } });
-    const reviewed = (name: string) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`)], DONE];
+    const reviewed = (name: string) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`)]];
     const { outcome, server } = await design(replies(["list-orders", "place-order", "follow-order"].flatMap(reviewed)), {
       reviewTests: true,
       testLanguage: "fr",

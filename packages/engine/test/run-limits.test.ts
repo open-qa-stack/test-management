@@ -10,11 +10,11 @@ describe("a run whose design a limit of the autonomy stopped", () => {
   it("exits with 5 after a plan and a kept test, says so in its summary, and keeps that test on its branch", async () => {
     // The check of the server, the cartography, the plan, test-1, then the session of test-2 cut at its fifth call, its test run but not closed.
     const cut = [written("test-2")[0]!, read("l1"), read("l2"), read("l3"), read("l4")];
-    const server = await scriptedServer([...chain().slice(0, 12), ...cut]);
+    const server = await scriptedServer([...chain().slice(0, 10), ...cut]);
     try {
       const run = await ran([], { environment: "local", modelUrl: server.baseUrl, config: boundedTo(5) });
       assert.equal(run.code, 5, run.err);
-      assert.equal(server.requests.length, 1 + 5 + 3 + 3 + 5);
+      assert.equal(server.requests.length, 1 + 4 + 3 + 2 + 5);
       assert.match(run.err, /The task reached its iterations limit; no test was written for the scenario under way\./);
       assert.match(run.err, DESIGN_STOPPED);
       const stopped = stateOf(run.root);
@@ -33,7 +33,7 @@ describe("a run whose design a limit of the autonomy stopped", () => {
     const four = [...IDS, "test-4"];
     // The check of the server, the cartography, a plan of four scenarios, three tests, then the session of the fourth cut at its fourth call.
     const server = await scriptedServer([
-      ...chain().slice(0, 7),
+      ...chain().slice(0, 6),
       { body: toolCalls(MODEL, [submit("propose_plan", { scenarios: four.map(scenario) }, "plan")]) },
       ended,
       ...IDS.flatMap(written),

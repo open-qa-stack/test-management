@@ -191,7 +191,7 @@ describe("the edges of a run", () => {
     });
     assert.equal(run.code, 5, run.err);
     assert.match(run.err, /\[design\] error: The design stopped on an unexpected error/);
-    assert.equal(stateOf(run.root).steps.find((step) => step.step === "design")!.modelRequests, 12);
+    assert.equal(stateOf(run.root).steps.find((step) => step.step === "design")!.modelRequests, 9);
   });
 
   it("stops with 5 when the runtime of the agents cannot be opened, and still writes the state", async () => {

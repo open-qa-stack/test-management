@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { Application, ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type Application, type ToolDefinition } from "@open-qa-stack/domain";
 import { apiTools } from "@open-qa-stack/tools";
 import { Journal } from "../src/common/journal.ts";
 import { PlanProposal, type SubmittedScenario, type SubmittedStep } from "../src/designer/plan-proposal.ts";
@@ -121,6 +121,11 @@ const scenario = (changes: Partial<SubmittedScenario> = {}): SubmittedScenario =
 /** What the harness answers to a plan. */
 const submitted = async (proposal: PlanProposal, ...scenarios: SubmittedScenario[]) =>
   (await proposal.tool().execute({ scenarios })) as string | { error: string };
+/** What the harness answers a call that closes the plan: the result ends the turn, and the model is not called again. */
+const closing = (answer: unknown): string => {
+  assert.ok(answer instanceof FinalToolResult, `the plan is not closed: ${JSON.stringify(answer)}`);
+  return answer.value as string;
+};
 /** What the harness answered, refused or not. */
 const text = (told: string | { error: string }) => (typeof told === "string" ? told : told.error);
 /** The codes of the gates a plan was refused for. */
@@ -155,7 +160,7 @@ describe("the plan of a pass of the API", () => {
   it("notes the tests of a plan accepted on the records their calls name, and warns an agent that changes one later", async () => {
     const { proposal, screens, call } = await called({ method: "GET", path: "/customers/c1" });
     await submitted(proposal, scenario());
-    assert.match(text(await submitted(proposal)), /^The plan was accepted with 1 scenario: /);
+    assert.match(closing(await submitted(proposal)), /^The plan was accepted with 1 scenario: /);
     assert.deepEqual(
       screens.ledger.changes().map(({ collection, identifier, state, users }) => [collection, identifier, state, users]),
       [["customers", "c1", "native", [{ scenario: "read-customer", title: "Read a customer" }]]],
@@ -538,7 +543,7 @@ describe("a value of a body at a position in a list of records", () => {
     assert.match(text(await submitted(confirmed, listing())), /^The plan is not closed yet\. It holds 2 scenarios: read-customer, list-customers\./);
     // The same call again says the agent leaves the scenario out: the plan is closed with those kept before.
     const left = await warned();
-    assert.match(text(await submitted(left)), /^The plan was accepted with 1 scenario: /);
+    assert.match(closing(await submitted(left)), /^The plan was accepted with 1 scenario: /);
     assert.deepEqual(
       left.accepted?.scenarios.map((kept) => kept.id),
       ["read-customer"],

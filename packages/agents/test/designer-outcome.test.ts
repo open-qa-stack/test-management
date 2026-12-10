@@ -14,7 +14,6 @@ import {
   OPEN,
   run,
   close,
-  DONE,
   valid,
   replies,
   look,
@@ -61,11 +60,12 @@ describe("the trace of a design", () => {
     );
     assert.deepEqual(
       of("usage").map((line) => [line.phase, (line.event as { requests?: number }).requests]),
+      // The call that closes a scenario ends its session: the model is not called again to say so.
       [
         ["plan", 3],
-        ["write", 3],
-        ["write", 3],
-        ["write", 3],
+        ["write", 2],
+        ["write", 2],
+        ["write", 2],
       ],
     );
     assert.equal(trace[0]!.event.type, "started");
@@ -97,17 +97,16 @@ describe("the trace of a design", () => {
 
   it("ends a phase as truncated when a limit cut its session, as failed when the session did not give what it was for, and is not opened without a session", async () => {
     const late = (id: string) => run(spec("late"), id);
-    const cut = await design(replies([...valid(3).slice(0, 8), [late("l1")], [late("l2")], [late("l3")]]), {
+    // The session of the third scenario runs its test again and again, and never closes it: the limit cuts it.
+    const cut = await design(replies([...valid(2), [late("l1")], [late("l2")], [late("l3")], [late("l4")], [late("l5")]]), {
       limits: { maxIterations: 4, maxMinutes: 10, maxActions: 200 },
     });
-    assert.equal(cut.outcome.ok, true, messages(cut.outcome));
     const outcomes = (path: string) =>
       lines(path)
         .filter((line) => line.event.type === "finished")
         .map((line) => line.event.outcome);
     assert.deepEqual(outcomes(cut.outcome.tracePath!), ["done", "done", "done", "truncated"]);
-    // The limit cut nothing of the plan: every scenario was closed before it.
-    assert.equal(cut.outcome.stoppedBy, undefined);
+    assert.deepEqual([cut.outcome.ok, cut.outcome.stoppedBy], [false, "iterations"]);
     // The session of a scenario the agent left open did not give its test.
     const few = await design(replies(valid(2)));
     assert.deepEqual(outcomes(few.outcome.tracePath!), ["done", "done", "done", "failed"]);
@@ -217,7 +216,7 @@ describe("the count of the harness — each scenario of a plan is accounted for"
   const givenUp = (id: string): Call => ({ id, name: "propose_test", arguments: { unfeasible: { reason: "The shop offers no way to follow an order." } } });
 
   it("succeeds with a scenario the agent that writes gave up with its reason, says so, and counts no test for it", async () => {
-    const turns = [...valid(2), [run(broken("follow-order"), "r-follow-order")], [givenUp("g1")], [givenUp("g2")], DONE];
+    const turns = [...valid(2), [run(broken("follow-order"), "r-follow-order")], [givenUp("g1")], [givenUp("g2")]];
     const { outcome } = await design(replies(turns));
     assert.equal(outcome.ok, true, messages(outcome));
     assert.deepEqual(
@@ -235,7 +234,7 @@ describe("the count of the harness — each scenario of a plan is accounted for"
   });
 
   it("fails when a scenario has neither a test that counts nor a reason, and says how many are expected", async () => {
-    const { outcome } = await design(replies([...valid(1), [run(broken("place-order"), "r-place-order")], [givenUp("g1")], [givenUp("g2")], DONE]), {
+    const { outcome } = await design(replies([...valid(1), [run(broken("place-order"), "r-place-order")], [givenUp("g1")], [givenUp("g2")]]), {
       check: SKELETON_REFUSED,
     });
     assert.equal(outcome.ok, false);
@@ -247,14 +246,13 @@ describe("the review of each test for coherence with its scenario", () => {
   it("is done by an agent of its own, in a session of its own, once the test passed, and kept with the test", async () => {
     const report = (id: string, findings: unknown[]): Call => ({ id, name: "report_findings", arguments: { findings } });
     // The review of a test runs while its scenario is closed: its turn, which its report ends, comes before the next of the agent that writes.
-    const reviewed = (name: string, findings: unknown[] = []) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`, findings)], DONE];
+    const reviewed = (name: string, findings: unknown[] = []) => [[run(spec(name), `r-${name}`)], [close(`c-${name}`)], [report(`f-${name}`, findings)]];
     const fault = [{ where: "step 1", what: "No assertion verifies the orders." }];
     const turns = [
       ...reviewed("list-orders"),
       // The second test is found at fault: the agent that wrote it is told once, and keeps it as it is.
       ...reviewed("place-order", fault).slice(0, 3),
       [close("c2-place-order")],
-      DONE,
       ...reviewed("follow-order"),
     ];
     const { outcome, server } = await design(replies(turns), { reviewTests: true });
@@ -284,7 +282,6 @@ describe("the review of the code of each test for its quality", () => {
       [close(`c-${name}`)],
       [report(`f-${name}`, "report_findings", [])],
       [report(`q-${name}`, "report_quality", findings)],
-      DONE,
     ];
     const { outcome, server } = await design(replies([...reviewed("list-orders", dated), ...reviewed("place-order"), ...reviewed("follow-order")]), {
       reviewTests: true,

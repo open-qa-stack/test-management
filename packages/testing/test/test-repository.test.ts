@@ -94,13 +94,14 @@ describe("the test repository of a host the test runner does not serve", () => {
 describe("the replies scripted for the whole chain", () => {
   it("are the check of the server, the cartography, the plan, the session of each scenario, then three rounds with nothing new", () => {
     const replies = chain();
-    assert.equal(replies.length, 9 + 3 * IDS.length + 3 * 2 + 4);
+    // The calls that close what a session is for end it: no answer follows the knowledge base, a test or an empty plan.
+    assert.equal(replies.length, 8 + 2 * IDS.length + 3 + 4);
     assert.deepEqual(replies[0], { body: { data: [] } });
-    assert.equal(replies[7], planned);
-    assert.equal(replies[8], ended);
-    assert.deepEqual(replies.slice(9, 12), written("test-1"));
-    assert.deepEqual(replies.slice(9 + 3 * IDS.length, 9 + 3 * IDS.length + 6), idleRounds());
-    assert.deepEqual(idleRound(2), [{ body: toolCalls(MODEL, [submit("propose_plan", { scenarios: [] }, "idle-2")]) }, ended]);
+    assert.equal(replies[6], planned);
+    assert.equal(replies[7], ended);
+    assert.deepEqual(replies.slice(8, 10), written("test-1"));
+    assert.deepEqual(replies.slice(8 + 2 * IDS.length, 8 + 2 * IDS.length + 3), idleRounds());
+    assert.deepEqual(idleRound(2), [{ body: toolCalls(MODEL, [submit("propose_plan", { scenarios: [] }, "idle-2")]) }]);
     assert.deepEqual(offered({ tools: [{ function: { name: "run_test" } }, { function: { name: "propose_test" } }] }), ["run_test", "propose_test"]);
   });
 
