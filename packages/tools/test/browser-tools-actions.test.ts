@@ -7,11 +7,12 @@ import { browserTools } from "../src/index.ts";
 import { ENV, site, screenshots, applications, withTools, page, reject, line } from "./browser-tools-support.ts";
 
 describe("criterion 3 — actions use the recommended locators, and a failed action says why with the page", () => {
-  it("fills and clicks by role, label and test id", async () => {
+  it("fills and clicks by role, label, placeholder and test id", async () => {
     await withTools(async (tool) => {
       const codes = [
         await tool("shop_fill").execute({ target: { label: "Email" }, value: "eve@example.com" }),
         await tool("shop_fill").execute({ target: { label: "Promo" }, value: 'SPRING "24"' }),
+        await tool("shop_fill").execute({ target: { placeholder: "Date of Birth" }, value: "1990-05-17" }),
         await tool("shop_click").execute({ target: { role: "button", name: "Sign in" } }),
         await tool("shop_click").execute({ target: { testId: "delete-1" } }),
         await tool("shop_click").execute({ target: { text: "Card" } }),
@@ -19,6 +20,7 @@ describe("criterion 3 — actions use the recommended locators, and a failed act
       assert.deepEqual(codes, [
         'await page.getByLabel("Email", { exact: true }).fill("eve@example.com");',
         'await page.getByLabel("Promo", { exact: true }).fill("SPRING \\"24\\"");',
+        'await page.getByPlaceholder("Date of Birth", { exact: true }).fill("1990-05-17");',
         'await page.getByRole("button", { name: "Sign in", exact: true }).click();',
         'await page.getByTestId("delete-1").click();',
         'await page.getByText("Card", { exact: true }).click();',

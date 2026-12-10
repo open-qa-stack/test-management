@@ -235,7 +235,13 @@ function locates(locator: SpecLocator, element: DesignatedElement): boolean {
   if ("role" in element)
     return locator.code.startsWith("getByRole(") && locator.role === element.role && (element.name === undefined || locator.text === element.name);
   const [method, text] =
-    "label" in element ? ["getByLabel(", element.label] : "testId" in element ? ["getByTestId(", element.testId] : ["getByText(", element.text];
+    "label" in element
+      ? ["getByLabel(", element.label]
+      : "placeholder" in element
+        ? ["getByPlaceholder(", element.placeholder]
+        : "testId" in element
+          ? ["getByTestId(", element.testId]
+          : ["getByText(", element.text];
   return locator.code.startsWith(method) && locator.text === text;
 }
 

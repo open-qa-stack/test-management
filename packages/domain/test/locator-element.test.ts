@@ -7,8 +7,9 @@ describe("locatorElement", () => {
     expect(locatorElement('page.getByRole("navigation")')).toEqual({ role: "navigation" });
   });
 
-  it("reads back an element found by label, test id, text or CSS selector", () => {
+  it("reads back an element found by label, placeholder, test id, text or CSS selector", () => {
     expect(locatorElement('page.getByLabel("Email", { exact: true })')).toEqual({ label: "Email" });
+    expect(locatorElement('page.getByPlaceholder("Date of Birth", { exact: true })')).toEqual({ placeholder: "Date of Birth" });
     expect(locatorElement('page.getByTestId("total")')).toEqual({ testId: "total" });
     expect(locatorElement('page.getByText("Welcome", { exact: true })')).toEqual({ text: "Welcome" });
     expect(locatorElement('page.locator("div.row > a[href=\\"/\\"]")')).toEqual({ css: 'div.row > a[href="/"]' });

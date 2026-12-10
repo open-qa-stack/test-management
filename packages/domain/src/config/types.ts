@@ -81,10 +81,10 @@ export interface DesignatedScope {
 }
 
 /**
- * An element of a page as a test finds it: by role and accessible name, by label, by test id, or by text, as the locators
+ * An element of a page as a test finds it: by role and accessible name, by label, by placeholder, by test id, or by text, as the locators
  * the test charter recommends; inside a part of the page when it repeats.
  */
-export type DesignatedElement = ({ role: string; name?: string } | { label: string } | { testId: string } | { text: string }) & {
+export type DesignatedElement = ({ role: string; name?: string } | { label: string } | { placeholder: string } | { testId: string } | { text: string }) & {
   within?: DesignatedScope;
 };
 

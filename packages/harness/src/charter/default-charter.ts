@@ -10,7 +10,7 @@ import type { CharterRule } from "./charter-rule.ts";
 export const DEFAULT_CHARTER: readonly CharterRule[] = Object.freeze([
   {
     id: "PW-LOC-01",
-    statement: "Locate elements by role, label, text or test id: getByRole first, then getByLabel, getByText or getByTestId.",
+    statement: "Locate elements by role first, then by label, placeholder, text or test id.",
     rationale: "These locators follow what the user perceives and survive changes to markup and styling.",
     source: "https://playwright.dev/docs/locators",
     example: `await page.getByRole("button", { name: "Save" }).click();`,

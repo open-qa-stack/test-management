@@ -18,7 +18,7 @@ export type Recommendation =
  *
  * @remarks
  * The candidates follow the order of the Playwright documentation: role and accessible name, then label,
- * then test id, then text. An element with a role and no name, such as a list that shows only its placeholder, is tried
+ * then placeholder, then test id, then text. An element with a role and no name, such as a list that shows only its placeholder, is tried
  * by its role and the first text it shows before its whole text, which runs its options together. A candidate is
  * written without the characters of an icon font (`iconFree`), and left out when it cannot be: an element named by an
  * icon and a text is tried by its role and that text, and one named by an icon alone by its role, then by its other
@@ -115,7 +115,13 @@ async function firstUnique(page: Page, element: ElementHandle, candidates: reado
   return ambiguous;
 }
 
-function factTargets({ testId, label, text, lead }: ElementFacts, own: readonly Target[]): Target[] {
+function factTargets({ testId, label, placeholder, text, lead }: ElementFacts, own: readonly Target[]): Target[] {
   const unnamed = own.flatMap((target) => ("role" in target && target.name === undefined && lead !== "" ? [{ role: target.role, hasText: lead }] : []));
-  return [...(label === null ? [] : [{ label }]), ...(testId === null ? [] : [{ testId }]), ...unnamed, ...(text === "" ? [] : [{ text }])];
+  return [
+    ...(label === null ? [] : [{ label }]),
+    ...(placeholder === null ? [] : [{ placeholder }]),
+    ...(testId === null ? [] : [{ testId }]),
+    ...unnamed,
+    ...(text === "" ? [] : [{ text }]),
+  ];
 }

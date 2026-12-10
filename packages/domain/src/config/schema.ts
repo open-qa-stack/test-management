@@ -223,11 +223,12 @@ export const configSchema = {
           type: "object",
           additionalProperties: false,
           description:
-            "The element, or the zone whose elements are all forbidden, as a test finds it: by role and accessible name, by label, by test id, or by text — one of them —, inside a part of the page or not; the whole page when absent.",
+            "The element, or the zone whose elements are all forbidden, as a test finds it: by role and accessible name, by label, by placeholder, by test id, or by text — one of them —, inside a part of the page or not; the whole page when absent.",
           properties: {
             role: label,
             name: { type: "string", description: "The accessible name, for an element found by role." },
             label,
+            placeholder: label,
             testId: label,
             text: label,
             within: { $ref: "#/$defs/designatedScope" },

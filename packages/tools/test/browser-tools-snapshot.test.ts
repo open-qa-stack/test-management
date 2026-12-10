@@ -8,12 +8,14 @@ import { recommendTarget } from "../src/browser/recommended-target.ts";
 import { withTools, page, line, reject } from "./browser-tools-support.ts";
 
 describe("criterion 2 — a snapshot lists the elements one can act on, with role, name and recommended locator", () => {
-  it("recommends the locator by role and name, then label, then test id, then text, in that order", async () => {
+  it("recommends the locator by role and name, then label, then placeholder, then test id, then text, in that order", async () => {
     await withTools(async (tool) => {
       const text = await page(tool);
       assert.match(line(text, 'button "Sign in"'), / → page\.getByRole\("button", \{ name: "Sign in", exact: true \}\)$/);
       assert.match(line(text, 'textbox "Email"'), / → page\.getByRole\("textbox", \{ name: "Email", exact: true \}\)$/);
       assert.match(text.split("\n").filter((l) => l.includes('textbox "Promo Code"'))[0]!, / → page\.getByLabel\("Promo", \{ exact: true \}\)$/);
+      // A field the page gives neither a name nor a label, such as a date field that shows only its placeholder.
+      assert.match(line(text, "Date of Birth"), / → page\.getByPlaceholder\("Date of Birth", \{ exact: true \}\)$/);
       assert.deepEqual(
         text
           .split("\n")
@@ -274,16 +276,29 @@ describe("criterion 2 — a snapshot lists the elements one can act on, with rol
           { labels: [{ textContent: " Promo " }], textContent: " Go\n  now ", ownerDocument: texts(null, " \n", " Go\n", "now") },
         ),
       ),
-      { testId: "t", label: "Promo", text: "Go now", lead: "Go" },
+      { testId: "t", label: "Promo", placeholder: null, text: "Go now", lead: "Go" },
     );
-    assert.deepEqual(readFacts(element({ "aria-label": "Code" }, { labels: [], textContent: "", ownerDocument: texts() })), {
+    assert.deepEqual(readFacts(element({ "aria-label": "Code", placeholder: "Your code" }, { labels: [], textContent: "", ownerDocument: texts() })), {
       testId: null,
       label: "Code",
+      placeholder: "Your code",
       text: "",
       lead: "",
     });
-    assert.deepEqual(readFacts(element({ "aria-label": "" }, { labels: [{ textContent: null }] })), { testId: null, label: null, text: "", lead: "" });
-    assert.deepEqual(readFacts(element({}, { labels: null, ownerDocument: null })), { testId: null, label: null, text: "", lead: "" });
+    assert.deepEqual(readFacts(element({ "aria-label": "" }, { labels: [{ textContent: null }] })), {
+      testId: null,
+      label: null,
+      placeholder: null,
+      text: "",
+      lead: "",
+    });
+    assert.deepEqual(readFacts(element({ placeholder: "" }, { labels: null, ownerDocument: null })), {
+      testId: null,
+      label: null,
+      placeholder: null,
+      text: "",
+      lead: "",
+    });
     const one = {};
     assert.deepEqual([sameElement(one, one), sameElement(one, {})], [true, false]);
     const zone = { contains: (other: unknown) => other === one };

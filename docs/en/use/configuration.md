@@ -181,14 +181,14 @@ What the people of the project forbid the agents in an application:
 |---|---|---|---|
 | `name` | non-empty string | yes | `"The deletion of an account"` |
 | `page` | path from the root of the user interface, `*` for any characters | `page` or `element` | `"/admin/*"` |
-| `element` | one of `role` (with `name`), `label`, `testId` or `text`, and `within` | `page` or `element` | `{ "role": "button", "name": "Delete the account" }` |
+| `element` | one of `role` (with `name`), `label`, `placeholder`, `testId` or `text`, and `within` | `page` or `element` | `{ "role": "button", "name": "Delete the account" }` |
 | `environment` | name of an environment of the application | no, every environment by default | `"staging"` |
 
 How they combine:
 
 - `page` covers the paths its pattern takes whole, without the query: `/admin/*` covers `/admin/users`, not `/admin`.
 - Without `element`, the pages it covers are forbidden whole. Without `page`, the element is forbidden on every page.
-- `element` designates the element as a test finds it, with the locators the test charter recommends: by role and accessible name, by label, by test id, or by text. When it repeats, `within` names the part of the page it sits in (a role, and a part of its name).
+- `element` designates the element as a test finds it, with the locators the test charter recommends: by role and accessible name, by label, by placeholder, by test id, or by text. When it repeats, `within` names the part of the page it sits in (a role, and a part of its name).
 
 The harness holds the agents to them:
 

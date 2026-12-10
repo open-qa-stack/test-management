@@ -53,7 +53,7 @@ const textOf = (text: TextMatch | undefined) => (typeof text === "string" ? text
 /** A selector of the trace that is one of CSS: none written for another engine, such as XPath, or for a part of a locator Playwright writes as a selector. */
 const CSS_SELECTOR = /^(?![a-z-]+=|internal:|\/|\.\.|\()(?!.*>>)/;
 
-/** An element by its role, label, test id, text or CSS selector, as a recording writes it; none for another kind, or a pattern. */
+/** An element by its role, label, placeholder, test id, text or CSS selector, as a recording writes it; none for another kind, or a pattern. */
 function elementCode({ kind, body, options }: TracedLocator): string | undefined {
   const { name } = options;
   if (typeof body !== "string" || (name !== undefined && typeof name !== "string")) return undefined;
@@ -63,6 +63,8 @@ function elementCode({ kind, body, options }: TracedLocator): string | undefined
       return `getByRole(${quote(body)}, { name: ${quote(name)}${options.exact === true ? ", exact: true" : ""} })`;
     case "label":
       return `getByLabel(${quote(body)}, { exact: true })`;
+    case "placeholder":
+      return `getByPlaceholder(${quote(body)}, { exact: true })`;
     case "test-id":
       return `getByTestId(${quote(body)})`;
     case "text":

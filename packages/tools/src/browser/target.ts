@@ -21,6 +21,7 @@ export interface TargetScope {
 export type Target = (
   | { readonly role: string; readonly name?: string; readonly hasText?: string }
   | { readonly label: string }
+  | { readonly placeholder: string }
   | { readonly testId: string }
   | { readonly text: string }
 ) & { readonly within?: TargetScope; readonly exact?: true; readonly filters?: readonly LocatorFilter[] };
@@ -52,10 +53,11 @@ const hasText = {
 /** JSON Schema of a `Target`, for the parameters of the tools. */
 export const TARGET_SCHEMA = {
   description:
-    "The element, as the page snapshot recommends: by role and accessible name, by role and a text it holds when it has no name or a name with an icon, by label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
+    "The element, as the page snapshot recommends: by role and accessible name, by role and a text it holds when it has no name or a name with an icon, by label, by placeholder for a field the page gives neither a name nor a label, by test id, or by text; with within, inside the target, for the part of the page that holds it, when the snapshot names one.",
   oneOf: [
     { type: "object", properties: { role: text, name: { type: "string" }, hasText, exact, within }, required: ["role"], additionalProperties: false },
     { type: "object", properties: { label: text, exact, within }, required: ["label"], additionalProperties: false },
+    { type: "object", properties: { placeholder: text, exact, within }, required: ["placeholder"], additionalProperties: false },
     { type: "object", properties: { testId: text, within }, required: ["testId"], additionalProperties: false },
     { type: "object", properties: { text, exact, within }, required: ["text"], additionalProperties: false },
   ],
@@ -95,6 +97,7 @@ function found(base: Page | Locator, target: Target | HeldElement, match: NameMa
     return "hasText" in target && target.hasText !== undefined ? byRole.filter({ hasText: target.hasText }) : byRole;
   }
   if ("label" in target) return base.getByLabel(target.label, { exact: true });
+  if ("placeholder" in target) return base.getByPlaceholder(target.placeholder, { exact: true });
   if ("testId" in target) return base.getByTestId(target.testId);
   if ("css" in target) return base.locator(target.css);
   return base.getByText(target.text, { exact: true });
@@ -145,6 +148,7 @@ export function targetCode(target: Target, match: NameMatch = "exact"): string {
     return target.hasText === undefined ? byRole : `${byRole}.filter({ hasText: ${quote(target.hasText)} })`;
   }
   if ("label" in target) return `${base}.getByLabel(${quote(target.label)}, { exact: true })`;
+  if ("placeholder" in target) return `${base}.getByPlaceholder(${quote(target.placeholder)}, { exact: true })`;
   if ("testId" in target) return `${base}.getByTestId(${quote(target.testId)})`;
   return `${base}.getByText(${quote(target.text)}, { exact: true })`;
 }

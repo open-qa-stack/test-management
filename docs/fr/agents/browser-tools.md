@@ -62,6 +62,7 @@ Les outils désignent un élément comme un test devrait le faire :
 
 - par rôle et nom accessible,
 - par libellé,
+- par placeholder, pour un champ que la page ne nomme ni ne libelle,
 - par identifiant de test (`data-testid`),
 - ou par texte.
 
@@ -71,7 +72,7 @@ La correspondance est toujours exacte. Les sélecteurs CSS et XPath ne sont pas 
 
 Dans un instantané, chaque élément sur lequel on peut agir — un contrôle, ou tout élément que la page présente comme cliquable — se termine par `→` et le locator Playwright à utiliser.
 
-1. Les candidats suivent l'ordre que recommande la documentation de Playwright : rôle et nom, puis libellé, puis identifiant de test, puis texte. Le premier qui trouve cet élément précis, et aucun autre, est retenu.
+1. Les candidats suivent l'ordre que recommande la documentation de Playwright : rôle et nom, puis libellé, puis placeholder, puis identifiant de test, puis texte. Le premier qui trouve cet élément précis, et aucun autre, est retenu.
 2. Si aucun n'y parvient, ils sont essayés de nouveau dans la ligne ou la boîte de dialogue la plus proche qui contient l'élément. Une ligne est nommée par le texte de son premier enfant qui en a un, comme sa première cellule. Un bouton répété sur chaque ligne reçoit ainsi `page.getByRole("row", { name: "Lena Veldane" }).getByRole("button", { name: "Edit", exact: true })`.
 3. Si aucun n'y parvient là non plus, l'instantané indique combien d'éléments le premier candidat désigne, ou qu'aucun candidat ne s'applique : la page n'offre pas de locator robuste pour cet élément.
 
@@ -94,7 +95,7 @@ Une police d'icônes dessine ses icônes avec des caractères des zones à usage
 Dans un instantané, un élément dont le nom en contient un est donné :
 
 1. par son rôle et le texte qu'une personne y lit, `page.getByRole("link").filter({ hasText: "Customers" })` — la cible `{ "role": "link", "hasText": "Customers" }` — quand cela le trouve seul ;
-2. sinon par une autre de ses caractéristiques : son libellé, son identifiant de test, son texte exact ou sa ligne ;
+2. sinon par une autre de ses caractéristiques : son libellé, son placeholder, son identifiant de test, son texte exact ou sa ligne ;
 3. sinon sa ligne indique `no unique locator without its icon: 4 elements match page.getByRole("button")`, comme pour des boutons nommés par leur seule icône.
 
 Une cible est réécrite de la même façon avant qu'un outil cherche son élément, si bien que le `code` renvoyé ne contient pas non plus ces caractères : un nom cède la place au texte qu'il contient, et le nom de la partie de la page, un libellé et un texte gardent la partie qu'une personne lit.

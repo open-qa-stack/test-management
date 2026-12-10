@@ -1203,7 +1203,10 @@ function writingClick(target: Target, before: readonly SentRequest[] | undefined
   return wrote ? (named ?? targetName(target)) : undefined;
 }
 
-/** The name a person reads of an element, the text it is found by when its role has none, or its test id. */
+/** The name a person reads of an element, the text it is found by when its role has none, its placeholder, or its test id. */
 function targetName(target: Target): string {
-  return "role" in target ? (target.name ?? target.hasText ?? target.role) : "label" in target ? target.label : "text" in target ? target.text : target.testId;
+  if ("role" in target) return target.name ?? target.hasText ?? target.role;
+  if ("label" in target) return target.label;
+  if ("placeholder" in target) return target.placeholder;
+  return "text" in target ? target.text : target.testId;
 }

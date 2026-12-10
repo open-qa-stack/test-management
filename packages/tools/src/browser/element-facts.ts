@@ -4,6 +4,8 @@ export interface ElementFacts {
   readonly testId: string | null;
   /** Its first label, or its `aria-label`. */
   readonly label: string | null;
+  /** Its `placeholder`: what a field the page gives neither a name nor a label is found by. */
+  readonly placeholder: string | null;
   /** Its text, with spaces collapsed as Playwright's text locator does. */
   readonly text: string;
   /** The first text it shows, such as the placeholder of a list before its options; empty when it holds none. */
@@ -44,6 +46,7 @@ export function readFacts(element: PageElement): ElementFacts {
   return {
     testId: element.getAttribute("data-testid"),
     label: label === "" ? null : label,
+    placeholder: element.getAttribute("placeholder") || null,
     text: collapsed(element.textContent),
     lead,
   };

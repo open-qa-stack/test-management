@@ -244,7 +244,7 @@ function documentErrors(config: OqasConfig): ConfigError[] {
             "structure",
             pointer(areaPath, "element"),
             "designated-element",
-            "Designate the element by one of role, label, testId or text; name goes with role alone.",
+            "Designate the element by one of role, label, placeholder, testId or text; name goes with role alone.",
           ),
         );
       if (area.environment !== undefined && !envNames.has(area.environment))
@@ -285,9 +285,9 @@ function documentErrors(config: OqasConfig): ConfigError[] {
   return errors;
 }
 
-/** Whether an element is designated by one locator alone: role, label, test id or text, the name going with the role. */
+/** Whether an element is designated by one locator alone: role, label, placeholder, test id or text, the name going with the role. */
 function isDesignated(element: DesignatedElement): boolean {
-  const ways = ["role", "label", "testId", "text"].filter((way) => way in element);
+  const ways = ["role", "label", "placeholder", "testId", "text"].filter((way) => way in element);
   return ways.length === 1 && ("name" in element ? ways[0] === "role" : true);
 }
 

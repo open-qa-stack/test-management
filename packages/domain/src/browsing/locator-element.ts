@@ -7,10 +7,11 @@ export interface TextPattern {
 /** What a text is matched with: a text held whatever its case, or a pattern. */
 export type TextMatch = string | TextPattern;
 
-/** An element by how a locator finds it: by role and accessible name, label, test id or text, or by a CSS selector. */
+/** An element by how a locator finds it: by role and accessible name, label, placeholder, test id or text, or by a CSS selector. */
 export type FoundElement =
   | { readonly role: string; readonly name?: string }
   | { readonly label: string }
+  | { readonly placeholder: string }
   | { readonly testId: string }
   | { readonly text: string }
   | { readonly css: string };
@@ -46,6 +47,7 @@ export const PATTERN = String.raw`/((?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)/(
 const ELEMENTS: readonly [RegExp, (found: readonly string[]) => FoundElement][] = [
   [new RegExp(String.raw`\.getByRole\((${QUOTED})(?:, \{ name: (${QUOTED})(, exact: true)? \})?\)`, "y"), ([role, name]) => named(role!, name)],
   [new RegExp(String.raw`\.getByLabel\((${QUOTED}), \{ exact: true \}\)`, "y"), ([label]) => ({ label: read(label!) })],
+  [new RegExp(String.raw`\.getByPlaceholder\((${QUOTED}), \{ exact: true \}\)`, "y"), ([placeholder]) => ({ placeholder: read(placeholder!) })],
   [new RegExp(String.raw`\.getByTestId\((${QUOTED})\)`, "y"), ([testId]) => ({ testId: read(testId!) })],
   [new RegExp(String.raw`\.getByText\((${QUOTED}), \{ exact: true \}\)`, "y"), ([text]) => ({ text: read(text!) })],
   [new RegExp(String.raw`\.locator\((${QUOTED})\)`, "y"), ([css]) => ({ css: read(css!) })],

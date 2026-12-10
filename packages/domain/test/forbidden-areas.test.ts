@@ -13,6 +13,7 @@ describe("what the people of a project forbid the agents in an application", () 
       { name: "The administration", page: "/admin/*" },
       { name: "The deletion of an account", element: { role: "button", name: "Delete the account" } },
       { name: "The payment form", page: "/checkout", element: { testId: "payment", within: { role: "region", name: "Pay" } }, environment: "local" },
+      { name: "The birth date", element: { placeholder: "Date of Birth" } },
     ];
     const read = forbid(areas);
     assert.ok(read.ok);
