@@ -1947,6 +1947,11 @@ html:has(.look-panel) {
   font-weight: var(--weight-medium);
 }
 
+/* The card is a grid of two columns, the mark of an action and its text: a question and its answer take the whole width, one under the other. */
+.result-card.question > * {
+  grid-column: 1 / -1;
+}
+
 .result-card.question .lead {
   display: flex;
   align-items: center;
