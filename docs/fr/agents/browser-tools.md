@@ -34,7 +34,7 @@ Les actions du navigateur comptent dans la limite d'actions de la tâche ; les a
 | `<id>_check` | Coche ou décoche une case à cocher ou un bouton radio. | oui |
 | `<id>_wait_for` | Attend qu'un élément soit visible ou masqué, ou que l'adresse contienne un texte. | non |
 | `<id>_screenshot` | Écrit une image PNG de la zone d'affichage, ou de la page entière, et renvoie son chemin. Un modèle qui lit les images reçoit aussi l'image, ou celle d'un seul élément, comme décrit dans [Captures que lit le modèle](#captures-que-lit-le-modèle). | non |
-| `<id>_network` | Renvoie les dernières requêtes de la page : les documents et les appels d'API, les ressources statiques sur demande, et toutes les requêtes en échec. | non |
+| `<id>_network` | Renvoie les dernières requêtes de la page : les documents et les appels d'API, les ressources statiques sur demande, et toutes les requêtes en échec. Avec `answers`, chaque appel qui écrit vient avec le corps qu'il a envoyé et celui qu'il a répondu, sauf une connexion. | non |
 | `<id>_console` | Renvoie les derniers messages de console et les erreurs non interceptées de la page. | non |
 
 Avec la vision, l'agent reçoit aussi `<app>_compare` : voir [Avant et après une action](#captures-que-lit-le-modèle) plus bas.

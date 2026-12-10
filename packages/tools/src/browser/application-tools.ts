@@ -325,13 +325,15 @@ export function applicationTools(application: Application, environment: Environm
       : []),
     {
       name: name("network"),
-      description: `Returns the latest requests of the page ${where}, with their status: the document and its API calls, and the assets when asked.`,
+      description: `Returns the latest requests of the page ${where}, with their status: the document and its API calls, and the assets when asked; with answers, each call that writes with the body it sent and the one it answered.`,
       parameters: {
         type: "object",
-        properties: { limit: limit(`Defaults to ${DEFAULT_LOG_ENTRIES}.`), assets: { type: "boolean" } },
+        properties: { limit: limit(`Defaults to ${DEFAULT_LOG_ENTRIES}.`), assets: { type: "boolean" }, answers: { type: "boolean" } },
         additionalProperties: false,
       },
-      execute: on(async (page, { limit: count, assets }: { limit?: number; assets?: boolean }) => page.network(count ?? DEFAULT_LOG_ENTRIES, assets ?? false)),
+      execute: on(async (page, { limit: count, assets, answers }: { limit?: number; assets?: boolean; answers?: boolean }) =>
+        answers === true ? page.answered(count ?? DEFAULT_LOG_ENTRIES, assets ?? false) : page.network(count ?? DEFAULT_LOG_ENTRIES, assets ?? false),
+      ),
     },
     {
       name: name("console"),

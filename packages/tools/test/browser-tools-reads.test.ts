@@ -53,6 +53,8 @@ describe("criterion 5 — the agent reads the requests and the console of the pa
         (await calls({ limit: 1 })).map((c) => c.url),
         [`${site.origin}/api/ping`],
       );
+      // Calls that only read have nothing more to give with their answers.
+      assert.deepEqual(await calls({ answers: true }), await calls({}));
       assert.deepEqual(
         (await calls({ assets: true })).filter((c) => c.resourceType === "image").map((c) => [c.url, c.status]),
         [[`${site.origin}/api/ping`, 200]],
@@ -96,6 +98,75 @@ describe("criterion 5 — the agent reads the requests and the console of the pa
         ["/b", "pending"],
         ["/c", "net::ERR_FAILED"],
       ],
+    );
+  });
+
+  it("gives, when asked, each call that writes with the body it sent and the one it answered, never those of a sign-in", async () => {
+    const page = new EventEmitter();
+    const log = new PageLog(10);
+    log.listen(page as unknown as Page);
+    const request = (method: string, url: string, body: string | null, type = "fetch") => ({
+      method: () => method,
+      url: () => url,
+      resourceType: () => type,
+      postData: () => body,
+      failure: () => null,
+    });
+    const answer = (to: object, status: number, text: () => Promise<string>) => ({ request: () => to, status: () => status, text });
+    const quote = request("POST", "http://shop.test/api/quotes", '{"customerId":"c1"}');
+    const form = request("PUT", "http://shop.test/api/profile", "street=Main+St");
+    const signIn = request("POST", "http://shop.test/auth", '{"email":"a@b.c","password":"x"}');
+    const read = request("GET", "http://shop.test/api/quotes", null);
+    const refused = request("DELETE", "http://shop.test/api/quotes/1", null);
+    const big = request("PATCH", "http://shop.test/api/notes/1", "{}");
+    const broken = request("POST", "http://shop.test/api/broken", "{");
+    for (const sent of [quote, form, signIn, read, refused, big, broken]) page.emit("request", sent);
+    page.emit(
+      "response",
+      answer(quote, 201, async () => '{"id":57}'),
+    );
+    page.emit(
+      "response",
+      answer(form, 200, async () => "saved"),
+    );
+    page.emit(
+      "response",
+      answer(signIn, 200, async () => '{"token":"t"}'),
+    );
+    page.emit(
+      "response",
+      answer(read, 200, async () => "[]"),
+    );
+    page.emit(
+      "response",
+      answer(refused, 403, async () => "{}"),
+    );
+    page.emit(
+      "response",
+      answer(big, 200, async () => `"${"x".repeat(20_001)}"`),
+    );
+    page.emit(
+      "response",
+      answer(broken, 200, () => Promise.reject(new Error("gone"))),
+    );
+    assert.deepEqual(await log.answered(10, false), [
+      { method: "POST", url: "http://shop.test/api/quotes", resourceType: "fetch", status: 201, sent: { customerId: "c1" }, answer: { id: 57 } },
+      // A form sends its fields as a text, and an answer that is no JSON tells nothing.
+      { method: "PUT", url: "http://shop.test/api/profile", resourceType: "fetch", status: 200, sent: "street=Main+St" },
+      { method: "POST", url: "http://shop.test/auth", resourceType: "fetch", status: 200 },
+      { method: "GET", url: "http://shop.test/api/quotes", resourceType: "fetch", status: 200 },
+      { method: "DELETE", url: "http://shop.test/api/quotes/1", resourceType: "fetch", status: 403 },
+      { method: "PATCH", url: "http://shop.test/api/notes/1", resourceType: "fetch", status: 200, sent: {} },
+      { method: "POST", url: "http://shop.test/api/broken", resourceType: "fetch", status: 200, sent: "{" },
+    ]);
+    // A form that sends a password as a text is a sign-in too; a body of numbers alone holds none.
+    const login = request("POST", "http://shop.test/login", "user=a&pass=x");
+    const count = request("POST", "http://shop.test/api/counts", "[1,2]");
+    page.emit("request", login);
+    page.emit("request", count);
+    assert.deepEqual(
+      (await log.answered(2, false)).map((entry) => entry.sent),
+      [undefined, [1, 2]],
     );
   });
 

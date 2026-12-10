@@ -481,7 +481,7 @@ The code of each step is that of the calls it cites, as the tool gave it; the st
 
 An agent that explores creates records to see what the application does with them. None was in the application before the run, and none is there once its data are put back: a test that reads one by its identifier passes during the run and fails at the next.
 
-The sessions of a run share a register of those records. It keeps one for each identifier at the root of the body a successful `POST` answered, such as `id` or `policyId`, that the call did not give itself in its path or in what it sent; a sign-in is no such call. A record is named by what holds it, the last part of the path of the call, and its identifier: `policies/p7` for a `POST /customers/c1/policies` answered `{ "policyId": "p7" }`.
+The sessions of a run share a register of those records. It keeps one for each identifier at the root of the body a successful `POST` answered, such as `id` or `policyId`, that the call did not give itself in its path or in what it sent; a sign-in is no such call. The calls an agent makes to an API count, and so do those the page makes when an agent clicks on a screen: the network tool of the page keeps what each call that writes sent and answered, and a click that wrote is read as a call of the API. A record is named by what holds it, the last part of the path of the call, and its identifier: `policies/p7` for a `POST /customers/c1/policies` answered `{ "policyId": "p7" }`.
 
 A scenario is refused with `PLAN-RUN-DATA` when it names such a record: an address it opens or a path it calls holds `policies/p7`, or a value it types, sends or gives in its data is the identifier itself. An identifier made of digits alone is looked for in a path only. The refusal says what to do:
 

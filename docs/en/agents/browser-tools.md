@@ -34,7 +34,7 @@ Browser actions count against the action limit of the task; the other tools do n
 | `<id>_check` | Checks or unchecks a checkbox or a radio button. | yes |
 | `<id>_wait_for` | Waits until an element is visible or hidden, or until the address contains a text. | no |
 | `<id>_screenshot` | Writes a PNG image of the viewport, or of the whole page, and returns its path. A model that reads images also gets the image, or that of one element, as described in [Screenshots the model reads](#screenshots-the-model-reads). | no |
-| `<id>_network` | Returns the latest requests of the page: the documents and the API calls, the assets when asked, and every failed request. | no |
+| `<id>_network` | Returns the latest requests of the page: the documents and the API calls, the assets when asked, and every failed request. With `answers`, each call that writes comes with the body it sent and the one it answered, but a sign-in. | no |
 | `<id>_console` | Returns the latest console messages and uncaught errors of the page. | no |
 
 With vision, the agent also gets `<app>_compare`: see [Before and after an action](#screenshots-the-model-reads) below.

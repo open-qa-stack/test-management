@@ -338,8 +338,12 @@ export class ScreenWatch {
             const sent = clicked === undefined ? undefined : await this.requests(application);
             const result = (await tool.execute(args)) as { code?: unknown; url?: unknown };
             // A click that sent a request that writes: the scenario that cites it writes.
-            const changes = clicked === undefined ? undefined : writingClick(clicked, sent, await this.requests(application));
+            const after = clicked === undefined ? undefined : await this.requests(application);
+            const changes = clicked === undefined ? undefined : writingClick(clicked, sent, after);
             const state = numbered(action, { tool: tool.name, args }, result, typed, changes);
+            // A record the page created on that click is one of the run, as one a call of the API created.
+            const { action: number } = state as { action?: number };
+            if (number !== undefined) this.noteWrites(application, number, newWrites(sent, after));
             // Where a click led is what the application answered, such as the address of the record it opened.
             if (typeof state.url === "string") seen.reached.add(state.url);
             const current = (await read()).lines;
@@ -432,11 +436,28 @@ export class ScreenWatch {
     this.bodies.set(action, body);
   }
 
-  /** The requests the page of an application sent last, by its own network tool; none without one, or when it cannot be read. */
+  /**
+   * The requests the page of an application sent last, by its own network tool, each call that writes with what it sent
+   * and answered; none without one, or when it cannot be read.
+   */
   private async requests(application: string): Promise<readonly SentRequest[] | undefined> {
     const network = this.given.get(scopedToolName(application, "network"));
-    const sent = await network?.execute({ limit: WATCHED_REQUESTS }).catch(() => undefined);
+    const sent = await network?.execute({ limit: WATCHED_REQUESTS, answers: true }).catch(() => undefined);
     return Array.isArray(sent) ? (sent as SentRequest[]) : undefined;
+  }
+
+  /**
+   * Notes the records the calls of the page that wrote on an action created, and what they did to the records tests
+   * rely on: the register of the run and its ledger then know them as they know those of a call of the API.
+   */
+  private noteWrites(application: string, action: number, writes: readonly SentRequest[]): void {
+    for (const { method, url, status, sent, answer } of writes) {
+      if (status === undefined) continue;
+      const { pathname, search } = new URL(url, LOCAL);
+      const path = `${pathname}${search}`;
+      this.made.note({ session: this, action, method, path, status, sent: [sent], body: answer });
+      this.ledger.observe({ application, method, path, status, created: this.made.createdBy(this, action) });
+    }
   }
 
   /**
@@ -1177,6 +1198,12 @@ function compact<T extends { page: string }>(snapshot: T): T {
 interface SentRequest {
   readonly method: string;
   readonly url: string;
+  /** Its status, once it was answered. */
+  readonly status?: number;
+  /** For a call that writes, the body it sent. */
+  readonly sent?: unknown;
+  /** For a call that writes and succeeded, the body it answered. */
+  readonly answer?: unknown;
 }
 
 /** Most requests read around a click: every one the network tool keeps. */
@@ -1192,15 +1219,20 @@ const WRITING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 function writingClick(target: Target, before: readonly SentRequest[] | undefined, after: readonly SentRequest[] | undefined): string | undefined {
   const named = changingName(target) ?? destructiveName(target);
   if (before === undefined || after === undefined) return named;
+  return newWrites(before, after).length > 0 ? (named ?? targetName(target)) : undefined;
+}
+
+/** The requests that write the page sent between two readings of its network tool; none when either could not be read. */
+function newWrites(before: readonly SentRequest[] | undefined, after: readonly SentRequest[] | undefined): SentRequest[] {
+  if (before === undefined || after === undefined) return [];
   const key = (request: SentRequest) => `${request.method} ${request.url}`;
   const left = new Map<string, number>();
   for (const request of before) left.set(key(request), (left.get(key(request)) ?? 0) + 1);
-  const wrote = after.some((request) => {
+  return after.filter((request) => {
     const kept = left.get(key(request)) ?? 0;
     left.set(key(request), kept - 1);
     return kept === 0 && WRITING.has(request.method.toUpperCase());
   });
-  return wrote ? (named ?? targetName(target)) : undefined;
 }
 
 /** The name a person reads of an element, the text it is found by when its role has none, its placeholder, or its test id. */

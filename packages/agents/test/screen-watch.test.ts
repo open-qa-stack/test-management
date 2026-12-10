@@ -191,6 +191,30 @@ describe("the clicks that write", () => {
       ["Respond", undefined, "Respond", undefined],
     );
   });
+
+  it("make the records the page created on them records of the run, as those a call of the API created", async () => {
+    const answered = (sent: readonly object[]) =>
+      sent.map((request, at) =>
+        at === 0
+          ? request
+          : { ...request, url: "http://127.0.0.1/api/quotes?draft=no", status: 201, sent: { customerId: "c1" }, answer: { id: 57, customerId: "c1" } },
+      );
+    const watch = new ScreenWatch(["shop"], writingPage(answered));
+    await run(watch, "click", { target: { role: "button", name: "Request a Quote" } });
+    // The identifier the page sent is that of a record that was there before: the one it answered is new.
+    assert.deepEqual(watch.made.createdBy(watch, 1), [{ session: watch, action: 1, collection: "quotes", field: "id", identifier: "57" }]);
+    assert.deepEqual(
+      watch.ledger.changes().map(({ collection, identifier, state }) => [collection, identifier, state]),
+      [["quotes", "57", "created"]],
+    );
+    // A request still unanswered when the page was read tells no record.
+    const pending = new ScreenWatch(
+      ["shop"],
+      writingPage((sent) => sent.map((request) => ({ ...request }))),
+    );
+    await run(pending, "click", { target: { role: "button", name: "Request a Quote" } });
+    assert.deepEqual(pending.made.identifiers(), []);
+  });
 });
 
 describe("the screens the designer watches", () => {
