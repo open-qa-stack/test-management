@@ -360,6 +360,17 @@ export class ApplicationPage {
   }
 
   /**
+   * Lists the latest requests of the page, each call that writes with what it sent and what it answered.
+   *
+   * @param limit - Most entries to return.
+   * @param assets - Whether to include scripts, styles, images and fonts.
+   * @returns The requests, oldest first.
+   */
+  public answered(limit: number, assets: boolean): Promise<NetworkEntry[]> {
+    return this.log.answered(limit, assets);
+  }
+
+  /**
    * Lists the latest console messages and errors of the page.
    *
    * @param limit - Most entries to return.

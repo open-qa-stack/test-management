@@ -15,6 +15,10 @@ export interface NetworkEntry {
   readonly failure?: string;
   /** Present while neither a response nor a failure came. */
   readonly pending?: true;
+  /** For a call that writes, when its answers are asked: the body it sent, as JSON parsed or as a text. */
+  readonly sent?: unknown;
+  /** For a call that writes and succeeded, when its answers are asked: the body it answered, as JSON parsed. */
+  readonly answer?: unknown;
 }
 
 /** A message of the page's console, or an uncaught error of the page. */
@@ -28,15 +32,23 @@ export interface ConsoleEntry {
 /** Resource types an agent reads by default: what the page asks of the servers, not its assets. */
 const CALLS = new Set(["document", "fetch", "xhr"]);
 
+/** The methods of a request that creates, changes or removes data. */
+const WRITING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/** Most characters of an answer kept: a longer one is no record just created. */
+const MAX_ANSWER = 20_000;
+
 /** Failure of a navigation the harness refused. */
 export const REFUSED = "refused: the address is not one of the application's";
 
 type Outcome = { readonly status: number } | { readonly failure: string };
 
-/** A request as it is kept: its outcome comes later, if ever. */
+/** A request as it is kept: its outcome comes later, if ever, and so does the answer of a call that writes. */
 interface Exchange {
   readonly request: Request;
   outcome?: Outcome;
+  /** The body a call that writes and succeeded answered, while it is read, then once read: JSON parsed, or none. */
+  answer?: Promise<unknown>;
 }
 
 /**
@@ -67,7 +79,15 @@ export class PageLog {
       this.keep(this.exchanges, { request });
     });
     page.on("response", (response) => {
-      this.settle(response.request(), { status: response.status() });
+      const request = response.request();
+      this.settle(request, { status: response.status() });
+      // What a call of the page that writes answered tells the records it created, as an answer of the API does.
+      const exchange = this.exchanges.find((e) => e.request === request);
+      if (exchange !== undefined && writes(request) && response.status() < 400)
+        exchange.answer = response
+          .text()
+          .then((text) => (text.length > MAX_ANSWER ? undefined : (JSON.parse(text) as unknown)))
+          .catch(() => undefined);
     });
     page.on("requestfailed", (request) => {
       // Playwright gives the reason of every request that failed.
@@ -98,15 +118,26 @@ export class PageLog {
    * @returns The most recent requests, oldest first.
    */
   public network(limit: number, assets: boolean): NetworkEntry[] {
-    return this.exchanges
-      .map(({ request, outcome }): NetworkEntry => ({
-        method: request.method(),
-        url: shortText(request.url()),
-        resourceType: request.resourceType(),
-        ...(outcome ?? { pending: true }),
-      }))
-      .filter((entry) => assets || CALLS.has(entry.resourceType) || entry.failure !== undefined)
-      .slice(-limit);
+    return this.listed(limit, assets).map(entryOf);
+  }
+
+  /**
+   * Lists the latest requests of the page, each call that writes with the body it sent and, once it is read, the body
+   * it answered; a call that sends a password, such as a sign-in, without either.
+   *
+   * @param limit - Most entries to return.
+   * @param assets - Whether to include scripts, styles, images and fonts that did not fail.
+   * @returns The most recent requests, oldest first.
+   */
+  public async answered(limit: number, assets: boolean): Promise<NetworkEntry[]> {
+    return Promise.all(
+      this.listed(limit, assets).map(async (exchange) => {
+        const sent = sentOf(exchange.request);
+        if (!writes(exchange.request) || holdsPassword(sent)) return entryOf(exchange);
+        const answer = await exchange.answer;
+        return { ...entryOf(exchange), ...(sent === undefined ? {} : { sent }), ...(answer === undefined ? {} : { answer }) };
+      }),
+    );
   }
 
   /**
@@ -119,6 +150,13 @@ export class PageLog {
     return this.messages.slice(-limit);
   }
 
+  /** The latest requests kept, those an agent reads by default or all of them. */
+  private listed(limit: number, assets: boolean): Exchange[] {
+    return this.exchanges
+      .filter(({ request, outcome }) => assets || CALLS.has(request.resourceType()) || (outcome !== undefined && "failure" in outcome))
+      .slice(-limit);
+  }
+
   /** Gives a kept request its outcome, once: a refusal is not overwritten by the failure it causes. */
   private settle(request: Request, outcome: Outcome): void {
     const exchange = this.exchanges.find((e) => e.request === request);
@@ -129,4 +167,35 @@ export class PageLog {
     entries.push(entry);
     if (entries.length > this.capacity) entries.shift();
   }
+}
+
+/** A request kept, as the network tool shows it. */
+function entryOf({ request, outcome }: Exchange): NetworkEntry {
+  return { method: request.method(), url: shortText(request.url()), resourceType: request.resourceType(), ...(outcome ?? { pending: true }) };
+}
+
+/** Whether a request is a call of the page that writes: of the kinds an agent reads by default, with a method that writes. */
+function writes(request: Request): boolean {
+  return CALLS.has(request.resourceType()) && WRITING.has(request.method().toUpperCase());
+}
+
+/** The body a request sent: JSON parsed when it is JSON, its text otherwise; none without one. */
+function sentOf(request: Request): unknown {
+  const text = request.postData();
+  if (text === null) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+/** A key of a body that holds a password. */
+const PASSWORD = /pass(?:word)?$/i;
+
+/** Whether a body sent holds a password, under a key of its own or in a form encoded as a text. */
+function holdsPassword(sent: unknown): boolean {
+  if (typeof sent === "string") return /(?:^|&)[^=&]*pass(?:word)?=/i.test(sent);
+  if (typeof sent !== "object" || sent === null) return false;
+  return Object.entries(sent).some(([key, value]) => PASSWORD.test(key) || holdsPassword(value));
 }

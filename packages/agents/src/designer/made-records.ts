@@ -60,8 +60,9 @@ export interface RelyingScenario {
  * An agent that explores creates records to see what the application does with them, and the tests the run writes
  * create more. None of them was in the application before the run, and none is there once its data are put back: a
  * test that reads one by its identifier passes during the run and fails at the next. The register keeps each record a
- * successful `POST` answered an identifier for, and a plan is refused a scenario that names one it does not create.
- * A record a test created while it ran is not known here: only the calls of the agents are.
+ * successful `POST` answered an identifier for, whether an agent called the API or the page it acted on did, and a plan
+ * is refused a scenario that names one it does not create. A record a test created while it ran is not known here: only
+ * what the agents did is.
  */
 export class MadeRecords {
   readonly #records: MadeRecord[] = [];
