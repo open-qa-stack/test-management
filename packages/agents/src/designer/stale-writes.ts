@@ -15,6 +15,8 @@ const INTERPOLATION = /\$\{[^}]*\}/g;
 const INTERPOLATED = /\$\{[^}]*\}/;
 /** A count the test computes, such as `toHaveCount(before + 1)`: a number written as such holds for any run. */
 const COMPUTED_COUNT = /\.toHaveCount\((?!\s*\d+\s*\))/;
+/** An assertion that at least one element is there, which an element a past run left satisfies. */
+const SOME = /\.not\.toHaveCount\(\s*0\s*\)/;
 
 /** A value a test makes unique to its run: a template literal with an interpolation, and the names that hold it. */
 export interface UniqueValue {
@@ -56,14 +58,7 @@ export function uniqueValues(content: string): UniqueValue[] {
 export function holdsUnique(assertion: SpecAssertion, text: string, scenario: PlannedScenario, unique: readonly UniqueValue[]): boolean {
   return madeUp(scenario)
     .filter((value) => observed(value, [text]))
-    .some((value) =>
-      unique
-        .filter((candidate) => observed(value, [candidate.text]))
-        .some(
-          ({ template, names }) =>
-            assertion.code.includes(template) || names.some((name) => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}(?![\\w$])`).test(assertion.code)),
-        ),
-    );
+    .some((value) => unique.filter((candidate) => observed(value, [candidate.text])).some((candidate) => namesUnique(assertion.code, candidate)));
 }
 
 /** The values a scenario that writes invents, long enough to be told in a text. */
@@ -98,10 +93,17 @@ export function staleWriteErrors(outline: SpecOutline, content: string, scenario
     // A step the test lacks is refused by the gates of every test.
     if (range === undefined) return [];
     const asserted = outline.assertions.filter((assertion) => range.start <= assertion.start && assertion.start < range.end);
+    const some = asserted
+      .filter((assertion) => SOME.test(assertion.code) && !unique.some((value) => namesUnique(assertion.code, value)))
+      .map((): Refusal => ({
+        code: "TEST-STALE",
+        message: `step ${number} asserts that at least one element is there with not.toHaveCount(0): an element a past run left holds it even when this run writes nothing. Count the elements before the step that writes, and expect one more after, such as const before = await locator.count(); then await expect(locator).toHaveCount(before + 1);, or find the element by a value the test made unique to the run.`,
+      }))
+      .slice(0, 1);
     const texts = [...new Set(step.expects.flatMap((expect) => expect.shows))].filter(
       (text) => checkable(text) && written.some((value) => observed(value, [text])),
     );
-    return texts
+    const stale = texts
       .filter(
         (text) =>
           !asserted.some(
@@ -121,5 +123,11 @@ export function staleWriteErrors(outline: SpecOutline, content: string, scenario
           }`,
         };
       });
+    return [...stale, ...some];
   });
+}
+
+/** Whether a line of a test names a value it made unique: its template, or a name given to it. */
+function namesUnique(code: string, { template, names }: UniqueValue): boolean {
+  return code.includes(template) || names.some((name) => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}(?![\\w$])`).test(code));
 }

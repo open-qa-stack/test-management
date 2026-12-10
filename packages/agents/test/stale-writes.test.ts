@@ -58,11 +58,30 @@ describe("the test of a scenario that writes what it then expects", () => {
       SENT,
     ]);
     const errors = await stale(text);
-    assert.equal(errors.length, 2);
+    assert.equal(errors.length, 3);
     assert.match(errors[0]!, /^TEST-STALE: step 2 expects "Hello from the desk", which holds a value the test writes: a past run left it/);
     assert.match(errors[0]!, /Make "Hello from the desk" unique to the run, such as const value = `Hello from the desk \$\{Date\.now\(\)\}`;/);
     // A value the screen offered cannot change: its elements are counted.
     assert.match(errors[1]!, /^TEST-STALE: step 2 expects "Billing".*Count its elements before the step that writes it, and expect one more after/);
+    // The two assertions of at least one element are told once for the step.
+    assert.match(errors[2]!, /^TEST-STALE: step 2 asserts that at least one element is there with not\.toHaveCount\(0\): an element a past run left holds it/);
+  });
+
+  it("refuses at least one element of a text the test does not write, such as a status a past run left in a list", async () => {
+    const text = spec("", [
+      `    await page.getByRole("textbox", { name: "Message" }).fill(\`Hello from the desk \${Date.now()}\`);`,
+      ...COUNTED,
+      `    await expect(page.getByRole("cell", { name: "Waiting for Quote" })).not.toHaveCount(0);`,
+      SENT,
+    ]);
+    const errors = await stale(text);
+    assert.equal(errors.length, 2);
+    // The message the test writes is not expected through its value made unique: it is told as well.
+    assert.match(errors[0]!, /^TEST-STALE: step 2 expects "Hello from the desk"/);
+    assert.match(
+      errors[1]!,
+      /^TEST-STALE: step 2 asserts that at least one element is there.*toHaveCount\(before \+ 1\);, or find the element by a value the test made unique to the run\.$/,
+    );
   });
 
   it("accepts the value made unique, by its name or inline, and a count the test computes", async () => {
