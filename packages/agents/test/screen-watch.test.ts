@@ -152,6 +152,7 @@ describe("the clicks that write", () => {
       { role: "button", name: "Respond" },
       { role: "button", name: "Request a Quote" },
       { label: "Next step" },
+      { placeholder: "Pick a date" },
       { text: "Go on" },
       { testId: "next" },
       { role: "button" },
@@ -162,13 +163,13 @@ describe("the clicks that write", () => {
     // The agent is told of each click that wrote, which stays for the runs after.
     assert.deepEqual(
       told.map((note) => note !== undefined),
-      [false, true, true, true, true, true, true],
+      [false, true, true, true, true, true, true, true],
     );
     assert.match(told[1] as string, /^The click on "Request a Quote" changed the data of the environment, and it stays changed for every run after/);
     // The request sent before the first click, still listed, is none of theirs.
     assert.deepEqual(
       targets.map((_, at) => watch.action(at + 1)?.changes),
-      [undefined, "Request a Quote", "Next step", "Go on", "next", "button", "Quotes"],
+      [undefined, "Request a Quote", "Next step", "Pick a date", "Go on", "next", "button", "Quotes"],
     );
   });
 

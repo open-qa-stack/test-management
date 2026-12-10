@@ -439,7 +439,7 @@ describe("what the agents are forbidden, from the screen of a browser", () => {
     assert.match(textOf(panel({ designation: { page: BROWSER.page } })), /Aucun localisateur ne distingue l’élément désigné/);
   });
 
-  it("names an element by its name, its label, its text, its test id or its role, and lists the areas with their pages and environment", () => {
+  it("names an element by its name, its label, its placeholder, its text, its test id or its role, and lists the areas with their pages and environment", () => {
     const html = panel({
       areas: [
         { name: "Admin", page: "/admin/*", environment: "staging" },
@@ -457,6 +457,7 @@ describe("what the agents are forbidden, from the screen of a browser", () => {
     );
     for (const [element, name] of [
       [{ label: "Email" }, "Email"],
+      [{ placeholder: "Date of Birth" }, "Date of Birth"],
       [{ text: "I accept" }, "I accept"],
       [{ testId: "pay" }, "pay"],
       [{ role: "dialog" }, "dialog"],
