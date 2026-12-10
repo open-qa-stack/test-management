@@ -9,6 +9,8 @@ function wording(): ScriptWording {
   return {
     phase: phaseName,
     level: levelName,
+    channel: (channel) => t(`steps.channel.${channel}`),
+    round: (round) => t("steps.round", { round }),
     tool: toolTitle,
     planAccepted: t("steps.planAccepted"),
     scope: t("steps.scope"),

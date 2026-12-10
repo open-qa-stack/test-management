@@ -187,6 +187,23 @@ describe("the passes of a script", () => {
     );
   });
 
+  it("name a pass of the plan by its level, its channel and its round", () => {
+    const script = scriptWith([
+      { type: "phase_started", phase: "plan" },
+      { type: "harness_message", to: "planner", text: "Plan the tests of the APIs.", level: "functional", channel: "api" },
+      { type: "phase_started", phase: "plan" },
+      { type: "harness_message", to: "planner", text: "Plan the visual tests.", level: "functional", channel: "visual" },
+      { type: "phase_started", phase: "plan" },
+      { type: "harness_message", to: "planner", text: "Plan the smoke tests again.", level: "smoke" },
+      { type: "phase_started", phase: "plan" },
+      { type: "harness_message", to: "planner", text: "Plan the smoke tests once more.", level: "smoke" },
+    ]);
+    assert.deepEqual(
+      passes(script).map(([title]) => title),
+      ["Plan · Fonctionnel · API", "Plan · Fonctionnel · Visuel", "Plan · Vérification rapide", "Plan · Vérification rapide · tour 2"],
+    );
+  });
+
   it("leave a plan unnamed when the harness asks for no level, and name nothing when a level comes outside a plan", () => {
     const unnamed = scriptWith([
       { type: "phase_started", phase: "plan" },

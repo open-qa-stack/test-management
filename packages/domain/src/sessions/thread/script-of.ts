@@ -119,6 +119,10 @@ export function scriptOf(session: Session, events: readonly SessionEvent[], word
   const closed: ProducedTest[] = [];
   let asked: string | undefined;
   let plan: number | undefined;
+  /** By level and channel, the passes of the plan told so far: a later one is a later round. */
+  const rounds = new Map<string, number>();
+  /** The pass of the plan open, as it was last counted among the rounds. */
+  let counted: { readonly plan: number; readonly pass: string; readonly round: number } | undefined;
   /** The scenario whose test is being written, which a reviewer of a test reviews. */
   let scenario: string | undefined;
   /** The knowledge source the work is on, when it is on one. */
@@ -162,8 +166,21 @@ export function scriptOf(session: Session, events: readonly SessionEvent[], word
         break;
       }
       case "harness_message":
-        if (event.level !== undefined && plan !== undefined)
-          steps[plan] = { ...steps[plan]!, title: `${wording.phase("plan")} · ${wording.level(event.level)}` } as Step;
+        if (event.level !== undefined && plan !== undefined) {
+          // A pass of the same level and the same channel as an earlier one is a later round of the design; a later
+          // request of the same pass names it again, in the same round.
+          const pass = `${event.level} ${event.channel ?? ""}`;
+          const round = counted?.plan === plan && counted.pass === pass ? counted.round : (rounds.get(pass) ?? 0) + 1;
+          rounds.set(pass, round);
+          counted = { plan, pass, round };
+          const title = [
+            wording.phase("plan"),
+            wording.level(event.level),
+            ...(event.channel === undefined ? [] : [wording.channel(event.channel)]),
+            ...(round === 1 ? [] : [wording.round(round)]),
+          ];
+          steps[plan] = { ...steps[plan]!, title: title.join(" · ") } as Step;
+        }
         steps.push({ kind: "say", from: "harness", to: event.to, at, text: event.text.trim() });
         break;
       case "phase_started":

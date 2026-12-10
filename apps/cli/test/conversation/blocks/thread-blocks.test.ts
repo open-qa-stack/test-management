@@ -97,6 +97,21 @@ describe("where the work of a session is", () => {
     assert.deepEqual(progressOf(scriptOf(RUNNING, numbered(THREAD.slice(0, 7)), wording())), { pass: "Plan · smoke", agent: "planner" });
   });
 
+  it("names a pass of the plan by its level, its channel and its round", () => {
+    const passes = (bodies: readonly EventBody[]) => stepsOf(bodies).flatMap((step) => (step.kind === "pass" ? [step.title] : []));
+    assert.deepEqual(
+      passes([
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the tests of the APIs.", level: "functional", channel: "api" },
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the visual tests.", level: "functional", channel: "visual" },
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the tests of the APIs again.", level: "functional", channel: "api" },
+      ]),
+      ["Plan · functional · API", "Plan · functional · Visual", "Plan · functional · API · round 2"],
+    );
+  });
+
   it("names no agent when the thread ends on what the person or the harness said, or on a card, and nothing before the first step", () => {
     assert.deepEqual(progressOf(scriptOf(RUNNING, numbered(THREAD.slice(0, 6)), wording())), { pass: "Plan · smoke" });
     assert.deepEqual(progressOf(scriptOf(RUNNING, numbered(THREAD.slice(0, 17)), wording())), { pass: "Plan · smoke" });

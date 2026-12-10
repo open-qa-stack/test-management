@@ -149,7 +149,12 @@ export interface HarnessMessageEvent extends EventBase {
   readonly text: string;
   /** The level of the test pyramid the request asks a plan for, when it asks for one. */
   readonly level?: string;
+  /** What the plan it asks for tests, when it asks for one of the APIs alone or of visual tests alone; the screens otherwise. */
+  readonly channel?: PlanChannel;
 }
+
+/** What a plan tests apart from the screens: the APIs alone, or the look of the screens alone. */
+export type PlanChannel = "api" | "visual";
 
 /** A phase of the work started. */
 export interface PhaseStartedEvent extends EventBase {

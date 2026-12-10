@@ -30,6 +30,8 @@ export function wording(): ScriptWording {
     phase: (phase) => (PHASES.has(phase) ? t(`steps.phases.${phase as keyof Words["steps"]["phases"]}`) : t("steps.step")),
     // The terminal names the levels by their tags, as its plans and its scope do.
     level: (level) => level,
+    channel: (channel) => t(`steps.channel.${channel}`),
+    round: (round) => t("steps.round", { round }),
     tool: toolTitle,
     planAccepted: t("steps.planAccepted"),
     scope: t("steps.scope"),

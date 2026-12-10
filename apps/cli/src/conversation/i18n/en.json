@@ -44,6 +44,11 @@
     "submitKnowledgeBase_other": "Handed in a knowledge base of {{count}} domains"
   },
   "steps": {
+    "channel": {
+      "api": "API",
+      "visual": "Visual"
+    },
+    "round": "round {{round}}",
     "phases": {
       "configuration": "Configuration",
       "prerequisites": "Prerequisites",

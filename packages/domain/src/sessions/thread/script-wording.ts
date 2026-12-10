@@ -1,4 +1,4 @@
-import type { SessionPhase } from "../session-event.ts";
+import type { PlanChannel, SessionPhase } from "../session-event.ts";
 
 /**
  * The words of a presentation for what a thread tells: the folding of the events into steps is the same in a
@@ -15,6 +15,17 @@ export interface ScriptWording {
    * @returns How the level reads in the title of the pass of the plan.
    */
   readonly level: (level: string) => string;
+  /**
+   * @param channel - What a plan tests apart from the screens.
+   * @returns How it reads in the title of the pass of the plan, after the level.
+   */
+  readonly channel: (channel: PlanChannel) => string;
+  /**
+   * @param round - The rank of a pass of the plan among those of its level and its channel, from 2: the design went
+   * through the levels again.
+   * @returns How it reads in the title of the pass, last.
+   */
+  readonly round: (round: number) => string;
   /**
    * @param tool - The name of a tool.
    * @param args - The arguments of its call.
