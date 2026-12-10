@@ -3,7 +3,7 @@ import { plannedScenarioOf } from "./planned-scenario.ts";
 import { RelayedErrors } from "./relayed-errors.ts";
 import type { RunScope } from "../run/run-entry.ts";
 import type { TracePhase } from "../run/trace-line.ts";
-import type { ActionFinishedEvent, ActionLook, ActionTest, AgentRole, PlannedScenario } from "../sessions/session-event.ts";
+import type { ActionFinishedEvent, ActionLook, ActionTest, AgentRole, PlanChannel, PlannedScenario } from "../sessions/session-event.ts";
 import type { UnrankedEvent } from "../sessions/unranked-event.ts";
 import type { CommandStep, RelayedPhase, RunLine, RunLineEvent } from "./thread-line.ts";
 
@@ -38,6 +38,11 @@ const CODED = /^\[([A-Z-]+)\] ([^]*)$/;
 /** A scenario a text names by its identifier. */
 const NAMED = /\bscenario ([a-z0-9]+(?:-[a-z0-9]+)*)/g;
 const LEVEL = /\bof the level ([a-z-]+) alone/;
+/** What a request of a plan says it tests apart from the screens, by the sentence that opens its reading. */
+const CHANNELS: readonly [RegExp, PlanChannel][] = [
+  [/\bThis plan is of the APIs alone\b/, "api"],
+  [/\bThis plan is of visual tests alone\b/, "visual"],
+];
 const FAILED = /(?:^(?:Refused|Warning) \()|(?:: failed\.)/;
 const PASSED = /(?:^The plan was accepted)|(?:: passed\.)/;
 /** The answer of a run of a file of tests, then the line of each test it ran: `- <project › file:line › title>: <verdict>.` */
@@ -261,12 +266,14 @@ export class RunThread {
     if (phase === "review") this.#reviewer = reviewerOf(text);
     const level = phase === "plan" ? LEVEL.exec(text)?.[1] : undefined;
     if (level !== undefined) this.#level = level;
+    const channel = level === undefined ? undefined : CHANNELS.find(([said]) => said.test(text))?.[1];
     events.push({
       at,
       type: "harness_message",
       to: this.#agent(phase),
       text: bounded(text),
       ...(level === undefined ? {} : { level }),
+      ...(channel === undefined ? {} : { channel }),
     });
     return events;
   }

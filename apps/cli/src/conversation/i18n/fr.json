@@ -44,6 +44,11 @@
     "submitKnowledgeBase_other": "A remis une base de connaissance de {{count}} domaines"
   },
   "steps": {
+    "channel": {
+      "api": "API",
+      "visual": "Visuel"
+    },
+    "round": "tour {{round}}",
     "phases": {
       "configuration": "Configuration",
       "prerequisites": "Prérequis",

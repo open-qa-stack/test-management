@@ -743,11 +743,11 @@ describe("the thread of a run", () => {
 });
 
 describe("the thread of a design that plans level by level", () => {
-  const plan = (seconds: number, level: string) => [
+  const plan = (seconds: number, level: string, reading = "") => [
     traced(seconds, "plan", "harness", { type: "started" }),
     traced(seconds, "plan", "harness", {
       type: "message",
-      text: `Plan tests.\n<brief>\ncover the profile\n</brief>\nThis plan is of the level ${level} alone.`,
+      text: `Plan tests.\n<brief>\ncover the profile\n</brief>\nThis plan is of the level ${level} alone.${reading}`,
     }),
   ];
   const written = (seconds: number, scenario: string, verdict: string) => [
@@ -771,6 +771,8 @@ describe("the thread of a design that plans level by level", () => {
     traced(4, "write", "harness", { type: "started" }),
     ...plan(5, "functional"),
     ...written(6, "search-order", "failed"),
+    ...plan(6, "functional", "\n\nThis plan is of the APIs alone, and the tests of the screens are written apart."),
+    ...plan(6, "functional", "\n\nThis plan is of visual tests alone, and the other tests of the brief are written already."),
     traced(7, "plan", "harness", { type: "started" }),
     traced(7, "review", "harness", { type: "message", text: "Scenarios kept: this plan is of the level business alone." }),
     traced(8, "write", "harness", { type: "journal", level: "info", message: "The scenario without-level was opened." }),
@@ -779,13 +781,15 @@ describe("the thread of a design that plans level by level", () => {
     traced(9, "write", "harness", { type: "journal", level: "info", message: "The scenario without-level was closed: passed." }),
   ]);
 
-  it("gives the request of a plan the level it asks for", () => {
+  it("gives the request of a plan the level it asks for, and whether it is of the APIs alone or of visual tests alone", () => {
     assert.deepEqual(
-      ofType(events, "harness_message").map(({ to, level }) => [to, level]),
+      ofType(events, "harness_message").map(({ to, level, channel }) => [to, level, channel]),
       [
-        ["planner", "smoke"],
-        ["planner", "functional"],
-        ["plan_reviewer", undefined],
+        ["planner", "smoke", undefined],
+        ["planner", "functional", undefined],
+        ["planner", "functional", "api"],
+        ["planner", "functional", "visual"],
+        ["plan_reviewer", undefined, undefined],
       ],
     );
   });

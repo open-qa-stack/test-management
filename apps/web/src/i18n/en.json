@@ -423,6 +423,11 @@
   },
   "steps": {
     "step": "Step",
+    "channel": {
+      "api": "API",
+      "visual": "Visual"
+    },
+    "round": "round {{round}}",
     "planAccepted": "Plan accepted by the harness",
     "scope": "Scope of the session",
     "interrupted": "The session stopped without going to its end.",

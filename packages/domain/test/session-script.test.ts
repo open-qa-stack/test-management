@@ -32,6 +32,8 @@ const EMPTY_RESULT: SessionResult = { outcome: "passed", durationMs: 10, modelRe
 const WORDING: ScriptWording = {
   phase: (phase) => `phase ${phase}`,
   level: (level) => `level ${level}`,
+  channel: (channel) => `channel ${channel}`,
+  round: (round) => `round ${round}`,
   tool: (tool, args) => `${tool} ${JSON.stringify(args)}`,
   planAccepted: "plan accepted",
   scope: "scope",
@@ -121,7 +123,7 @@ describe("the script of a session", () => {
     ]);
   });
 
-  it("names the plan that is open after the level its request asks for, never an earlier one, and nothing when a level comes outside a plan", () => {
+  it("names the plan that is open after the level its request asks for, its channel and its round, never an earlier one, and nothing when a level comes outside a plan", () => {
     const titles = (bodies: readonly EventBody[]): string[] => stepsOf(bodies).flatMap((step) => (step.kind === "pass" ? [step.title] : []));
     assert.deepEqual(
       titles([
@@ -130,8 +132,26 @@ describe("the script of a session", () => {
         { type: "harness_message", to: "planner", text: "No level." },
         { type: "phase_started", phase: "plan" },
         { type: "harness_message", to: "planner", text: "Plan the functional tests.", level: "functional" },
+        // A later request of the same pass is of the same round.
+        { type: "harness_message", to: "planner", text: "The plan is not closed yet.", level: "functional" },
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the tests of the APIs.", level: "functional", channel: "api" },
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the visual tests.", level: "functional", channel: "visual" },
+        // The design goes through the levels again: the passes it plans anew are later rounds.
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the functional tests again.", level: "functional" },
+        { type: "phase_started", phase: "plan" },
+        { type: "harness_message", to: "planner", text: "Plan the tests of the APIs again.", level: "functional", channel: "api" },
       ]),
-      ["phase plan", "phase plan · level functional"],
+      [
+        "phase plan",
+        "phase plan · level functional",
+        "phase plan · level functional · channel api",
+        "phase plan · level functional · channel visual",
+        "phase plan · level functional · round 2",
+        "phase plan · level functional · channel api · round 2",
+      ],
     );
   });
 
