@@ -35,7 +35,7 @@ import {
   messages,
   filesOf,
   asked,
-  OVER,
+  reported,
   toolResult,
   told,
   specsOf,
@@ -397,7 +397,7 @@ describe("the sheet of a scenario", () => {
       ],
     });
     const plan = { ...PLAN, arguments: { scenarios: [searched, scenario("place-order"), scenario("follow-order")] } };
-    const { server } = await design(
+    const { outcome, server } = await design(
       [{ body: toolCalls(MODEL, [OPEN]) }, { body: toolCalls(MODEL, [SEARCH]) }, { body: toolCalls(MODEL, [plan]) }, ...replies([DONE, ...valid(1)])],
       { plan: false },
     );
@@ -423,7 +423,8 @@ describe("the sheet of a scenario", () => {
       ),
       sheet,
     );
-    assert.equal(told(server, "c-list-orders"), `Scenario list-orders closed: passed.\n${OVER}`);
+    // The call that closes the scenario ends its session: the agent is not called again to say so.
+    assert.equal(reported(outcome, "c-list-orders"), "Scenario list-orders closed: passed.");
     assert.match(
       asked(server, 2),
       /\n\nScenario 2 of 3: place-order — .*\nIntent: .*\nData: "place-order" \(made-up\)\.\nCited: .*\nFile: apps\/shop\/tests\/orders\/listing\/place-order\.spec\.ts/,

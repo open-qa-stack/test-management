@@ -1,4 +1,11 @@
-import { SLUG_PATTERN, type KnowledgeBaseSubmission, type KnowledgeBaseDomain, type SourceCard, type ToolDefinition } from "@open-qa-stack/domain";
+import {
+  FinalToolResult,
+  SLUG_PATTERN,
+  type KnowledgeBaseSubmission,
+  type KnowledgeBaseDomain,
+  type SourceCard,
+  type ToolDefinition,
+} from "@open-qa-stack/domain";
 import { redactText, secretForms } from "@open-qa-stack/tools";
 import type { Journal } from "../common/journal.ts";
 
@@ -133,7 +140,7 @@ export class DomainConsolidation {
     return `You have not handed in an accepted knowledge base yet. Call ${SUBMIT_TOOL} now.${this.refusal === undefined ? "" : `\n\n${this.refusal}`}`;
   }
 
-  private submit(args: unknown): string | { error: string } {
+  private submit(args: unknown): string | FinalToolResult | { error: string } {
     if (this.kept !== undefined) return "The knowledge base was already accepted; there is nothing more to do.";
     const { domains, errors } = this.read(args);
     const left = errors.length === 0 ? this.aside(domains) : [];
@@ -148,7 +155,7 @@ export class DomainConsolidation {
       );
     this.kept = this.knowledgeBase([...domains, ...left.map((gathered) => this.own(gathered))]);
     this.journal.record("info", "The knowledge base was accepted.");
-    return "The knowledge base was accepted. Answer with one sentence that sums it up; call no more tools.";
+    return new FinalToolResult("The knowledge base was accepted.");
   }
 
   /** The domains a submission gives, as far as they can be read, and what is wrong with them. */

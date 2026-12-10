@@ -279,13 +279,12 @@ export const close = (id: string, diagnosis?: { cause: string; evidence: string 
 /** A turn without a call: the answer that ends a session. */
 export const DONE: Call[] = [];
 
-/** The turns of the session of a scenario: its test is run, then closed, each call in a turn of its own, then the agent answers. */
+/** The turns of the session of a scenario: its test is run, then closed, each call in a turn of its own; the call that closes it ends the session. */
 export const write = (name: string, content = spec(name), diagnosis?: { cause: string; evidence: string }): Call[][] => [
   [run(content, `r-${name}`)],
   // A failure held not to be that of the test is confirmed once, by the same call again.
   ...(diagnosis === undefined || diagnosis.cause === "test" ? [] : [[close(`d-${name}`, diagnosis)]]),
   [close(`c-${name}`, diagnosis)],
-  DONE,
 ];
 
 /** The turns that write the tests of the first scenarios of the plan, each passing. */
@@ -523,9 +522,6 @@ export const asked = (server: ScriptedServer, rank: number) =>
     .map(firstMessage)
     .filter((message) => message.startsWith("Write "))[rank - 1]!;
 
-/** What ends what the agent is told of a scenario closed. */
-export const OVER = "Next: answer with one sentence. Call no more tools.";
-
 /** How a test whose last run passed is classed. */
 export const PASSED = [{ at: "2026-11-13T10:00:00.000Z", class: "passed", origin: { by: "harness", check: "run_test" }, reason: "Its last run passed." }];
 
@@ -545,6 +541,20 @@ export const told = (server: ScriptedServer, callId: string) => {
   const { result } = JSON.parse(JSON.parse(toolResult(server, callId)) as string) as { result: string | { error: string } };
   return typeof result === "string" ? result : result.error;
 };
+
+/** The lines of the trace of a design, each read back from its file. */
+export const traceOf = (outcome: DesignOutcome): TraceLine[] =>
+  readFileSync(outcome.tracePath!, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as TraceLine);
+
+/**
+ * What the trace reports as the result of a tool call: that of a call which ends the turn, such as the one that closes a
+ * scenario, the model never reads, and no later request gives it.
+ */
+export const reported = (outcome: DesignOutcome, callId: string) =>
+  traceOf(outcome).flatMap((line) => (line.event.type === "tool-result" && line.event.callId === callId ? [line.event.result] : []))[0];
 
 export const stateOf = (outcome: DesignOutcome) => JSON.parse(readFileSync(outcome.statePath!, "utf8")) as DesignState;
 

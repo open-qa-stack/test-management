@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
+  FinalToolResult,
   API_TESTS_FOLDER,
   type ApiKey,
   type ForbiddenArea,
@@ -74,8 +75,6 @@ export const TEST_QUALITY = "TEST-QUALITY";
  */
 export const REVIEW_REPAIRS =
   "A finding is repaired in three ways only: add an assertion on what the application answered in this run, wrap the steps that restore the data in try and finally, or replace an identifier written in the test by the value an earlier call of the same test returned. Never move the comparison of a screen, rename a step, an attachment or a variable, or delete a line of the skeleton.";
-/** How what the agent is told of a scenario that is closed ends: its session is over. */
-const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** The error of a comparison of a screen with its reference that found them different. */
 const SCREEN_DIFFERS = /expect\(.*\)\.toHaveScreenshot\(/;
 /** Longest error told to the agent for a test that did not pass. */
@@ -382,8 +381,9 @@ export class TestProposals {
       const answered = await this.serial(() => this.tryTest(content, []));
       this.skeletonRun = [
         `The harness already called ${RUN_TOOL} with this skeleton, unchanged, before you were called: that call counts as yours. Call ${RUN_TOOL} again, with the whole file, only once you changed the file; ${PROPOSE_TOOL} closes the scenario with the file that ran last. What ${RUN_TOOL} answered:`,
-        // A refusal names no next call: the one of a scenario that has not run follows it.
-        typeof answered === "string" ? answered : `${answered.error}\n${cursor.next()}`,
+        // A refusal names no next call: the one of a scenario that has not run follows it. The first run of a scenario
+        // is never its fifth refusal, the one that closes it.
+        typeof answered === "string" ? answered : `${(answered as { error: string }).error}\n${cursor.next()}`,
       ].join("\n");
     } catch (error) {
       this.journal.record(
@@ -565,7 +565,7 @@ export class TestProposals {
   }
 
   /** Checks the test of the scenario open, runs it, and tells the agent what the run gave. */
-  private async tryTest(submitted: string, blocks: readonly ProposedBlock[]): Promise<string | { error: string }> {
+  private async tryTest(submitted: string, blocks: readonly ProposedBlock[]): Promise<string | FinalToolResult | { error: string }> {
     const open = this.open();
     if ("error" in open) return open;
     const { cursor, scenario, path } = open;
@@ -731,7 +731,7 @@ export class TestProposals {
    * asked once to confirm, since the scenario then has no test, and never heard for a test that passed. The
    * scenario is kept in the state with the reason, and counts as one the plan accounts for.
    */
-  private giveUpScenario(reason: string): string | { error: string } {
+  private giveUpScenario(reason: string): string | FinalToolResult | { error: string } {
     const open = this.open();
     if ("error" in open) return open;
     const { cursor, scenario } = open;
@@ -757,7 +757,7 @@ export class TestProposals {
   }
 
   /** Closes the scenario open with the text of its last run that gave a verdict. */
-  private async propose(diagnosis: Diagnosis | undefined): Promise<string | { error: string }> {
+  private async propose(diagnosis: Diagnosis | undefined): Promise<string | FinalToolResult | { error: string }> {
     const open = this.open();
     if ("error" in open) return open;
     const { cursor, scenario } = open;
@@ -966,7 +966,7 @@ export class TestProposals {
    * undid what the test wrote, or its last run did not run it, whose post-script is then given, the file it imports and
    * its packages added to the test repository.
    */
-  private async cleanupRefused(): Promise<string | { error: string } | undefined> {
+  private async cleanupRefused(): Promise<string | FinalToolResult | { error: string } | undefined> {
     const open = this.open();
     if ("error" in open) return open;
     const { scenario, cursor, path } = open;
@@ -1055,11 +1055,11 @@ export class TestProposals {
     return [...imports, ...fileErrors(content), ...addressErrors(content, addresses), ...variableErrors(content, variables)];
   }
 
-  /** Closes the scenario open, whose session is over, and tells the agent so. */
-  private next(cursor: DesignCursor, closed: string): string {
+  /** Closes the scenario open, whose session is over: the call that closed it ends the turn. */
+  private next(cursor: DesignCursor, closed: string): FinalToolResult {
     cursor.close();
     this.session = undefined;
-    return `${closed}\n${SESSION_OVER}`;
+    return new FinalToolResult(closed);
   }
 
   /** The scenario a session is writing and the file of its test, or why there is none. */
@@ -1164,7 +1164,7 @@ export class TestProposals {
    * is told only what the gate would accept, and the fifth closes the scenario, with the test of its last
    * run that gave a verdict, or without a test when none did.
    */
-  private refuse(what: string, refusals: readonly Refusal[]): string | { error: string } {
+  private refuse(what: string, refusals: readonly Refusal[]): string | FinalToolResult | { error: string } {
     const masked = maskedRefusals(refusals, (text) => this.mask(text));
     journalRefusals(this.journal, what, masked);
     this.refusedCodes.push(...new Set(masked.map((refusal) => refusal.code)));

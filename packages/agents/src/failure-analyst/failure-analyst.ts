@@ -1,4 +1,5 @@
 import {
+  FinalToolResult,
   FAILURE_QUALIFICATIONS,
   MAX_READING_SOURCES,
   READING_SOURCE_KINDS,
@@ -117,11 +118,8 @@ export class FailureAnalyst {
           } else readings.set(key, reading);
         }
         const left = unread();
-        const next =
-          left.length === 0
-            ? "Every failed test is read. Answer with one word; call no more tools."
-            : `Still to read: ${left.map((test) => `${test.path} › ${test.title}`).join("; ")}.`;
-        return [...told, next].join("\n");
+        if (left.length === 0) return new FinalToolResult([...told, "Every failed test is read."].join("\n"));
+        return [...told, `Still to read: ${left.map((test) => `${test.path} › ${test.title}`).join("; ")}.`].join("\n");
       },
     };
     const screenshots = tests.flatMap((test) => (test.screenshot === undefined ? [] : [test.screenshot]));

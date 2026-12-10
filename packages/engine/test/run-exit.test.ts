@@ -364,12 +364,13 @@ describe("solo command, criterion 9 — the state of a complete run", () => {
       JSON.stringify(state.steps),
     );
     // Each step counts the requests of its own sessions: with the list of the models the prerequisites ask for, they are all the server received.
-    // The design counts its first round, then the three rounds that brought nothing new.
+    // The design counts its first round, then the three rounds that brought nothing new. The call that closes what a session
+    // is for ends it, and the model is not called again: the knowledge base accepted, each scenario closed, each empty plan.
     assert.deepEqual(
       state.steps.map((step) => step.modelRequests),
-      [0, 0, 5, 12 + 3 * 2, 0],
+      [0, 0, 4, 9 + 3, 0],
     );
-    assert.equal(run.server.requests.length, 1 + 5 + 12 + 3 * 2);
+    assert.equal(run.server.requests.length, 1 + 4 + 9 + 3);
     assert.deepEqual(state.batch, { rounds: [3, 0, 0, 0], tests: 3, endedBy: "idle-rounds" });
     assert.ok(state.durationMs > state.steps.reduce((total, step) => total + step.durationMs, 0) - 1);
   });

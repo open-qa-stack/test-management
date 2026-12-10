@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { PlanReview, TestPlan, ToolDefinition } from "@open-qa-stack/domain";
+import { FinalToolResult, type PlanReview, type TestPlan, type ToolDefinition } from "@open-qa-stack/domain";
 import { Journal } from "../src/common/journal.ts";
 import type { DuplicateJudge, JudgedDuplicate } from "../src/designer/duplicate-judge.ts";
 import { KnownRoutes } from "../src/designer/known-routes.ts";
@@ -118,7 +118,7 @@ const UNEXPLORED = (scenarios: string) =>
 /** What the agent is told of a plan accepted from which the harness took nothing out. */
 /** How the result of a plan closed by the agent starts, by how many scenarios it holds. */
 const accepted = (count: number) => `The plan was accepted with ${count} ${count === 1 ? "scenario" : "scenarios"}: the agent said the brief is covered.`;
-const ACCEPTED = `${accepted(3)}\nNext: answer with one sentence. Call no more tools.`;
+const ACCEPTED = accepted(3);
 /** How the harness asks for more scenarios once it kept some. */
 const ASKED = "The plan is not closed yet.";
 
@@ -163,7 +163,12 @@ const cited = (submitted: Plan): SubmittedPlan => {
   };
 };
 /** Submits scenarios, and gives what the harness answers, such as its question about what is left to cover. */
-const add = (proposal: PlanProposal, submitted: Plan) => proposal.tool().execute(cited(submitted)) as Promise<string | { error: string }>;
+const add = (proposal: PlanProposal, submitted: Plan) => proposal.tool().execute(cited(submitted)) as Promise<string | FinalToolResult | { error: string }>;
+/** What the harness answers a call that closes the plan: the result ends the turn, and the model is not called again. */
+const closing = (answer: unknown): string => {
+  assert.ok(answer instanceof FinalToolResult, `the plan is not closed: ${JSON.stringify(answer)}`);
+  return answer.value as string;
+};
 /** Where a line of code comes from, as the plan keeps it: the orders of the shop. */
 const onOrders = (code: string) => ({ application: "shop", screen: "/orders", code });
 
@@ -206,7 +211,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     const routes = new KnownRoutes();
     const { proposal: made, screens } = await proposal({ routes });
     assert.equal(routes.tool(screens.tools()), undefined);
-    assert.equal(await submit(made, plan("a")), `${accepted(1)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.equal(closing(await submit(made, plan("a"))), accepted(1));
     const replay = routes.tool(screens.tools())!;
     assert.ok(replay.description.endsWith("Scenarios known: a (1 step: The a scenario)."));
     assert.deepEqual(await replay.execute({ scenario: "a" }), {
@@ -221,7 +226,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     const [first, second] = await Promise.all([add(made, plan("a")), add(made, plan("b", "c"))]);
     assert.deepEqual([first, second], [asked(["a"]), asked(["a", "b", "c"])]);
     assert.deepEqual([made.accepted, made.drafted, made.reminder()], [undefined, true, undefined]);
-    assert.equal(await add(made, { scenarios: [] }), ACCEPTED);
+    assert.equal(closing(await add(made, { scenarios: [] })), ACCEPTED);
     // The plan kept holds what the harness wrote: the code of the action each step cites, and the element of each text a screen showed in one.
     assert.deepEqual(made.accepted, { scenarios: ["a", "b", "c"].map((id) => ({ ...scenario(id), steps: [step] })), ended: "covered" });
     assert.deepEqual(
@@ -261,7 +266,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     assert.equal(await add(made, plan("a", "b")), asked(["a", "b"]));
     // The scenario b is submitted again, changed: it takes the place of the first.
     assert.equal(await add(made, { scenarios: [scenario("b", { title: "Changed" })] }), asked(["a", "b"]));
-    assert.equal(await add(made, { scenarios: [] }), `${accepted(2)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.equal(closing(await add(made, { scenarios: [] })), accepted(2));
     assert.deepEqual(
       made.accepted!.scenarios.map((kept) => kept.title),
       ["The a scenario", "Changed"],
@@ -281,8 +286,8 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
       ].join("\n"),
     );
     assert.equal(
-      await add(made, { scenarios: [], uncovered }),
-      "The plan was accepted with 0 scenarios: the agent said no test can do what the brief asks.\nNext: answer with one sentence. Call no more tools.",
+      closing(await add(made, { scenarios: [], uncovered })),
+      "The plan was accepted with 0 scenarios: the agent said no test can do what the brief asks.",
     );
     assert.deepEqual(made.accepted, { scenarios: [], uncovered, ended: "none" });
     assert.deepEqual(
@@ -388,7 +393,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
       steps: [{ action: "Open the orders", expects: [{ result: "The orders show", shows: ["Orders", "ORD-1057 Lena Brook"], absent: [] }] }],
     });
     assert.equal(await add(made, { scenarios: [more, again("c")] }), asked(["a", "d", "e"], [identical("c")]));
-    assert.equal(await add(made, { scenarios: [] }), ACCEPTED);
+    assert.equal(closing(await add(made, { scenarios: [] })), ACCEPTED);
     const aside = (id: string, title: string, intent: string) => ({
       id,
       title,
@@ -407,11 +412,10 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
 
   it("close a plan that is full, and leave out the scenarios of the call it has no room for", async () => {
     const full = "the plan holds as many scenarios as it may.";
-    const over = "Next: answer with one sentence. Call no more tools.";
     const { proposal: made, journal } = await proposal({ maxScenarios: 2 });
     assert.equal(
-      await add(made, plan("a", "b", "c")),
-      [`The plan was accepted with 2 scenarios: ${full}`, "Left out, the plan having no room for them: c.", over].join("\n"),
+      closing(await add(made, plan("a", "b", "c"))),
+      [`The plan was accepted with 2 scenarios: ${full}`, "Left out, the plan having no room for them: c."].join("\n"),
     );
     assert.deepEqual([made.accepted!.scenarios.map((kept) => kept.id), made.accepted!.ended], [["a", "b"], "full"]);
     assert.deepEqual(
@@ -421,7 +425,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     // A plan filled by its last scenario is closed without a word of room: nothing was left out.
     const filled = await proposal({ maxScenarios: 2 });
     assert.equal(await add(filled.proposal, plan("a")), asked(["a"]));
-    assert.equal(await add(filled.proposal, plan("b")), [`The plan was accepted with 2 scenarios: ${full}`, over].join("\n"));
+    assert.equal(closing(await add(filled.proposal, plan("b"))), `The plan was accepted with 2 scenarios: ${full}`);
     // An agent that adds nothing to a plan with room left says the brief is covered, as without a bound.
     const roomy = await proposal({ maxScenarios: 5 });
     await add(roomy.proposal, plan("a"));
@@ -457,10 +461,7 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
 
   it("close the plan of a later round that holds no scenario as covered: the tests already written do what the brief asks", async () => {
     const { proposal: made, journal } = await proposal({ later: true });
-    assert.equal(
-      await add(made, { scenarios: [] }),
-      "The plan was accepted with 0 scenarios: the agent said the brief is covered.\nNext: answer with one sentence. Call no more tools.",
-    );
+    assert.equal(closing(await add(made, { scenarios: [] })), "The plan was accepted with 0 scenarios: the agent said the brief is covered.");
     assert.deepEqual(made.accepted, { scenarios: [], ended: "covered" });
     assert.deepEqual(
       journal.entries().map((entry) => `${entry.level}: ${entry.message}`),
@@ -478,12 +479,10 @@ describe("the scenarios of a plan, asked until the brief is covered", () => {
     assert.equal(await add(made, plan("d")), asked(["a", "d"]));
     assert.equal(await add(made, { scenarios: [again("e"), again("f")] }), asked(["a", "d"], [identical("e"), identical("f"), hint]));
     assert.equal(
-      await add(made, { scenarios: [again("g")] }),
-      [
-        "The plan was accepted with 2 scenarios: the scenarios last submitted were duplicates, and the agent has nothing new to verify.",
-        identical("g"),
-        "Next: answer with one sentence. Call no more tools.",
-      ].join("\n"),
+      closing(await add(made, { scenarios: [again("g")] })),
+      ["The plan was accepted with 2 scenarios: the scenarios last submitted were duplicates, and the agent has nothing new to verify.", identical("g")].join(
+        "\n",
+      ),
     );
     assert.deepEqual([made.accepted!.ended, made.accepted!.setAside!.length], ["exhausted", 5]);
   });
@@ -632,7 +631,7 @@ describe("the gates of a plan", () => {
     const smoke = (id: string) => functional(id, { level: "smoke", steps: [{ action: "Open the orders", expects: [{ ...found, shows: ["Orders"] }] }] });
     assert.match((await add(made, { scenarios: [smoke("a"), smoke("b")] })) as string, /^The plan is not closed yet\. It holds 2 scenarios: a, b\./);
     // Nor is it asked, before it is closed, what the application answers to a wrong input.
-    assert.equal(await add(made, { scenarios: [] }), `${accepted(2)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.equal(closing(await add(made, { scenarios: [] })), accepted(2));
   });
 
   it("ask no negative functional scenario of a plan of a later round, which adds to those of the rounds before", async () => {
@@ -658,7 +657,7 @@ describe("the gates of a plan", () => {
       data: [],
       steps: [{ action: "Open the orders", actions: [1], expects: [{ result: "The orders show", shows: ["Orders"], absent: [] }] }],
     });
-    assert.equal(await submit(made, { scenarios: [opened, scenario("b"), scenario("c")] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { scenarios: [opened, scenario("b"), scenario("c")] })), ACCEPTED);
   });
 
   it("refuse a functional scenario whose texts no action of the agent made appear or go, until one did", async () => {
@@ -696,7 +695,7 @@ describe("the gates of a plan", () => {
       /after an action of yours on shop\. Do its steps with shop_goto, shop_fill and shop_click, read what the page shows once opened and what each result says appeared and went, and expect that\./,
     );
     await act(screens, "click");
-    assert.equal(await submit(made, submitted), ACCEPTED);
+    assert.equal(closing(await submit(made, submitted)), ACCEPTED);
     assert.equal(made.reminder(), undefined);
   });
 
@@ -733,7 +732,7 @@ describe("the gates of a plan", () => {
         CORRECT,
       ].join("\n"),
     });
-    assert.equal(await submit(made, submitted), ACCEPTED);
+    assert.equal(closing(await submit(made, submitted)), ACCEPTED);
   });
 
   it("refuse the value of a declared variable wherever the plan holds it", async () => {
@@ -787,7 +786,7 @@ describe("the gates of a plan", () => {
       ((await submit(made, { scenarios: opening("typed-41") })) as { error: string }).error,
       /^Refused \(PLAN-DATA\): no result of shop showed "typed-41" in this session\./,
     );
-    assert.match((await submit(made, { scenarios: opening("k9z7q") })) as string, /^The plan was accepted with 1 scenario/);
+    assert.match(closing(await submit(made, { scenarios: opening("k9z7q") })), /^The plan was accepted with 1 scenario/);
     assert.equal(new ScreenWatch([], []).reached("shop", "k9z7q"), false);
   });
 
@@ -812,7 +811,7 @@ describe("the gates of a plan", () => {
   it("keep what the agent says the brief asks and the application does not allow, and say it in the journal", async () => {
     const { proposal: made, journal } = await proposal();
     const uncovered = [{ asked: "Change the address of a customer.", reason: "No screen of shop offers to edit an address." }];
-    assert.equal(await submit(made, { ...plan("a", "b", "c"), uncovered }), ACCEPTED);
+    assert.equal(closing(await submit(made, { ...plan("a", "b", "c"), uncovered })), ACCEPTED);
     assert.deepEqual(made.accepted!.uncovered, uncovered);
     assert.deepEqual(
       journal.entries().filter((entry) => entry.level === "error"),
@@ -826,7 +825,7 @@ describe("the gates of a plan", () => {
     // A plan that covers the brief says nothing of it, with or without an empty list.
     for (const covered of [{}, { uncovered: [] }]) {
       const { proposal: whole } = await proposal();
-      assert.equal(await submit(whole, { ...plan("a", "b", "c"), ...covered }), ACCEPTED);
+      assert.equal(closing(await submit(whole, { ...plan("a", "b", "c"), ...covered })), ACCEPTED);
       assert.equal("uncovered" in whole.accepted!, false);
     }
     // What it says holds no secret either.
@@ -837,7 +836,7 @@ describe("the gates of a plan", () => {
     assert.match(told.error, /^Refused \(PLAN-SECRET\): the plan holds the value of SHOP_PASSWORD\./);
     // Its scenarios hold none, and are kept; what it says no test can do is not.
     assert.match(told.error, /\nThe plan holds 3 scenarios: a, b, c\.\n/);
-    assert.equal(await submit(secret, { scenarios: [] }), ACCEPTED);
+    assert.equal(closing(await submit(secret, { scenarios: [] })), ACCEPTED);
     assert.equal("uncovered" in secret.accepted!, false);
   });
 
@@ -853,7 +852,7 @@ describe("the gates of a plan", () => {
     ]);
     assert.equal(made.drafted, true);
     assert.match((await add(made, { scenarios: [scenario("a")] })) as string, /^The plan is not closed yet\. It holds 3 scenarios: b, c, a\./);
-    assert.equal(await add(made, { scenarios: [] }), ACCEPTED);
+    assert.equal(closing(await add(made, { scenarios: [] })), ACCEPTED);
     assert.deepEqual(
       made.accepted!.scenarios.map((kept) => kept.id),
       ["b", "c", "a"],
@@ -899,7 +898,7 @@ describe("the gates of a plan", () => {
     // The sixth in a row closes the plan with what it holds: the scenario kept is not lost.
     const closed = await add(made, twice);
     assert.match(
-      closed as string,
+      closing(closed),
       /^The plan was accepted with 1 scenario: the harness refused the scenarios last submitted, time after time, and kept those the plan held\./,
     );
     assert.deepEqual([made.accepted!.scenarios.map((kept) => kept.id), made.accepted!.ended, made.refused], [["a"], "refused", undefined]);
@@ -1009,7 +1008,7 @@ describe("the gates of a plan", () => {
         [HOLDS("b", "c"), CORRECT].join("\n"),
     });
     // The values of the data of a source, spaces and case aside, whole or in parts, a part too short to check left aside; a source without any tool is held to nothing.
-    assert.equal(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane, ORD-1042 9", from: "orders-db" }])), ACCEPTED);
+    assert.equal(closing(await submit(made, fixed(["orders", "zzqx", "Orders"], [{ value: "Veldane, ORD-1042 9", from: "orders-db" }]))), ACCEPTED);
   });
 
   it("refuse a made-up value a screen or a source showed before it was typed, a text expected gone only a field showed, and a nominal scenario that expects gone the value it typed", async () => {
@@ -1068,14 +1067,14 @@ describe("the gates of a plan", () => {
       ],
       steps: [{ action: "Search zzqx", expects: [{ result: "Another order shows", shows: ["ORD-1042"], absent: ["ORD-1057"] }] }],
     });
-    assert.equal(await submit(made, { scenarios: [fixed, lena([found, cancelled]), ledger] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { scenarios: [fixed, lena([found, cancelled]), ledger] })), ACCEPTED);
     // A scenario that writes makes go what it changes: that it is gone is what it verifies.
     const again = await proposal();
     await again.reads.tools()[0]!.execute({});
     await act(again.screens, "fill");
     await act(again.screens, "fill", { value: "Lena Brook" });
     await act(again.screens, "click");
-    assert.equal(await submit(again.proposal, { scenarios: [fixed, { ...lena([cancelled]), effect: "write" }, ledger] }), ACCEPTED);
+    assert.equal(closing(await submit(again.proposal, { scenarios: [fixed, { ...lena([cancelled]), effect: "write" }, ledger] })), ACCEPTED);
   });
 
   it("refuse a step that types in a scenario without data, and a text only the name of a field or a value typed in it showed", async () => {
@@ -1100,7 +1099,7 @@ describe("the gates of a plan", () => {
       CORRECT,
     ]);
     // A value of the data the agent typed and the screens showed nowhere else is an echo of the field.
-    assert.deepEqual((await submit(made, submitted([{ value: "Lena", from: "shop" }], ["ORD-1042"]))) as string, ACCEPTED);
+    assert.equal(closing(await submit(made, submitted([{ value: "Lena", from: "shop" }], ["ORD-1042"]))), ACCEPTED);
   });
 
   it("refuse a value typed in a field as what a scenario expects, or as a value of the data the application gave, and keep one a field held untyped", async () => {
@@ -1129,7 +1128,7 @@ describe("the gates of a plan", () => {
     assert.equal(screens.onlyInFields("shop", "zzqx"), "value");
     assert.equal(screens.onlyInFields("ledger", "zzqx"), undefined);
     assert.equal(screens.showsUntyped("ledger", "zzqx"), false);
-    assert.equal(await submit(made, echoed("zzqx")), ACCEPTED);
+    assert.equal(closing(await submit(made, echoed("zzqx"))), ACCEPTED);
   });
 
   it("tell to type a value of the data that no field held, with the last line of code that filled a field, from the third refusal", async () => {
@@ -1229,12 +1228,11 @@ describe("the gates of a plan", () => {
     });
     // The agent is told what the harness took out of its plan.
     assert.equal(
-      await submit(made, { scenarios: [negative, nominal, scenario("z")] }),
+      closing(await submit(made, { scenarios: [negative, nominal, scenario("z")] })),
       [
         accepted(3),
         'The harness took "Quill Zed" out of expect 1.1 of scenario a: the field echoes what the step types.',
         'The harness took "quill  zed" out of expect 1.2 of scenario a: the field echoes what the step types.',
-        "Next: answer with one sentence. Call no more tools.",
       ].join("\n"),
     );
     assert.deepEqual(
@@ -1327,7 +1325,7 @@ describe("the gates of a plan", () => {
       error: ["Third refusal for the same reason. Do this:", remedy("a"), remedy("e"), ...held].join("\n"),
     });
     // The scenarios refused are left out: the plan closes with those it holds.
-    assert.equal(await submit(made, { scenarios: [] }), `${accepted(3)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.equal(closing(await submit(made, { scenarios: [] })), accepted(3));
   });
 
   it("take a made-up value a source returned once a field held it: the test made it", async () => {
@@ -1335,7 +1333,7 @@ describe("the gates of a plan", () => {
     await act(screens, "fill", { value: "Long Long" });
     await reads.tools()[0]!.execute({});
     const saved = scenario("a", { data: [{ value: "Long Long", from: "made-up" }] });
-    assert.equal(await submit(made, { scenarios: [saved, scenario("b"), scenario("c")] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { scenarios: [saved, scenario("b"), scenario("c")] })), ACCEPTED);
   });
 
   it("give the last texts of a source as what they would accept of a value it never showed", async () => {
@@ -1368,7 +1366,7 @@ describe("the application of a scenario, where the APIs are tested in passes of 
   it("is held to nothing of the kind where a plan of the screens tests the applications without one too", async () => {
     const { proposal: together } = await proposal();
     const told = await submit(together, ledger);
-    assert.doesNotMatch(typeof told === "string" ? told : told.error, /PLAN-SCREENLESS/);
+    assert.doesNotMatch(told instanceof FinalToolResult ? closing(told) : typeof told === "string" ? told : told.error, /PLAN-SCREENLESS/);
   });
 });
 
@@ -1460,7 +1458,7 @@ describe("the actions a plan cites", () => {
     const fixed = {
       scenarios: ["a", "b", "c"].map((id) => scenario(id, { steps: [{ action: "Open the orders", actions: [2], expects: [shown("Orders")] }] })),
     };
-    assert.equal(await submit(again, fixed), ACCEPTED);
+    assert.equal(closing(await submit(again, fixed)), ACCEPTED);
   });
 
   it("are refused when they act on an application after the agent signed in to it and cite none of the actions that did, which they name", async () => {
@@ -1485,7 +1483,7 @@ describe("the actions a plan cites", () => {
       ],
     );
     // A scenario whose actions all came before any sign-in, as c, is held to nothing; one that cites the sign-in is accepted.
-    assert.equal(await submit(made, steps([1], [6, 7, 8, 9])), ACCEPTED);
+    assert.equal(closing(await submit(made, steps([1], [6, 7, 8, 9]))), ACCEPTED);
   });
 
   it("are refused when they cite an action that signs in more than once: a test signs in once, then stays signed in", async () => {
@@ -1516,7 +1514,7 @@ describe("the actions a plan cites", () => {
       );
     }
     // The address the scenario opens may be cited again, as a step that restores does.
-    assert.equal(typeof (await submit(made, plan([1, 4]))), "string");
+    closing(await submit(made, plan([1, 4])));
   });
 
   it("hold to nothing a scenario that acts after credentials typed then left, an address opened in place of sending them", async () => {
@@ -1525,8 +1523,7 @@ describe("the actions a plan cites", () => {
     // 1 opens the orders, 2 and 3 type the credentials, 4 opens another address without sending them, 5 clicks there.
     for (const [action, args] of [["fill", password], ["fill", password], ["goto"], ["click"]] as const) await act(screens, action, args);
     const plan = { scenarios: [scenario("a", { steps: [{ action: "Open the orders", actions: [4, 5], expects: [shown("Orders")] }] })] };
-    const told = await submit(made, plan);
-    assert.equal(typeof told, "string", JSON.stringify(told));
+    closing(await submit(made, plan));
   });
 
   it("hold to nothing a scenario that acts after a sign-out ended the sign-in, and to one again after a new sign-in", async () => {
@@ -1539,7 +1536,7 @@ describe("the actions a plan cites", () => {
     const plan = (actions: number[]) => ({ scenarios: [scenario("a", { steps: [{ action: "Open the orders", actions, expects: [shown("Orders")] }] })] });
     const refused = (await submit(made, plan([5, 9]))) as { error: string };
     assert.match(refused.error, /^Refused \(PLAN-SIGNIN\): scenario a acts on shop after the actions 7, 8 signed in to it/);
-    assert.equal(typeof (await submit(made, plan([5, 6]))), "string");
+    closing(await submit(made, plan([5, 6])));
   });
 
   it("start, for each scenario, with one that opens an address: its test starts on an empty page", async () => {
@@ -1566,7 +1563,7 @@ describe("the actions a plan cites", () => {
     const opened = {
       scenarios: ["a", "b", "c"].map((id) => scenario(id, { steps: [{ action: "Open the orders", actions: [2, 1], expects: [shown("Orders")] }] })),
     };
-    assert.equal(await submit(made, opened), ACCEPTED);
+    assert.equal(closing(await submit(made, opened)), ACCEPTED);
     assert.deepEqual(made.accepted!.scenarios[0]!.steps[0]!.code, [OPENED, CLICKED]);
     // The example is the address opened last before the first action, not one opened after it.
     const { proposal: later, screens: seen } = await proposal();
@@ -1641,7 +1638,7 @@ describe("the actions a plan cites", () => {
     });
     // An application without a user interface has no action: those cited are left out, and no element is given.
     const ledger = scenario("b", { application: "ledger", steps: [{ action: "Get the orders", actions: [1, 3], expects: [shown("ORD-1042")] }] });
-    assert.equal(await submit(made, { scenarios: [searched, ledger, scenario("c")] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { scenarios: [searched, ledger, scenario("c")] })), ACCEPTED);
     const [first, second] = made.accepted!.scenarios;
     assert.deepEqual(first!.steps, [
       { action: "Open the orders", code: [OPENED], lines: [onOrders(OPENED)], expects: [] },
@@ -1737,7 +1734,7 @@ describe("the element of each expected text, as the harness checked its locator 
       `The harness proposed to the agent (1) to assert "Active" on ${IN_ROW}: 2 elements share ${ACTIVE}.`,
       `The harness warned the agent (2) that 3 elements share ${PAID}, which shows "Paid".`,
     ]);
-    assert.equal(await submit(made, { ...submitted, accepts: [1, 2] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { ...submitted, accepts: [1, 2] })), ACCEPTED);
     const heading = { text: "Orders", locator: 'page.getByRole("heading", { name: "Orders", exact: true })', field: false };
     assert.deepEqual(elementsOf(made), [
       [{ text: "Active", locator: IN_ROW, field: false }, heading],
@@ -1756,7 +1753,7 @@ describe("the element of each expected text, as the harness checked its locator 
   it("asks nothing twice: what the agent leaves unanswered is asserted on any of the elements, by their number", async () => {
     const { proposal: made, journal } = await opened();
     assert.equal(await submit(made, submitted), ASKED);
-    assert.equal(await submit(made, submitted), ACCEPTED);
+    assert.equal(closing(await submit(made, submitted)), ACCEPTED);
     assert.deepEqual(elementsOf(made).slice(0, 2), [
       [
         { text: "Active", locator: ACTIVE, field: false, count: 2 },
@@ -1789,7 +1786,7 @@ describe("the element of each expected text, as the harness checked its locator 
         `The agent submitted no scenario while ${ids} awaited its answer to a question of the harness; it was told once that they are not kept yet.`,
       ),
     );
-    assert.equal(await submit(made, submitted), ACCEPTED);
+    assert.equal(closing(await submit(made, submitted)), ACCEPTED);
   });
 
   it("keeps no scenario of a refused call before it asked about its elements, and says which to send again", async () => {
@@ -1804,7 +1801,7 @@ describe("the element of each expected text, as the harness checked its locator 
     ]);
     const fixed = { scenarios: [expecting("a", ["Orders"]), expecting("b", ["Active"])] };
     assert.match((await add(made, fixed)) as string, /asks you about 1 of them, once:\nProposal 1: "Active"/);
-    assert.equal(await submit(made, { ...fixed, accepts: [1] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { ...fixed, accepts: [1] })), ACCEPTED);
     assert.deepEqual(
       made.accepted!.scenarios.map((kept) => kept.id),
       ["c", "a", "b"],
@@ -1826,7 +1823,7 @@ describe("the element of each expected text, as the harness checked its locator 
     assert.match((await add(made, { scenarios: [active] })) as string, /^The plan is not accepted yet\./);
     const refused = (await add(made, { scenarios: [expecting("a", ["Ghost"]), active], accepts: [1] })) as { error: string };
     assert.deepEqual(refused.error.split("\n").slice(2), [HOLDS("b"), CORRECT]);
-    assert.match((await add(made, { scenarios: [] })) as string, /^The plan was accepted with 1 scenario: /);
+    assert.match(closing(await add(made, { scenarios: [] })), /^The plan was accepted with 1 scenario: /);
     assert.deepEqual(elementsOf(made), [[{ text: "Active", locator: IN_ROW, field: false }]]);
   });
 
@@ -1836,7 +1833,7 @@ describe("the element of each expected text, as the harness checked its locator 
     assert.match((await submit(made, first)) as string, /asks you about 1 of them, once:\nProposal 1: "Active"/);
     const later = (await submit(made, submitted)) as string;
     assert.match(later, /asks you about 1 of them, once:\nWarning 2: "Paid"/);
-    assert.equal(await submit(made, { ...submitted, accepts: [2] }), ACCEPTED);
+    assert.equal(closing(await submit(made, { ...submitted, accepts: [2] })), ACCEPTED);
   });
 });
 
@@ -1862,7 +1859,7 @@ describe("a step and what it expects, held to one screen", () => {
       refused.error.split("\n")[0],
       'Refused (PLAN-SHOWN): scenario a, expect 2.1, names "ORD-1042", which the screen did not show after the last action step 2 cites (2): it showed it after the action 3. A test asserts what a step expects once its last action is done, and would not find it. End the step on the action that leads to the screen that shows "ORD-1042" — make another step of what comes after —, or expect what the screen showed after the action 2.',
     );
-    assert.match((await submit(made, { scenarios: [search([2, 3])] })) as string, /^The plan was accepted with 1 scenario/);
+    assert.match(closing(await submit(made, { scenarios: [search([2, 3])] })), /^The plan was accepted with 1 scenario/);
   });
 
   it("tells it with what the gates refuse in the other scenarios, and after what they refuse in its own", async () => {
@@ -1919,7 +1916,7 @@ describe("a plan that verifies only what works", () => {
       warned as string,
       /^The plan is not closed yet\. It holds a \(functional\)\.\nIt verifies only what works\. [^]*call propose_plan with "scenarios": \[\] again: that confirms it, and closes the plan\.$/,
     );
-    assert.equal(await add(made, { scenarios: [] }), `${accepted(1)}\nNext: answer with one sentence. Call no more tools.`);
+    assert.equal(closing(await add(made, { scenarios: [] })), accepted(1));
     assert.equal(
       journal
         .entries()
@@ -1932,7 +1929,7 @@ describe("a plan that verifies only what works", () => {
   it("is closed at once when none of its scenarios is a functional one of the level functional", async () => {
     const { proposal: made } = await proposal();
     await add(made, { scenarios: [scenario("a")] });
-    assert.match((await add(made, { scenarios: [] })) as string, /^The plan was accepted/);
+    assert.match(closing(await add(made, { scenarios: [] })), /^The plan was accepted/);
   });
 });
 
@@ -2036,7 +2033,7 @@ describe("the level of a scenario, held to what its actions went through", () =>
       if (made !== undefined) screens.made.note({ session: {}, action: 1, method: "POST", path: "/orders", status: 201, sent: [], body: made });
       await act(screens, "click");
       const answer = await add(planning, { scenarios: [scenario("a", { kind: "visual" })] });
-      return typeof answer === "string" ? undefined : /Refused \(PLAN-VISUAL-DATA\): ([^\n]*)/.exec(answer.error)?.[1];
+      return typeof answer === "string" || answer instanceof FinalToolResult ? undefined : /Refused \(PLAN-VISUAL-DATA\): ([^\n]*)/.exec(answer.error)?.[1];
     };
     // A value a test of an earlier pass made up and wrote, shown on the screen compared.
     assert.equal(
@@ -2401,7 +2398,7 @@ describe("the effect of a scenario on the data of the environment", () => {
     assert.equal(typeof (await (await saved()).tool().execute({ scenarios: [adding] })), "string");
     const restoring = await saved();
     assert.equal(typeof (await restoring.tool().execute({ scenarios: [changing(back([1, 3], true))] })), "string");
-    assert.equal(typeof (await restoring.tool().execute({ scenarios: [] })), "string");
+    closing(await restoring.tool().execute({ scenarios: [] }));
     assert.deepEqual(
       restoring.accepted!.scenarios[0]!.steps.map((kept) => kept.restores),
       [undefined, undefined, true],

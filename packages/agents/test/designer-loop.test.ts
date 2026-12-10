@@ -26,7 +26,7 @@ import {
   FakeTestRunner,
   design,
   messages,
-  OVER,
+  reported,
   toolResult,
   told,
   stateOf,
@@ -122,7 +122,7 @@ describe("loop, criterion 3 — the runs count against the limits, and a test no
 describe("loop, criterion 4 — a failing test is kept with its diagnosis and the harness's verdict", () => {
   it("writes the test with its verdict failed and its quarantine in the state, and counts it only when the application is at fault", async () => {
     const blamed = write("follow-order", broken("follow-order"), { cause: "application", evidence: "The total stays empty although the order has two lines." });
-    const { outcome, root, server } = await design(replies([...valid(2), ...blamed]));
+    const { outcome, root } = await design(replies([...valid(2), ...blamed]));
     assert.equal(outcome.ok, true, messages(outcome));
     const test = stateOf(outcome).tests.find((candidate) => candidate.scenario === "follow-order");
     assert.deepEqual(test, {
@@ -147,7 +147,7 @@ describe("loop, criterion 4 — a failing test is kept with its diagnosis and th
     });
     assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "follow-order.spec.ts"), "utf8"), tagged(broken("follow-order")));
     assert.match(git(root, "log", "-1", "--format=%B", BRANCH), /- apps\/shop\/tests\/orders\/listing\/follow-order\.spec\.ts: failing \(application\)/);
-    assert.equal(told(server, "c-follow-order"), `Scenario follow-order closed: failing (application), kept for a person to decide.\n${OVER}`);
+    assert.equal(reported(outcome, "c-follow-order"), "Scenario follow-order closed: failing (application), kept for a person to decide.");
     const own = await design(
       replies([...valid(2), ...write("follow-order", broken("follow-order"), { cause: "plan", evidence: "The heading of the plan is wrong." })]),
     );
@@ -202,7 +202,7 @@ describe("the repair contract", () => {
       /^Refused \(PROPOSE-CAUSE\): cause "application" does not fit: the run failed on locator at step "1\. Open the orders", before any check of the application\. Fix the locator, or give cause "test"\.\n/,
     );
     assert.match(told(server, "stop"), /^Refused \(TEST-STOP\): scenario list-orders failed 3 runs\. Do not run it again\. Call propose_test with diagnosis/);
-    assert.match(told(server, "kept"), /^Scenario list-orders closed: failing \(test\), kept for a person to decide\./);
+    assert.match(String(reported(outcome, "kept")), /^Scenario list-orders closed: failing \(test\), kept for a person to decide\./);
     assert.equal(runner.runs.filter((test) => test.path === "apps/shop/tests/orders/listing/list-orders.spec.ts").length, 4);
     const kept = stateOf(outcome).tests[0]!;
     assert.deepEqual(
@@ -231,11 +231,11 @@ describe("the repair contract", () => {
     const runner: TestRunner = { run: async (test) => (test.path.endsWith("list-orders.spec.ts") ? offline : passing).run(test) };
     const code = (id: string): Call => ({ id, name: "shop_code_list_files", arguments: {} });
     // The skeleton the harness submitted could not run: it is the first of the three.
-    const turns = [[code("c1")], [run(spec("b"), "n2")], [look("l1")], [run(spec("c"), "n3")], [close("gone")], DONE, ...valid(3).slice(3)];
+    const turns = [[code("c1")], [run(spec("b"), "n2")], [look("l1")], [run(spec("c"), "n3")], [close("gone")], ...valid(3).slice(2)];
     const { outcome, root, server } = await design(replies(turns), { runner: runner as FakeTestRunner });
     assert.match(asked(server, 1), /\nRun of the file: it could not run: .*offline\nFailed runs of list-orders: 1 of 3\./);
     assert.match(told(server, "n2"), /^Run of the file: it could not run: .*offline\nFailed runs of list-orders: 2 of 3\./);
-    assert.equal(told(server, "gone"), `Scenario list-orders closed, its test kept as unfinished: none of its runs gave a verdict.\n${OVER}`);
+    assert.equal(reported(outcome, "gone"), "Scenario list-orders closed, its test kept as unfinished: none of its runs gave a verdict.");
     assert.match(
       messages(outcome),
       /The scenario list-orders was closed by the harness \(TEST-STOP\): its test is kept as unfinished: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts\./,
@@ -355,8 +355,8 @@ describe("the repair contract", () => {
       [run(failing("OFFLINE"), "f3")],
       [close("kept", { cause: "application", evidence: "The heading never shows." })],
     ];
-    const { outcome, root, server } = await design(replies(turns), { runner: runner as FakeTestRunner });
-    assert.match(told(server, "kept"), /^Scenario list-orders closed: failing \(application\), kept for a person to decide\./);
+    const { outcome, root } = await design(replies(turns), { runner: runner as FakeTestRunner });
+    assert.match(String(reported(outcome, "kept")), /^Scenario list-orders closed: failing \(application\), kept for a person to decide\./);
     const kept = stateOf(outcome).tests[0]!;
     assert.deepEqual([kept.runs.length, kept.quarantine?.cause], [4, "application"]);
     assert.equal(readFileSync(join(root, "apps", "shop", "tests", "orders", "listing", "list-orders.spec.ts"), "utf8"), tagged(failing("2")));

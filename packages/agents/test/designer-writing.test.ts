@@ -33,10 +33,9 @@ import {
   sessions,
   firstMessage,
   asked,
-  OVER,
   PASSED,
+  reported,
   toolResult,
-  told,
   stateOf,
   planOf,
   specsOf,
@@ -50,7 +49,7 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
   it("writes exactly three spec files and the state that lists them, commits them on the branch, and stays on it", async () => {
     // The harness ran the skeleton of each scenario before its agent was called: the first agent closes its scenario with it.
     const runner = new FakeTestRunner();
-    const { outcome, root, server } = await design(replies([[close("c-list-orders")], DONE, ...valid(3).slice(3)]), { runner });
+    const { outcome, root, server } = await design(replies([[close("c-list-orders")], ...valid(3).slice(2)]), { runner });
     assert.equal(outcome.ok, true);
     assert.equal(git(root, "branch", "--show-current"), BRANCH);
     assert.deepEqual(specsOf(root), [
@@ -115,8 +114,8 @@ describe("criterion 1 — three valid tests are written on a new branch, in the 
       /The plan was written to \.oqas\/designs\/design-20261113T100000Z\.plan\.md\.\nThe design state was written to \.oqas\/designs\/design-20261113T100000Z\.json\.\nThe tests were committed on oqas\/design-test; the active branch of the test repository is oqas\/design-test\./,
     );
     assert.equal(git(root, "status", "--porcelain", "--untracked-files=no"), "");
-    // The session that plans, then one per scenario: each ends with an answer of the agent.
-    assert.equal(server.requests.length, 11);
+    // The session that plans, then one per scenario: each ends with the call that closes its scenario, and the model is not called again.
+    assert.equal(server.requests.length, 8);
     assert.deepEqual(
       sessions(server).map((body) => firstMessage(body).split("\n")[0]),
       ["Plan Playwright tests for the environment local.", ...IDS.map(() => "Write the test of this scenario for the environment local.")],
@@ -327,16 +326,20 @@ describe("criterion 2 — each scenario of a plan gives one test", () => {
     const four = { ...PLAN, arguments: { scenarios: [...IDS, "cancel-order"].map((id) => scenario(id)) } };
     const after = run(spec("late"), "late");
     const { outcome, root, server } = await design(
-      [{ body: toolCalls(MODEL, [OPEN]) }, { body: toolCalls(MODEL, [four]) }, ...replies([DONE, ...valid(3), ...write("cancel-order").slice(0, 2), [after]])],
+      // The last call that closes a scenario comes with another in the same response.
+      [
+        { body: toolCalls(MODEL, [OPEN]) },
+        { body: toolCalls(MODEL, [four]) },
+        ...replies([DONE, ...valid(3), [run(spec("cancel-order"), "r-cancel-order")], [close("c-cancel-order"), after]]),
+      ],
       { plan: false },
     );
     assert.equal(outcome.tests.length, 4);
     assert.equal(specsOf(root).length, 4);
-    assert.equal(told(server, "c-cancel-order"), `Scenario cancel-order closed: passed.\n${OVER}`);
-    assert.match(
-      toolResult(server, "late"),
-      /Refused \(SCENARIO-CLOSED\): the scenario of this session is closed\. Answer with one sentence; call no more tools\./,
-    );
+    assert.equal(reported(outcome, "c-cancel-order"), "Scenario cancel-order closed: passed.");
+    // The call that closes the scenario ends the session: the one made beside it does not run, and the model is not called again.
+    assert.equal(reported(outcome, "late"), undefined);
+    assert.equal(server.requests.length, 2 + 1 + 3 * 2 + 2);
   });
 });
 
@@ -466,7 +469,6 @@ describe("the blocks of the test repository", () => {
       replies([
         [{ id: "r-list", name: "run_test", arguments: { content: creating, blocks: [created] } }],
         [close("c-list")],
-        DONE,
         ...write("place-order", reusing),
         ...write("follow-order"),
       ]),

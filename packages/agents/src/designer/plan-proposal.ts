@@ -1,4 +1,5 @@
 import {
+  FinalToolResult,
   baseUrlVariable,
   SCREEN_KINDS,
   type ExpectedElement,
@@ -53,7 +54,6 @@ const LEVEL_HINTS: Readonly<Record<ScenarioLevel, string>> = {
 const CROSSING: ReadonlySet<ScenarioLevel> = new Set(["cross-application", "end-to-end"]);
 /** The methods of a call that changes or removes a record. */
 const REWRITING: ReadonlySet<string> = new Set(["PATCH", "DELETE"]);
-const SESSION_OVER = "Next: answer with one sentence. Call no more tools.";
 /** Plans the gates of the harness may refuse before the design stops. */
 export const MAX_REFUSED_PLANS = 6;
 /** How many of the last texts of a source a refused value is told with. */
@@ -593,7 +593,7 @@ export class PlanProposal {
     return this.rules.api === true ? apiPlanTool(tool) : tool;
   }
 
-  private async submit(given: GivenPlan): Promise<string | { error: string }> {
+  private async submit(given: GivenPlan): Promise<string | FinalToolResult | { error: string }> {
     // What the agent wrote out of its place is put where it goes, rather than refused.
     const placed = inPlace(given, this.rules.api === true);
     // A result of a call of an API shows no text on a screen: its expects say none, which the gates of a screen then find empty.
@@ -809,7 +809,7 @@ export class PlanProposal {
   }
 
   /** Closes the plan with the scenarios kept: it is inscribed, then reviewed, and the session that plans is over. */
-  private async settle(end: PlanEnd, aside: readonly SetAsideScenario[] = []): Promise<string | { error: string }> {
+  private async settle(end: PlanEnd, aside: readonly SetAsideScenario[] = []): Promise<string | FinalToolResult | { error: string }> {
     const whole = { scenarios: this.draft.scenarios, ...(this.uncovered.length === 0 ? {} : { uncovered: this.uncovered }) };
     const { plan: checked, emptied, echoes } = this.withoutEchoes(whole);
     const { plan: inscribed, notes } = this.inscribed(withoutEmptied(checked, emptied), this.accepts);
@@ -843,16 +843,17 @@ export class PlanProposal {
       this.journal.record("error", this.masked(`The plan does not cover what the brief asks: ${asked} ${reason}`));
     this.journal.record("info", `The harness asked for no more scenarios: ${planEndText(end)}`);
     this.journal.record("info", `The plan was accepted: ${plan.scenarios.map((scenario) => scenario.id).join(", ") || "no scenario"}.`);
-    // What the harness took out of the plan is told to the agent, not done behind its back.
-    return [
-      `The plan was accepted with ${plan.scenarios.length} ${plan.scenarios.length === 1 ? "scenario" : "scenarios"}: ${planEndText(end)}`,
-      ...aside.map(setAsideLine),
-      ...(left.length === 0 ? [] : [`Left out, the plan having no room for them: ${left.map((scenario) => scenario.id).join(", ")}.`]),
-      ...echoes,
-      SESSION_OVER,
-    ]
-      .map((line) => this.masked(line))
-      .join("\n");
+    // The session ends with the plan accepted; what the harness took out of it is reported with the call.
+    return new FinalToolResult(
+      [
+        `The plan was accepted with ${plan.scenarios.length} ${plan.scenarios.length === 1 ? "scenario" : "scenarios"}: ${planEndText(end)}`,
+        ...aside.map(setAsideLine),
+        ...(left.length === 0 ? [] : [`Left out, the plan having no room for them: ${left.map((scenario) => scenario.id).join(", ")}.`]),
+        ...echoes,
+      ]
+        .map((line) => this.masked(line))
+        .join("\n"),
+    );
   }
 
   /** Takes the calls one at a time, in the order they came. */
@@ -897,7 +898,7 @@ export class PlanProposal {
     found: readonly PlanRefusal[],
     submitted: readonly SubmittedScenario[] = [],
     read: readonly SubmittedScenario[] = [],
-  ): Promise<string | { error: string }> {
+  ): Promise<string | FinalToolResult | { error: string }> {
     // A refusal may name a value of the plan, which may be a declared one.
     const refusals = maskedRefusals(found, (text) => this.masked(text));
     this.lastCodes = [...new Set(refusals.map((refusal) => refusal.code))];

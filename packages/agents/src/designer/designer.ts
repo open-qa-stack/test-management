@@ -966,10 +966,12 @@ async function readText(path: string): Promise<string | undefined> {
   return readFile(path, "utf8").catch(() => undefined);
 }
 
-/** A tool that refuses every call once the plan is refused, the design being stopped, or accepted or a repair asked, the session that plans being over. */
+/**
+ * A tool that refuses every call once the plan is refused, the design being stopped, or a repair asked, the session
+ * that plans being over. A plan accepted ends the turn of its call: the session that plans calls nothing after it.
+ */
 function endedWithPlan(tool: ToolDefinition, plan: PlanProposal, repairs: TestRepairs): ToolDefinition {
-  const ended = () =>
-    plan.refused !== undefined ? plan.blocked() : plan.accepted !== undefined ? plan.closed() : repairs.chosen !== undefined ? repairs.closed() : undefined;
+  const ended = () => (plan.refused !== undefined ? plan.blocked() : repairs.chosen !== undefined ? repairs.closed() : undefined);
   return {
     ...tool,
     execute: async (args) => {

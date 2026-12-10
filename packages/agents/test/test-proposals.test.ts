@@ -6,6 +6,7 @@ import { afterAll, describe, it } from "vitest";
 import {
   DATABASE_CLEANUP,
   DATABASE_CLEANUP_PACKAGES,
+  FinalToolResult,
   type Block,
   type Knowledge,
   type PlannedScenario,
@@ -73,6 +74,11 @@ const rules = (runner: TestRunner): ProposalRules => ({
 const BLIND = { screens: new ScreenWatch([], []), reads: new SourceWatch([], [], []) };
 
 /** A tool that returns nothing of note. */
+/** What the harness answers a call that closes the scenario: the result ends the turn, and the model is not called again. */
+const closing = (answer: unknown): string => {
+  assert.ok(answer instanceof FinalToolResult, `the scenario is not closed: ${JSON.stringify(answer)}`);
+  return answer.value as string;
+};
 const tool = (name: string, result: unknown = {}): ToolDefinition => ({ name, description: name, parameters: { type: "object" }, execute: async () => result });
 
 /** The browser tools of the shop, whose page shows its heading. */
@@ -244,10 +250,7 @@ describe("the fifth refusal of one reason", () => {
     const told = [];
     for (let at = 0; at < 5; at += 1)
       told.push(await proposals.trialTool().execute({ content: `import { test } from "@playwright/test";\n\ntest("open", async () => {});\n// ${at}\n` }));
-    assert.match(
-      String(told[4]),
-      /^Scenario open-ledger was closed by the harness after 5 refusals for TEST-STEPS, with the test of its last run: passed\.\nNext: answer with one sentence\. Call no more tools\.$/,
-    );
+    assert.match(closing(told[4]), /^Scenario open-ledger was closed by the harness after 5 refusals for TEST-STEPS, with the test of its last run: passed\.$/);
     assert.deepEqual(
       proposals.accepted.map(({ verdict, closedBy, content: kept, classes }) => [verdict, closedBy, kept === withTags(content, planned, ID), classes]),
       [
@@ -381,7 +384,7 @@ describe("the page at the failure of a run", () => {
     for (const { runner, planned: closed } of kept) {
       const { proposals: missed } = await proposed(runner, closed);
       await diagnosed(missed, "application");
-      assert.match((await diagnosed(missed, "application")) as string, /^Scenario open-ledger closed: failing \(application\), kept for a person to decide\./);
+      assert.match(closing(await diagnosed(missed, "application")), /^Scenario open-ledger closed: failing \(application\), kept for a person to decide\./);
     }
   });
 });
@@ -613,7 +616,7 @@ describe("the session of a scenario", () => {
       ],
     );
     // The agent sends nothing again: the scenario is closed with the text that ran.
-    assert.equal(await proposals.tool().execute({}), "Scenario open-ledger closed: passed.\nNext: answer with one sentence. Call no more tools.");
+    assert.equal(closing(await proposals.tool().execute({})), "Scenario open-ledger closed: passed.");
     assert.deepEqual([proposals.accepted[0]!.content, proposals.accepted[0]!.runs], [ran[0], [{ verdict: "passed" }]]);
     // A skeleton that leaves a step to the agent, one of a journey, which calls no block yet, one that writes a value its scenario invents,
     // which the agent may have to make unique to the run, and the test a scenario repairs are not submitted.
@@ -669,7 +672,7 @@ describe("the session of a scenario", () => {
     assert.equal(proposals.writing, true);
     await proposals.trialTool().execute({ content: written });
     // The agent is told its session is over, not the sheet of the next scenario.
-    assert.equal(await proposals.tool().execute({}), "Scenario open-ledger closed: passed.\nNext: answer with one sentence. Call no more tools.");
+    assert.equal(closing(await proposals.tool().execute({})), "Scenario open-ledger closed: passed.");
     assert.deepEqual([proposals.writing, proposals.reminder(), await proposals.trialTool().execute({ content: written })], [false, undefined, CLOSED]);
     assert.match(proposals.sheet!, /^Scenario 2 of 2: close-ledger /);
     assert.deepEqual(proposals.accepted[0]!.classes, [
@@ -689,7 +692,6 @@ describe("the session of a scenario", () => {
     const journal = new Journal();
     const third = { ...first, id: "audit-ledger" };
     const proposals = new TestProposals(rules(passing), journal, { scenarios: [first, second, third] });
-    const OVER = "Next: answer with one sentence. Call no more tools.";
     const kept = "apps/ledger/tests/ledger/listing/open-ledger.spec.ts";
     const warning = (id: string) =>
       `Warning (TEST-DUPLICATE): the test of scenario ${id} runs the same actions and the same assertions as ${kept}, the test of another scenario. Is it still the test of its sheet? Check it against the steps and the expected texts of the sheet, put back what was taken out of it, and run it again with run_test. If the sheet gives this very test, call propose_test again as it is: it is then kept as a duplicate of ${kept}.`;
@@ -703,7 +705,7 @@ describe("the session of a scenario", () => {
       .execute({ content: `// The same, under another name.\n${written.replace('test("Open the ledger"', "test('Close the ledger'")}\n` });
     assert.equal(await proposals.tool().execute({}), warning("close-ledger"));
     assert.equal(proposals.writing, true);
-    assert.equal(await proposals.tool().execute({}), `Scenario close-ledger closed: kept as a duplicate of ${kept}, and left out of the tests run.\n${OVER}`);
+    assert.equal(closing(await proposals.tool().execute({})), `Scenario close-ledger closed: kept as a duplicate of ${kept}, and left out of the tests run.`);
     const { verdict, classes, duplicates } = proposals.accepted[1]!;
     assert.deepEqual(
       [verdict, duplicates, classes],
@@ -725,7 +727,7 @@ describe("the session of a scenario", () => {
     await proposals.trialTool().execute({ content: written });
     assert.equal(await proposals.tool().execute({}), warning("audit-ledger"));
     await proposals.trialTool().execute({ content: written.replace('await page.goto("/ledger");', 'await page.goto("/ledger");\n    await page.reload();') });
-    assert.equal(await proposals.tool().execute({}), `Scenario audit-ledger closed: passed.\n${OVER}`);
+    assert.equal(closing(await proposals.tool().execute({})), "Scenario audit-ledger closed: passed.");
     assert.deepEqual(
       proposals.accepted.map((test) => [test.classes.at(-1)!.class, test.duplicates]),
       [
@@ -871,10 +873,7 @@ describe("a scenario whose session ends before it is closed", () => {
     const told = [];
     for (let at = 0; at < 5; at += 1)
       told.push(await proposals.trialTool().execute({ content: `import { test } from "@playwright/test";\n\ntest("open", async () => {});\n// ${at}\n` }));
-    assert.equal(
-      told[4],
-      "Scenario open-ledger was closed by the harness after 5 refusals for TEST-STEPS; its test is kept as unfinished.\nNext: answer with one sentence. Call no more tools.",
-    );
+    assert.equal(closing(told[4]), "Scenario open-ledger was closed by the harness after 5 refusals for TEST-STEPS; its test is kept as unfinished.");
     const [kept] = proposals.accepted;
     assert.deepEqual(
       [kept!.verdict, kept!.closedBy, kept!.classes[0]!.origin, kept!.classes[0]!.reason, kept!.content],
@@ -1000,7 +999,7 @@ describe("a scenario the agent that writes it gives up", () => {
       /^Warning \(PROPOSE-UNFEASIBLE\): giving up leaves scenario open-ledger without a test\. If a repair is possible [^]* call propose_test again the same way: that confirms it\.$/,
     );
     assert.equal(proposals.accepted.length, 0);
-    assert.match((await giveUp(REASON)) as string, /^Scenario open-ledger closed without a test: no test can do what it asks, as you said\./);
+    assert.match(closing(await giveUp(REASON)), /^Scenario open-ledger closed without a test: no test can do what it asks, as you said\./);
     assert.deepEqual(
       proposals.accepted.map(({ verdict, classes, closedBy }) => [verdict, classes, closedBy]),
       [["failed", [{ at: NOW, class: "unfeasible", origin: { by: "agent", role: "writer" }, reason: REASON }], "PROPOSE-UNFEASIBLE"]],
@@ -1081,7 +1080,7 @@ describe("a test that passed, read against its scenario by the coherence reviewe
   it("is kept at once, with its review, when the reviewer finds nothing", async () => {
     const { proposals, asked, run, propose } = reviewedBy([]);
     await run();
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.deepEqual([asked.length, proposals.accepted[0]!.review], [1, { at: NOW, findings: [] }]);
   });
 
@@ -1097,7 +1096,7 @@ describe("a test that passed, read against its scenario by the coherence reviewe
       ].join("\n"),
     );
     assert.equal(proposals.accepted.length, 0);
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     // The same text is not reviewed again; its test stays passed, the findings kept with it.
     assert.deepEqual([asked.length, proposals.accepted[0]!.classes.at(-1)!.class, proposals.accepted[0]!.review], [1, "passed", { at: NOW, findings: FOUND }]);
     assert.ok(
@@ -1114,14 +1113,14 @@ describe("a test that passed, read against its scenario by the coherence reviewe
     await run();
     await propose();
     await run("// repaired\n");
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.deepEqual([asked.length, proposals.accepted[0]!.review!.findings], [2, FOUND]);
   });
 
   it("is kept without a review when the reviewer fails, and the journal says so", async () => {
     const { proposals, journal, run, propose } = reviewedBy(new Error("the review ended without a report."));
     await run();
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.equal(proposals.accepted[0]!.review, undefined);
     assert.ok(
       journal
@@ -1161,7 +1160,7 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
         REPAIRED,
       ].join("\n"),
     );
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.deepEqual([asked, proposals.accepted[0]!.quality], [1, { at: NOW, findings: [HIDDEN, DATED, UNUSED] }]);
     assert.ok(
       journal
@@ -1177,7 +1176,7 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
   it("is kept at once when all that was found concerns its plan, which a person will read", async () => {
     const { proposals, run, propose } = given({ judge: async () => [DATED] });
     await run();
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.deepEqual(proposals.accepted[0]!.quality!.findings, [DATED]);
   });
 
@@ -1204,7 +1203,7 @@ describe("a test that passed, its code read by the reviewer of its quality", () 
       },
     });
     await run();
-    assert.match((await propose()) as string, /^Scenario open-ledger closed: passed\./);
+    assert.match(closing(await propose()), /^Scenario open-ledger closed: passed\./);
     assert.equal(proposals.accepted[0]!.quality, undefined);
     assert.ok(
       journal

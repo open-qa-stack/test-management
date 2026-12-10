@@ -350,7 +350,8 @@ export async function cartography(
   }
 }
 
-export const happy = () => [{ body: toolCalls(MODEL, [submit(MERGES)]) }, { body: answer(MODEL, "Two domains: orders and customers.") }];
+/** The consolidation submits the knowledge base, which is accepted: the call ends the session, and the model is not called again. */
+export const happy = () => [{ body: toolCalls(MODEL, [submit(MERGES)]) }];
 
 export const messages = (outcome: CartographyOutcome) => outcome.journal.map((entry) => entry.message).join("\n");
 
@@ -380,8 +381,8 @@ export const BASE_PLACEMENTS = [
 
 /** Maps the base in a session of its own, in one batch, then consolidates the cards. */
 export const mappingTheBase = () => [
+  // The second call settles the batch, and ends the session.
   ...BASE_PLACEMENTS.map((call) => ({ body: toolCalls(MODEL, [call]) })),
-  { body: answer(MODEL, "Done.") },
   // The file of each of its two domains, then the consolidation.
   { body: answer(MODEL, "The tables `public.orders` and `public.order_lines`.") },
   { body: answer(MODEL, "The table `public.customers`.") },

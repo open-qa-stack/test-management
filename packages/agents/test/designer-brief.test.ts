@@ -32,6 +32,7 @@ import {
   sessions,
   firstMessage,
   asked,
+  reported,
   toolResult,
   told,
   stateOf,
@@ -283,7 +284,7 @@ describe("the plan of a design", () => {
       arguments: { scenarios: ["list-orders", "list-orders", "follow-order"].map((id) => scenario(id)) },
     };
     const again = { ...PLAN, id: "plan-again" };
-    const { outcome, server } = await design(replies([[OPEN], [twice], [PLAN], [COVERED], [again], DONE, ...valid(3)]), { plan: false });
+    const { outcome, server } = await design(replies([[OPEN], [twice], [PLAN], [COVERED, again], ...valid(3)]), { plan: false });
     assert.equal(outcome.ok, true, messages(outcome));
     assert.equal(
       told(server, "plan-twice"),
@@ -295,8 +296,9 @@ describe("the plan of a design", () => {
       ].join("\n"),
     );
     assert.match(messages(outcome), /\[PLAN-ID\] The plan was refused by the harness: the id list-orders/);
-    // Once the plan is accepted, the session that plans is over: every call is refused.
-    assert.match(toolResult(server, "plan-again"), /The plan is accepted, and this session is over\. Answer with one sentence; call no more tools\./);
+    // The call that accepts the plan ends the session that plans: a call made beside it does not run.
+    assert.match(String(reported(outcome, "covered")), /^The plan was accepted with 3 scenarios/);
+    assert.equal(reported(outcome, "plan-again"), undefined);
     assert.match(messages(outcome), /The plan was accepted: follow-order, list-orders, place-order\./);
   });
 
@@ -320,28 +322,28 @@ describe("a brief no test can do", () => {
     const none = { id: "plan", name: "propose_plan", arguments: { scenarios: [], uncovered } };
     // Asked once to plan an application at a time, the agent confirms that no test can do what the brief asks.
     const again = { ...none, id: "again" };
-    const { outcome, root, server } = await design(replies([[OPEN], [none], [again], DONE]), { plan: false });
+    const { outcome, root, server } = await design(replies([[OPEN], [none], [again]]), { plan: false });
     assert.equal(outcome.ok, true, messages(outcome));
     assert.deepEqual([outcome.tests, outcome.branch, outcome.uncovered], [[], undefined, uncovered]);
     assert.match(told(server, "plan"), /^The plan is not closed yet\. It holds no scenario/);
-    assert.match(told(server, "again"), /^The plan was accepted with 0 scenarios: the agent said no test can do what the brief asks\./);
+    assert.match(String(reported(outcome, "again")), /^The plan was accepted with 0 scenarios: the agent said no test can do what the brief asks\./);
     assert.deepEqual([planOf(outcome).scenarios, planOf(outcome).ended], [[], "none"]);
     assert.match(readFileSync(outcome.planPath!, "utf8"), /\n## Not covered\n/);
     assert.match(messages(outcome), /No test was written: the plan holds no scenario, and says what the brief asks that no test can do\./);
     // Nothing is committed: the test repository is on the branch it was on.
     assert.equal(git(root, "symbolic-ref", "--short", "HEAD"), "main");
-    // The session that plans is over once the plan is accepted: no session writes a test.
-    assert.equal(server.requests.length, 4);
+    // The call that accepts the plan ends the session that plans, and the model is not called again: no session writes a test.
+    assert.equal(server.requests.length, 3);
   });
 });
 
 describe("a later round of a design", () => {
   it("is told what round it is and how many scenarios its plan may hold, and closes a plan with no scenario as covered, without a refusal", async () => {
     const none = { id: "plan", name: "propose_plan", arguments: { scenarios: [] } };
-    const { outcome, root, server } = await design(replies([[OPEN], [none], DONE]), { plan: false, batch: { round: 2, maxScenarios: 5, planned: [] } });
+    const { outcome, root, server } = await design(replies([[OPEN], [none]]), { plan: false, batch: { round: 2, maxScenarios: 5, planned: [] } });
     assert.equal(outcome.ok, true, messages(outcome));
     assert.deepEqual([outcome.tests, outcome.planned, outcome.branch, outcome.uncovered], [[], [], undefined, []]);
-    assert.match(told(server, "plan"), /^The plan was accepted with 0 scenarios: the agent said the brief is covered\./);
+    assert.match(String(reported(outcome, "plan")), /^The plan was accepted with 0 scenarios: the agent said the brief is covered\./);
     assert.deepEqual([planOf(outcome).scenarios, planOf(outcome).ended], [[], "covered"]);
     assert.match(messages(outcome), /No test was written: the plan holds no scenario, the tests already written covering the brief\./);
     assert.doesNotMatch(messages(outcome), /does not cover|not closed yet/);
@@ -374,7 +376,7 @@ describe("the duplicates of a design", () => {
     const copied = spec("list-orders").replace('test("list-orders"', 'test("place-order"');
     const { outcome, root } = await design(
       // The review runs in a session of its own while the plan is submitted: its turn, which its report ends, comes before the next of the agent that plans.
-      replies([[OPEN], [plan], [report], DONE, ...write("list-orders"), [run(copied, "r-copy")], [close("c-1")], [close("c-2")], DONE]),
+      replies([[OPEN], [plan], [report], DONE, ...write("list-orders"), [run(copied, "r-copy")], [close("c-1")], [close("c-2")]]),
       { plan: false, reviewPlan: true },
     );
     assert.equal(outcome.ok, true, messages(outcome));
@@ -410,10 +412,11 @@ describe("the duplicates of a design", () => {
 describe("plans submitted in one turn", () => {
   it("accept one plan only", async () => {
     const other = { id: "plan-other", name: "propose_plan", arguments: { scenarios: ["a-one", "a-two", "a-three"].map((id) => scenario(id)) } };
-    const { outcome, server } = await design(replies([[OPEN], [PLAN, COVERED, other], DONE, ...valid(3)]), { plan: false });
+    const { outcome } = await design(replies([[OPEN], [PLAN, COVERED, other], ...valid(3)]), { plan: false });
     assert.equal(outcome.ok, true, messages(outcome));
     assert.equal(outcome.journal.filter((entry) => entry.message.startsWith("The plan was accepted")).length, 1);
-    assert.match(toolResult(server, "plan-other"), /The plan is accepted, and this session is over\./);
+    // The call that accepts the plan ends the turn: the one made after it in the same response does not run.
+    assert.equal(reported(outcome, "plan-other"), undefined);
   });
 
   it("are refused once the review refused one of them", async () => {

@@ -191,7 +191,7 @@ describe("oqas stop", () => {
 
   it("interrupts at once a session no process runs any more, and gives it as JSON when asked", async () => {
     // The first session is held at the design once mapped; the second, at the design too, once its receptionist handed it on.
-    terminal = await Terminal.open([...sessionChain().slice(0, 8), { body: { data: [] } }, ...received()]);
+    terminal = await Terminal.open([...sessionChain().slice(0, 7), { body: { data: [] } }, ...received()]);
     const running = await held();
     // The person leaves the command that runs the session without waiting for it: Ctrl-C, twice.
     running.interrupt();

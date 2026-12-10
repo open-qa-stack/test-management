@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { FinalToolResult } from "@open-qa-stack/domain";
 import type { ExportedElement } from "@open-qa-stack/tools";
 import { Journal } from "../src/common/journal.ts";
 import { BatchPlacement, MAX_LINE_LENGTH, MAX_PLACEMENT_CALLS } from "../src/source-workflow/batch-placement.ts";
@@ -37,20 +38,26 @@ function batchOf(names: readonly string[] = ["public.orders", "public.customers"
     const answer = (await placement.tool().execute(args)) as string | { error: string };
     return typeof answer === "string" ? answer : answer.error;
   };
-  return { placement, grouping, call, journal: () => journal.entries().map((entry) => `${entry.level}: ${entry.message}`) };
+  /** Places elements in a call that settles the batch: its result ends the turn, and the model is not called again. */
+  const settle = async (args: unknown): Promise<string> => {
+    const answer = await placement.tool().execute(args);
+    assert.ok(answer instanceof FinalToolResult, `the batch is not settled: ${JSON.stringify(answer)}`);
+    return answer.value as string;
+  };
+  return { placement, grouping, call, settle, journal: () => journal.entries().map((entry) => `${entry.level}: ${entry.message}`) };
 }
 
 const placed = (name: string, domain = "orders", role = "What it holds.") => ({ name, domain, role });
 
 describe("the placement of a batch", () => {
   it("keeps every element placed in a new or a known domain, or set aside once confirmed, and is then closed", async () => {
-    const { placement, grouping, call, journal } = batchOf();
+    const { placement, grouping, call, settle, journal } = batchOf();
     assert.equal(placement.closed, false);
-    const answer = await call({
+    const answer = await settle({
       domains: [ORDERS],
       items: [placed("public.orders"), placed("shop-db/public.customers", "orders", "Who\n  buys."), placed("shop-db:public.audit")],
     });
-    assert.equal(answer, "The 3 elements of this batch are settled. Answer with one word; call no more tools.");
+    assert.equal(answer, "The 3 elements of this batch are settled.");
     assert.deepEqual(
       [placement.closed, grouping.domains(), grouping.members("orders")],
       [true, [ORDERS], ["public.orders", "public.customers", "public.audit"]],
@@ -76,7 +83,7 @@ describe("the placement of a batch", () => {
   });
 
   it("keeps the elements placed validly and names only the others: unknown, given twice, in neither form or in both", async () => {
-    const { grouping, call } = batchOf();
+    const { grouping, call, settle } = batchOf();
     const answer = await call({
       domains: [ORDERS],
       items: [
@@ -98,8 +105,8 @@ describe("the placement of a batch", () => {
     assert.ok(answer.endsWith('Example: {"items":[{"name":"public.customers","domain":"orders","role":"One line on what it holds."}]}'));
     assert.deepEqual(grouping.state("public.orders"), { domain: "orders", role: "What it holds." });
     assert.equal(
-      await call({ items: [placed("public.orders", "nowhere"), placed("public.customers"), placed("public.audit")] }),
-      "The 3 elements of this batch are settled. Answer with one word; call no more tools.",
+      await settle({ items: [placed("public.orders", "nowhere"), placed("public.customers"), placed("public.audit")] }),
+      "The 3 elements of this batch are settled.",
     );
     assert.deepEqual(grouping.state("public.orders"), { domain: "orders", role: "What it holds." });
   });
@@ -189,7 +196,7 @@ describe("the placement of a batch", () => {
   });
 
   it("warns once when elements are set aside, and sets them aside when the model gives them again", async () => {
-    const { grouping, call } = batchOf();
+    const { grouping, call, settle } = batchOf();
     const aside = { name: "public.audit", reason: "A technical\nlog." };
     const answer = await call({ domains: [ORDERS], items: [placed("public.orders"), aside] });
     assert.ok(
@@ -198,10 +205,7 @@ describe("the placement of a batch", () => {
       ),
     );
     assert.equal(grouping.state("public.audit"), undefined);
-    assert.equal(
-      await call({ items: [aside, { name: "public.customers", reason: "Unused." }] }),
-      "The 3 elements of this batch are settled. Answer with one word; call no more tools.",
-    );
+    assert.equal(await settle({ items: [aside, { name: "public.customers", reason: "Unused." }] }), "The 3 elements of this batch are settled.");
     assert.deepEqual([grouping.state("public.audit"), grouping.state("public.customers")], [{ dismissed: "A technical log." }, { dismissed: "Unused." }]);
     assert.deepEqual([grouping.isSettled("public.audit"), grouping.isSettled("public.missing")], [true, false]);
   });

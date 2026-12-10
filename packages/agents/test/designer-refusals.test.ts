@@ -15,7 +15,6 @@ import {
   IDS,
   run,
   close,
-  DONE,
   write,
   valid,
   replies,
@@ -26,7 +25,7 @@ import {
   messages,
   filesOf,
   asked,
-  OVER,
+  reported,
   toolResult,
   told,
   stateOf,
@@ -43,11 +42,10 @@ describe("refusals for the same reason", () => {
       ...["1", "2", "3"].map((marker) => [run(flat(marker), `s${marker}`)]),
       [run(broken("list-orders"), "ran")],
       [look("l1")],
+      // The fifth refusal closes the scenario, and the call ends its session.
       ...["4", "5", "6", "7", "8"].map((marker) => [run(flat(marker), `s${marker}`)]),
-      DONE,
       ...["1", "2", "3", "4", "5"].map((marker) => [run(flat(marker), `p${marker}`)]),
-      DONE,
-      ...valid(3).slice(6),
+      ...valid(3).slice(4),
     ];
     const { outcome, root, server } = await design(replies(turns), { check: SKELETON_REFUSED });
     assert.match(told(server, "s2"), /^Refused \(TEST-STEPS\): .*\nRefused \(TEST-VALUE\): .*\nNothing else was refused\.$/);
@@ -58,18 +56,15 @@ describe("refusals for the same reason", () => {
     assert.match(told(server, "s7"), /^Fourth refusal for the same reason\. Do this:\nimport /);
     // The test that ran to a verdict before the refusals is kept as it ended.
     assert.equal(
-      told(server, "s8"),
-      `Scenario list-orders was closed by the harness after 5 refusals for TEST-STEPS, with the test of its last run: failing (test), kept for a person to decide.\n${OVER}`,
+      reported(outcome, "s8"),
+      "Scenario list-orders was closed by the harness after 5 refusals for TEST-STEPS, with the test of its last run: failing (test), kept for a person to decide.",
     );
     assert.match(
       messages(outcome),
       /The scenario list-orders was closed by the harness after 5 refusals for TEST-STEPS; the test of its last run that gave a verdict is kept, failing \(test\), kept for a person to decide: apps\/shop\/tests\/orders\/listing\/list-orders\.spec\.ts\./,
     );
     // A scenario whose test never ran keeps its skeleton, as unfinished: no text the gates refused reaches the repository.
-    assert.equal(
-      told(server, "p5"),
-      `Scenario place-order was closed by the harness after 5 refusals for TEST-STEPS; its test is kept as unfinished.\n${OVER}`,
-    );
+    assert.equal(reported(outcome, "p5"), "Scenario place-order was closed by the harness after 5 refusals for TEST-STEPS; its test is kept as unfinished.");
     assert.match(
       messages(outcome),
       /The scenario place-order was closed by the harness \(TEST-STEPS\): its test is kept as unfinished: apps\/shop\/tests\/orders\/listing\/place-order\.spec\.ts\./,
@@ -115,7 +110,7 @@ describe("refusals for the same reason", () => {
     const again = ["1", "2", "3", "4", "5"].map((marker) => [run(failing(`again ${marker}`), `a${marker}`)]);
     const stopped = await design(replies([...runs, ...again]), { runner });
     assert.match(
-      told(stopped.server, "a5"),
+      String(reported(stopped.outcome, "a5")),
       /^Scenario list-orders was closed by the harness after 5 refusals for TEST-STOP, with the test of its last run: failing \(test\), kept for a person to decide\./,
     );
     const kept = stateOf(stopped.outcome).tests[0]!;
@@ -127,7 +122,7 @@ describe("refusals for the same reason", () => {
     const blamed = ["1", "2", "3", "4", "5"].map((marker) => [close(`b${marker}`, { cause: "application", evidence: "The search does nothing." })]);
     const located = await design(replies([[run(`${failing("1")}// LOCATOR\n`, "f1")], ...blamed]), { runner: new StepRunner() });
     assert.match(
-      told(located.server, "b5"),
+      String(reported(located.outcome, "b5")),
       /^Scenario list-orders was closed by the harness after 5 refusals for PROPOSE-CAUSE, with the test of its last run: failing \(test\)/,
     );
     assert.deepEqual(

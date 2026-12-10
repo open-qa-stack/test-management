@@ -27,6 +27,19 @@ import {
   toolsOffered,
   mappingTheBase,
 } from "./cartographer-support.ts";
+import type { Setup } from "./cartographer-support.ts";
+import { say, SpokenInbox } from "./spoken-inbox.ts";
+
+/**
+ * A person who speaks once the consolidation is asked: the call that hands in the knowledge base accepted carries what
+ * they said, and leaves the turn open for the agent to read it, where it would have ended it.
+ */
+const speaking = (inbox: string): Pick<Setup, "inbox" | "observe"> => ({
+  inbox: new SpokenInbox(inbox),
+  observe: (line) => {
+    if (line.phase === "consolidation" && line.event.type === "message") say(inbox, "Name the domains in English.");
+  },
+});
 
 describe("criterion 1 — the cartographer writes a knowledge base that passes the schema of the knowledge base format", () => {
   it("consolidates the domains of a contract, a base, a document and an interface into those of the application", async () => {
@@ -42,7 +55,8 @@ describe("criterion 1 — the cartographer writes a knowledge base that passes t
     ]);
     assert.deepEqual(
       [outcome.knowledgeBase!.status, outcome.knowledgeBase!.producedAt, outcome.knowledgeBase!.environment, outcome.knowledgeBase!.run.iterations],
-      ["complete", "2026-11-13T10:00:00.000Z", "local", 2],
+      // The call that hands in the knowledge base accepted ends the session: the model is not called again to sum it up.
+      ["complete", "2026-11-13T10:00:00.000Z", "local", 1],
     );
     assert.ok(["read_source_domain", "recall", "remember", "submit_knowledge_base"].every((tool) => toolsOffered(server, 0).includes(tool)));
     assert.match(
@@ -286,8 +300,10 @@ describe("criterion 9 — past 200 actions nothing more runs, and no complete in
   });
 
   it("marks truncated a knowledge base accepted before a limit stopped the consolidation, or made from a truncated card", async () => {
+    // The agent is called again to read what the person said with the knowledge base accepted: the limit stops it.
     const { outcome } = await cartography([{ body: toolCalls(MODEL, [submit(MERGES)]) }, { body: answer(MODEL, "Done.") }], {
       limits: { maxIterations: 1, maxMinutes: 10, maxActions: 200 },
+      ...speaking("inbox-accepted-then-stopped"),
     });
     assert.deepEqual([outcome.knowledgeBase!.status, outcome.knowledgeBase!.run.iterations], ["truncated", 1]);
     // A knowledge base was written: the cartography is not to be resumed.
@@ -341,7 +357,11 @@ describe("criterion 11 — the run commits and pushes nothing", () => {
 
 describe("a session that fails", () => {
   it("still writes, truncated, a knowledge base accepted before the consolidation failed", async () => {
-    const { outcome } = await cartography([{ body: toolCalls(MODEL, [submit(MERGES)]) }, { status: 500, body: { error: { message: "overloaded" } } }]);
+    // The agent is called again to read what the person said with the knowledge base accepted: the model fails.
+    const { outcome } = await cartography(
+      [{ body: toolCalls(MODEL, [submit(MERGES)]) }, { status: 500, body: { error: { message: "overloaded" } } }],
+      speaking("inbox-accepted-then-failed"),
+    );
     assert.equal(outcome.knowledgeBase!.status, "truncated");
     assert.match(messages(outcome), /The knowledge base was accepted\.\nThe consolidation failed: .*\nThe knowledge base was written to/);
   });
