@@ -36,6 +36,7 @@ import {
   rateLimited,
   testFolders,
   type SharedBrowserReader,
+  type UncoveredRequest,
 } from "@open-qa-stack/domain";
 import {
   Cartographer,
@@ -286,6 +287,9 @@ export class Run {
       const written: RunState = { ...state, ...found, exitCode, steps, durationMs: now().getTime() - started.getTime() };
       await timed("summary", async () => {
         if (written.stoppedBy !== undefined) journal.record("summary", "info", stoppedByLimit(written));
+        // What the brief asks and no test covers is said once more where the run ends, each once, as the verdict counts it.
+        for (const { asked, reason } of distinctUncovered(written.uncovered ?? []))
+          journal.record("summary", "error", `No test covers what the brief asks: ${asked} ${reason}`);
         // A message that came once no session would open any more was read by no one: the person is told which.
         for (const { number } of inbox.pending())
           journal.record("summary", "info", `The message ${number} of the person was not delivered: no agent was at work to receive it.`);
@@ -617,7 +621,8 @@ export class Run {
       };
       if (cut) return ExitCode.interrupted;
       const code = exitCodeOf(result.tests.map((test) => test.verdict));
-      return partial && code === ExitCode.passed ? ExitCode.unsettled : code;
+      // A run whose plan leaves out what the brief asks did not test all it was asked: it does not end as passed.
+      return (partial || uncovered.length > 0) && code === ExitCode.passed ? ExitCode.unsettled : code;
     };
     let exitCode: ExitCodeValue;
     try {
@@ -807,6 +812,16 @@ function refused(journal: RunJournal, error: unknown): ConfigurationRevision | u
   // A run reads the file only on an instance that keeps no revision: there is none in force to write over it.
   journal.record("configuration", "error", `${CONFIG_FILE_NAME} is not a valid configuration: correct it.`);
   return undefined;
+}
+
+/**
+ * What the brief asks and the plans leave out, each once: the passes of a design may each say the same.
+ *
+ * @param uncovered - What the plans of the design leave out, in their order.
+ * @returns Each request once, the first reason given for it kept.
+ */
+function distinctUncovered(uncovered: readonly UncoveredRequest[]): UncoveredRequest[] {
+  return uncovered.filter((request, at) => uncovered.findIndex((other) => other.asked === request.asked) === at);
 }
 
 /** What the summary of a run a limit stopped says of it. */

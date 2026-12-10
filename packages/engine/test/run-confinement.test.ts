@@ -122,15 +122,25 @@ describe("solo command, the charter and the dependencies", () => {
 });
 
 describe("what the brief asks and the plan leaves out", () => {
-  it("is kept in the state of the run, and not for a plan that covers the brief", async () => {
-    const uncovered = [{ asked: "Cancel an order.", reason: "No operation of the shop cancels one." }];
+  it("is kept in the state of the run, said once in its summary, and keeps the run from ending as passed", async () => {
+    const uncovered = [
+      { asked: "Cancel an order.", reason: "No operation of the shop cancels one." },
+      { asked: "Cancel an order.", reason: "Said again by a later pass." },
+    ];
     const partial = submit("propose_plan", { scenarios: IDS.map(scenario), uncovered }, "plan");
     const replies = chain().map((reply) => (reply.body === planned.body ? { body: toolCalls(MODEL, [partial]) } : reply));
     const run = await ran(replies, { environment: "local" });
-    assert.equal(run.code, 0, run.err);
+    assert.equal(run.code, 2, run.err);
     assert.deepEqual(stateOf(run.root).uncovered, uncovered);
+    assert.equal(run.err.match(/\[summary\] error: No test covers what the brief asks: Cancel an order\. No operation of the shop cancels one\./g)?.length, 1);
+    assert.doesNotMatch(run.err, /\[summary\] error: No test covers what the brief asks: Cancel an order\. Said again/);
+  });
+
+  it("is not kept for a plan that covers the brief, whose run ends as passed", async () => {
     const whole = await ran(chain(), { environment: "local" });
+    assert.equal(whole.code, 0, whole.err);
     assert.equal("uncovered" in stateOf(whole.root), false);
+    assert.doesNotMatch(whole.err, /No test covers/);
   });
 });
 

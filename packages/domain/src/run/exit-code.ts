@@ -4,7 +4,7 @@ export const ExitCode = {
   passed: 0,
   /** The whole chain ran, and a test failed. */
   failed: 1,
-  /** The whole chain ran without a failure, but a test was blocked, indeterminate, skipped or not run, or the design left a scenario of its plan without a test. */
+  /** The whole chain ran without a failure, but a test was blocked, indeterminate, skipped or not run, or the design left a scenario of its plan without a test, or its plan leaves out what the brief asks. */
   unsettled: 2,
   /** The configuration is missing or invalid, or the run was asked what it cannot do. */
   configuration: 3,
