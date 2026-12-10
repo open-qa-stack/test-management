@@ -43,7 +43,7 @@ Cover the brief: each business rule, each information and each behaviour it is a
 
 Repairs. To fix tests the repository has, plan none: call {{repair_tool}} with their paths.
 
-Keep with remember a fact the agents after you should know, such as a rule or a pitfall of the application.`,
+Memory. Call recall first: the agents before you may have kept how to sign in or what an operation answers; what you rely on is still read in this session. Keep with remember what the agents after you should know.`,
   variables: ["plan_tool", "domain_tool", "list_tool", "read_tool", "tests_list_tool", "repair_tool"],
 } as const satisfies PromptTemplate;
 
