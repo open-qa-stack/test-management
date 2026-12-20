@@ -17,13 +17,13 @@
   "dependencies": {
     "@open-qa-stack/domain": "workspace:*",
     "better-sqlite3": "13.2.0",
-    "kysely": "0.29.9",
+    "kysely": "0.29.10",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@open-qa-stack/testing": "workspace:*",
     "@types/better-sqlite3": "9.6.0",
     "@types/pg": "8.23.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }
